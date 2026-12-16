@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ReactFlow, ReactFlowProvider, Background, BackgroundVariant, Controls, useReactFlow, useViewport } from '@xyflow/react';
 import type { Connection, Edge, NodeChange, EdgeChange, NodeTypes } from '@xyflow/react';
-import type { Manifest, Provider, Workflow, WorkflowRecord, Run, RunPlan, RunEvent } from '@circuits/contracts';
+import type { Manifest, Provider, Workflow, WorkflowRecord, Run, RunPlan, RunEvent, RunScope } from '@circuits/contracts';
 import { CircuitCard, NodeControls, defaultNodeWidth } from '../../features/circuit-node/index.tsx';
 import type { CircuitFlowNode } from '../../features/circuit-node/index.tsx';
 import { useWorkflowPersistence } from '../../features/workflow-persistence/index.ts';
+import { PromptLibraryDialog } from '../../features/prompt-library/index.tsx';
 import { ProvidersDialog } from '../../features/providers/index.tsx';
 import { api, ApiError, message } from '../../shared/api.ts';
 import { Markdown } from '../../entities/markdown/index.tsx';
@@ -31,6 +32,10 @@ function Bench() {
   const [tab,setTab] = useState('Inputs');
   const [search,setSearch] = useState('');
   const [settings,setSettings] = useState(false);
+  const [promptDialog,setPromptDialog]=useState<{nodeId?:string}>();
+  const [exportDialog,setExportDialog]=useState(false);
+  const [pins,setPins]=useState<Record<string,string>>({});
+  const importFile=useRef<HTMLInputElement>(null);
   const [plan,setPlan] = useState<RunPlan>();
   const [planRevision,setPlanRevision] = useState<number>();
   const [run,setRun] = useState<Run>();
@@ -55,13 +60,14 @@ function Bench() {
   async function openRecord(r: WorkflowRecord, discard=false) {
     const request=++openRequest.current;
     try {
-      const [localBindings,history]=await Promise.all([
+      const [localBindings,history,localPins]=await Promise.all([
         api<Record<string,string>>('/workflows/'+r.id+'/provider-bindings'),
-        api<Run[]>('/workflows/'+r.id+'/runs')
+        api<Run[]>('/workflows/'+r.id+'/runs'),
+        api<Record<string,string>>('/workflows/'+r.id+'/pins')
       ]);
       if(request!==openRequest.current) return;
       if(persistence.recordRef.current && !discard && !await flush(true)) return;
-      load(r,localBindings);setPlan(undefined);setRuns(history);setRun(history[0]);setEvents([]);
+      load(r,localBindings);setPins(localPins);setPlan(undefined);setRuns(history);setRun(history[0]);setEvents([]);
       setSelected(undefined); setEdgeSelected(undefined); setNewKey(k=>k+1);
     } catch(e) {setNotice(message(e));}
   }
@@ -116,21 +122,29 @@ function Bench() {
       bindings:current.bindings.some(x=>x.alias===alias) ? current.bindings : [...current.bindings,{alias,kind:'provider',label:'Local model'}]
     }));
   },[update,edit,editBindings,graphRef]);
-  const controls = useMemo(()=>({update,resize,inspect,providers,bindings,selectProvider,portAction,configs:Object.fromEntries((graph?.nodes ?? []).map(n=>[n.id,n.config]))}),[update,resize,inspect,providers,bindings,selectProvider,portAction,graph]);
+  const controls = useMemo(()=>({update,resize,inspect,providers,bindings,selectProvider,portAction,promptLibrary:(nodeId:string)=>setPromptDialog({nodeId}),configs:Object.fromEntries((graph?.nodes ?? []).map(n=>[n.id,n.config]))}),[update,resize,inspect,providers,bindings,selectProvider,portAction,graph]);
   const nodes: CircuitFlowNode[] = useMemo(()=>graph?.nodes.flatMap(n=>{
-    const m=manifest(n.type,n.version); if(!m) return [];
-    const a=run?.attempts.find(a=>a.nodeId===n.id);
+    const m=manifest(n.type,n.version) ?? {
+      typeId:n.type,version:n.version,label:'Unresolved · '+n.label,category:'Unresolved',
+      description:'Unsupported component',inputs:[],outputs:[],defaults:{},fields:[],capabilities:[],behavior:'pure' as const,configSchema:{}
+    };
+    const currentAttempt=run?.attempts.find(a=>a.nodeId===n.id);
+    const earlier=!!run?.scope && run.scope.mode!=='workflow' && !currentAttempt;
+    const a=currentAttempt ?? (earlier ? runs.filter(r=>r.id!==run?.id).flatMap(r=>r.attempts).find(a=>a.nodeId===n.id && a.status==='succeeded') : undefined);
     const incoming=graph.edges.find(e=>e.enabled && e.target===n.id && e.targetPort==='text');
     const upstream=incoming ? run?.attempts.find(a=>a.nodeId===incoming.source) : undefined;
     return [{id:n.id,type:'circuit' as const,position:n.position,selected:selected===n.id,dragHandle:'.node-header',
       style:{width:n.size?.width ?? defaultNodeWidth(m), ...(n.size ? {height:n.size.height} : {})},
-      data:{node:n,manifest:m,attempt:a,preview:upstream?.status==='running' ? upstream.partial : undefined}}];
-  }) ?? [],[graph,manifest,run,selected]);
+      data:{node:n,manifest:m,attempt:a,pinned:!!pins[n.id],earlier,
+        connected:Object.fromEntries(graph.edges.filter(e=>e.enabled && e.target===n.id).map(e=>[e.targetPort,(graph.nodes.find(s=>s.id===e.source)?.label ?? e.source)+' / '+e.sourcePort])),
+        preview:upstream?.status==='running' ? upstream.partial : undefined}}];
+  }) ?? [],[graph,manifest,run,selected,pins,runs]);
   const edges: SignalEdge[] = useMemo(()=>graph?.edges.map(e=>({id:e.id,source:e.source,target:e.target,sourceHandle:e.sourcePort,targetHandle:e.targetPort,
     selected:edgeSelected===e.id, type:'signal' as const,
-    data:{active:!dirty && e.enabled && run?.status==='running' && run.revision===record?.revision &&
+    data:{signalType:(()=>{const n=graph.nodes.find(n=>n.id===e.source);return n && manifest(n.type,n.version)?.outputs.find(p=>p.id===e.sourcePort)?.type;})(),
+      active:!dirty && e.enabled && run?.status==='running' && run.revision===record?.revision &&
       !!run.attempts.some(a=>(a.nodeId===e.source || a.nodeId===e.target) && a.status==='running')},
-    className:e.enabled ? 'wire' : 'wire disabled'})) ?? [],[graph,edgeSelected,run,record?.revision,dirty]);
+    className:e.enabled ? 'wire' : 'wire disabled'})) ?? [],[graph,edgeSelected,run,record?.revision,dirty,manifest]);
   function onNodesChange(changes: NodeChange<CircuitFlowNode>[]) {
     for (const c of changes) {
       if(c.type==='select' && c.selected) {setSelected(c.id);setEdgeSelected(undefined);}
@@ -199,18 +213,43 @@ function Bench() {
     edit(g=>({...g,nodes:[...g.nodes,{id:nodeId,type:m.typeId,version:m.version,label:m.label,position,config:structuredClone(m.defaults)}]}));
     setSelected(nodeId);setEdgeSelected(undefined);
   }
-  async function start() {
+  async function start(scope?:RunScope) {
     if(launchLock.current || (run && !terminal(run))) return;
     launchLock.current=true;hold();setBusy(true);setNotice('');
     try {
       const saved=await flush(true);
       if(!saved) return;
-      const p=await api<RunPlan>('/workflows/'+saved.id+'/plan','POST',{revision:saved.revision});
+      const p=await api<RunPlan>('/workflows/'+saved.id+'/plan','POST',{revision:saved.revision,...(scope?{scope}:{})});
       setPlan(p);setPlanRevision(saved.revision);
-      const r=await api<Run>('/workflows/'+saved.id+'/runs','POST',{planHash:p.hash,approved:true,maxCalls:p.calls,mode:'configured',revision:saved.revision});
+      const r=await api<Run>('/workflows/'+saved.id+'/runs','POST',{planHash:p.hash,approved:true,maxCalls:p.calls,mode:'configured',revision:saved.revision,...(scope?{scope}:{})});
       setRun(r);setConsoleOpen(true);void loadRuns(saved.id);
     } catch(e) {if(e instanceof ApiError && e.code==='WORKFLOW_STALE') markConflict(message(e));else setNotice(message(e));}
     finally {launchLock.current=false;setBusy(false);resume();}
+  }
+  async function pinNode(nodeId:string,runId?:string) {
+    if(!record) return;
+    try {setPins(await api<Record<string,string>>('/workflows/'+record.id+'/pins/'+nodeId,'PUT',runId?{runId}:{}));}
+    catch(e) {setNotice(message(e));}
+  }
+  async function importGraph(definition:unknown) {
+    hold();
+    try {
+      if(!await flush(true)) return;
+      const r=await api<WorkflowRecord>('/workflows','POST',{graph:definition});
+      setRecords(old=>[...old,r]);await openRecord(r);setNewDialog(false);
+      setNotice('Imported as a new circuit. Bind local providers before running.');
+    } catch(e) {setNotice(message(e));} finally {resume();}
+  }
+  async function importExample() {
+    try {await importGraph(await api<unknown>('/examples/controlled-amnesia'));}
+    catch(e) {setNotice(message(e));}
+  }
+  function exportGraph() {
+    if(!graphRef.current) return;
+    const blob=new Blob([JSON.stringify({...graphRef.current,viewport:viewport.current},null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob), a=document.createElement('a');
+    a.href=url;a.download=graphRef.current.name.replace(/[^a-zA-Z0-9_-]+/g,'-')+'.json';a.click();URL.revokeObjectURL(url);
+    setExportDialog(false);
   }
   async function preview() {
     hold();
@@ -265,9 +304,10 @@ function Bench() {
         if(settings || newDialog) return;
         e.preventDefault();if(!e.repeat) void start();return;
       }
+      if(e.key==='Escape') {setSettings(false);setNewDialog(false);setPromptDialog(undefined);setExportDialog(false);setPalette(undefined);setPendingPort(undefined);return;}
       if((e.target as HTMLElement).closest('input,textarea,select,[contenteditable=true]')) return;
-      if(e.key==='Escape') {setSettings(false);setNewDialog(false);setPalette(undefined);setPendingPort(undefined);return;}
       if(e.key==='/') {e.preventDefault();setLibrary(true);setTimeout(()=>document.querySelector<HTMLInputElement>('[aria-label="Search components"]')?.focus(),0);return;}
+      if(e.key.toLowerCase()==='t' && edgeSelected) {e.preventDefault();if(!e.repeat) toggleEdge();return;}
       if((e.key==='Delete' || e.key==='Backspace') && (selected || edgeSelected)) {e.preventDefault();removeSelected();}
     };
     window.addEventListener('keydown',key);return ()=>window.removeEventListener('keydown',key);
@@ -294,6 +334,13 @@ function Bench() {
       </button>
       <button className="primary" title="Run workflow (Cmd/Ctrl+Enter)" onClick={()=>void start()} disabled={busy || (!!run && !terminal(run))}><Icon name="play" size={16}/> Run</button>
       <button className="stop" onClick={()=>void stop()} disabled={!run || terminal(run)}><Icon name="stop" size={16}/> Stop</button>
+      <button className="toolbar-action" onClick={()=>setPromptDialog({})}>Prompts</button>
+      <button className="toolbar-action" onClick={()=>importFile.current?.click()}>Import</button>
+      <input hidden ref={importFile} type="file" accept=".json,application/json" onChange={e=>{
+        const file=e.target.files?.[0];e.target.value='';
+        if(file) void file.text().then(text=>{if(file.size>1048576) throw new Error('Workflow exceeds 1 MiB');return importGraph(JSON.parse(text));}).catch(err=>setNotice(message(err)));
+      }}/>
+      <button className="toolbar-action" onClick={()=>setExportDialog(true)}>Export</button>
       <button className="toolbar-action" onClick={()=>setSettings(true)}><Icon name="settings" size={16}/> Providers</button>
     </header>
     <div className="workspace">
@@ -340,7 +387,13 @@ function Bench() {
           <button onClick={()=>setPalette(undefined)}>Close</button>
         </div>}
         <div className="zoom-readout" aria-label="Canvas zoom">{Math.round(zoom*100)}%</div>
-        {selectedNode && <div className="selection-tools"><button onClick={()=>inspect(selectedNode.id)}>Inspect</button><button onClick={()=>{
+        {selectedNode && <div className="selection-tools"><button onClick={()=>inspect(selectedNode.id)}>Inspect</button>
+          <button disabled={busy || (!!run && !terminal(run))} onClick={()=>void start({mode:'node',nodeId:selectedNode.id,...(run?{runId:run.id}:{})})}>Run Node</button>
+          <button disabled={busy || (!!run && !terminal(run))} onClick={()=>void start({mode:'upstream',nodeId:selectedNode.id})}>Run Upstream</button>
+          {attempt?.request && run && <button title={'Repeat inputs from run '+run.id.slice(0,8)+' with current settings'} onClick={()=>void start({mode:'replay',nodeId:selectedNode.id,runId:run.id})}>Rerun inputs</button>}
+          {pins[selectedNode.id] ? <button onClick={()=>void pinNode(selectedNode.id)}>Unpin</button> :
+            attempt?.status==='succeeded' && Object.keys(attempt.outputs ?? {}).length===1 && run &&
+            <button onClick={()=>void pinNode(selectedNode.id,run.id)}>Pin Output</button>}<button onClick={()=>{
           const node={...structuredClone(selectedNode),id:id(),position:{x:selectedNode.position.x+40,y:selectedNode.position.y+60}};
           edit(g=>({...g,nodes:[...g.nodes,node]}));setSelected(node.id);
         }}>Duplicate</button><button onClick={removeSelected}>Delete</button></div>}
@@ -358,7 +411,7 @@ function Bench() {
       </select>
     </div>
     {(inspector || consoleOpen) && <div className="dock">
-      {inspector && <section className="inspector"><div className="dock-heading"><strong>{selectedNode?.label ?? 'Node inspector'}</strong><span>{stale?'STALE SNAPSHOT':''}</span></div>
+      {inspector && <section className="inspector"><div className="dock-heading"><strong>{selectedNode?.label ?? 'Node inspector'}{selected && pins[selected] ? ' · Pinned '+pins[selected].slice(0,8) : ''}</strong><span>{stale?'STALE SNAPSHOT':''}</span></div>
         <div className="tabs">{['Settings','Inputs','Execution','Outputs','Raw','Circuit'].map(t=><button key={t} className={tab===t?'active':''} onClick={()=>setTab(t)}>{t}</button>)}</div>
         <div className="inspector-content">{tab==='Circuit' ? <div>
           <button onClick={()=>void preview()}>Preview circuit</button>
@@ -366,11 +419,15 @@ function Bench() {
             {plan.derived && <p>Model output may be forwarded to another model.</p>}
             {plan.sources.map(s=><details key={s.nodeId}><summary>{s.nodeId}</summary><pre>{s.text}</pre></details>)}</>}
         </div> : !selectedNode ? 'Select a node to inspect its recorded data.' :
-          tab==='Settings' ? <pre>{JSON.stringify(selectedNode.config,null,2)}</pre> :
-          tab==='Inputs' ? <pre>{attempt ? JSON.stringify(attempt.inputs,null,2) : 'No recorded inputs.'}</pre> :
+          tab==='Settings' ? <pre>{JSON.stringify({config:selectedNode.config,inputs:manifest(selectedNode.type,selectedNode.version)?.inputs.map(p=>({
+            port:p.id,mode:graph.edges.some(e=>e.enabled && e.target===selected && e.targetPort===p.id)?'Connected':'Unconnected'
+          })),fields:manifest(selectedNode.type,selectedNode.version)?.fields.filter(f=>f.overriddenBy).map(f=>({
+            field:f.key,mode:graph.edges.some(e=>e.enabled && e.target===selected && e.targetPort===f.overriddenBy)?'Connected':'Inline fallback'
+          }))},null,2)}</pre> :
+          tab==='Inputs' ? <pre>{attempt ? JSON.stringify({sources:Object.fromEntries(Object.entries(attempt.inputs).map(([port,values])=>[port,values.map(v=>v.source ?? 'Local value')])),values:attempt.inputs,pinnedFrom:attempt.pinnedFrom},null,2) : 'No recorded inputs.'}</pre> :
           tab==='Outputs' ? <pre>{attempt?.outputs ? JSON.stringify(attempt.outputs,null,2) : 'No committed output.'}</pre> :
           tab==='Raw' ? <pre>{attempt?.request ? JSON.stringify(attempt.request,null,2) : 'No provider request recorded.'}</pre> :
-          <pre>{attempt ? JSON.stringify({status:attempt.status,startedAt:attempt.startedAt,firstContentAt:attempt.firstContentAt,endedAt:attempt.endedAt,usage:attempt.usage ?? 'Unknown',error:attempt.error},null,2) : 'No recorded execution.'}</pre>}</div>
+          <pre>{attempt ? JSON.stringify({status:attempt.status,provider:attempt.provider && {alias:attempt.provider.alias,model:attempt.provider.model,endpoint:attempt.provider.endpoint},startedAt:attempt.startedAt,firstContentAt:attempt.firstContentAt,endedAt:attempt.endedAt,durationMs:attempt.startedAt && attempt.endedAt ? Date.parse(attempt.endedAt)-Date.parse(attempt.startedAt) : undefined,usage:attempt.usage ?? 'Unknown',partial:attempt.partial,pinnedFrom:attempt.pinnedFrom,error:attempt.error},null,2) : 'No recorded execution.'}</pre>}</div>
       </section>}
       {consoleOpen && <section className="console"><div className="dock-heading"><strong>Execution events</strong><span>{run?.status ?? 'IDLE'}</span></div>
         <div className="event-list">{displayedEvents.length ? displayedEvents.map(ev=><div key={ev.seq}><small>#{ev.seq}</small> {ev.type} <span>{ev.nodeId}</span>
@@ -378,6 +435,13 @@ function Bench() {
       </section>}
     </div>}
     {notice && <div className="toast" role="status">{notice}<button onClick={()=>setNotice('')} aria-label="Dismiss message">×</button></div>}
+    {exportDialog && <div className="modal-backdrop"><section className="dialog" role="dialog" aria-label="Export workflow">
+      <h2>Export workflow</h2><p>The JSON includes your embedded text and instructions. Review them before sharing. Provider credentials, local bindings, pins and run history are excluded.</p>
+      <details><summary>Preview JSON</summary><pre>{JSON.stringify({...graph,viewport:viewport.current},null,2)}</pre></details>
+      <div className="actions"><button onClick={()=>setExportDialog(false)}>Cancel</button><button className="primary" onClick={exportGraph}>Download JSON</button></div>
+    </section></div>}
+    {promptDialog && <PromptLibraryDialog initial={promptDialog.nodeId ? String(graph.nodes.find(n=>n.id===promptDialog.nodeId)?.config.text ?? '') : undefined}
+      onClose={()=>setPromptDialog(undefined)} onLoad={promptDialog.nodeId ? text=>{update(promptDialog.nodeId!,{text});setPromptDialog(undefined);} : undefined}/>}
     {settings && <ProvidersDialog providers={providers} onClose={()=>setSettings(false)} onChange={loadProviders} />}
     {(saveState==='failed' || saveState==='conflict') && <div className="save-error" role="alert">
       <strong>{saveState==='conflict' ? 'Revision conflict' : 'Save failed'}</strong> · {saveError}
@@ -386,7 +450,7 @@ function Bench() {
         <button onClick={()=>void resolveConflict(false)}>Reload server version</button>
       </> : <button onClick={()=>void flush(true)}>Retry save</button>}
     </div>}
-    {newDialog && <div className="modal-backdrop"><section className="dialog" role="dialog" aria-label="New circuit"><h2>New circuit</h2><label>Name<input value={newName} onChange={e=>setNewName(e.target.value)} maxLength={200} /></label><div className="actions"><button onClick={()=>setNewDialog(false)}>Cancel</button><button className="primary" onClick={()=>void create()}>Create</button></div></section></div>}
+    {newDialog && <div className="modal-backdrop"><section className="dialog" role="dialog" aria-label="New circuit"><h2>New circuit</h2><label>Name<input value={newName} onChange={e=>setNewName(e.target.value)} maxLength={200} /></label><div className="actions"><button onClick={()=>void importExample()}>Controlled Amnesia example</button><button onClick={()=>setNewDialog(false)}>Cancel</button><button className="primary" onClick={()=>void create()}>Create</button></div></section></div>}
   </div>;
 }
 export function Workbench() { return <ReactFlowProvider><Bench /></ReactFlowProvider>; }

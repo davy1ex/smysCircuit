@@ -26,3 +26,7 @@ Follow the dark neon instrument-bench visual direction and shared theme tokens i
 - Update affected docs, examples and schemas together; add CHANGELOG.md and HANDOFF.md as implementation begins. Keep docs/code English. Do not erase history.
 - Commit a review checkpoint with clean worktree (or disclose exact blocker); never push, publish or tag a release without owner authorization. Owner product acceptance is separate from automated tests. Stop at the slice boundary. No completion tag before explicit approval. Do not claim cross-platform support without evidence.
 - End with commit, actual test evidence, known limitations, launch/review steps and any decisions made without owner direction.
+
+## C002 implementation notes
+
+Prompt presets load by copying text. Explicit node runs require selected compatible committed inputs or pins. Replays use recorded inputs with current settings. Keep local pins, provider mappings and execution history out of portable definitions. The Controlled Amnesia example uses only registered components. C003 remains outside this checkpoint.

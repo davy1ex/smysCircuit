@@ -31,3 +31,11 @@ Proposed defaults (owner-adjustable downward/upward with explicit validation): m
 
 ## Future control flow
 Ordinary edge disable is graph editing, not IF. IF would emit activated branch and explicit skipped state; join policy must distinguish skipped from missing/error. Repeat should execute an explicit bounded subgraph, iteration IDs, carry values and stop condition; no arbitrary back-edge v1. Parallel scheduling later may use independent ready nodes with per-provider concurrency, cancellation fan-out, stable artifact mapping and tests against the same sequential semantics. Do not implement these until approved.
+
+## C002 implemented execution
+
+Whole workflow execution follows enabled edges from terminal nodes. Run Upstream visits the selected node and its enabled ancestors. Explicit pins stop traversal at the pinned node. Run Node executes only the target and uses pinned inputs or committed outputs from the selected run when upstream fingerprints still match. Missing or stale dependencies require Run Upstream or an explicit pin. Rerun inputs copies the successful attempt's inputs and uses current configuration. It creates a new run.
+
+Fingerprints include configuration, enabled incoming edges, upstream fingerprints and bound provider revisions. Pins identify the original committed artifact and remain local to the workflow. Only successful single-output pure or inference nodes can be pinned. Reused outputs retain their original identity. Disabled wires contribute no inputs or dependencies. Results from partial scopes are never automatically selected as input.
+
+System and model ports override inline fallbacks. Explicit Messages supports ordered user and assistant messages. The provider body contains the selected system instruction, then explicit messages, then each context item as a labeled user message, then the user input. Context items and Join Text inputs follow edge order followed by edge ID. Join Text separates items with a blank line. The inspector records the exact body supplied to the HTTP adapter.

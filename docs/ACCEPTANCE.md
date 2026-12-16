@@ -38,3 +38,7 @@ No live calls until owner authorizes exact destination/model and max requests. P
 
 ## Completion labels
 NOT STARTED; IN PROGRESS; TECHNICALLY VERIFIED / OWNER REVIEW PENDING; LIVE VERIFICATION BLOCKED (if mandatory live prerequisites absent); ACCEPTED (all required evidence plus explicit owner approval). No completion tag before acceptance.
+
+## C002 evidence
+
+A09–A13 and A20 are covered by deterministic component, integration and production browser tests. Controlled Amnesia demonstrates same-provider branches, disabled context, node-only execution, pinning, copied prompts and portable roundtrip. See [actual fixture request bodies](images/c002-request-isolation.json) and [STATUS](STATUS.md). Live model and physical trackpad acceptance remain pending.

@@ -9,4 +9,6 @@ export interface RunRepository {
   save(run:Run): void;
   event(id:string, type:string, nodeId:string|undefined, data:Record<string,unknown>): void;
   artifact(runId:string, nodeId:string, port:string, value:ArtifactValue): void;
+  pins(workflowId:string): Record<string,string>;
+  setPin(workflowId:string,nodeId:string,runId?:string): void;
 }

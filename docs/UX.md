@@ -75,3 +75,11 @@ Profile editor accessible globally; user can create/edit/remove named sections, 
 | `--error` | `#FF777F` | Failed execution |
 
 Use shared CSS theme tokens rather than per-component hardcoded colors; allow future themes without changing node contracts. Define other port types with a coherent labeled palette as needed. Keep most node borders neutral; use category accents sparingly, primarily at handles, title markers and wires. Selection gets a crisp 1–2px accent outline with optional subtle glow; running nodes and active edges can show restrained event-driven highlights. Disabled wires are dimmed and dashed. Status is always conveyed with text/icon as well as color, distinct from port-type colors. No synthetic traffic, fake activity, excessive bloom, flashing, decorative animation or full-surface gradients. Respect reduced motion. Check readable text/controls, visible focus, contrast and side-by-side results in the 1280x800 recording layout. Screenshot/review with real fixture and real approved model run separately.
+
+## C002 controls
+
+The compact header and resizable cards remain in place. Inference displays five typed inputs and its response port. Connected system and model fields show source indicators. Context and message wires use pink, model references violet and text cyan. Select a wire to toggle it, or press T while it is selected. Disabled wires are dashed.
+
+Select a node for Run Node, Run Upstream, Rerun inputs and eligible pin controls. Rerun inputs uses a named successful inference's recorded inputs with current configuration. Earlier results outside a partial scope are labeled. Prompt Library copies instructions into the node. Built-ins are read-only and can be duplicated into editable user presets.
+
+Fixture review captures [comparison](images/c002-controlled-amnesia.png), [inference ports](images/c002-inference.png) and [Prompt Library](images/c002-prompt-library.png) show actual production UI. Both fixture answers are identical by design of the deterministic fixture.

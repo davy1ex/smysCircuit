@@ -201,5 +201,6 @@
     "edges",
     "viewport",
     "bindings"
-  ]
+  ],
+  "$comment": "Portable definitions only. The server additionally validates registered component configuration, typed ports, credentials, bindings and enabled graph topology. Local pins and run history are excluded."
 }

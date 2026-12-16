@@ -2,7 +2,7 @@
 
 **Stop chatting with computers. Start wiring them.**
 
-A local visual workbench for building and inspecting reusable LLM circuits. C001 implements a connected Text Input → LLM Inference → Markdown Viewer circuit with a registry-driven server executor.
+A local visual workbench for building and inspecting reusable LLM circuits. C002 adds explicit context, reusable prompts, scoped execution and portable workflows to the registry-driven canvas.
 
 ## Run locally
 
@@ -43,6 +43,14 @@ The workspace uses TypeScript, React Flow, Fastify, Zod and SQLite. Shared brows
 
 Read [AGENTS.md](AGENTS.md), [architecture](docs/ARCHITECTURE.md), [component contract](docs/COMPONENT_CONTRACT.md), [security](docs/SECURITY.md), and [acceptance matrix](docs/ACCEPTANCE.md) before extending the project. Later slices remain unimplemented. Source extensions execute with local OS permissions and require manual review and registration.
 
-The design package also includes the [PRD](docs/PRD.md), [UX](docs/UX.md), [roadmap](docs/ROADMAP.md), [execution semantics](docs/EXECUTION.md), [workflow format](docs/WORKFLOW_FORMAT.md), [node catalog](docs/NODE_CATALOG.md), [video scenarios](docs/VIDEO_MVP.md), and [decisions](docs/DECISIONS.md). The examples beyond Live Wire remain design fixtures.
+The design package also includes the [PRD](docs/PRD.md), [UX](docs/UX.md), [roadmap](docs/ROADMAP.md), [execution semantics](docs/EXECUTION.md), [workflow format](docs/WORKFLOW_FORMAT.md), [node catalog](docs/NODE_CATALOG.md), [video scenarios](docs/VIDEO_MVP.md), and [decisions](docs/DECISIONS.md). Live Wire and Controlled Amnesia are runnable with a configured provider. Later examples remain design fixtures.
 
 License target is MIT, pending owner approval and identification of the copyright holder. See [LICENSE.template](LICENSE.template).
+
+## Controlled Amnesia
+
+Choose **New → Controlled Amnesia example**, configure a trusted provider, then select it on the Shared model node. Run the circuit to compare the two viewers. Select the opinion wire and disable it. Select Opinion-aware critic and choose **Run Node** to reuse the explicitly selected run's unchanged upstream outputs. Inspect **Raw** to see the outgoing request. Use **Run Upstream** if inputs are missing or stale.
+
+Select an inference node to pin its committed output or replay recorded inputs with current settings. The Prompts toolbar opens the persistent library. System Prompt nodes can load copied instructions or save them as a preset. Import creates an inert new circuit and requires local provider binding. Export includes embedded text and instructions, so review them before sharing.
+
+Review [C002 handoff](HANDOFF.md) and [fixture evidence](docs/STATUS.md).

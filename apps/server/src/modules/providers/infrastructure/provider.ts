@@ -4,7 +4,7 @@ import { BlockList, isIP } from 'node:net';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { z } from 'zod';
-import type { Provider, ProviderInput } from '@circuits/contracts';
+import type { Provider, ProviderInput, ExplicitMessage } from '@circuits/contracts';
 import { providerInputSchema } from '@circuits/contracts';
 import type { ProviderGateway } from '../application/port.ts';
 import type { Store } from '../../../shared/store.ts';
@@ -114,12 +114,15 @@ export class Providers implements ProviderGateway {
     return this.dto(this.row(keyId));
   }
   async infer(profile: Provider, system: string, input: string, signal: AbortSignal,
-    onDelta: (s: string) => void, onUsage: (u: Record<string,number>) => void, onSend: (payload: Record<string,unknown>) => void): Promise<string> {
+    onDelta: (s: string) => void, onUsage: (u: Record<string,number>) => void, onSend: (payload: Record<string,unknown>) => void, extra?:{context?:string[];memory?:ExplicitMessage[]}): Promise<string> {
     const row = this.row(profile.id);
     this.requireTrust(this.dto(row));
     if (row.revision !== profile.revision) throw new SafeError('STALE', 'Provider changed since approval', 409);
     const payload = { model: row.model, stream: !!row.stream, messages: [
-      ...(system ? [{ role: 'system', content: system }] : []), { role: 'user', content: input }
+      ...(system ? [{ role: 'system', content: system }] : []),
+      ...(extra?.memory ?? []),
+      ...(extra?.context ?? []).map(content=>({role:'user',content:'Additional context:\n'+content})),
+      { role: 'user', content: input }
     ] };
     const body = JSON.stringify(payload);
     if (Buffer.byteLength(body) > 262144) throw new SafeError('LIMIT', 'Request exceeds 256 KiB', 422);

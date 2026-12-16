@@ -23,3 +23,9 @@ Imported workflow JSON validated, bounded, no code, no automatic installs or exe
 
 ## Deferred Python and tools
 Do not create a generic FastAPI arbitrary-code endpoint in P0. If approved later, prefer a bounded child process with explicit trusted-code consent, timeout/output caps, process-tree termination, isolated workdir and reduced environment; real sandboxing is separate and must not be claimed. Imported code inert. Researcher uses chosen search API and separate fetch with SSRF defenses, quotas, citations/provenance; tool-call support requires verified provider capabilities, tool schemas, explicit permissions and bounded loop. Telegram/remote workflow invocation require effect approvals and no auto replay.
+
+## C002 boundaries
+
+Explicit context and message sources enter requests only through enabled connections or deliberately replayed snapshots. System overrides replace inline instructions. Model references resolve through existing local provider bindings and vault trust checks. Pins and history remain local and are excluded from workflow exports. Embedded text is included and may contain private information, so the export dialog offers a preview.
+
+Imported drafts cannot execute source code. Known configurations are strictly validated and credential-named configuration fields are rejected recursively. Literal text can still contain sensitive information entered by the operator. The request inspector records the same logical body serialized for HTTP and excludes authorization headers. File, profile and tool capabilities remain unimplemented.

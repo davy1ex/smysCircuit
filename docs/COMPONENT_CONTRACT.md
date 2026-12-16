@@ -45,3 +45,9 @@ type NodeResult =
 
 ## Compatibility
 Portable workflow references exact versions. Unknown types/versions render unresolved placeholders; execution blocked if in target plan. No silent upgrades, fallback or auto-install. Version migrations explicit and previewable, preserve source JSON. Registry contract version separate from workflow format version. Extensions must not ship secrets, downloaded executables or hidden calls. Document ownership and third-party licenses.
+
+## C002 additions
+
+The manifest's optional `overriddenBy` field identifies the input port controlling an inline field. The editor displays its connected source. `promptField` enables the copy-based prompt library controls. The `json` field control currently edits ordered explicit messages. The existing typed port contract supports context, messages and model references.
+
+Source components return values without invoking a model. Model Provider emits a symbolic local alias. The shared inference service accepts explicit context and messages and resolves approved provider references on the server. Contributions must declare capabilities, validate configuration and outputs, and include deterministic tests and documentation. No runtime source installation is supported.

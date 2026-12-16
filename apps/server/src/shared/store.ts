@@ -43,6 +43,8 @@ export class Store {
         CREATE TABLE IF NOT EXISTS provider_probes (id TEXT PRIMARY KEY, provider_id TEXT NOT NULL REFERENCES providers(id), revision INTEGER NOT NULL, calls INTEGER NOT NULL, status TEXT NOT NULL, at TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, workflow_id TEXT NOT NULL, status TEXT NOT NULL, snapshot TEXT NOT NULL, body TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS artifacts (id TEXT PRIMARY KEY, run_id TEXT NOT NULL REFERENCES runs(id), node_id TEXT NOT NULL, port TEXT NOT NULL, body TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS pins (workflow_id TEXT NOT NULL REFERENCES workflows(id), node_id TEXT NOT NULL, run_id TEXT NOT NULL REFERENCES runs(id), PRIMARY KEY(workflow_id,node_id));
+        CREATE TABLE IF NOT EXISTS prompts (id TEXT PRIMARY KEY, name TEXT NOT NULL, content TEXT NOT NULL, revision INTEGER NOT NULL, builtin INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS events (run_id TEXT NOT NULL REFERENCES runs(id), seq INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY(run_id,seq));
         UPDATE provider_probes SET status='interrupted' WHERE status='running';
         INSERT OR IGNORE INTO migrations VALUES (1);
