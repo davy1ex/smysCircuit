@@ -1,3 +1,21 @@
+# Current product sequence
+
+C002.2 is the current implementation baseline. The next slice is C002.3, subject to owner approval. The mandatory video demonstrations remain Controlled Amnesia, Human Interlock and Copium Detector.
+
+| Slice | Outcome | Architectural prerequisites |
+|---|---|---|
+| C002.3 — Workflow Workspace | Tabs, lifecycle, independent editor state, group clipboard, import into new tabs and demo library | Workflow-keyed state and save coordination, execution activity ownership, explicit binding and deletion policy |
+| C003 — Human Interlock | Task Decoder and durable approve/edit/reject gate | Validated task schema, persisted gate decisions, resumable execution and single-use authorization |
+| C004 — Human Profile & File Context | Explicit profile and authorized file sources | Local source bindings, file access threat model, sensitivity and destination-bound disclosure |
+| C005 — Copium Detector | Reusable audit branches and synthesis | C004 sources, role contracts and fan-in; preserve uncertainty and human judgment |
+| C006 — Component Workshop | Practical reviewed component contribution workflow | Existing registry, expanded developer tooling and review guidance |
+| C007 — Circuit Architect, experimental | Explore assisted graph construction | Validated inert graph proposals and explicit execution authorization |
+| C008 — Community & Release | Review community contribution and release evidence | License approval, security review, owner acceptance and real demo evidence |
+
+No additional mandatory video scope is approved here. The [audit](ARCHITECTURE_AUDIT.md#c0023-readiness) proposes an implementation order for C002.3. Future slices require owner approval. The original sequence below is retained for historical context.
+
+## Historical roadmap
+
 # Roadmap — fresh repository, gated vertical slices
 
 Video target is urgent; timebox and simplify secondary features, not correctness. These are proposed slices, not measured durations or a promise of implementation in 24 hours. Owner approves each next slice. No reuse of predecessor completion tags.

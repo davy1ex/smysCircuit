@@ -1,0 +1,93 @@
+# Persistence
+
+Store in apps/server/src/shared/store.ts opens node:sqlite DatabaseSync in a dedicated directory. It enforces directory ownership and mode, uses an instance PID lock, enables WAL and foreign keys, and creates a separate 32-byte vault.key. The default directory is ~/.thinking-circuits. Back up the entire stopped directory together with its key.
+
+## Schema
+
+```mermaid
+erDiagram
+  workflows ||--o{ provider_bindings : workflow_id
+  providers ||--o{ provider_bindings : provider_id
+  providers ||--o| provider_trust : provider_id
+  workflows ||--o{ pins : workflow_id
+  runs ||--o{ pins : run_id
+  runs ||--o{ artifacts : run_id
+  runs ||--o{ events : run_id
+  workflows {
+    text id PK
+    integer revision
+    text definition
+  }
+  providers {
+    text id PK
+    text alias UK
+    text endpoint
+    text model
+    integer stream
+    integer revision
+    text secret
+  }
+  provider_trust {
+    text provider_id PK,FK
+    text endpoint
+  }
+  provider_bindings {
+    text workflow_id PK,FK
+    text alias PK
+    text provider_id FK
+  }
+  provider_probes {
+    text id PK
+    text provider_id
+    integer revision
+    integer calls
+    text status
+    text at
+  }
+  runs {
+    text id PK
+    text workflow_id
+    text status
+    text snapshot
+    text body
+  }
+  artifacts {
+    text id PK
+    text run_id FK
+    text node_id
+    text port
+    text body
+  }
+  events {
+    text run_id PK,FK
+    integer seq PK
+    text body
+  }
+  pins {
+    text workflow_id PK,FK
+    text node_id PK
+    text run_id FK
+  }
+  prompts {
+    text id PK
+    text name
+    text content
+    integer revision
+    integer builtin
+  }
+  migrations {
+    integer version PK
+  }
+```
+
+All declared relationships above are SQLite foreign keys. runs.workflow_id and provider_probes.provider_id are logical references without foreign keys. Prompts are independent. Attempts are JSON inside runs.body. Snapshots contain definition and safe binding/provider metadata. Events and artifacts also contain JSON bodies. There is no separate viewport table.
+
+Workflow updates compare revisions in server.ts and increment the stored revision. Binding changes can share a transaction with graph updates. Run insertion and artifact commitment use Store.transaction; individual event and status writes outside those transactions are possible. SqliteRunRepository implements the execution repository. Prompt and provider revisions are handled by their respective modules.
+
+## Migration and recovery
+
+Startup uses CREATE TABLE IF NOT EXISTS and inserts markers 1 and 2. These markers do not implement a general ordered migration runner. The context migration in workflows/domain/graph.ts transforms legacy node config on read and writes the new form on save. The engine converts historical string context during delivery without changing history. Startup marks unfinished runs and probes interrupted. No inference resumes automatically.
+
+Schema evolution needs explicit upgrade tests and backups. CREATE IF NOT EXISTS cannot alter existing columns. There are no cascading deletes or workflow/run deletion routes. Lock recovery relies on PID liveness, so PID reuse can require operator investigation. Runs and event history grow until the data directory is managed externally.
+
+Browser reload retains database records, pins and prompts. Server restart retains them and interrupts active work. Portable export and import contain only the definition, including literal text and layout. Import creates a new local ID without bindings, pins or history. Node duplication copies config with new identity and no wires. Workflow duplication and deletion have no dedicated UI or API route.

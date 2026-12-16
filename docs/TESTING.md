@@ -1,0 +1,18 @@
+# Testing
+
+Use Node 24 and npm. Run from the repository root.
+
+```sh
+npm ci
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run test:e2e
+```
+
+npm test includes architecture, unit and integration tests. tests/architecture/layers.test.ts checks selected import rules and registry dispatch. tests/unit covers graph validation, context and execution-view reducers. tests/integration/circuit.test.ts uses temporary SQLite and tests/fixtures/provider.ts for loopback HTTP responses, failure, cancellation, revision conflicts, isolation, trust and extension execution. Browser tests use the production build and isolated server through scripts/e2e-server.mjs. Playwright needs Chrome or its installed Chromium.
+
+Tests make no live provider calls. Loopback listeners and browser processes require local permission. The initial sandbox run failed with EPERM on listen. See [STATUS](STATUS.md) for the successful permitted run and environment. Browser tests do not establish physical trackpad behavior, remote provider compatibility or owner acceptance.
+
+Manual review should cover keyboard and pointer wiring, canvas pan/zoom on actual trackpad hardware, side-by-side viewers, private transfer consent, stale results and workflow switching. Live inference requires separate owner approval.

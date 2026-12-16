@@ -1,3 +1,7 @@
+# Acceptance scope
+
+This matrix includes future product gates. Consult [Status](STATUS.md) and [Feature matrix](FEATURE_MATRIX.md) for actual evidence and pending owner review. A passing fixture does not establish live acceptance.
+
 # Acceptance matrix
 
 U unit; I integration; E production browser E2E; A architecture; M manual owner review; L separately authorized live provider smoke. All relevant rows mandatory for their slice unless owner approves explicit deferral. No mock represented as live. Actual evidence goes in STATUS.
