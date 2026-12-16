@@ -117,3 +117,7 @@ Context nodes show an ordered document list with expandable title, text and sens
 The compact tab strip supports horizontal scrolling, close and keyboard navigation. Workflows opens the library for rename, duplicate and confirmed deletion. New opens blank or example circuits. Pending and failed saves appear on their tabs. A background-run control opens the owning workflow. Shift-click or Cmd/Ctrl-click selects multiple nodes. Copy and paste preserve internal wiring. Cross-workflow provider references need local selection.
 
 [Workspace](images/c0023-workspace.png) · [Background run](images/c0023-background.png) · [Running after switching back](images/c0023-running.png) · [Pasted group](images/c0023-clipboard.png)
+
+## C003 human controls
+
+An amber node shows the original proposal and the controls for its interaction mode. Textareas support scrolling and resizing for review. The waiting tab indicator remains visible across workflow switches. A waiting run occupies the single global execution slot. If its node was removed from the editable definition, the pending controls appear on the canvas separately. Provider trust and private transfer confirmation remain independent.

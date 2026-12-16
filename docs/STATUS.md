@@ -219,3 +219,9 @@ See [Architecture audit](ARCHITECTURE_AUDIT.md) and [Findings](TECHNICAL_DEBT.md
 ## C003.1 — Durable lifecycle
 
 Lint, typecheck, 33 unit/integration/architecture tests and production build passed. The new isolated SQLite integration test covers restart while waiting, immutable revision, duplicate and wrong-workflow actions, exact edited delivery and no repeated upstream work. Initial sandbox listener attempt failed with EPERM and passed with loopback permission. Existing Vite chunk-size warning remains. Browser controls follow in C003.2. No live inference was performed.
+
+## C003.2 — Human Interlock controls
+
+The registered component supports approval, review and edit, and human response. Automated verification follows below. Owner acceptance remains pending.
+
+C003.2 verification passed lint, typecheck, 34 unit/integration/architecture tests, production build and 14 existing production Chrome tests. An initial architecture check caught a sibling-feature import; the reusable interaction view moved to entities and the checks passed. Browser acceptance for the new controls is part of C003.3.

@@ -21,3 +21,7 @@ The source-only community example registers community.context-source, community.
 ## Planned
 
 Human Interlock and Task Decoder belong to C003. Human Profile, file context and Copium Detector roles belong to C004. Component Workshop is planned for C006. Conditional branches, loops, tools and Python have no runtime implementation. See [Roadmap](ROADMAP.md).
+
+## Human Interlock
+
+Human Interlock accepts a TEXT proposal and emits TEXT after approval, editing or an independent response. Approval, Review & Edit and Human Response are selected in the mode field. Rejection, cancellation and scoped Stop terminate the run. The component performs no inference. Original and accepted values remain in local run evidence.

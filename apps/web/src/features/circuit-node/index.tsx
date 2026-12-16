@@ -1,33 +1,35 @@
 import { createContext, useContext, useState } from 'react';
 import { Handle, Position, NodeResizer } from '@xyflow/react';
 import type { NodeProps, Node } from '@xyflow/react';
-import type { Attempt, CircuitNode, Manifest, NodeStatus, Provider } from '@circuits/contracts';
+import type { Attempt, CircuitNode, Manifest, NodeStatus, Provider, HumanAction, Interaction } from '@circuits/contracts';
 import { messagesSchema, contextConfigSchema, makeContextDocument } from '@circuits/contracts';
+import {HumanInteraction} from '../../entities/human-interaction/index.tsx';
 import { Markdown, downloadText } from '../../entities/markdown/index.tsx';
 
-export type CircuitFlowNode = Node<{node:CircuitNode; manifest:Manifest; attempt?:Attempt; preview?:string; connected?:Record<string,string>; pinned?:boolean; earlier?:boolean; executionStatus?:NodeStatus; stale?:boolean}, 'circuit'>;
+export type CircuitFlowNode = Node<{node:CircuitNode; manifest:Manifest; attempt?:Attempt; preview?:string; connected?:Record<string,string>; pinned?:boolean; earlier?:boolean; executionStatus?:NodeStatus; stale?:boolean; canRespond?:boolean}, 'circuit'>;
 export const NodeControls = createContext<{
   update:(id:string, config:Record<string,unknown>)=>void; resize:(id:string,size:{width:number;height:number})=>void;
   inspect:(id:string)=>void; providers:Provider[]; bindings:Record<string,string>;
   selectProvider:(nodeId:string,field:string,providerId:string)=>void;
   portAction:(nodeId:string,port:string,direction:'input'|'output')=>void;
   configs:Record<string,Record<string,unknown>>;
+  respond:(interaction:Interaction,action:HumanAction)=>Promise<void>;
   promptLibrary:(nodeId:string)=>void;
   ordered:Record<string,{id:string;label:string;enabled:boolean}[]>;
   reorder:(nodeId:string,edgeId:string,offset:number)=>void;
-}>({ update:()=>{}, resize:()=>{}, inspect:()=>{}, providers:[], bindings:{}, selectProvider:()=>{}, portAction:()=>{}, configs:{},promptLibrary:()=>{},ordered:{},reorder:()=>{} });
+}>({ update:()=>{}, resize:()=>{}, inspect:()=>{}, providers:[], bindings:{}, selectProvider:()=>{}, portAction:()=>{}, configs:{},respond:async()=>{},promptLibrary:()=>{},ordered:{},reorder:()=>{} });
 
 export function defaultNodeWidth(manifest:Manifest) {
-  return manifest.renderer==='markdown' ? 340 : manifest.capabilities.includes('llm') ? 300 : 260;
+  return manifest.behavior==='human' ? 340 : manifest.renderer==='markdown' ? 340 : manifest.capabilities.includes('llm') ? 300 : 260;
 }
 
 export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
   const {node,manifest,attempt,preview,connected,pinned,earlier,executionStatus,stale} = data;
-  const {update,resize,inspect,providers,configs,bindings,selectProvider,portAction,promptLibrary,ordered,reorder} = useContext(NodeControls);
+  const {update,resize,inspect,providers,configs,bindings,selectProvider,portAction,promptLibrary,ordered,reorder,respond} = useContext(NodeControls);
   const config = configs[node.id] ?? node.config;
   const isViewer = manifest.renderer === 'markdown';
   const isModel = manifest.capabilities.includes('llm');
-  const accent = isViewer ? 'display' : isModel ? 'inference' : 'source';
+  const accent = manifest.behavior==='human' ? 'human' : isViewer ? 'display' : isModel ? 'inference' : 'source';
   const output = attempt?.status === 'succeeded' || attempt?.pinnedFrom
     ? (isViewer ? attempt.inputs.text?.[0]?.value : Object.values(attempt.outputs ?? {})[0]?.value)
     : undefined;
@@ -73,12 +75,21 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
         {attempt?.pinnedFrom && <div className="connected-source">Reused · {attempt.pinnedFrom.runId.slice(0,8)}</div>}
         {manifest.category==='Unresolved' && <div className="status-error">Unsupported {node.type} @ {node.version}</div>}
         {provider && <div className="connected-source">{provider.model} · {provider.endpoint}</div>}
+        {data.canRespond && attempt?.interaction && <HumanInteraction key={attempt.interaction.id} interaction={attempt.interaction} onAction={a=>respond(attempt.interaction!,a)}/>}
+        {attempt?.interaction?.action && <details className="output-disclosure">
+          <summary>Human decision · {attempt.interaction.action.action}</summary>
+          <div className="monitor-text"><pre>{JSON.stringify(attempt.interaction,null,2)}</pre></div>
+        </details>}
         {!isViewer && manifest.fields.map(f=>f.overriddenBy && connected?.[f.overriddenBy] ?
           <div className="connected-source" key={f.key}>{f.label} · {connected[f.overriddenBy]}</div> :
           f.kind==='documents' ? <DocumentsEditor key={f.key} value={config[f.key]} onChange={value=>update(node.id,{[f.key]:value})}/> :
           f.kind==='sensitivity' ? <label className="field-row" key={f.key}><span>{f.label}</span>
             <select aria-label={node.label+' '+f.label} value={String(config[f.key] ?? 'normal')} onChange={e=>update(node.id,{[f.key]:e.target.value})}>
               <option value="normal">Normal</option><option value="private">Private</option>
+            </select></label> :
+          f.kind==='mode' ? <label className="field-row" key={f.key}><span>{f.label}</span>
+            <select aria-label={node.label+' '+f.label} value={String(config[f.key] ?? '')} onChange={e=>update(node.id,{[f.key]:e.target.value})}>
+              {f.options?.map(option=><option key={option} value={option}>{option}</option>)}
             </select></label> :
           f.kind==='json' ? <MessagesEditor key={f.key} value={config[f.key]} onChange={value=>update(node.id,{[f.key]:value})}/> :
           <label key={f.key} className={f.kind==='provider'?'field-row':f.multiline?'field-stack':'field-row'}>

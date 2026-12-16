@@ -16,11 +16,11 @@ export function deliveryForEdge(view:ExecutionView|undefined,runId:string|undefi
 }
 export function executionView(run:Run):ExecutionView {
   return {
-    runId:run.id,live:run.status==='queued' || run.status==='running',lastSeq:0,
+    runId:run.id,live:run.status==='queued' || run.status==='running' || run.status==='waiting_for_human',lastSeq:0,
     nodes:Object.fromEntries(run.attempts.map(a=>[a.nodeId,a.status])),deliveries:{}
   };
 }
-const terminal=(s:NodeStatus)=>!['queued','running'].includes(s);
+const terminal=(s:NodeStatus)=>!['queued','running','waiting_for_human'].includes(s);
 const terminalStatuses:NodeStatus[]=['succeeded','failed','cancelled','interrupted','skipped'];
 
 // The subscription supplies its run identity. Selection and workflow edits never enter this reducer.
@@ -35,6 +35,7 @@ export function applyExecutionEvent(view:ExecutionView,runId:string,event:RunEve
     const status=event.data.status as NodeStatus;
     if(terminalStatuses.includes(status)) next={...next,nodes:{...view.nodes,[id]:status}};
   }
+  if(event.type==='human.requested' && id) next={...next,nodes:{...view.nodes,[id]:'waiting_for_human'}};
   if(event.type==='node.reused' && id) next={...next,nodes:{...view.nodes,[id]:'skipped'}};
   if(event.type==='inputs.resolved' && id && !terminal(view.nodes[id] ?? 'queued')) {
     const inputs=event.data.inputs as Record<string,ArtifactValue[]>|undefined;

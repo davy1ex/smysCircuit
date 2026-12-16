@@ -277,3 +277,15 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 var(--mono) }
 .tab-save.failed,.tab-save.conflict { color:var(--error) }
 .dialog .example-list { margin-top:10px }
 .field-row:has(.status-error) { flex-wrap:wrap }
+
+.circuit-card.human { --accent:var(--signal-amber); --header:#403628; --body:#2c2821; border-color:#65533a }
+.circuit-card.waiting_for_human { border-color:var(--signal-amber); box-shadow:0 0 0 1px #ffc66d55,0 3px 9px #0005 }
+.state-dot.waiting_for_human,.tab-waiting { background:var(--signal-amber); border-radius:50%; width:7px; height:7px; display:inline-block; flex:none }
+.human-interaction { display:flex; flex-direction:column; gap:7px; padding:8px; border:1px solid #80643e; border-radius:4px; background:#28231d; color:var(--text) }
+.human-interaction > strong,.human-interaction > small { color:var(--signal-amber); font:600 11px var(--mono); letter-spacing:.06em }
+.human-interaction > small { font-size:9px }
+.human-interaction textarea { width:100%; min-height:75px; resize:vertical; background:#161411; color:var(--text); border:1px solid #66543d; border-radius:4px; padding:6px; font:12px/1.45 inherit }
+.human-actions { display:flex; flex-wrap:wrap; gap:4px }
+.human-actions button { padding:4px 6px; font-size:11px }
+.human-actions .human-primary { color:#21190e; background:var(--signal-amber); border-color:var(--signal-amber) }
+.pending-fallback { position:absolute; z-index:8; top:12px; right:12px; width:340px; max-height:80%; overflow:auto; background:var(--panel); padding:8px; border:1px solid var(--signal-amber); border-radius:5px }

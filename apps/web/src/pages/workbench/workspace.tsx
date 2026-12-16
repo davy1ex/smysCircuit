@@ -89,7 +89,7 @@ export function Workspace() {
   },[]);
   const statusChanged=useCallback((id:string,state:SaveState)=>setStatuses(old=>old[id]===state ? old : {...old,[id]:state}),[]);
   const finished=useCallback((r:Run)=>{runGeneration.current++;setActiveRun(current=>current?.id===r.id ? null : current);},[]);
-  const started=useCallback((r:Run)=>{runGeneration.current++;setActiveRun(['queued','running'].includes(r.status) ? r : null);},[]);
+  const started=useCallback((r:Run)=>{runGeneration.current++;setActiveRun(['queued','running','waiting_for_human'].includes(r.status) ? r : null);},[]);
   const openNew=()=>{setName('Untitled circuit');setNewDialog(true);setLibrary(false);};
   async function closeTab(id:string) {
     if(working) return;
@@ -170,14 +170,14 @@ export function Workspace() {
                 requestAnimationFrame(()=>shell.current?.querySelector<HTMLElement>('.document-editor.visible [data-workflow-id="'+CSS.escape(next)+'"][role=tab]')?.focus());
               }
             }}>
-            {activeRun?.workflowId===id && <i className="tab-running" title="Execution active"/>}{r.definition.name}
+            {activeRun?.workflowId===id && <i className={activeRun.status==='waiting_for_human'?'tab-waiting':'tab-running'} title={activeRun.status==='waiting_for_human'?'Waiting for human':'Execution active'}/>}{r.definition.name}
             {statuses[id] && statuses[id]!=='saved' && <span className={'tab-save '+statuses[id]} title={statuses[id]} aria-label={'Save '+statuses[id]}>{statuses[id]==='failed' || statuses[id]==='conflict' ? '!' : '•'}</span>}
           </button>
           <button className="tab-close" aria-label={'Close '+r.definition.name} onClick={()=>void closeTab(id)}>×</button>
         </div>;
       })}
     </div>
-    {activeRun && activeRun.workflowId!==active && <button className="background-run" onClick={()=>void openExisting(activeRun.workflowId)}>● Background run</button>}
+    {activeRun && activeRun.workflowId!==active && <button className="background-run" onClick={()=>void openExisting(activeRun.workflowId)}>{activeRun.status==='waiting_for_human'?'● Waiting for human':'● Background run'}</button>}
     {probing && <span className="background-run">Provider probe active</span>}
   </div>;
   return <div className="workspace-shell" ref={shell}>
