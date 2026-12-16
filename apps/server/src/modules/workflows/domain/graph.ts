@@ -20,6 +20,15 @@ export function validateGraph(raw: unknown, registry: RegistryPort, complete: bo
   if (complete && !graph.nodes.length) return invalid('Circuit is empty');
   const nodes = new Map(graph.nodes.map(n => [n.id, n]));
   if (nodes.size !== graph.nodes.length) return invalid('Duplicate node ID');
+  const groupIds=new Set<string>(), membership=new Set<string>();
+  for(const group of graph.groups ?? []) {
+    if(nodes.has(group.id) || groupIds.has(group.id)) return invalid('Duplicate group ID');
+    groupIds.add(group.id);
+    for(const member of group.members) {
+      if(!nodes.has(member) || membership.has(member)) return invalid('Invalid or repeated group member');
+      membership.add(member);
+    }
+  }
   if (new Set(graph.edges.map(e => e.id)).size !== graph.edges.length) return invalid('Duplicate edge ID');
   for (const n of graph.nodes) {
     if (containsCredentialField(n.config)) return invalid('Workflow configuration cannot contain credential fields');

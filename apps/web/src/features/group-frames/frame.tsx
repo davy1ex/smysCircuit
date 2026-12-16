@@ -1,0 +1,17 @@
+import { NodeResizer } from '@xyflow/react';
+import type { Node, NodeProps } from '@xyflow/react';
+import type { GroupFrame, NodeStatus } from '@circuits/contracts';
+
+export type FrameFlowNode=Node<{frame:GroupFrame;summary:{status:NodeStatus|'idle';completed:number;total:number;active?:string};
+  resize:(id:string,position:{x:number;y:number},size:{width:number;height:number})=>void},'frame'>;
+export function FrameCard({data,selected}:NodeProps<FrameFlowNode>) {
+  const {frame,summary,resize}=data;
+  return <div className={'group-frame '+frame.color+' '+summary.status+(selected?' frame-selected':'')}
+    style={{'--frame-opacity':frame.opacity} as React.CSSProperties}>
+    <NodeResizer isVisible={selected} minWidth={160} minHeight={100} maxWidth={20000} maxHeight={20000}
+      onResizeEnd={(_,p)=>resize(frame.id,{x:p.x,y:p.y},{width:p.width,height:p.height})}/>
+    <header className="group-header"><strong>{frame.title}</strong>
+      {summary.status!=='idle' && <small>{summary.status.replaceAll('_',' ')} · {summary.completed}/{summary.total}</small>}
+    </header>
+  </div>;
+}
