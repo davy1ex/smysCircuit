@@ -93,3 +93,7 @@ Schema evolution needs explicit upgrade tests and backups. CREATE IF NOT EXISTS 
 Browser reload retains database records, pins and prompts. Browser localStorage retains open tab IDs and the active ID. Viewports are saved in the workflow definition. Server restart retains them and interrupts active work. Portable export and import contain only the definition, including literal text and layout. Import creates a new local ID without bindings, pins or history. Workflow duplication creates a new identity and copies the definition and validated local provider mappings. It omits runs, artifacts and pins. Shared provider and prompt records survive deletion. Node clipboard fragments carry definitions and internal edges only.
 
 The startup seed marker 3 prevents recreating the initial workflow after the user deletes the last workflow. It changes no table shape.
+
+## C003 interaction storage
+
+Migration 4 adds the interactions table and a unique pending-request index per run. Each row stores the request, action evidence and frozen continuation. The run snapshot remains in runs. Acceptance and artifact commitment share a transaction. Waiting runs survive restart. Active runs are interrupted without replay.

@@ -1,4 +1,4 @@
-import type { ArtifactValue, Run, RunEvent } from '@circuits/contracts';
+import type { ArtifactValue, Run, RunEvent, Interaction } from '@circuits/contracts';
 import type { RunRepository } from '../domain/repository.ts';
 import type { Store } from '../../../shared/store.ts';
 import { SafeError } from '../../../shared/errors.ts';
@@ -6,7 +6,23 @@ import { SafeError } from '../../../shared/errors.ts';
 export class SqliteRunRepository implements RunRepository {
   constructor(private store:Store) {}
   unfinished(): Run[] {
-    return (this.store.db.prepare("SELECT body FROM runs WHERE status IN ('queued','running')").all() as {body:string}[]).map(r=>JSON.parse(r.body) as Run);
+    return (this.store.db.prepare("SELECT body FROM runs WHERE status IN ('queued','running','waiting_for_human')").all() as {body:string}[]).map(r=>JSON.parse(r.body) as Run);
+  }
+  snapshot(id:string):unknown {
+    const row=this.store.db.prepare('SELECT snapshot FROM runs WHERE id=?').get(id) as {snapshot:string};
+    return JSON.parse(row.snapshot);
+  }
+  suspend(i:Interaction, continuation:unknown) {
+    this.store.db.prepare('INSERT INTO interactions VALUES (?,?,?,?,?,?,?)').run(i.id,i.runId,i.workflowId,i.nodeId,'pending',JSON.stringify(i),JSON.stringify(continuation));
+  }
+  interaction(id:string) {
+    const row=this.store.db.prepare('SELECT body,state,continuation FROM interactions WHERE id=?').get(id) as {body:string;state:string;continuation:string}|undefined;
+    if (!row) throw new SafeError('NOT_FOUND','Interaction not found',404);
+    return {interaction:JSON.parse(row.body) as Interaction,state:row.state,continuation:JSON.parse(row.continuation) as unknown};
+  }
+  resolve(i:Interaction,state:string) {
+    const result=this.store.db.prepare("UPDATE interactions SET state=?,body=? WHERE id=? AND state='pending'").run(state,JSON.stringify(i),i.id);
+    if (!result.changes) throw new SafeError('STALE','Interaction is no longer pending',409);
   }
   get(id:string): Run {
     const row=this.store.db.prepare('SELECT body FROM runs WHERE id=?').get(id) as {body:string}|undefined;

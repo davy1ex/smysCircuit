@@ -132,3 +132,7 @@ The tests do not establish physical trackpad behavior, long-running storage pres
 ## C002.3 implementation follow-up
 
 The audit above describes the historical f611a62 baseline. C002.3 implements its recommended workspace sequence. The workspace retains one editor and save coordinator per open ID, with a global active-run indicator and a shared validated clipboard. Lifecycle uses revisioned definitions and explicit transactional deletion. The scheduler and portable format remain unchanged. See [State ownership](STATE_MANAGEMENT.md) and [Persistence](PERSISTENCE.md) for current behavior.
+
+## C003 lifecycle follow-up
+
+The generic component interaction contract and SQLite continuation preserve the frozen run at a durable waiting boundary. The engine retains one global slot. See [Human interaction](HUMAN_INTERACTION.md) for transitions, recovery and partial-run restrictions.

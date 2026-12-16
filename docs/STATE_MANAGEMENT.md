@@ -27,3 +27,7 @@ stateDiagram-v2
 Switching changes visibility and input ownership while retaining editor instances and their save loops. A save response updates only its editor's record and the matching workspace list entry. Run flushes the latest graph before planning. Closing an editor flushes first and leaves the server execution intact. A reopened document loads its own history and pins.
 
 Multiple browser windows use revision conflicts without collaborative merging. Unsaved drafts are lost on a crash. Browser storage can be unavailable or cleared. Mounted editors and their selected-run subscriptions consume resources as tab count grows. Server restart interrupts active work without replay.
+
+## C003 waiting ownership
+
+The server owns pending interactions and their continuation. Browser tabs only display them. A waiting run occupies the global slot and remains available through workflow history after closing a tab or restarting the server. Editing the definition does not change the run snapshot.

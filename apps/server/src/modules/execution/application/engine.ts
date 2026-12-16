@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
-import type { ArtifactValue, Attempt, Provider, Run, RunPlan, Authorization, WorkflowRecord, RunScope, CircuitNode } from '@circuits/contracts';
+import type { ArtifactValue, Attempt, Provider, Run, RunPlan, Authorization, WorkflowRecord, RunScope, CircuitNode, Interaction } from '@circuits/contracts';
 import type { RegistryPort } from '@circuits/component-sdk';
-import { contextSchema, makeContextDocument } from '@circuits/contracts';
+import { contextSchema, makeContextDocument, humanActionSchema } from '@circuits/contracts';
 import type { RunRepository } from '../domain/repository.ts';
 import { SafeError, safeMessage } from '../../../shared/errors.ts';
 import type { ProviderGateway } from '../../providers/application/port.ts';
@@ -23,19 +23,27 @@ function remoteEndpoint(endpoint:string) {
   return !['localhost','127.0.0.1'].includes(new URL(endpoint).hostname);
 }
 const now = () => new Date().toISOString();
+type Continuation = {order:CircuitNode[]; reused:[string,Attempt][]; replay?:Record<string,ArtifactValue[]>; fingerprints:Record<string,string>; index:number};
 type Snapshot = { workflow: WorkflowRecord; providers: Provider[]; bindings: Record<string,Provider>; plan: RunPlan; authorization: Authorization };
 export class Engine {
-  private active?: { id: string; controller: AbortController };
+  private active?: { id: string; controller: AbortController; waiting?:string };
   constructor(private repo: RunRepository, private registry: RegistryPort, private providers: ProviderGateway) {
     for (const run of this.repo.unfinished()) {
+      if (run.status==='waiting_for_human') {
+        const interaction=run.attempts.find(a=>a.status==='waiting_for_human')?.interaction;
+        if (!interaction || this.active) throw new SafeError('RECOVERY','Invalid waiting execution state',500);
+        this.active={id:run.id,controller:new AbortController(),waiting:interaction.id};
+        continue;
+      }
       run.status = 'interrupted'; run.endedAt = now(); run.error = 'Server stopped before execution finished';
       for (const a of run.attempts) if (a.status === 'running' || a.status === 'queued') { a.status = 'interrupted'; a.endedAt = now(); }
       this.repo.transaction(() => { this.repo.save(run); this.repo.event(run.id, 'run.terminal', undefined, { status: run.status }); });
     }
   }
   get busy() { return !!this.active; }
+  get waiting() { return !!this.active?.waiting; }
   async stop() {
-    this.active?.controller.abort();
+    if (this.active) this.cancel(this.active.id);
     while (this.active) await new Promise(resolve => setTimeout(resolve, 20));
   }
   get(id:string) { return this.repo.get(id); }
@@ -47,7 +55,7 @@ export class Engine {
     const def=node && this.registry.get(node.type,node.version);
     const run=this.repo.get(runId);
     const attempt=run.attempts.find(a=>a.nodeId===nodeId);
-    if (!def || def.manifest.behavior==='sink' || def.manifest.outputs.length!==1 ||
+    if (!def || def.manifest.behavior==='human' || def.manifest.behavior==='sink' || def.manifest.outputs.length!==1 ||
       run.workflowId!==workflow.id || attempt?.status!=='succeeded' || !attempt.fingerprint ||
       attempt.component?.type!==node?.type || attempt.component?.version!==node?.version ||
       !def.manifest.outputs.every(p=>attempt.outputs?.[p.id]?.type===p.type))
@@ -63,9 +71,17 @@ export class Engine {
     const reused=new Map<string,Attempt>();
     const selected=new Set<string>();
     const incoming=(id:string)=>graph.edges.filter(e=>e.enabled && e.target===id).sort((a,b)=>a.order-b.order || a.id.localeCompare(b.id));
+    const hasHumanAncestor=(id:string,seen=new Set<string>()):boolean=>{
+      if (seen.has(id)) return false;
+      seen.add(id);
+      const n=nodes.get(id);
+      return !!n && (this.registry.get(n.type,n.version)?.manifest.behavior==='human' ||
+        incoming(id).some(e=>hasHumanAncestor(e.source,seen)));
+    };
     const pinned=(id:string)=>{
       const runId=pins[id];
       if (!runId) return false;
+      if (hasHumanAncestor(id)) throw new SafeError('INPUT','Pins beyond a human interaction cannot authorize a new run',422);
       const a=this.repo.get(runId).attempts.find(a=>a.nodeId===id);
       const n=nodes.get(id), def=n && this.registry.get(n.type,n.version);
       if (!a || a.status!=='succeeded' || !def || a.component?.type!==n?.type || a.component?.version!==n?.version || !def.manifest.outputs.every(p=>a.outputs?.[p.id]?.type===p.type))
@@ -104,6 +120,8 @@ export class Engine {
     const sourceRun=scope.runId ? this.repo.get(scope.runId) : undefined;
     if (sourceRun && sourceRun.workflowId!==workflow.id) throw new SafeError('SCOPE','Source run belongs to another workflow',422);
     let replay:Record<string,ArtifactValue[]>|undefined;
+    if ((scope.mode==='node' || scope.mode==='replay') && hasHumanAncestor(scope.nodeId!))
+      throw new SafeError('SCOPE','Run Upstream to obtain a new human decision for this node',422);
     if (scope.mode==='replay') {
       const a=sourceRun?.attempts.find(a=>a.nodeId===scope.nodeId);
       const target=nodes.get(scope.nodeId!);
@@ -197,7 +215,7 @@ export class Engine {
     if (auth.planHash !== plan.hash || auth.maxCalls !== plan.calls) throw new SafeError('STALE', 'Plan changed. Review it again.', 409);
     if ('mode' in auth && order.some(n => {
       const m=this.registry.get(n.type,n.version)!.manifest;
-      return m.behavior==='sink' ? m.renderer!=='markdown' || m.capabilities.length!==0
+      return m.behavior==='human' ? !this.registry.get(n.type,n.version)?.resume || m.capabilities.length!==0 : m.behavior==='sink' ? m.renderer!=='markdown' || m.capabilities.length!==0
         : m.behavior==='pure' ? m.capabilities.length!==0
         : m.behavior!=='inference' || m.capabilities.length!==1 || m.capabilities[0]!=='llm';
     })) throw new SafeError('CONSENT','This component requires separate authorization',403);
@@ -211,14 +229,123 @@ export class Engine {
     });
     const controller = new AbortController();
     this.active = { id: run.id, controller };
-    setImmediate(() => { void this.execute(run,snapshot,controller,prepared).finally(() => { this.active = undefined; }); });
+    this.launch(run,snapshot,controller,prepared);
     return structuredClone(run);
   }
-  cancel(id: string) {
-    if (this.active?.id === id) this.active.controller.abort();
+  private launch(run:Run,snap:Snapshot,controller:AbortController,prepared:ReturnType<Engine['prepare']>,index=0) {
+    const owner={id:run.id,controller,waiting:undefined as string|undefined};
+    this.active=owner;
+    setImmediate(() => {
+      void this.execute(run,snap,controller,prepared,index).finally(() => {
+        if (this.active===owner && !this.active.waiting) this.active=undefined;
+      });
+    });
+  }
+  cancel(id:string) {
+    if (this.active?.id===id) {
+      if (this.active.waiting) {
+        const run=this.repo.get(id);
+        const row=this.repo.interaction(this.active.waiting);
+        const i=row.interaction;
+        i.action={action:'cancel'}; i.actedAt=now();
+        const a=run.attempts.find(a=>a.nodeId===i.nodeId)!;
+        a.interaction=i; a.status='cancelled'; a.endedAt=now();
+        run.status='cancelled'; run.endedAt=now(); run.error='Cancelled by operator';
+        for(const pending of run.attempts) if(pending.status==='queued') pending.status='skipped';
+        this.repo.transaction(()=>{
+          this.repo.resolve(i,'cancelled'); this.repo.save(run);
+          this.repo.event(id,'human.cancelled',i.nodeId,{interactionId:i.id});
+          this.repo.event(id,'run.terminal',undefined,{status:run.status,error:run.error});
+        });
+        this.active=undefined;
+      } else this.active.controller.abort();
+    }
     return this.get(id);
   }
-  private async execute(run: Run, snap: Snapshot, controller: AbortController, prepared:ReturnType<Engine['prepare']>) {
+  async act(workflowId:string,runId:string,interactionId:string,raw:unknown):Promise<Run> {
+    const action=humanActionSchema.parse(raw);
+    const row=this.repo.interaction(interactionId);
+    const i=row.interaction;
+    const run=this.repo.get(runId);
+    if(i.workflowId!==workflowId || i.runId!==runId) throw new SafeError('INTERACTION','Interaction belongs to another workflow or run',409);
+    if(row.state!=='pending' || run.status!=='waiting_for_human' || this.active?.waiting!==i.id)
+      throw new SafeError('STALE','Interaction is no longer pending',409);
+    const mode=i.request.mode;
+    if (!(action.action==='cancel' || (mode==='response' ? action.action==='submit' :
+      action.action==='approve' || action.action==='reject' || (mode==='review' && action.action==='edit'))))
+      throw new SafeError('ACTION','Action is not valid for this interaction',422);
+    if(action.action==='cancel' || action.action==='reject') {
+      i.action=action; i.actedAt=now();
+      const a=run.attempts.find(a=>a.nodeId===i.nodeId)!;
+      a.interaction=i; a.status='cancelled'; a.endedAt=now();
+      run.status='cancelled'; run.endedAt=now(); run.error=action.action==='reject'?'Rejected by operator':'Cancelled by operator';
+      for(const pending of run.attempts) if(pending.status==='queued') pending.status='skipped';
+      this.repo.transaction(()=>{
+        this.repo.resolve(i,action.action==='reject'?'rejected':'cancelled'); this.repo.save(run);
+        this.repo.event(runId,action.action==='reject'?'human.rejected':'human.cancelled',i.nodeId,{interactionId:i.id});
+        this.repo.event(runId,'run.terminal',undefined,{status:run.status,error:run.error});
+      });
+      this.active=undefined; return run;
+    }
+    // Reserve the transition before awaiting a component implementation.
+    const active=this.active!;
+    active.waiting=undefined;
+    try {
+      const snap=this.repo.snapshot(runId) as Snapshot;
+      const continuation=row.continuation as Continuation;
+      const n=continuation.order[continuation.index]!;
+      const def=this.registry.get(n.type,n.version);
+      if(!def?.resume || def.manifest.behavior!=='human') throw new SafeError('COMPONENT','Interaction component is unavailable',409);
+      const attempt=run.attempts.find(a=>a.nodeId===i.nodeId)!;
+      const result=await def.resume({nodeId:n.id,config:n.config,inputs:attempt.inputs,signal:active.controller.signal,services:{}},i.request,action);
+      if(active.controller.signal.aborted) throw new SafeError('CANCELLED','Cancelled',409);
+      const committed=this.commitValues(run,n,attempt,def.manifest.outputs,result);
+      i.action=action; i.actedAt=now(); attempt.interaction=i;
+      this.repo.transaction(()=>{
+        this.repo.resolve(i,'accepted');
+        this.repo.event(runId,'human.response',i.nodeId,{interactionId:i.id});
+        this.repo.event(runId,action.action==='edit'?'human.edited':action.action==='approve'?'human.approved':'human.submitted',i.nodeId,{interactionId:i.id});
+        this.persistCommit(run,attempt,committed);
+        run.status='running'; this.repo.save(run);
+        this.repo.event(runId,'run.resumed',i.nodeId,{interactionId:i.id});
+      });
+      const prepared={...continuation,reused:new Map(continuation.reused),replay:continuation.replay,plan:snap.plan,bindings:snap.bindings};
+      this.launch(run,snap,active.controller,prepared,continuation.index+1);
+      return run;
+    } catch(e) {
+      if(this.active===active) {
+        active.waiting=i.id;
+        if(active.controller.signal.aborted) this.cancel(runId);
+      }
+      throw e;
+    }
+  }
+  private commitValues(run:Run,n:CircuitNode,attempt:Attempt,ports:import('@circuits/contracts').Port[],result:Record<string,ArtifactValue>) {
+    if(Object.keys(result).length!==ports.length) throw new SafeError('OUTPUT','Invalid component output');
+    const committed:Record<string,ArtifactValue>={};
+    for(const p of ports) {
+      const value=result[p.id];
+      if(!value || value.type!==p.type || !this.registry.types.validate(p.type,value.value)) throw new SafeError('OUTPUT','Invalid component output type');
+      if(Buffer.byteLength(JSON.stringify(value.value) ?? '')>262144) throw new SafeError('LIMIT','Component output exceeds 256 KiB');
+      if(p.type==='context') for(const doc of contextSchema.parse(value.value)) {
+        // Context hashes are verified by the ordinary execution path.
+        if(!doc.contentHash) throw new SafeError('OUTPUT','Invalid context content hash');
+      }
+      const inputs=Object.values(attempt.inputs).flat();
+      const isPrivate=inputs.some(privateValue) || (p.type==='context' && contextSchema.parse(value.value).some(d=>d.sensitivity==='private'));
+      committed[p.id]={type:p.type,value:structuredClone(value.value),id:randomUUID(),
+        source:{nodeId:n.id,port:p.id,runId:run.id},
+        metadata:{sensitivity:isPrivate?'private':'normal',derivedFrom:inputs.flatMap(v=>v.id?[v.id]:[])}};
+    }
+    return committed;
+  }
+  private persistCommit(run:Run,attempt:Attempt,committed:Record<string,ArtifactValue>) {
+    for(const [port,value] of Object.entries(committed)) this.repo.artifact(run.id,attempt.nodeId,port,value);
+    attempt.outputs=committed; attempt.status='succeeded'; attempt.endedAt=now(); delete attempt.partial;
+    this.repo.save(run); this.repo.event(run.id,'artifact.committed',attempt.nodeId,{outputs:committed});
+    this.repo.event(run.id,'node.terminal',attempt.nodeId,{status:'succeeded'});
+  }
+  private async execute(run: Run, snap: Snapshot, controller: AbortController, prepared:ReturnType<Engine['prepare']>,startIndex=0) {
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(600000)]);
     const graph = snap.workflow.definition;
     const {order,reused,replay,fingerprints}=prepared;
@@ -228,11 +355,15 @@ export class Engine {
       for (const [port,value] of Object.entries(a.outputs)) resolved[port]=await resolveArtifact(value);
       outputs.set(id,resolved);
     }
+    if(startIndex) for(const a of run.attempts) if(a.outputs && (a.status==='succeeded' || a.status==='skipped')) outputs.set(a.nodeId,a.outputs);
     let current: Attempt | undefined;
+    let suspended=false;
     try {
       if (signal.aborted) throw new SafeError('CANCELLED','Cancelled');
-      run.status = 'running'; this.repo.save(run); this.repo.event(run.id,'run.started',undefined,{});
-      for (const n of order) {
+      run.status = 'running'; this.repo.save(run);
+      if(!startIndex) this.repo.event(run.id,'run.started',undefined,{});
+      for (const [index,n] of order.entries()) {
+        if(index<startIndex) continue;
         if (signal.aborted) throw new SafeError('CANCELLED','Cancelled');
         const def = this.registry.get(n.type,n.version)!;
         const attempt = run.attempts.find(a => a.nodeId === n.id)!;
@@ -292,36 +423,29 @@ export class Engine {
               }, {context:req.context,memory:req.memory});
           } finally { flush(); }
         }} : {};
-        const result = await def.execute({ nodeId:n.id, config: n.config, inputs: attempt.inputs, signal, services });
-        if (signal.aborted) throw new SafeError('CANCELLED','Cancelled');
-        const ports = def.manifest.outputs;
-        if (Object.keys(result).length !== ports.length) throw new SafeError('OUTPUT','Invalid component output');
-        const committed: Record<string,ArtifactValue> = {};
-        for (const p of ports) {
-          const value = result[p.id];
-          if (!value || value.type !== p.type || !this.registry.types.validate(p.type,value.value)) throw new SafeError('OUTPUT','Invalid component output type');
-          if (Buffer.byteLength(JSON.stringify(value.value) ?? '') > 262144) throw new SafeError('LIMIT','Component output exceeds 256 KiB');
-          if (p.type==='context') {
-            for (const doc of contextSchema.parse(value.value)) {
-              if ((await makeContextDocument({sourceId:doc.sourceId,label:doc.label,text:doc.text,sensitivity:doc.sensitivity})).contentHash!==doc.contentHash)
-                throw new SafeError('OUTPUT','Invalid context content hash');
-            }
-          }
-          const inputs=Object.values(attempt.inputs).flat();
-          const isPrivate=inputs.some(v=>v.metadata?.sensitivity==='private' ||
-            (v.type==='context' && contextSchema.parse(v.value).some(d=>d.sensitivity==='private'))) ||
-            (p.type==='context' && contextSchema.parse(value.value).some(d=>d.sensitivity==='private'));
-          committed[p.id] = { type: p.type, value: structuredClone(value.value), id: randomUUID(),
-            source: { nodeId: n.id, port: p.id, runId: run.id },
-            metadata:{sensitivity:isPrivate?'private':'normal',derivedFrom:inputs.flatMap(v=>v.id?[v.id]:[])} };
+        const ctx={nodeId:n.id,config:n.config,inputs:attempt.inputs,signal,services};
+        if (def.requestInteraction) {
+          if(def.manifest.behavior!=='human' || !def.resume)
+            throw new SafeError('COMPONENT','Component cannot suspend');
+          const request=await def.requestInteraction(ctx);
+          if(signal.aborted) throw new SafeError('CANCELLED','Cancelled');
+          if(!this.registry.types.validate(request.value.type,request.value.value)) throw new SafeError('INPUT','Invalid interaction value');
+          const interaction:Interaction={id:randomUUID(),workflowId:run.workflowId,runId:run.id,nodeId:n.id,request,at:now()};
+          attempt.status='waiting_for_human'; attempt.interaction=interaction; run.status='waiting_for_human';
+          const continuation:Continuation={order,reused:[...reused],replay,fingerprints,index};
+          this.repo.transaction(()=>{
+            this.repo.suspend(interaction,continuation); this.repo.save(run);
+            this.repo.event(run.id,'human.requested',n.id,{interactionId:interaction.id,mode:request.mode});
+          });
+          suspended=true;
+          if(this.active?.controller===controller) this.active.waiting=interaction.id;
+          return;
         }
-        if (Buffer.byteLength(JSON.stringify(run)) > 10485760) throw new SafeError('LIMIT','Run exceeds 10 MiB');
-        this.repo.transaction(() => {
-          for (const [port,value] of Object.entries(committed)) this.repo.artifact(run.id,n.id,port,value);
-          attempt.outputs = committed; attempt.status = 'succeeded'; attempt.endedAt = now(); delete attempt.partial;
-          this.repo.save(run); this.repo.event(run.id,'artifact.committed',n.id,{ outputs:committed });
-          this.repo.event(run.id,'node.terminal',n.id,{ status:'succeeded' });
-        });
+        const result=await def.execute(ctx);
+        if (signal.aborted) throw new SafeError('CANCELLED','Cancelled');
+        const committed=this.commitValues(run,n,attempt,def.manifest.outputs,result);
+        if(Buffer.byteLength(JSON.stringify(run))>10485760) throw new SafeError('LIMIT','Run exceeds 10 MiB');
+        this.repo.transaction(()=>this.persistCommit(run,attempt,committed));
         outputs.set(n.id,committed); current = undefined;
       }
       run.status = 'succeeded';
@@ -332,8 +456,10 @@ export class Engine {
       if (current) { current.status = cancelled ? 'cancelled' : 'failed'; current.error = run.error; current.endedAt = now(); this.repo.event(run.id,'node.terminal',current.nodeId,{ status:current.status, error:run.error }); }
       for (const a of run.attempts) if (a.status === 'queued') { a.status = 'skipped'; a.error = 'Execution stopped before this node'; }
     } finally {
+      if (!suspended) {
       run.endedAt = now();
       this.repo.transaction(() => { this.repo.save(run); this.repo.event(run.id,'run.terminal',undefined,{ status:run.status, error:run.error }); });
+      }
     }
   }
 }

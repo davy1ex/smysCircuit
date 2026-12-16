@@ -37,3 +37,7 @@
 - Added ordered context documents, source ordering, merge and text transformations.
 - Added versioned request serialization, private transfer authorization and Context Laboratory.
 - Added legacy migration, community type examples and deterministic review evidence.
+
+## C003 in progress
+
+- Add durable, single-use human interaction requests and frozen execution continuation.

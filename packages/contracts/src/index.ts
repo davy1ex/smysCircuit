@@ -37,7 +37,7 @@ export type RunScope = z.infer<typeof scopeSchema>;
 export type Manifest = {
   typeId: string; version: string; label: string; category: string; description: string;
   inputs: Port[]; outputs: Port[]; defaults: Record<string, unknown>; fields: Field[];
-  renderer?: 'markdown'; promptField?:string; orderedInputs?:boolean; capabilities: ('llm')[]; behavior: 'pure' | 'inference' | 'sink'; configSchema: Record<string, unknown>;
+  renderer?: 'markdown'; promptField?:string; orderedInputs?:boolean; capabilities: ('llm')[]; behavior: 'pure' | 'inference' | 'sink' | 'human'; configSchema: Record<string, unknown>;
 };
 export type Provider = { id: string; alias: string; endpoint: string; model: string; hasKey: boolean; revision: number; stream: boolean; trusted: boolean; managed?: boolean };
 export const providerInputSchema = z.object({
@@ -47,14 +47,26 @@ export const providerInputSchema = z.object({
 }).strict().refine(v => !(v.key && v.removeKey), 'Choose replacement or removal');
 export type ProviderInput = z.infer<typeof providerInputSchema>;
 export type ArtifactValue = { type: string; value: unknown; id?: string; source?: { nodeId: string; port: string; runId: string }; metadata?: { sensitivity:'normal'|'private'; derivedFrom:string[] } };
-export type RunStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled' | 'interrupted';
+export const humanModeSchema = z.enum(['approval','review','response']);
+export type HumanMode = z.infer<typeof humanModeSchema>;
+export const humanActionSchema = z.discriminatedUnion('action', [
+  z.object({action:z.literal('approve')}).strict(),
+  z.object({action:z.literal('edit'),value:z.string().min(1).max(200000)}).strict(),
+  z.object({action:z.literal('submit'),value:z.string().min(1).max(200000)}).strict(),
+  z.object({action:z.literal('reject')}).strict(),
+  z.object({action:z.literal('cancel')}).strict()
+]);
+export type HumanAction = z.infer<typeof humanActionSchema>;
+export type HumanRequest = {kind:'human'; mode:HumanMode; value:ArtifactValue};
+export type Interaction = {id:string; workflowId:string; runId:string; nodeId:string; request:HumanRequest; action?:HumanAction; at:string; actedAt?:string};
+export type RunStatus = 'queued' | 'running' | 'waiting_for_human' | 'succeeded' | 'failed' | 'cancelled' | 'interrupted';
 export type NodeStatus = RunStatus | 'skipped';
 export type RunEvent = { seq: number; at: string; type: string; nodeId?: string; data: Record<string, unknown> };
 export type Attempt = {
   nodeId: string; status: NodeStatus; inputs: Record<string, ArtifactValue[]>;
   request?: Record<string, unknown>; outputs?: Record<string, ArtifactValue>;
   error?: string; partial?: string; firstContentAt?: string; usage?: Record<string, number>; startedAt?: string; endedAt?: string;
-  fingerprint?: string; pinnedFrom?: {runId:string; artifactId:string};
+  interaction?: Interaction; fingerprint?: string; pinnedFrom?: {runId:string; artifactId:string};
   component?: {type:string;version:string}; provider?: Provider;
 };
 export type Run = { id: string; workflowId: string; revision: number; status: RunStatus; attempts: Attempt[]; calls: number; startedAt: string; endedAt?: string; error?: string; scope?:RunScope };

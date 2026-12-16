@@ -63,3 +63,7 @@ The scheduler is sequential and has no branch activation, loops or durable human
 ## Workspace ownership
 
 Switching or closing tabs never cancels a server run. The workspace reports the single global execution slot. Each open editor retains its selected run and receives its own events while hidden. Closing a tab ends its browser subscription, and reopening loads its workflow history. Stop is enabled only for the workflow owning the active run. Deletion rejects a workflow with a queued or running execution.
+
+## C003 durable waiting
+
+A component can request an interaction through its registered contract. The engine persists the request and continuation, then returns without an active provider request. A validated operator action commits one output and resumes the frozen snapshot. Active work interrupted by a restart is never automatically retried. See [Human interaction](HUMAN_INTERACTION.md).

@@ -215,3 +215,7 @@ Documentation-only audit of f611a62. No application behavior or dependencies cha
 The initial default Node 26 sandbox run passed lint and typecheck but failed 15 integration tests with loopback listen EPERM. The suite was rerun on Node 24 with permission for isolated local listeners and passed. No live inference was performed. No clean install was repeated during this audit. Physical trackpad, live provider compatibility and owner acceptance remain unverified.
 
 See [Architecture audit](ARCHITECTURE_AUDIT.md) and [Findings](TECHNICAL_DEBT.md) for limitations and the proposed C002.3 order.
+
+## C003.1 — Durable lifecycle
+
+Lint, typecheck, 33 unit/integration/architecture tests and production build passed. The new isolated SQLite integration test covers restart while waiting, immutable revision, duplicate and wrong-workflow actions, exact edited delivery and no repeated upstream work. Initial sandbox listener attempt failed with EPERM and passed with loopback permission. Existing Vite chunk-size warning remains. Browser controls follow in C003.2. No live inference was performed.
