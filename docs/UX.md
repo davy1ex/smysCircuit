@@ -1,6 +1,6 @@
 # UX scope
 
-The current implemented controls are described in [Feature matrix](FEATURE_MATRIX.md) and [State management](STATE_MANAGEMENT.md). The design sections below also contain future Human Profile and Human Interlock behavior. Those controls are not implemented. Historical captures remain as review evidence.
+The current implemented controls are described in [Feature matrix](FEATURE_MATRIX.md) and [State management](STATE_MANAGEMENT.md). The design sections below also contain future Human Profile behavior. Human Interlock is implemented through the C003 lifecycle. Historical captures remain as review evidence.
 
 # Workspace UX — instrument bench
 
@@ -121,3 +121,9 @@ The compact tab strip supports horizontal scrolling, close and keyboard navigati
 ## C003 human controls
 
 An amber node shows the original proposal and the controls for its interaction mode. Textareas support scrolling and resizing for review. The waiting tab indicator remains visible across workflow switches. A waiting run occupies the single global execution slot. If its node was removed from the editable definition, the pending controls appear on the canvas separately. Provider trust and private transfer confirmation remain independent.
+
+## C003.5 editor and operator
+
+Editor Mode retains the canvas, ports and inspection tools. Operator Mode presents exposed inputs, pending human interaction and readable results in a single scrolling workspace. The toolbar controls the same Run and scoped Stop actions in both modes. Use Inspector Settings to select controls and edit labels, order and collapsed results. Within each section, order ties use node and control IDs.
+
+Expanded text surfaces support native selection, clipboard, undo, keyboard navigation and a resizable dialog. Save text updates configuration or the local human draft. Human actions require a separate explicit submission. Expanded Markdown supports GFM, KaTeX, source and rendered copying. Raw HTML, remote images and active links are suppressed. Streaming text remains uncommitted. Results indicate their committed, stale, historical or failed state.

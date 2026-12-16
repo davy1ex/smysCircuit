@@ -13,7 +13,14 @@
       },
       "config": {
         "text": "How should a fictional neighborhood library choose its opening hours?"
-      }
+      },
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "User question",
+          "order": 0
+        }
+      ]
     },
     {
       "id": "system",
@@ -26,7 +33,14 @@
       },
       "config": {
         "text": "Answer concisely. Separate evidence from assumptions."
-      }
+      },
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "System instructions",
+          "order": 10
+        }
+      ]
     },
     {
       "id": "context",
@@ -46,7 +60,14 @@
             "sensitivity": "normal"
           }
         ]
-      }
+      },
+      "operator": [
+        {
+          "controlId": "documents",
+          "label": "Reference notes",
+          "order": 20
+        }
+      ]
     },
     {
       "id": "memory",
@@ -68,7 +89,14 @@
             "content": "I will compare the options against staffing constraints."
           }
         ]
-      }
+      },
+      "operator": [
+        {
+          "controlId": "messages",
+          "label": "Explicit messages",
+          "order": 30
+        }
+      ]
     },
     {
       "id": "provider",
@@ -97,7 +125,14 @@
         "profileAlias": "",
         "systemMode": "inline",
         "systemPrompt": ""
-      }
+      },
+      "operator": [
+        {
+          "controlId": "response",
+          "label": "Response",
+          "order": 40
+        }
+      ]
     },
     {
       "id": "viewer",

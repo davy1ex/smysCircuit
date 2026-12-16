@@ -1,6 +1,6 @@
 # Workflow demos
 
-This collection covers the implemented workbench through C003. Open a template to create an independent, editable workflow. The portable definitions live in [examples/workflows](../examples/workflows). Context Laboratory is under Diagnostics. Copium Detector is planned material and is unavailable for execution.
+This collection covers the implemented workbench through C003.5. Open a template to create an independent, editable workflow. The portable definitions live in [examples/workflows](../examples/workflows). Context Laboratory is under Diagnostics. Copium Detector is planned material and is unavailable for execution.
 
 ## Launch and configure
 
@@ -124,3 +124,11 @@ The owner should authorize the destination, model and maximum number of requests
 - [ ] Run 07, check the question independently and submit a response. Inspect the exercise context and answer.
 - [ ] Run 08 if diagnostic review is needed. Verify ordering, provenance and isolation.
 - [ ] Capture actual outcomes and limitations without credentials or personal information. Record owner acceptance separately from automated checks.
+
+## C003.5 operator review
+
+Choose Operator after opening any of the first seven examples. Their portable definitions include labels and presentation order. ChatGPT Disassembled exposes its independent request sources. Controlled Amnesia exposes both critics and leaves context rewiring in Editor. Broken Telephone keeps relay results under Additional results. I Didn't Ask You To and Brain Gym always show the active human request. Context Laboratory remains a technical diagnostic.
+
+[Brain Gym before submission](images/c0035-brain-before.png) · [Evaluation](images/c0035-brain-after.png) · [Markdown viewer](images/c0035-markdown.png) · [Expanded text](images/c0035-text-editor.png) · [Human review](images/c0035-human-review.png) · [Edited draft](images/c0035-human-edit.png)
+
+These screenshots show deterministic local fixture output from the production build. They establish interface behavior and do not establish model quality. Follow the [manual acceptance checklist](ACCEPTANCE.md) for owner review.

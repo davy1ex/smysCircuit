@@ -1,6 +1,6 @@
 # Feature inventory
 
-Status refers to C003.4. Evidence names point to tests, not owner acceptance.
+Status refers to C003.5. Evidence names point to tests, not owner acceptance.
 
 | Capability | Status | Behavior and implementation | Evidence | Limits |
 |---|---|---|---|---|
@@ -29,3 +29,11 @@ Status refers to C003.4. Evidence names point to tests, not owner acceptance.
 | Example library | Implemented | Seven recording workflows and Context Laboratory diagnostics | recording-collection.spec, circuit.test | Live model review pending |
 
 See [Audit](ARCHITECTURE_AUDIT.md) and [Testing](TESTING.md) for verification scope.
+
+## C003.5 additions
+
+| Capability | Status | Evidence | Limits |
+|---|---|---|---|
+| Operator Mode | Implemented | operator.spec, operator.test | Workflow-derived controls only |
+| Expanded text and Markdown | Implemented | expanded-surfaces.spec, markdown.test | Clipboard support depends on browser permissions |
+| Operator demonstrations | Implemented | operator.spec, circuit.test | Context Laboratory remains diagnostic |

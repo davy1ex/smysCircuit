@@ -6,7 +6,7 @@ export type ValueType = z.infer<typeof valueType>;
 const id = z.string().min(1).max(200);
 export const positionSchema = z.object({ x: z.number().finite(), y: z.number().finite() }).strict();
 export const operatorExposureSchema = z.object({
-  controlId:id, label:id, order:z.number().int().min(0).max(9999)
+  controlId:id, label:id, order:z.number().int().min(0).max(9999), collapsed:z.boolean().optional()
 }).strict();
 export const nodeSchema = z.object({
   id, type: id, version: z.string().regex(/^\d+\.\d+\.\d+$/), label: id,
@@ -28,7 +28,7 @@ export type CircuitNode = z.infer<typeof nodeSchema>;
 export type CircuitEdge = z.infer<typeof edgeSchema>;
 export type WorkflowRecord = { id: string; revision: number; definition: Workflow };
 export type Port = { id: string; type: string; required?: boolean; multiple?: boolean };
-export type Field = { key: string; label: string; kind: 'text' | 'provider' | 'mode' | 'json' | 'documents' | 'sensitivity'; multiline?: boolean; overriddenBy?: string; options?:string[] };
+export type Field = { key: string; label: string; kind: 'text' | 'provider' | 'mode' | 'json' | 'documents' | 'sensitivity'; multiline?: boolean; overriddenBy?: string; options?:string[]; maxLength?:number };
 export type OperatorControl =
   | {id:string;kind:'input';field:string;editor?:'text'|'documents'|'messages'}
   | {id:string;kind:'result';port:string;direction:'input'|'output'}

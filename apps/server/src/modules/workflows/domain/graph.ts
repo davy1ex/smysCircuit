@@ -27,7 +27,7 @@ export function validateGraph(raw: unknown, registry: RegistryPort, complete: bo
     if (!def) { if (allowUnknown) continue; return invalid('Unknown component or version: ' + n.type + ' @ ' + n.version); }
     if (!def.config.safeParse(n.config).success) return invalid('Invalid configuration: ' + n.label);
     if(new Set(n.operator?.map(c=>c.controlId)).size!==(n.operator?.length ?? 0) ||
-      n.operator?.some(c=>!def.manifest.operator?.some(d=>d.id===c.controlId)))
+      n.operator?.some(c=>!def.manifest.operator?.some(d=>d.id===c.controlId && (c.collapsed===undefined || d.kind==='result'))))
       return invalid('Invalid operator exposure: '+n.label);
   }
   const occupied = new Set<string>();

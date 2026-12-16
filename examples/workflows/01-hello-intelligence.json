@@ -13,7 +13,14 @@
       },
       "config": {
         "text": "Explain why the Moon appears to change shape in a few sentences."
-      }
+      },
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Your question",
+          "order": 0
+        }
+      ]
     },
     {
       "id": "llm",
@@ -29,7 +36,14 @@
         "profileAlias": "demo-model",
         "systemMode": "inline",
         "systemPrompt": "Answer concisely."
-      }
+      },
+      "operator": [
+        {
+          "controlId": "response",
+          "label": "Response",
+          "order": 10
+        }
+      ]
     },
     {
       "id": "viewer",

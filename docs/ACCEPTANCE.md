@@ -100,3 +100,18 @@ Owner review, physical trackpad testing and live model verification remain pendi
 | RC-06 | The [manual guide](WORKFLOW_DEMOS.md) covers each example, recording moments and live review. Owner review remains pending. |
 
 Every future user-facing feature slice must include automated verification, an accessible demonstration workflow where applicable, manual acceptance instructions, portable example files and recording notes when relevant. A test fixture alone does not satisfy the demonstration requirement.
+
+## C003.5 operator acceptance
+
+| ID | Levels | Pass condition |
+|---|---|---|
+| OP-01 | U,E | Expanded text saves or cancels correctly and persists through autosave |
+| OP-02 | U,E | Markdown renders tables, code and math safely, with streaming and committed states |
+| OP-03 | U,I,E | Exposure validates and survives duplication, import, export and reload |
+| OP-04 | E | Mode switching during execution preserves the viewport, run and human draft |
+| OP-05 | I,E | Approval, edited approval, rejection and response use single-use actions |
+| OP-06 | I,E | Workflow tabs isolate streams, history, scoped Stop and immutable inputs |
+| OP-07 | I,E | Provider trust and private-transfer checks remain enforced |
+| OP-08 | I,E,M | Brain Gym completes from topic to feedback; all examples remain accessible |
+
+Open Brain Gym, select Operator, enter a topic and click Run after approving the provider destination and request budget. Read the exercise, enter your own answer and submit it. Read the evaluation, expand the Markdown and return to Editor to inspect the request. Repeat with a second workflow tab while waiting. In I Didn't Ask You To, review the proposal and test edited approval, original approval and rejection on separate runs. Use a dedicated test database for live review. Fixture screenshots are linked in [Workflow demos](WORKFLOW_DEMOS.md). Owner review and physical trackpad testing remain separate.

@@ -14,12 +14,12 @@ export function SurfaceDialog({title,children,onClose}:{title:string;children:Re
   </dialog>;
 }
 
-export function ExpandedText({title,value,onSave,onClose,saveLabel='Save text'}:{
-  title:string;value:string;onSave:(value:string)=>void;onClose:()=>void;saveLabel?:string
+export function ExpandedText({title,value,onSave,onClose,saveLabel='Save text',maxLength=200000}:{
+  title:string;value:string;onSave:(value:string)=>void;onClose:()=>void;saveLabel?:string;maxLength?:number
 }) {
   const [draft,setDraft]=useState(value);
   return <SurfaceDialog title={title} onClose={onClose}>
-    <textarea className="expanded-text" aria-label={title} autoFocus maxLength={200000} value={draft} onChange={e=>setDraft(e.target.value)}/>
+    <textarea className="expanded-text" aria-label={title} autoFocus maxLength={maxLength} value={draft} onChange={e=>setDraft(e.target.value)}/>
     <footer><button onClick={onClose}>Cancel</button><button className="primary" onClick={()=>{onSave(draft);onClose();}}>{saveLabel}</button></footer>
   </SurfaceDialog>;
 }
@@ -31,6 +31,6 @@ export function TextAreaField({label,value,onChange,rows=4,maxLength=200000,plac
   return <div className="text-area-field">
     <textarea aria-label={label} rows={rows} maxLength={maxLength} placeholder={placeholder} value={value} onChange={e=>onChange(e.target.value)}/>
     <button className="expand-text" aria-label={'Expand '+label} onClick={()=>setExpanded(true)}>Expand</button>
-    {expanded && <ExpandedText title={label} value={value} onSave={onChange} onClose={()=>setExpanded(false)}/>}
+    {expanded && <ExpandedText title={label} value={value} maxLength={maxLength} onSave={onChange} onClose={()=>setExpanded(false)}/>}
   </div>;
 }

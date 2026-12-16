@@ -28,3 +28,7 @@ CIRCUITS_DATA_DIR=/tmp/circuits-recording-c001 PORT=4318 npm start
 ```
 
 Choose the commit from Git history and use a fresh owner-only data directory. Remove the worktree after review with `git worktree remove`. Never reuse a current database with an older build. Historical C001 is at c91c571 and C002.1 is at 4c1447c. C002.3 is at ef0cc29. No recording flags or simulated live behavior are required.
+
+## C003.5 recording preparation
+
+Open the example in Editor, switch to Operator and show the same workflow without starting a run. After separately authorizing the provider and request budget, record Brain Gym before submission and after evaluation. Expand the result and return to the circuit. Record the human review and edited draft in I Didn't Ask You To. Repeat for rejection if budget permits. Reference the fixture screenshots in [Workflow demos](WORKFLOW_DEMOS.md). Keep Monitor Mode and Genesis Machine for C003.6.

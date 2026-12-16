@@ -13,7 +13,14 @@
       },
       "config": {
         "text": "Practice solving a linear equation with one unknown."
-      }
+      },
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Learning topic",
+          "order": 0
+        }
+      ]
     },
     {
       "id": "exercise",
@@ -72,7 +79,14 @@
         "profileAlias": "",
         "systemMode": "inline",
         "systemPrompt": "Evaluate the user answer against the original exercise in context. Independently solve the exercise. Identify correct reasoning, mistakes and missing concepts. Give constructive feedback. Clearly distinguish the exercise from the actual human answer."
-      }
+      },
+      "operator": [
+        {
+          "controlId": "response",
+          "label": "Feedback",
+          "order": 10
+        }
+      ]
     },
     {
       "id": "viewer",

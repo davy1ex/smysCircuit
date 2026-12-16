@@ -32,7 +32,7 @@ export const llmComponent: ComponentDefinition = {
     description: 'Explicit inference through a local provider profile', behavior: 'inference', capabilities: ['llm'],
     inputs: [{ id: 'input', type: 'text', required: true },{id:'system',type:'text'},{id:'context',type:'context',multiple:true},{id:'memory',type:'messages'},{id:'model',type:'model-ref'}], outputs: [{ id: 'response', type: 'text' }],
     defaults: { modelMode: 'inline', profileAlias: '', systemMode: 'inline', systemPrompt: '' },
-    fields: [{ key: 'profileAlias', label: 'Provider', kind: 'provider', overriddenBy:'model' }, { key: 'systemPrompt', label: 'System instructions', kind: 'text', multiline: true, overriddenBy:'system' }],
+    fields: [{ key: 'profileAlias', label: 'Provider', kind: 'provider', overriddenBy:'model' }, { key: 'systemPrompt', label: 'System instructions', kind: 'text', multiline: true, overriddenBy:'system',maxLength:50000 }],
     operator:[{id:'system',kind:'input',field:'systemPrompt'},{id:'response',kind:'result',port:'response',direction:'output'},{id:'status',kind:'status'}],
     configSchema: { type: 'object', properties: { modelMode: { const: 'inline' }, profileAlias: { type: 'string' }, systemMode: { const: 'inline' }, systemPrompt: { type: 'string' } }, required: ['modelMode','profileAlias','systemMode','systemPrompt'], additionalProperties: false } },
   config: llmConfig,
@@ -70,7 +70,7 @@ function source(typeId:string,label:string,port:string,type:'text'|'context'|'me
     manifest:{...base,typeId,label,category:'Sources',description:label+' explicit source',behavior:'pure',
       inputs:[],outputs:[{id:port,type}],defaults:{[key]:initial},
       ...(kind==='text' ? {operator:[{id:'text',kind:'input' as const,field:key},{id:'result',kind:'result' as const,port,direction:'output' as const},{id:'status',kind:'status' as const}]} : {}),
-      fields:[{key,label:kind==='provider'?'Provider':label,kind,multiline:kind==='text'}],
+      fields:[{key,label:kind==='provider'?'Provider':label,kind,multiline:kind==='text',...(kind==='text'?{maxLength:50000}:{})}],
       configSchema:{type:'object',additionalProperties:false,properties:{[key]:kind==='json'?{type:'array'}:{type:'string'}},required:[key]}},
     config,
     async execute(ctx) { return {[port]:{type,value:ctx.config[key]}}; }

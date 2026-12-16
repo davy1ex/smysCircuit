@@ -24,7 +24,7 @@ test('Context Laboratory edits documents, orders sources, isolates and exports',
     if(await dismiss.isVisible()) await dismiss.click();
     if(process.env.CAPTURE_C0022) await page.screenshot({path:'docs/images/c0022-workflow.png'});
     const manual=card('Field notes');
-    await expect(manual.getByLabel('Document 1 text')).toHaveValue(/fictional/);
+    await expect(manual.getByLabel('Document 1 text',{exact:true})).toHaveValue(/fictional/);
     if(process.env.CAPTURE_C0022) {
       const box=await manual.boundingBox();
       if(box) {
@@ -37,7 +37,7 @@ test('Context Laboratory edits documents, orders sources, isolates and exports',
     }
     await manual.getByRole('button',{name:'Add Text'}).click();
     await manual.getByLabel('Document 3 title').fill('Third note');
-    await manual.getByLabel('Document 3 text').fill('Private test note');
+    await manual.getByLabel('Document 3 text',{exact:true}).fill('Private test note');
     await manual.getByLabel('Document 3 sensitivity').selectOption('private');
     await manual.getByRole('button',{name:'Move document 3 up'}).click();
     await manual.getByRole('button',{name:'Inspect resolved context'}).click();
