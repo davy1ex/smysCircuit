@@ -1,5 +1,11 @@
 # Workspace UX — instrument bench
 
+## C001 instrument refinement
+
+The canvas fills the workspace. A compact tool rail opens the component library, inspector and console. Nodes use category-colored device headers, typed port banks, inset configuration and output monitors, and status strips. Selection illuminates the node border. Wires carry a moving signal only during the connected run, with a static indication under reduced motion.
+
+Production browser captures using the deterministic local fixture show the [selected inference node](images/instrument-canvas.png) and [active stream](images/instrument-active.png). The captures contain fixture output.
+
 ## Layout
 ```text
 ┌─ Thinking Circuits ─ workflow ▼ ─ Save ─ Run ─ Stop ─ Settings ┐
