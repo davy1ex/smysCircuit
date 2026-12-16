@@ -2,6 +2,10 @@
 
 C001 implements the initial source contract in `packages/component-sdk`. A definition supplies a manifest, Zod configuration schema and an async `execute` handler returning typed outputs. The context contains explicit inputs, configuration, cancellation and declared services. The registry rejects duplicate identities and ports. The executor validates output types and commits artifacts. The initial renderer supports Markdown, and the catalog supplies generic field controls. Human gates and their result union remain future work.
 
+## Node presentation
+
+Core and community nodes use the compact shared renderer described in [UX](UX.md#compact-node-rules). Supply meaningful field labels and typed ports through the manifest. Choose a purpose-appropriate default width in the presentation layer when a generic width is insufficient. Reviewed custom controls should preserve resizing, disclosure, keyboard access and inspection.
+
 ## Full design contract
 
 Goal: contributors or coding agents can add a component through a reviewed source change, without modifying engine scheduling logic. Runtime plugin downloads and sandboxing are not promised.

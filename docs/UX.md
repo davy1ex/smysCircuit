@@ -1,10 +1,19 @@
 # Workspace UX — instrument bench
 
-## C001 instrument refinement
+## Compact node rules
 
-The canvas fills the workspace. A compact tool rail opens the component library, inspector and console. Nodes use category-colored device headers, typed port banks, inset configuration and output monitors, and status strips. Selection illuminates the node border. Wires carry a moving signal only during the connected run, with a static indication under reduced motion.
+These rules apply to core and reviewed community components. The shared renderer owns the title bar, ports, disclosure and resizing. Component-specific controls should use the same compact spacing and typography.
 
-Production browser captures using the deterministic local fixture show the [selected inference node](images/instrument-canvas.png) and [active stream](images/instrument-active.png). The captures contain fixture output.
+- Use a single 24–28px title bar at 100% zoom. Show the title and a small state indicator. Keep essential inspection controls discreet and keyboard accessible.
+- Use muted category-colored headers and subtly tinted bodies with 4–6px corners. Reserve bright accents for ports, selection and active connections. Omit decorative icons, category captions, badges and redundant section headings.
+- Keep port names visible. Show the type beside the name when it adds information, and expose it in the port tooltip. Sources and sinks do not need empty port labels.
+- Use compact inline controls where they fit. Use sans-serif for labels and prose. Reserve monospace for code, types and telemetry.
+- Choose widths for the component's purpose. Support resizing from the selected node's handles, including text editors and Markdown viewers. Persist the dimensions.
+- Collapse intermediate output by default. Expand the output monitor or use the inspector to see recorded data. Display a viewer's primary output directly. Never duplicate source text automatically.
+- Show a compact execution status with expandable telemetry. Include only observed values and label missing usage as unknown. Partial output remains labeled until committed.
+- Preserve keyboard port connections, inspection and reduced-motion behavior. Animate wires only during the connected run.
+
+Matched production captures at 1280×800 and 100% canvas zoom show the [before](images/nodes-before.png) and [after](images/nodes-after.png) layouts. Both use the same graph positions, selected node and deterministic local fixture output. Capture the current build with `node --import tsx scripts/capture-node-review.mjs after` after building.
 
 ## Layout
 ```text
@@ -22,9 +31,9 @@ Production browser captures using the deterministic local fixture show the [sele
 Reference screenshot of the old application shows a central grid, basic node card and fixed side panels. Retain usable pan/zoom and persistence lessons; discard the board CRUD hierarchy, permanently wide inspector and extra directional buttons as primary interaction. Keep keyboard alternatives available.
 
 ## Editor behaviors
-- Canvas occupies remaining viewport. Collapsible library and inspector, resizable viewer nodes, independent text scrolling, drag only from node header when editing inputs. Fit and zoom available; physical trackpad behavior manually tested.
+- Canvas occupies remaining viewport. Collapsible library and inspector, resizable viewer nodes, independent text scrolling, drag only from node header when editing inputs. Fit and zoom available; physical trackpad behavior requires manual testing.
 - Palette search, double click blank canvas to open add-node palette at graph coordinates, add via keyboard, connect named handles. Connection compatibility validated client-side for feedback and server-side for authority. Invalid connection explains why. Edge selection/context action toggles enabled state, retains endpoints and shows dashed disabled style. Keyboard shortcut for toggle only when edge selected, not while typing; exact key binding provisional. No arbitrary remapping of wire types by number keys in v1.
-- Compact nodes have label, category, ports, provider/preset summary if relevant, state, elapsed time when running/completed, output preview and actions. Expand node in place to inspect or use a docked inspector for long data. Collapse should preserve viewport and selection. Readable semantic color plus text/icon; no color-only state.
+- Compact nodes show a title, state indicator, typed ports and relevant controls. Expand output and status disclosures for intermediate results and telemetry, or use the docked inspector for long data. Collapse should preserve viewport and selection. Readable semantic color plus text/icon; no color-only state.
 - Node settings visible where useful: text input textarea, system instructions, provider selector, model settings. Inline vs connected system text is explicit mode selection, not hidden precedence. Editing does not execute.
 - Node actions: Execute node, Execute with prerequisites, Rerun recorded inputs, Pin/Unpin, Inspect, Stop active run, Duplicate/Delete. Confirm destructive operations. Sidebar not mandatory to edit or view a normal node.
 - Workflow run menu shows planned calls, unresolved references, active pins, file/network effects and run bounds. Review then start. Selecting a past run never executes anything.

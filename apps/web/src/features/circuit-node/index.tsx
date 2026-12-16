@@ -3,8 +3,6 @@ import { Handle, Position, NodeResizer } from '@xyflow/react';
 import type { NodeProps, Node } from '@xyflow/react';
 import type { Attempt, CircuitNode, Manifest, Provider } from '@circuits/contracts';
 import { Markdown, downloadText } from '../../entities/markdown/index.tsx';
-import { Icon } from '../../shared/icons.tsx';
-import type { IconName } from '../../shared/icons.tsx';
 
 export type CircuitFlowNode = Node<{node:CircuitNode; manifest:Manifest; attempt?:Attempt; preview?:string}, 'circuit'>;
 export const NodeControls = createContext<{
@@ -15,6 +13,10 @@ export const NodeControls = createContext<{
   configs:Record<string,Record<string,unknown>>;
 }>({ update:()=>{}, resize:()=>{}, inspect:()=>{}, providers:[], bindings:{}, selectProvider:()=>{}, portAction:()=>{}, configs:{} });
 
+export function defaultNodeWidth(manifest:Manifest) {
+  return manifest.renderer==='markdown' ? 340 : manifest.capabilities.includes('llm') ? 300 : 260;
+}
+
 export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
   const {node,manifest,attempt,preview} = data;
   const {update,resize,inspect,providers,configs,bindings,selectProvider,portAction} = useContext(NodeControls);
@@ -22,7 +24,6 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
   const isViewer = manifest.renderer === 'markdown';
   const isModel = manifest.capabilities.includes('llm');
   const accent = isViewer ? 'display' : isModel ? 'inference' : 'source';
-  const glyph:IconName = isViewer ? 'viewer' : isModel ? 'model' : 'source';
   const output = attempt?.status === 'succeeded'
     ? (isViewer ? attempt.inputs.text?.[0]?.value : Object.values(attempt.outputs ?? {})[0]?.value)
     : undefined;
@@ -31,63 +32,64 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
   const elapsed=attempt?.startedAt && attempt.endedAt
     ? ((Date.parse(attempt.endedAt)-Date.parse(attempt.startedAt))/1000).toFixed(2)+'s' : undefined;
   const tokens=attempt?.usage?.total_tokens;
-  return <><NodeResizer isVisible={selected && isViewer} minWidth={230} minHeight={190} maxWidth={1000} maxHeight={1000}
+  const monitor=attempt?.partial ?? outputText;
+  return <><NodeResizer isVisible={selected} minWidth={230} minHeight={150} maxWidth={1000} maxHeight={1000}
     onResizeEnd={(_,p)=>resize(node.id,{width:p.width,height:p.height})} />
-    <article className={['circuit-card',accent,status,selected?'selected':'',isViewer && node.size?'sized-viewer':''].join(' ')}>
+    <article data-category={manifest.category.toLowerCase()} className={['circuit-card',accent,status,selected?'selected':'',node.size?'sized-node':''].join(' ')}>
       <header className="node-header">
-        <span className="device-icon"><Icon name={glyph} size={20}/></span>
-        <div className="node-heading"><span className="node-category">{isModel ? 'Inference' : isViewer ? 'Display' : manifest.category}</span><strong>{node.label}</strong></div>
-        <button className="inspect-btn nodrag" title="Inspect node" aria-label={'Inspect ' + node.label} onClick={()=>inspect(node.id)}><Icon name="inspect" size={16}/></button>
+        <span className={'state-dot '+status} title={status} role="img" aria-label={'Status: '+status}/>
+        <strong>{node.label}</strong>
+        <button className="inspect-btn nodrag" title="Inspect node" aria-label={'Inspect ' + node.label} onClick={()=>inspect(node.id)}>···</button>
       </header>
-      <div className="port-bank">
+      {!!(manifest.inputs.length || manifest.outputs.length) && <div className="port-bank">
         <div className="port-column">
-          {manifest.inputs.length ? manifest.inputs.map(p=><div className="port-row input-port" key={p.id}>
+          {manifest.inputs.map(p=><div className="port-row input-port" key={p.id}>
             <Handle type="target" position={Position.Left} id={p.id}/>
-            <button className="port-button nodrag" aria-label={'Connect input '+node.label+' '+p.id} onClick={()=>portAction(node.id,p.id,'input')}>{p.id}</button><small>{p.type}</small>
-          </div>) : <div className="port-empty">LOCAL SOURCE</div>}
+            <button className="port-button nodrag" title={p.type} aria-label={'Connect input '+node.label+' '+p.id} onClick={()=>portAction(node.id,p.id,'input')}>{p.id}</button>
+            {p.id!==p.type && <small>{p.type}</small>}
+          </div>)}
         </div>
         <div className="port-column outgoing">
-          {manifest.outputs.length ? manifest.outputs.map(p=><div className="port-row output-port" key={p.id}>
-            <small>{p.type}</small><button className="port-button nodrag" aria-label={'Connect output '+node.label+' '+p.id} onClick={()=>portAction(node.id,p.id,'output')}>{p.id}</button>
+          {manifest.outputs.map(p=><div className="port-row output-port" key={p.id}>
+            {p.id!==p.type && <small>{p.type}</small>}
+            <button className="port-button nodrag" title={p.type} aria-label={'Connect output '+node.label+' '+p.id} onClick={()=>portAction(node.id,p.id,'output')}>{p.id}</button>
             <Handle type="source" position={Position.Right} id={p.id}/>
-          </div>) : <div className="port-empty">OUTPUT SINK</div>}
+          </div>)}
         </div>
-      </div>
+      </div>}
       <div className="node-fields nodrag nowheel">
-        {isViewer && <div className="display-mode"><span>Display mode</span><strong>Markdown</strong></div>}
-        {!isViewer && <section className="device-section config-section">
-          <div className="section-label"><span>Configuration</span><i /></div>
-          {manifest.fields.map(f=><label key={f.key} className={f.kind==='provider'?'field-row':'field-stack'}>
-            <span>{f.label}</span>
-            {f.kind === 'provider' ? <select aria-label={node.label + ' provider'} value={bindings[String(config[f.key] ?? '')] ?? ''} onChange={e=>selectProvider(node.id,f.key,e.target.value)}>
-              <option value="">Select provider</option>{providers.map(p=><option key={p.id} value={p.id}>{p.alias} · {p.model}</option>)}
-            </select> : f.multiline ? <textarea aria-label={node.label + ' ' + f.label} value={String(config[f.key] ?? '')}
-              placeholder={isModel?'Optional system instructions':'Enter source text…'} onChange={e=>update(node.id,{[f.key]:e.target.value})} /> :
-              <input value={String(config[f.key] ?? '')} onChange={e=>update(node.id,{[f.key]:e.target.value})} />}
-          </label>)}
-        </section>}
-        <section className={'device-section monitor-section '+(isViewer?'display-monitor':'')}>
-          <div className="section-label"><span>{isViewer?'Markdown monitor':'Output monitor'}</span><i /><small>{status==='running' || preview?'LIVE':outputText!==undefined?'COMMITTED':'STANDBY'}</small></div>
-          {isViewer && outputText!==undefined ? <div className="viewer-scroll"><Markdown text={outputText} /></div> :
-           isViewer && preview ? <><small className="partial-label">Partial · uncommitted</small><div className="viewer-scroll"><Markdown text={preview}/></div></> :
-           !isViewer && (attempt?.partial || outputText!==undefined) ? <div className="monitor-text">
-             {attempt?.partial && <small className="partial-label">Partial · uncommitted</small>}
-             <pre>{attempt?.partial ?? outputText}</pre>
-           </div> : <div className="monitor-empty"><span className="monitor-reticle"><Icon name="activity" size={16}/></span>
-             <span>{isViewer?'Waiting for committed text':'Awaiting execution'}</span></div>}
-          {isViewer && outputText!==undefined && <div className="viewer-actions">
-            <button onClick={()=>void navigator.clipboard.writeText(outputText)}><Icon name="copy" size={13}/> Copy</button>
-            <button onClick={()=>downloadText(outputText)}><Icon name="download" size={13}/> Download</button>
+        {!isViewer && manifest.fields.map(f=><label key={f.key} className={f.kind==='provider'?'field-row':f.multiline?'field-stack':'field-row'}>
+          {f.key!=='text' && <span>{f.label}</span>}
+          {f.kind === 'provider' ? <select aria-label={node.label + ' provider'} value={bindings[String(config[f.key] ?? '')] ?? ''} onChange={e=>selectProvider(node.id,f.key,e.target.value)}>
+            <option value="">Select provider</option>{providers.map(p=><option key={p.id} value={p.id}>{p.alias} · {p.model}</option>)}
+          </select> : f.multiline ? <textarea aria-label={node.label + ' ' + f.label} rows={isModel?3:4} value={String(config[f.key] ?? '')}
+            placeholder={isModel?'Optional system instructions':'Enter text…'} onChange={e=>update(node.id,{[f.key]:e.target.value})} /> :
+            <input aria-label={node.label + ' ' + f.label} value={String(config[f.key] ?? '')} onChange={e=>update(node.id,{[f.key]:e.target.value})} />}
+        </label>)}
+        {isViewer && <>
+          {outputText!==undefined ? <div className="viewer-scroll"><Markdown text={outputText} /></div> :
+           preview ? <><small className="partial-label">Partial · uncommitted</small><div className="viewer-scroll"><Markdown text={preview}/></div></> :
+             <div className="viewer-placeholder">No output yet</div>}
+          {outputText!==undefined && <div className="viewer-actions">
+            <button onClick={()=>void navigator.clipboard.writeText(outputText)}>Copy</button>
+            <button onClick={()=>downloadText(outputText)}>Download</button>
           </div>}
-        </section>
+        </>}
+        {!isViewer && <details className="output-disclosure">
+          <summary>Output{attempt?.partial ? ' · partial' : status==='running' ? ' · live' : ''}</summary>
+          {monitor!==undefined ? <div className="monitor-text"><pre>{monitor}</pre></div> : <div className="viewer-placeholder">No output yet</div>}
+        </details>}
       </div>
-      <footer className="node-footer">
-        <span className={'state-dot '+status}/><strong>{status}</strong>
-        <span className="telemetry-divider"/>
-        <small>{elapsed ?? '—'}</small>
-        {tokens!==undefined && <small className="token-count">{tokens} tok</small>}
-        <span className="footer-ticks" aria-hidden="true"/>
-      </footer>
+      {attempt && <details className="status-disclosure nodrag nowheel">
+        <summary><span className="status-label">{status}</span></summary>
+        <div className="status-details">
+          <div><span>Elapsed</span><code>{elapsed ?? '—'}</code></div>
+          {isModel && <div><span>Total tokens</span><code>{tokens ?? 'Unknown'}</code></div>}
+          {attempt.firstContentAt && attempt.startedAt && <div><span>First content</span><code>{((Date.parse(attempt.firstContentAt)-Date.parse(attempt.startedAt))/1000).toFixed(2)}s</code></div>}
+          {attempt.error && <p className="status-error">{attempt.error}</p>}
+          <button onClick={()=>inspect(node.id)}>Inspect</button>
+        </div>
+      </details>}
     </article>
   </>;
 }

@@ -40,6 +40,10 @@ Earlier runs exposed sandbox restrictions on local listeners, test locator and f
 
 The instrument canvas refinement passed `npm run check`, `npm run build` and `npm run test:e2e` on macOS. The three browser tests include active wire signals, reduced motion and cancellation. [Review captures](UX.md#c001-instrument-refinement) use deterministic fixture data. Physical trackpad and owner review remain pending.
 
+### Compact node refinement
+
+The shared node renderer now uses compact title bars, purpose-specific widths, resizable nodes, collapsed intermediate outputs and expandable telemetry. Matched 1280×800, 100% captures are linked in [UX](UX.md#compact-node-rules). `npm run check`, `npm run build` and `npm run test:e2e` passed. Browser checks cover disclosure, resizing, cancellation, keyboard and pointer connections. The first browser run used the previous viewer placeholder text and was updated to match the new layout. No live inference was performed. Visual review is pending.
+
 ### Architecture review and decisions
 
 No material blocker to C001 was found. The roadmap assigns raw payload inspection to C002 while START-CODEX and A07 require it in C001. The sanitized logical payload inspector is included here. Other C002 features remain deferred.
