@@ -462,10 +462,10 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
   function copySelection():string|undefined {
     const g=graphRef.current;
     const ids=selectedIds;
-    if(!g || !ids.length) return;
-    const text=copyFragment(g,ids);
+    if(!g || (!ids.length && !selectedGroups.length)) return;
+    const text=copyFragment(g,ids,selectedGroups);
     clipboard.current={text,workflowId:initial.id};pasteCount.current=0;
-    setNotice('Copied '+ids.length+' node'+(ids.length===1?'':'s')+'.');
+    setNotice(selectedGroups.length ? 'Copied selection with group frames.' : 'Copied '+ids.length+' nodes.');
     return text;
   }
   function pasteSelection(text?:string) {
@@ -480,15 +480,17 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
         const m=manifest(n.type,n.version);
         return n.position.x+(n.size?.width ?? (m ? defaultNodeWidth(m) : 300));
       }));
+      const sourcePositions=[...fragment.nodes,...(fragment.groups ?? [])].map(n=>n.position);
       const offset=!same && g.nodes.length ? {
-        x:right+60-Math.min(...fragment.nodes.map(n=>n.position.x)),
-        y:Math.min(...g.nodes.map(n=>n.position.y))-Math.min(...fragment.nodes.map(n=>n.position.y))
+        x:right+60-Math.min(...sourcePositions.map(n=>n.x)),
+        y:Math.min(...g.nodes.map(n=>n.position.y))-Math.min(...sourcePositions.map(n=>n.y))
       } : {x:40*step,y:60*step};
       const result=pasteFragment(fragment,g,catalog,same,offset,id);
-      if(g.nodes.length+result.nodes.length>100 || g.edges.length+result.edges.length>250 || g.bindings.length+result.bindings.length>100)
+      if(g.nodes.length+result.nodes.length>100 || g.edges.length+result.edges.length>250 || g.bindings.length+result.bindings.length>100 || (g.groups?.length ?? 0)+result.groups.length>100)
         throw new Error('Pasted nodes exceed workflow limits.');
-      edit(current=>({...current,nodes:[...current.nodes,...result.nodes],edges:[...current.edges,...result.edges],bindings:[...current.bindings,...result.bindings]}));
-      setSelectedIds(result.nodes.map(n=>n.id));setSelected(result.nodes[0]?.id);setEdgeSelected(undefined);
+      edit(current=>({...current,nodes:[...current.nodes,...result.nodes],edges:[...current.edges,...result.edges],bindings:[...current.bindings,...result.bindings],groups:[...(current.groups ?? []),...result.groups]}));
+      setSelectedIds(result.groups.length ? [] : result.nodes.map(n=>n.id));setSelected(result.groups.length ? undefined : result.nodes[0]?.id);
+      setSelectedGroups(result.groups.map(g=>g.id));setEdgeSelected(undefined);
       setNotice(result.unbound ? 'Pasted. Choose local providers for the copied nodes.' : 'Pasted nodes.');
     } catch(e) {setNotice(message(e));}
   }
@@ -625,7 +627,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
         </div>}
         <div className="zoom-readout" aria-label="Canvas zoom">{Math.round(zoom*100)}%</div>
         {clipboard.current && <button className="paste-tool" onClick={()=>pasteSelection()}>Paste nodes</button>}
-        {!!selectedIds.length && <div className="selection-tools"><button onClick={groupSelection}>Group Selection</button>
+        {selectedNode && <div className="selection-tools group-selection-tools"><button onClick={groupSelection}>Group Selection</button>
           {!!graph.groups?.length && <select aria-label="Move selection to group" value="" onChange={e=>{
             const target=e.target.value;
             edit(g=>({...g,groups:setMembers(g.groups ?? [],target,[...(g.groups?.find(f=>f.id===target)?.members ?? []),...selectedIds])}));
@@ -634,12 +636,17 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
         </div>}
         {selectedFrame && <div className="selection-tools frame-tools">
           <button onClick={()=>setGroupEditor(!groupEditor)}>Group settings</button>
+          <button onClick={()=>{const text=copySelection();if(text) void navigator.clipboard?.writeText(text).catch(()=>{});}}>Copy group</button>
+          <button onClick={()=>{
+            const text=copyFragment(graph,[],[selectedFrame.id]);
+            clipboard.current={text,workflowId:initial.id};pasteCount.current=0;pasteSelection(text);
+          }}>Duplicate group</button>
           <button onClick={()=>updateFrame(selectedFrame.id,fitFrame(graph.nodes.filter(n=>selectedFrame.members.includes(n.id)),selectedFrame.position))}>Fit to Contents</button>
           <button onClick={ungroup}>Ungroup</button>
           {groupEditor && <div className="frame-settings">
             <label>Title<input maxLength={200} value={selectedFrame.title} onChange={e=>updateFrame(selectedFrame.id,{title:e.target.value || 'Group Frame'})}/></label>
             <label>Description<textarea maxLength={2000} value={selectedFrame.description ?? ''} onChange={e=>updateFrame(selectedFrame.id,{description:e.target.value})}/></label>
-            <label>Color<select value={selectedFrame.color} onChange={e=>updateFrame(selectedFrame.id,{color:e.target.value as GroupFrame['color']})}>
+            <label>Color<select aria-label="Color" value={selectedFrame.color} onChange={e=>updateFrame(selectedFrame.id,{color:e.target.value as GroupFrame['color']})}>
               {(['cyan','violet','amber','red','green'] as const).map(c=><option key={c}>{c}</option>)}</select></label>
             <label>Fill opacity<input type="range" min="0.02" max="0.25" step="0.01" value={selectedFrame.opacity} onChange={e=>updateFrame(selectedFrame.id,{opacity:Number(e.target.value)})}/></label>
             {(['width','height'] as const).map(k=><label key={k}>{k}<input type="number" min={k==='width'?160:100} max={20000} value={selectedFrame.size[k]} onChange={e=>{
@@ -648,7 +655,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
             <p>{selectedFrame.members.length} members</p>
           </div>}
         </div>}
-        {selectedNode && <div className="selection-tools"><button onClick={()=>{
+        {selectedNode && <div className="selection-tools node-tools"><button onClick={()=>{
           const text=copySelection();if(text) void navigator.clipboard?.writeText(text).catch(()=>{});
         }}>Copy {selectedIds.length>1 ? selectedIds.length+' nodes' : 'node'}</button><button onClick={()=>inspect(selectedNode.id)}>Inspect</button>
           <button disabled={busy || !!activeRun || probing || (!!run && !terminal(run))} onClick={()=>void start({mode:'node',nodeId:selectedNode.id,...(run?{runId:run.id}:{})})}>Run Node</button>

@@ -1,19 +1,21 @@
 import { z } from 'zod';
-import { nodeSchema, edgeSchema, compatibleTypes } from '@circuits/contracts';
+import { nodeSchema, edgeSchema, groupSchema, compatibleTypes } from '@circuits/contracts';
 import type { CircuitEdge, CircuitNode, DataTypeDescriptor, Manifest, Workflow } from '@circuits/contracts';
 
 const prefix='thinking-circuits-fragment:';
 const fragmentSchema=z.object({
-  version:z.literal(1), nodes:z.array(nodeSchema).min(1).max(100), edges:z.array(edgeSchema).max(250)
-}).strict();
+  version:z.literal(1), nodes:z.array(nodeSchema).max(100), edges:z.array(edgeSchema).max(250),groups:z.array(groupSchema).max(100).optional()
+}).strict().refine(f=>f.nodes.length>0 || !!f.groups?.length);
 type Fragment=z.infer<typeof fragmentSchema>;
 export type ClipboardEntry={text:string;workflowId:string};
 export type GraphClipboard={current:ClipboardEntry | undefined};
 
-export function copyFragment(graph:Workflow, selected:readonly string[]):string {
+export function copyFragment(graph:Workflow, selected:readonly string[], selectedGroups:readonly string[]=[]):string {
   const ids=new Set(selected);
+  const groups=graph.groups?.filter(g=>selectedGroups.includes(g.id));
+  for(const g of groups ?? []) for(const id of g.members) ids.add(id);
   return prefix+JSON.stringify({version:1,nodes:graph.nodes.filter(n=>ids.has(n.id)),
-    edges:graph.edges.filter(e=>ids.has(e.source) && ids.has(e.target))});
+    edges:graph.edges.filter(e=>ids.has(e.source) && ids.has(e.target)),...(groups?.length?{groups}:{})});
 }
 function containsCredentialField(value:unknown):boolean {
   if(Array.isArray(value)) return value.some(containsCredentialField);
@@ -24,6 +26,15 @@ export function parseFragment(text:string, catalog:Manifest[], types:DataTypeDes
   if(!text.startsWith(prefix) || text.length>1048576) throw new Error('Clipboard does not contain a valid circuit fragment.');
   const f=fragmentSchema.parse(JSON.parse(text.slice(prefix.length)));
   const nodes=new Map(f.nodes.map(n=>[n.id,n]));
+  const groupIds=new Set<string>(), members=new Set<string>();
+  for(const g of f.groups ?? []) {
+    if(nodes.has(g.id) || groupIds.has(g.id)) throw new Error('Invalid clipboard group identity.');
+    groupIds.add(g.id);
+    for(const id of g.members) {
+      if(!nodes.has(id) || members.has(id)) throw new Error('Invalid clipboard group membership.');
+      members.add(id);
+    }
+  }
   const manifest=(n:CircuitNode)=>catalog.find(m=>m.typeId===n.type && m.version===n.version);
   if(nodes.size!==f.nodes.length || new Set(f.edges.map(e=>e.id)).size!==f.edges.length ||
     f.nodes.some(n=>!manifest(n) || containsCredentialField(n.config))) throw new Error('Unsupported or invalid clipboard nodes.');
@@ -49,7 +60,7 @@ export function parseFragment(text:string, catalog:Manifest[], types:DataTypeDes
   return f;
 }
 export function pasteFragment(fragment:Fragment, graph:Workflow, catalog:Manifest[], sameWorkflow:boolean,
-  offset:{x:number;y:number}, makeId:()=>string):{nodes:CircuitNode[];edges:CircuitEdge[];bindings:Workflow['bindings'];unbound:boolean} {
+  offset:{x:number;y:number}, makeId:()=>string):{nodes:CircuitNode[];edges:CircuitEdge[];groups:NonNullable<Workflow['groups']>;bindings:Workflow['bindings'];unbound:boolean} {
   const ids=new Map(fragment.nodes.map(n=>[n.id,makeId()]));
   const bindings:Workflow['bindings']=[];
   const aliases=new Map<string,string>();
@@ -75,5 +86,7 @@ export function pasteFragment(fragment:Fragment, graph:Workflow, catalog:Manifes
     return n;
   });
   const edges=fragment.edges.map(e=>({...e,id:makeId(),source:ids.get(e.source)!,target:ids.get(e.target)!}));
-  return {nodes,edges,bindings,unbound};
+  const groups=(fragment.groups ?? []).map(g=>({...structuredClone(g),id:makeId(),
+    position:{x:g.position.x+offset.x,y:g.position.y+offset.y},members:g.members.map(id=>ids.get(id)!)}));
+  return {nodes,edges,groups,bindings,unbound};
 }
