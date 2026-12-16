@@ -45,3 +45,9 @@
 - Add the Human Interlock component, operator controls and workspace waiting indicators.
 - Add editable Task Decoder instructions and Human Interlock and Brain Gym examples.
 - Preserve waiting runs across graceful shutdown and restart.
+
+### C003.4
+
+- Collected eight numbered, portable workflows in the example library, with Context Laboratory under Diagnostics.
+- Added a workflow review guide, representative layout screenshots and recording acceptance instructions.
+- Verified template isolation, provider binding, execution and portable roundtrips with local fixtures.

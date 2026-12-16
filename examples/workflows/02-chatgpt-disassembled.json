@@ -1,0 +1,182 @@
+{
+  "formatVersion": 1,
+  "name": "ChatGPT Disassembled",
+  "nodes": [
+    {
+      "id": "input",
+      "type": "core.text",
+      "version": "1.0.0",
+      "label": "User question",
+      "position": {
+        "x": 350,
+        "y": 0
+      },
+      "config": {
+        "text": "How should a fictional neighborhood library choose its opening hours?"
+      }
+    },
+    {
+      "id": "system",
+      "type": "core.prompt",
+      "version": "1.0.0",
+      "label": "System instructions",
+      "position": {
+        "x": 350,
+        "y": 270
+      },
+      "config": {
+        "text": "Answer concisely. Separate evidence from assumptions."
+      }
+    },
+    {
+      "id": "context",
+      "type": "core.context",
+      "version": "1.0.0",
+      "label": "Reference notes",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "documents": [
+          {
+            "sourceId": "library-notes",
+            "label": "Library notes",
+            "text": "The library serves students and weekend visitors. Staffing covers 30 hours per week.",
+            "sensitivity": "normal"
+          }
+        ]
+      }
+    },
+    {
+      "id": "memory",
+      "type": "core.memory",
+      "version": "1.0.0",
+      "label": "Explicit messages",
+      "position": {
+        "x": 0,
+        "y": 440
+      },
+      "config": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "Consider access for different visitors."
+          },
+          {
+            "role": "assistant",
+            "content": "I will compare the options against staffing constraints."
+          }
+        ]
+      }
+    },
+    {
+      "id": "provider",
+      "type": "core.provider",
+      "version": "1.0.0",
+      "label": "Shared model",
+      "position": {
+        "x": 350,
+        "y": 580
+      },
+      "config": {
+        "profileAlias": "demo-model"
+      }
+    },
+    {
+      "id": "llm",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Inference",
+      "position": {
+        "x": 760,
+        "y": 220
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": ""
+      }
+    },
+    {
+      "id": "viewer",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Response",
+      "position": {
+        "x": 1120,
+        "y": 220
+      },
+      "config": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "input-llm",
+      "source": "input",
+      "sourcePort": "text",
+      "target": "llm",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "system-llm",
+      "source": "system",
+      "sourcePort": "text",
+      "target": "llm",
+      "targetPort": "system",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "context-llm",
+      "source": "context",
+      "sourcePort": "context",
+      "target": "llm",
+      "targetPort": "context",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "memory-llm",
+      "source": "memory",
+      "sourcePort": "messages",
+      "target": "llm",
+      "targetPort": "memory",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "provider-llm",
+      "source": "provider",
+      "sourcePort": "model",
+      "target": "llm",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "llm-viewer",
+      "source": "llm",
+      "sourcePort": "response",
+      "target": "viewer",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    }
+  ],
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "bindings": [
+    {
+      "alias": "demo-model",
+      "kind": "provider",
+      "label": "Choose a configured model"
+    }
+  ]
+}

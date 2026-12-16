@@ -2,17 +2,22 @@
 
 Record the current application with progressively richer editable circuits. Use actual observed outputs and separately authorize live inference. Keep credentials and personal information out of footage.
 
-1. Basic Input → LLM → Output.
-2. Explicit prompts, provider configuration and context.
-3. Controlled Amnesia.
-4. Human Interlock.
-5. Brain Gym.
-6. Human Profile and digital conscience.
-7. Copium Detector.
-8. Creating a community component through Codex.
-9. Final reusable workflow collection and public release.
+## Current collection
 
-Scenes 6–9 require later owner-approved slices. Circuit Architect remains experimental. Historical builds are useful when showing the addition of a capability. Use a separate checkout and database, leaving the development branch untouched.
+Open the named examples from New or Workflows. See the [workflow demos](WORKFLOW_DEMOS.md) for setup, invariants, recording moments and the live acceptance checklist.
+
+1. Hello Intelligence — establish the input, inference and viewer.
+2. ChatGPT Disassembled — inspect the independent request sources.
+3. Controlled Amnesia — toggle the opinion context and compare requests.
+4. Internet Argument Machine — show both arguments and the reasoning evaluation.
+5. Broken Telephone — check the original requirements against the final relay.
+6. I Didn't Ask You To — show waiting, editing, approval and rejection.
+7. Brain Gym — submit an answer and inspect the exercise and feedback.
+8. Context Laboratory — use Diagnostics for a close-up of ordering and provenance.
+
+## Historical and future scenes
+
+Human Profile, Copium Detector, community component creation and a public release require later owner-approved slices. Circuit Architect remains experimental. Historical builds are useful when showing the addition of a capability. Use a separate checkout and database, leaving the development branch untouched.
 
 ```sh
 git worktree add --detach "$HOME/.codex/worktrees/recording/smysCircuit" c91c571

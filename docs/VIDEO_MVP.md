@@ -2,6 +2,8 @@
 
 The film is an engineering comedy about control and visibility, not a product pitch that promises new intelligence. Core narrative: a 1D conversation becomes a patchable 2D circuit; add a probe, cut a wire, put in an interlock, then use a machine to audit your own rationalization. Use real runs and show failures if they occur. No claim all chat products lack branching or personalization. No invented provider economics or conspiracy as fact.
 
+For the current editable collection, provider setup and manual review, see [Workflow demos](WORKFLOW_DEMOS.md). Start with Hello Intelligence and ChatGPT Disassembled, then use the comparison and human-interaction examples. Context Laboratory is diagnostic.
+
 ## D1 — Controlled Amnesia
 Set a neutral task and a separate strong personal opinion. Feed same model and same critic instructions to two branches; only one receives opinion via Context From Text. Run both and open side-by-side Markdown viewers. Open raw inputs and compare payloads. Disable opinion edge, run upstream to affected branch, verify opinion absent from request and old output marked stale. Reconnect and repeat. Difference in response is an observation, not guaranteed proof of sycophancy; controlled runs may agree. Fixture asserts input isolation; live demo uses approved model and non-sensitive inputs.
 
@@ -12,7 +14,7 @@ Comedy: everyone sells more memory, we build a memory switch. Acceptance: actual
 Thinking Circuits gives humans control over explicit intellectual workflows. The recording sequence and historical checkout procedure are in [Recording plan](RECORDING_PLAN.md). Brain Gym is a single exercise circuit with a human answer and feedback. It makes no claim of demonstrated educational benefit. Task Decoder produces a readable proposal for human review.
 
 ## D2 — Human Interlock
-Input deliberately ambiguous: “Let’s discuss an idea for an application.” Task Decoder proposes task, constraints, criteria and plan. Interlock waits; show downstream blocked state and zero executor calls. Edit to “Discuss concept only; no implementation.” Approve; executor consumes exact approved task. Repeat with reject and verify no executor call. Restart during waiting and recover or explicitly fail safely per EXECUTION. No need for actual code generation or external actions.
+Input deliberately ambiguous: “Let’s discuss an idea for an application.” Task Decoder proposes task, constraints, criteria and plan. Interlock waits; show downstream blocked state and zero executor calls. Edit to “Discuss concept only; no implementation.” Approve; executor consumes exact approved task. Repeat with reject and verify no executor call. Restart during waiting using the same data directory and verify the pending request survives. No need for actual code generation or external actions.
 
 Comedy: humanity invented AI; we invented a safety interlock. Acceptance: visible pause, edit, approved task only, durable state, rejection prevents work.
 
@@ -32,4 +34,4 @@ Show actual run UI with active node, observed stream events, first-content time,
 
 ## D4 — Brain Gym
 
-Open Brain Gym — Think Before Asking AI. Run the exercise generator, pause at Human Response and enter a reasoned answer. Inspect the evaluator’s explicit original exercise context and submitted answer. Show the resulting feedback. This is a reusable single-exercise example. No educational effectiveness claim is made.
+Open Brain Gym. Run the exercise generator, pause at Human Response and enter a reasoned answer. Inspect the evaluator’s explicit original exercise context and submitted answer. Show the resulting feedback. This is a reusable single-exercise example. No educational effectiveness claim is made.

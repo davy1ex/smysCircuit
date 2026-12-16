@@ -6,7 +6,7 @@ import type { Workflow } from '@circuits/contracts';
 import { copyFragment, parseFragment, pasteFragment } from '../../apps/web/src/features/graph-clipboard/index.ts';
 
 const registry=createRegistry();
-const graph=JSON.parse(readFileSync('examples/workflows/01-controlled-amnesia.json','utf8')) as Workflow;
+const graph=JSON.parse(readFileSync('examples/workflows/03-controlled-amnesia.json','utf8')) as Workflow;
 test('fragments preserve internal disabled wires, configuration and dimensions with fresh identities',()=>{
   const source=structuredClone(graph);
   source.nodes.find(n=>n.id==='aware')!.size={width:400,height:300};

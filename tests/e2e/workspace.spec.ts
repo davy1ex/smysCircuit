@@ -5,7 +5,7 @@ import type { Workflow, WorkflowRecord } from '@circuits/contracts';
 import { fixture } from '../fixtures/provider.ts';
 
 const origin='http://127.0.0.1:4399';
-const graph=()=>JSON.parse(readFileSync('examples/workflows/00-live-wire.json','utf8')) as Workflow;
+const graph=()=>JSON.parse(readFileSync('examples/workflows/01-hello-intelligence.json','utf8')) as Workflow;
 async function post(request:APIRequestContext,path:string,body:unknown) {
   const response=await request.post('/api'+path,{headers:{origin},data:body});
   expect(response.ok()).toBeTruthy();return response.json();

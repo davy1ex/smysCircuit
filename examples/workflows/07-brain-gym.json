@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "name": "Brain Gym — Think Before Asking AI",
+  "name": "Brain Gym",
   "nodes": [
     {
       "id": "topic",
@@ -21,12 +21,12 @@
       "version": "1.0.0",
       "label": "Exercise Generator",
       "position": {
-        "x": 320,
+        "x": 360,
         "y": 0
       },
       "config": {
         "modelMode": "inline",
-        "profileAlias": "demo-model",
+        "profileAlias": "",
         "systemMode": "inline",
         "systemPrompt": "Generate one short exercise for the supplied topic. Use the equation 3x + 5 = 20. Ask the learner to solve for x and explain their reasoning. Present only the question. Do not reveal the solution or hints."
       }
@@ -37,7 +37,7 @@
       "version": "1.0.0",
       "label": "Human Response",
       "position": {
-        "x": 680,
+        "x": 740,
         "y": 0
       },
       "config": {
@@ -50,8 +50,8 @@
       "version": "1.0.0",
       "label": "Exercise Context",
       "position": {
-        "x": 680,
-        "y": 650
+        "x": 740,
+        "y": 620
       },
       "config": {
         "label": "Original exercise",
@@ -64,12 +64,12 @@
       "version": "1.0.0",
       "label": "Answer Evaluator",
       "position": {
-        "x": 1080,
+        "x": 1140,
         "y": 0
       },
       "config": {
         "modelMode": "inline",
-        "profileAlias": "demo-model",
+        "profileAlias": "",
         "systemMode": "inline",
         "systemPrompt": "Evaluate the user answer against the original exercise in context. Independently solve the exercise. Identify correct reasoning, mistakes and missing concepts. Give constructive feedback. Clearly distinguish the exercise from the actual human answer."
       }
@@ -80,10 +80,23 @@
       "version": "1.0.0",
       "label": "Feedback",
       "position": {
-        "x": 1400,
+        "x": 1500,
         "y": 0
       },
       "config": {}
+    },
+    {
+      "id": "provider",
+      "type": "core.provider",
+      "version": "1.0.0",
+      "label": "Shared model",
+      "position": {
+        "x": 0,
+        "y": 300
+      },
+      "config": {
+        "profileAlias": "demo-model"
+      }
     }
   ],
   "edges": [
@@ -140,6 +153,24 @@
       "targetPort": "text",
       "enabled": true,
       "order": 0
+    },
+    {
+      "id": "model-exercise",
+      "source": "provider",
+      "sourcePort": "model",
+      "target": "exercise",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "model-evaluate",
+      "source": "provider",
+      "sourcePort": "model",
+      "target": "evaluate",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
     }
   ],
   "viewport": {
@@ -151,7 +182,7 @@
     {
       "alias": "demo-model",
       "kind": "provider",
-      "label": "Choose an approved local model"
+      "label": "Choose a configured model"
     }
   ]
 }

@@ -279,7 +279,7 @@
     {
       "alias": "demo-model",
       "kind": "provider",
-      "label": "Choose an approved local model"
+      "label": "Choose a configured model"
     }
   ]
 }

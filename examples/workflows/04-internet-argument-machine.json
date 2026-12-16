@@ -9,7 +9,7 @@
       "label": "Fictional debate",
       "position": {
         "x": 0,
-        "y": 160
+        "y": 0
       },
       "config": {
         "text": "Should the fictional city of Aster replace its public clocks with a shared bell tower?"
@@ -21,7 +21,7 @@
       "version": "1.0.0",
       "label": "Argument for",
       "position": {
-        "x": 330,
+        "x": 360,
         "y": 0
       },
       "config": {
@@ -37,8 +37,8 @@
       "version": "1.0.0",
       "label": "Argument against",
       "position": {
-        "x": 330,
-        "y": 330
+        "x": 360,
+        "y": 410
       },
       "config": {
         "modelMode": "inline",
@@ -53,7 +53,7 @@
       "version": "1.0.0",
       "label": "Collect arguments",
       "position": {
-        "x": 660,
+        "x": 760,
         "y": 160
       },
       "config": {}
@@ -64,7 +64,7 @@
       "version": "1.0.0",
       "label": "Compare reasoning",
       "position": {
-        "x": 990,
+        "x": 1100,
         "y": 160
       },
       "config": {
@@ -80,7 +80,7 @@
       "version": "1.0.0",
       "label": "Evaluation",
       "position": {
-        "x": 1320,
+        "x": 1460,
         "y": 160
       },
       "config": {}
@@ -92,11 +92,33 @@
       "label": "Shared model",
       "position": {
         "x": 0,
-        "y": 500
+        "y": 300
       },
       "config": {
         "profileAlias": "demo-model"
       }
+    },
+    {
+      "id": "view-pro",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Argument for",
+      "position": {
+        "x": 760,
+        "y": -210
+      },
+      "config": {}
+    },
+    {
+      "id": "view-con",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Argument against",
+      "position": {
+        "x": 760,
+        "y": 530
+      },
+      "config": {}
     }
   ],
   "edges": [
@@ -180,18 +202,36 @@
       "targetPort": "model",
       "enabled": true,
       "order": 0
+    },
+    {
+      "id": "view-pro",
+      "source": "pro",
+      "sourcePort": "response",
+      "target": "view-pro",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "view-con",
+      "source": "con",
+      "sourcePort": "response",
+      "target": "view-con",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
     }
   ],
   "viewport": {
-    "x": 45,
-    "y": 75,
-    "zoom": 0.85
+    "x": 0,
+    "y": 0,
+    "zoom": 1
   },
   "bindings": [
     {
       "alias": "demo-model",
       "kind": "provider",
-      "label": "Choose an approved local model"
+      "label": "Choose a configured model"
     }
   ]
 }

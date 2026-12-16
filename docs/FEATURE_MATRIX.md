@@ -1,6 +1,6 @@
 # Feature inventory
 
-Status refers to C003. Evidence names point to tests, not owner acceptance.
+Status refers to C003.4. Evidence names point to tests, not owner acceptance.
 
 | Capability | Status | Behavior and implementation | Evidence | Limits |
 |---|---|---|---|---|
@@ -25,7 +25,7 @@ Status refers to C003. Evidence names point to tests, not owner acceptance.
 | Community extensibility | Partial | Trusted source registry example | custom type integration test | Manual registration, no custom renderer plug-in |
 | Human Interlock | Implemented | Durable approval, review and response | interlock tests | One global execution slot |
 | Brain Gym | Implemented | Single exercise, human answer and explicit context | human-interlock.spec | No curriculum or learning benefit claim |
-| Copium Detector | Planned | Example is a design fixture | examples/workflows/03-copium-detector.json | No profile/file or role engines |
-| Example library | Implemented | Human Interlock, Brain Gym and existing examples | human-interlock.spec, workspace.spec | Copium Detector remains planned |
+| Copium Detector | Planned | Example is a design fixture | examples/planned/copium-detector.json | No profile/file or role engines |
+| Example library | Implemented | Seven recording workflows and Context Laboratory diagnostics | recording-collection.spec, circuit.test | Live model review pending |
 
 See [Audit](ARCHITECTURE_AUDIT.md) and [Testing](TESTING.md) for verification scope.

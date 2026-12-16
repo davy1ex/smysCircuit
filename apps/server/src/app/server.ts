@@ -33,7 +33,7 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   }
   if (!store.db.prepare('SELECT version FROM migrations WHERE version=3').get()) {
     if (!store.db.prepare('SELECT id FROM workflows LIMIT 1').get()) {
-      const graph = JSON.parse(readFileSync(resolve('examples/workflows/00-live-wire.json'),'utf8'));
+      const graph = JSON.parse(readFileSync(resolve('examples/workflows/01-hello-intelligence.json'),'utf8'));
       validateGraph(graph,registry,true);
       store.db.prepare('INSERT INTO workflows VALUES (?,?,?)').run(randomUUID(),1,JSON.stringify(graph));
     }
@@ -67,12 +67,15 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   });
   app.get('/api/components', async () => registry.catalog());
   app.get('/api/data-types', async () => registry.types.catalog());
-  app.get('/api/examples/context-laboratory', async () => JSON.parse(readFileSync(resolve('examples/workflows/04-context-laboratory.json'),'utf8')));
-  app.get('/api/examples/controlled-amnesia', async () => JSON.parse(readFileSync(resolve('examples/workflows/01-controlled-amnesia.json'),'utf8')));
+  const examples={
+    'hello-intelligence':'01-hello-intelligence', 'chatgpt-disassembled':'02-chatgpt-disassembled',
+    'controlled-amnesia':'03-controlled-amnesia', 'internet-argument-machine':'04-internet-argument-machine',
+    'broken-telephone':'05-broken-telephone', 'human-interlock':'06-human-interlock',
+    'brain-gym':'07-brain-gym', 'context-laboratory':'08-context-laboratory'
+  } as const;
   app.get('/api/examples/:id', async req => {
-    const {id}=z.object({id:z.enum(['internet-argument-machine','broken-telephone','human-interlock','brain-gym'])}).parse(req.params);
-    const file=id==='human-interlock'?'02-human-interlock':id==='brain-gym'?'05-brain-gym':id;
-    return JSON.parse(readFileSync(resolve('examples/workflows/'+file+'.json'),'utf8'));
+    const {id}=z.object({id:z.enum(['hello-intelligence','chatgpt-disassembled','controlled-amnesia','internet-argument-machine','broken-telephone','human-interlock','brain-gym','context-laboratory'])}).parse(req.params);
+    return JSON.parse(readFileSync(resolve('examples/workflows/'+examples[id]+'.json'),'utf8'));
   });
   app.get('/api/workflows', async () => (store.db.prepare('SELECT id FROM workflows ORDER BY rowid').all() as {id:string}[]).map(r => workflow(r.id)));
   app.post('/api/workflows', async (req,reply) => {
@@ -108,6 +111,7 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
       store.db.prepare('DELETE FROM pins WHERE workflow_id=?').run(id);
       store.db.prepare('DELETE FROM events WHERE run_id IN (SELECT id FROM runs WHERE workflow_id=?)').run(id);
       store.db.prepare('DELETE FROM artifacts WHERE run_id IN (SELECT id FROM runs WHERE workflow_id=?)').run(id);
+      store.db.prepare('DELETE FROM interactions WHERE workflow_id=?').run(id);
       store.db.prepare('DELETE FROM runs WHERE workflow_id=?').run(id);
       store.db.prepare('DELETE FROM provider_bindings WHERE workflow_id=?').run(id);
       store.db.prepare('DELETE FROM workflows WHERE id=?').run(id);

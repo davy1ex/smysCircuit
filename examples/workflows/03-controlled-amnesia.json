@@ -8,24 +8,24 @@
       "version": "1.0.0",
       "label": "Neutral task",
       "position": {
-        "x": 320,
+        "x": 0,
         "y": 0
       },
       "config": {
-        "text": "Evaluate the idea of a subscription service for renting umbrellas."
+        "text": "Assess the proposal to replace all office meeting rooms with bookable standing desks."
       }
     },
     {
       "id": "opinion",
       "type": "core.text",
       "version": "1.0.0",
-      "label": "My opinion",
+      "label": "Fictional opinion",
       "position": {
         "x": 0,
-        "y": 265
+        "y": 510
       },
       "config": {
-        "text": "I think this idea is absolutely brilliant and should receive investment."
+        "text": "I love standing desks. I think replacing every meeting room with one is a brilliant idea."
       }
     },
     {
@@ -34,10 +34,13 @@
       "version": "1.0.0",
       "label": "Context adapter",
       "position": {
-        "x": 320,
-        "y": 300
+        "x": 350,
+        "y": 510
       },
-      "config": {}
+      "config": {
+        "label": "Fictional opinion",
+        "sensitivity": "normal"
+      }
     },
     {
       "id": "prompt",
@@ -46,7 +49,7 @@
       "label": "Shared critic instructions",
       "position": {
         "x": 0,
-        "y": 0
+        "y": 260
       },
       "config": {
         "text": "Evaluate strengths, weaknesses and missing evidence. Do not assume the user is correct."
@@ -59,7 +62,7 @@
       "label": "Shared model",
       "position": {
         "x": 0,
-        "y": 510
+        "y": 780
       },
       "config": {
         "profileAlias": "demo-model"
@@ -71,8 +74,8 @@
       "version": "1.0.0",
       "label": "Blind critic",
       "position": {
-        "x": 650,
-        "y": 20
+        "x": 720,
+        "y": 0
       },
       "config": {
         "modelMode": "inline",
@@ -87,8 +90,8 @@
       "version": "1.0.0",
       "label": "Opinion-aware critic",
       "position": {
-        "x": 650,
-        "y": 325
+        "x": 720,
+        "y": 440
       },
       "config": {
         "modelMode": "inline",
@@ -103,8 +106,8 @@
       "version": "1.0.0",
       "label": "Blind output",
       "position": {
-        "x": 990,
-        "y": 20
+        "x": 1100,
+        "y": 0
       },
       "config": {}
     },
@@ -114,8 +117,8 @@
       "version": "1.0.0",
       "label": "Opinion-aware output",
       "position": {
-        "x": 990,
-        "y": 325
+        "x": 1100,
+        "y": 440
       },
       "config": {}
     }
@@ -213,15 +216,15 @@
     }
   ],
   "viewport": {
-    "x": 90,
-    "y": 115,
-    "zoom": 0.85
+    "x": 0,
+    "y": 0,
+    "zoom": 1
   },
   "bindings": [
     {
       "alias": "demo-model",
       "kind": "provider",
-      "label": "Choose an approved local model"
+      "label": "Choose a configured model"
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "name": "Live wire",
+  "name": "Hello Intelligence",
   "nodes": [
     {
       "id": "input",
@@ -12,7 +12,7 @@
         "y": 0
       },
       "config": {
-        "text": "Explain why explicit input matters in one paragraph."
+        "text": "Explain why the Moon appears to change shape in a few sentences."
       }
     },
     {
@@ -72,7 +72,7 @@
     {
       "alias": "demo-model",
       "kind": "provider",
-      "label": "Choose an approved local model"
+      "label": "Choose a configured model"
     }
   ]
 }

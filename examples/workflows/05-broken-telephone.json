@@ -1,0 +1,256 @@
+{
+  "formatVersion": 1,
+  "name": "Broken Telephone",
+  "nodes": [
+    {
+      "id": "original",
+      "type": "core.text",
+      "version": "1.0.0",
+      "label": "Original requirements",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "text": "Write a three-line announcement for a fictional museum. Mention free entry on Friday and the blue entrance. Avoid exclamation marks."
+      }
+    },
+    {
+      "id": "original-view",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Original input",
+      "position": {
+        "x": 360,
+        "y": -250
+      },
+      "config": {}
+    },
+    {
+      "id": "relay-1",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Relay 1",
+      "position": {
+        "x": 360,
+        "y": 80
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": "Rewrite the preceding task as a concise instruction for the next relay. Preserve every requirement, including formatting and exclusions. Return only the rewritten task. Do not perform it."
+      }
+    },
+    {
+      "id": "relay-2",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Relay 2",
+      "position": {
+        "x": 720,
+        "y": 80
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": "Rewrite the preceding task as a concise instruction for the next relay. Preserve every requirement, including formatting and exclusions. Return only the rewritten task. Do not perform it."
+      }
+    },
+    {
+      "id": "relay-3",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Relay 3",
+      "position": {
+        "x": 1080,
+        "y": 80
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": "Rewrite the preceding task as a concise instruction for the next relay. Preserve every requirement, including formatting and exclusions. Return only the rewritten task. Do not perform it."
+      }
+    },
+    {
+      "id": "provider",
+      "type": "core.provider",
+      "version": "1.0.0",
+      "label": "Shared model",
+      "position": {
+        "x": 0,
+        "y": 340
+      },
+      "config": {
+        "profileAlias": "demo-model"
+      }
+    },
+    {
+      "id": "relay-4",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Relay 4",
+      "position": {
+        "x": 1440,
+        "y": 80
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": "Rewrite the preceding task as a concise instruction for the next relay. Preserve every requirement, including formatting and exclusions. Return only the rewritten task. Do not perform it."
+      }
+    },
+    {
+      "id": "relay-5",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Relay 5",
+      "position": {
+        "x": 1800,
+        "y": 80
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": "Rewrite the preceding task as a concise instruction for the next relay. Preserve every requirement, including formatting and exclusions. Return only the rewritten task. Do not perform it."
+      }
+    },
+    {
+      "id": "final",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Final interpretation",
+      "position": {
+        "x": 2160,
+        "y": 80
+      },
+      "config": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "view-original-view",
+      "source": "original",
+      "sourcePort": "text",
+      "target": "original-view",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "input-relay-1",
+      "source": "original",
+      "sourcePort": "text",
+      "target": "relay-1",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "input-relay-2",
+      "source": "relay-1",
+      "sourcePort": "response",
+      "target": "relay-2",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "input-relay-3",
+      "source": "relay-2",
+      "sourcePort": "response",
+      "target": "relay-3",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "model-relay-1",
+      "source": "provider",
+      "sourcePort": "model",
+      "target": "relay-1",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "model-relay-2",
+      "source": "provider",
+      "sourcePort": "model",
+      "target": "relay-2",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "model-relay-3",
+      "source": "provider",
+      "sourcePort": "model",
+      "target": "relay-3",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "input-relay-4",
+      "source": "relay-3",
+      "sourcePort": "response",
+      "target": "relay-4",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "model-relay-4",
+      "source": "provider",
+      "sourcePort": "model",
+      "target": "relay-4",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "input-relay-5",
+      "source": "relay-4",
+      "sourcePort": "response",
+      "target": "relay-5",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "model-relay-5",
+      "source": "provider",
+      "sourcePort": "model",
+      "target": "relay-5",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "view-final",
+      "source": "relay-5",
+      "sourcePort": "response",
+      "target": "final",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    }
+  ],
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "bindings": [
+    {
+      "alias": "demo-model",
+      "kind": "provider",
+      "label": "Choose a configured model"
+    }
+  ]
+}

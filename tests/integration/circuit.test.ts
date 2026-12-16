@@ -401,7 +401,7 @@ test('Context Laboratory isolates branches, invalidates inputs, pins and roundtr
   const f=await fixture('json');const s=await setup();
   try {
     const p=(await s.req<Provider>('/providers','POST',{alias:'lab',endpoint:f.endpoint,model:'fixture',stream:false})).data;
-    const graph=JSON.parse(readFileSync('examples/workflows/04-context-laboratory.json','utf8'));
+    const graph=JSON.parse(readFileSync('examples/workflows/08-context-laboratory.json','utf8'));
     let w=(await s.req<WorkflowRecord>('/workflows','POST',{graph})).data;
     await s.req('/workflows/'+w.id+'/provider-bindings/demo-model','PUT',{providerId:p.id});
     w=(await s.req<WorkflowRecord>('/workflows/'+w.id)).data;
@@ -498,7 +498,7 @@ test('private context requires separate authorization for a remote destination',
   const s=await setup();
   try {
     const p=(await s.req<Provider>('/providers','POST',{alias:'remote',endpoint:'https://example.com/v1',model:'fixture',stream:false,trustEndpoint:true})).data;
-    const graph=JSON.parse(readFileSync('examples/workflows/04-context-laboratory.json','utf8'));
+    const graph=JSON.parse(readFileSync('examples/workflows/08-context-laboratory.json','utf8'));
     graph.nodes.find((n:{id:string})=>n.id==='manual').config.documents[0].sensitivity='private';
     const w=(await s.req<WorkflowRecord>('/workflows','POST',{graph})).data;
     await s.req('/workflows/'+w.id+'/provider-bindings/demo-model','PUT',{providerId:p.id});
@@ -562,14 +562,66 @@ test('user demonstration circuits execute through the existing registry',async()
       const bound=await s.req('/workflows/'+created.id+'/provider-bindings/demo-model','PUT',{providerId:p.data.id});
       assert.equal(bound.status,200);
       const result=await s.wait((await start(s,created)).id);
-      assert.equal(result.status,'succeeded');assert.equal(result.calls,3);
+      assert.equal(result.status,'succeeded');assert.equal(result.calls,id==='broken-telephone'?5:3);
       if(id==='broken-telephone') {
         const relays=result.attempts.filter(a=>a.nodeId.startsWith('relay-'));
-        assert.equal(relays.length,3);
-        assert.ok(relays.every(a=>a.inputs.context?.length===1));
+        assert.equal(relays.length,5);
+        assert.ok(relays.every(a=>!a.inputs.context));
+        for(let i=1;i<5;i++) {
+          const previous=relays.find(a=>a.nodeId==='relay-'+i)!;
+          const next=relays.find(a=>a.nodeId==='relay-'+(i+1))!;
+          assert.equal(next.inputs.input![0]!.id,previous.outputs!.response!.id);
+        }
         assert.ok(result.attempts.some(a=>a.nodeId==='original-view' && a.status==='succeeded'));
       }
     }
-    assert.equal(f.requests.length,6);
+    assert.equal(f.requests.length,8);
+  } finally {await s.close();await f.close();}
+});
+
+test('recording collection instantiates, runs and roundtrips without altering templates',async()=>{
+  const f=await fixture('json');const s=await setup();
+  const cases=[['hello-intelligence',1],['chatgpt-disassembled',1],['controlled-amnesia',2],
+    ['internet-argument-machine',3],['broken-telephone',5],['human-interlock',2],['brain-gym',2],['context-laboratory',2]] as const;
+  try {
+    const p=(await s.req<Provider>('/providers','POST',{alias:'collection-fixture',endpoint:f.endpoint,model:'fixture',stream:false})).data;
+    for(const [id,calls] of cases) {
+      const before=f.requests.length;
+      const template=(await s.req<WorkflowRecord['definition']>('/examples/'+id)).data;
+      const a=await s.req<WorkflowRecord>('/workflows','POST',{graph:template});
+      const b=await s.req<WorkflowRecord>('/workflows','POST',{graph:template});
+      assert.equal(a.status,201,id);assert.equal(b.status,201,id);assert.notEqual(a.data.id,b.data.id);
+      assert.equal(f.requests.length,before,'Opening must be inert');
+      assert.equal((await s.req('/workflows/'+a.data.id+'/plan','POST',{})).status,422,'Provider must be selected');
+      const changed=structuredClone(a.data.definition);changed.name='Edited copy';
+      assert.equal((await s.req('/workflows/'+a.data.id,'PUT',{revision:a.data.revision,graph:changed})).status,200);
+      assert.deepEqual((await s.req<WorkflowRecord['definition']>('/examples/'+id)).data,template);
+      assert.deepEqual((await s.req<WorkflowRecord>('/workflows/'+b.data.id)).data.definition,template);
+      assert.equal((await s.req('/workflows/'+a.data.id+'/provider-bindings/demo-model','PUT',{providerId:p.id})).status,200);
+      let run=await s.wait((await start(s,a.data)).id);
+      if(id==='human-interlock' || id==='brain-gym') {
+        assert.equal(run.status,'waiting_for_human');assert.equal(f.requests.length,before+1);
+        const interaction=run.attempts.find(a=>a.interaction)!.interaction!;
+        const action=id==='human-interlock'?{action:'edit',value:'Discuss alternatives only.'}:{action:'submit',value:'My independent answer.'};
+        assert.equal((await s.req('/workflows/'+a.data.id+'/runs/'+run.id+'/interactions/'+interaction.id,'POST',action)).status,200);
+        run=await s.wait(run.id);
+      }
+      assert.equal(run.status,'succeeded',id+': '+run.error);assert.equal(run.calls,calls,id);
+      assert.equal(f.requests.length,before+calls,id);
+      if(id==='chatgpt-disassembled') {
+        const attempt=run.attempts.find(a=>a.nodeId==='llm')!;
+        for(const port of ['input','system','context','memory','model']) assert.equal(attempt.inputs[port]?.length,1,port);
+      }
+      if(id==='human-interlock') assert.equal(run.attempts.find(a=>a.nodeId==='executor')!.inputs.input![0]!.value,'Discuss alternatives only.');
+      if(id==='brain-gym') {
+        const evaluator=run.attempts.find(a=>a.nodeId==='evaluate')!;
+        assert.equal(evaluator.inputs.input![0]!.value,'My independent answer.');assert.equal(evaluator.inputs.context?.length,1);
+      }
+      const imported=await s.req<WorkflowRecord>('/workflows','POST',{graph:changed});
+      assert.equal(imported.status,201);assert.deepEqual((await s.req('/workflows/'+imported.data.id+'/runs')).data,[]);
+      assert.deepEqual((await s.req('/workflows/'+imported.data.id+'/provider-bindings')).data,{});
+      const current=(await s.req<WorkflowRecord>('/workflows/'+a.data.id)).data;
+      assert.equal((await s.req('/workflows/'+a.data.id,'DELETE',{revision:current.revision})).status,200);
+    }
   } finally {await s.close();await f.close();}
 });
