@@ -22,7 +22,7 @@ export const textComponent: ComponentDefinition = {
   manifest: { ...base, typeId: 'core.text', label: 'Text Input', category: 'Sources',
     description: 'Editable text source', behavior: 'pure', inputs: [], outputs: [{ id: 'text', type: 'text' }],
     defaults: { text: '' }, fields: [{ key: 'text', label: 'Text', kind: 'text', multiline: true }],
-    operator:[{id:'text',kind:'input',field:'text'},{id:'result',kind:'result',port:'text',direction:'output'},{id:'status',kind:'status'}],
+    operator:[{id:'text',kind:'input',field:'text',defaultExposure:true},{id:'result',kind:'result',port:'text',direction:'output',defaultExposure:true},{id:'status',kind:'status'}],
     configSchema: { type: 'object', properties: { text: { type: 'string', maxLength: 200000 } }, required: ['text'], additionalProperties: false } },
   config: textConfig,
   async execute(ctx) { return { text: { type: 'text', value: ctx.config.text } }; }
@@ -33,7 +33,7 @@ export const llmComponent: ComponentDefinition = {
     inputs: [{ id: 'input', type: 'text', required: true },{id:'system',type:'text'},{id:'context',type:'context',multiple:true},{id:'memory',type:'messages'},{id:'model',type:'model-ref'}], outputs: [{ id: 'response', type: 'text' }],
     defaults: { modelMode: 'inline', profileAlias: '', systemMode: 'inline', systemPrompt: '' },
     fields: [{ key: 'profileAlias', label: 'Provider', kind: 'provider', overriddenBy:'model' }, { key: 'systemPrompt', label: 'System instructions', kind: 'text', multiline: true, overriddenBy:'system',maxLength:50000 }],
-    operator:[{id:'system',kind:'input',field:'systemPrompt'},{id:'response',kind:'result',port:'response',direction:'output'},{id:'status',kind:'status'}],
+    operator:[{id:'system',kind:'input',field:'systemPrompt'},{id:'response',kind:'result',port:'response',direction:'output',defaultExposure:true},{id:'status',kind:'status'}],
     configSchema: { type: 'object', properties: { modelMode: { const: 'inline' }, profileAlias: { type: 'string' }, systemMode: { const: 'inline' }, systemPrompt: { type: 'string' } }, required: ['modelMode','profileAlias','systemMode','systemPrompt'], additionalProperties: false } },
   config: llmConfig,
   async execute(ctx) {

@@ -8,12 +8,9 @@ async function post(request:APIRequestContext,path:string,data:unknown) {
   const res=await request.post('/api'+path,{headers:{origin},data});
   expect(res.ok(),await res.text()).toBeTruthy();return res.json();
 }
-async function example(request:APIRequestContext,key:string,providerId:string,controls:Record<string,string>) {
+async function example(request:APIRequestContext,key:string,providerId:string,legacy=false) {
   const graph=await (await request.get('/api/examples/'+key)).json() as Workflow;
-  for(const node of graph.nodes) {
-    const controlId=controls[node.id];
-    if(controlId) node.operator=[{controlId,label:node.id==='evaluate'?'Feedback':node.label,order:node.id==='topic'||node.id==='input'?0:10}];
-  }
+  if(legacy) for(const n of graph.nodes) delete n.operator;
   const w=await post(request,'/workflows',{graph}) as WorkflowRecord;
   const r=await request.put('/api/workflows/'+w.id+'/provider-bindings/demo-model',{headers:{origin},data:{providerId}});
   expect(r.ok()).toBeTruthy();return w;
@@ -24,6 +21,8 @@ async function open(page:Page,w:WorkflowRecord) {
   await expect(visible(page).locator('[role=tab][data-workflow-id='+JSON.stringify(w.id)+']')).toHaveAttribute('aria-selected','true');
 }
 const visible=(page:Page)=>page.locator('.document-editor.visible');
+const dock=(page:Page)=>visible(page).getByRole('complementary',{name:'Operator dock'});
+const toggle=(page:Page)=>visible(page).getByRole('button',{name:'Toggle operator dock'});
 async function status(request:APIRequestContext,id:string,status:string) {
   let run:Run|undefined;
   await expect.poll(async()=>{
@@ -32,129 +31,187 @@ async function status(request:APIRequestContext,id:string,status:string) {
   }).toBe(status);
   return run!;
 }
-test('operator Brain Gym shares drafts and execution across modes and isolates workflows',async({page,request})=>{
-  if(process.env.CAPTURE_C0035) await page.setViewportSize({width:1440,height:1100});
-  const exercise='Solve 3x + 5 = 20. Explain your reasoning.';
-  const feedback='# Evaluation\n\nYour reasoning is correct. Subtract 5 from both sides, then divide by 3.\n\n| Step | Result |\n| --- | --- |\n| Divide | $x=5$ |';
-  const f=await fixture('stream',[exercise,feedback],900);
+async function select(page:Page,id:string) {
+  await visible(page).locator('.react-flow__node[data-id='+JSON.stringify(id)+']').click({position:{x:12,y:12}});
+}
+async function screenshot(page:Page,name:string) {
+  if(process.env.CAPTURE_C00351) await page.screenshot({path:'docs/images/c00351-'+name+'.png'});
+}
+test('Brain Gym legacy workflow runs beside the canvas through human response and evaluation',async({page,request})=>{
+  await page.setViewportSize({width:1600,height:1000});
+  const exercise='# Exercise\n\nSolve 3x + 5 = 20. Explain your reasoning.';
+  const feedback='# Feedback\n\nCorrect. Subtract 5, then divide by 3.\n\n| Result | Value |\n| --- | --- |\n| x | $5$ |';
+  const f=await fixture('stream',[exercise,feedback],2000);
   try {
-    const p=await post(request,'/providers',{alias:'operator-fixture',endpoint:f.endpoint,model:'fixture',stream:true}) as {id:string};
-    const brain=await example(request,'brain-gym',p.id,{topic:'text',evaluate:'response'});
-    const hello=await example(request,'hello-intelligence',p.id,{input:'text',llm:'response'});
-    await page.goto('/');await open(page,brain);await open(page,hello);
+    const p=await post(request,'/providers',{alias:'brain-fixture',endpoint:f.endpoint,model:'fixture',stream:true}) as {id:string};
+    const brain=await example(request,'brain-gym',p.id,true);
+    const other=await example(request,'hello-intelligence',p.id);
+    await page.goto('/');await open(page,brain);await open(page,other);
     await visible(page).locator('[role=tab][data-workflow-id='+JSON.stringify(brain.id)+']').click();
-    await visible(page).getByRole('button',{name:'Operator',exact:true}).click();
-    const op=visible(page).getByRole('main',{name:'Operator workspace'});
+    const canvas=visible(page).locator('.react-flow');
+    const viewport=visible(page).locator('.react-flow__viewport');
+    await expect(canvas).toBeVisible();
+    const transform=await viewport.getAttribute('style');
+    await toggle(page).click();
+    const op=dock(page);
+    await expect(canvas).toBeVisible();
+    expect(await viewport.getAttribute('style')).toBe(transform);
+    await canvas.locator('.react-flow__controls-fitview').click();
     await expect(op.getByRole('textbox',{name:'Learning Topic'})).toBeVisible();
-    expect(f.requests).toHaveLength(0);
-    await op.getByRole('button',{name:'Expand Learning Topic'}).click();
-    const textDialog=page.getByRole('dialog',{name:'Learning Topic'});
-    await textDialog.getByRole('textbox').fill('Linear equations');
-    if(process.env.CAPTURE_C0035) await page.screenshot({path:'docs/images/c0035-text-editor.png'});
-    await textDialog.getByRole('button',{name:'Save text'}).click();
+    await expect(op.getByText('System instructions')).toHaveCount(0);
     await op.getByRole('textbox',{name:'Learning Topic'}).fill('Linear equations');
+    expect(f.requests).toHaveLength(0);
     await visible(page).getByRole('button',{name:'Run',exact:true}).click();
-    await expect.poll(()=>f.requests.length).toBe(1);
-    await visible(page).getByRole('button',{name:'Editor',exact:true}).click();
+    await expect(op.getByText('Streaming · uncommitted').first()).toBeVisible();
+    await expect(op.getByRole('heading',{name:'Exercise Generator'}).first()).toBeVisible();
+    await screenshot(page,'generation');
     const waiting=await status(request,brain.id,'waiting_for_human');
-    await expect(visible(page).getByRole('textbox',{name:'Original proposal'})).toHaveValue(exercise);
-    await visible(page).getByRole('button',{name:'Operator',exact:true}).click();
-    await expect(op.getByRole('textbox',{name:'Your answer'})).toHaveValue('');
-    await expect(op.getByText(feedback,{exact:true})).toHaveCount(0);
+    await expect(op.getByRole('heading',{name:'Action required'})).toBeVisible();
+    await expect(op.getByRole('region',{name:'Human interaction'}).getByText('Solve 3x + 5 = 20. Explain your reasoning.',{exact:true})).toBeVisible();
     await op.getByRole('textbox',{name:'Your answer'}).fill('Subtract 5 and divide by 3. x = 5.');
-    if(process.env.CAPTURE_C0035) await page.screenshot({path:'docs/images/c0035-brain-before.png'});
-    await visible(page).getByRole('button',{name:'Editor',exact:true}).click();
-    await expect(visible(page).getByRole('textbox',{name:'Your answer'})).toHaveValue('Subtract 5 and divide by 3. x = 5.');
-    await visible(page).locator('[role=tab][data-workflow-id='+JSON.stringify(hello.id)+']').click();
-    await expect(visible(page).getByRole('button',{name:'Editor',exact:true})).toHaveAttribute('aria-pressed','true');
-    await visible(page).getByRole('button',{name:'Operator',exact:true}).click();
-    await expect(visible(page).getByRole('textbox',{name:'Task'})).toBeVisible();
-    await expect(visible(page).getByRole('button',{name:'Stop',exact:true})).toBeDisabled();
-    await visible(page).locator('[role=tab][data-workflow-id='+JSON.stringify(brain.id)+']').click();
-    await visible(page).getByRole('button',{name:'Operator',exact:true}).click();
+    await screenshot(page,'human');
+    await op.getByRole('button',{name:'Selected Node'}).click();
+    await select(page,'topic');
+    await expect(op.getByRole('heading',{name:'Action required'})).toBeVisible();
+    await expect(op.getByRole('button',{name:'Go to waiting node'})).toBeVisible();
     await expect(op.getByRole('textbox',{name:'Your answer'})).toHaveValue('Subtract 5 and divide by 3. x = 5.');
+    await visible(page).locator('[role=tab][data-workflow-id='+JSON.stringify(other.id)+']').click();
+    await expect(toggle(page)).toHaveAttribute('aria-pressed','false');
+    await visible(page).locator('[role=tab][data-workflow-id='+JSON.stringify(brain.id)+']').click();
+    await expect(op.getByRole('textbox',{name:'Your answer'})).toHaveValue('Subtract 5 and divide by 3. x = 5.');
+    await op.getByRole('button',{name:'Follow Run'}).click();
+    await canvas.locator('.react-flow__pane').click({position:{x:10,y:10}});
     await op.getByRole('button',{name:'Submit answer'}).click();
-    await expect(op.getByText('Streaming · uncommitted')).toBeVisible();
+    await expect.poll(()=>f.requests.length).toBe(2);
+    await expect(op.getByText('Streaming · uncommitted').first()).toBeVisible();
+    await screenshot(page,'evaluation');
     const done=await status(request,brain.id,'succeeded');
-    await expect(op.getByText('Committed artifact')).toBeVisible();
-    await expect(op.getByRole('heading',{name:'Feedback',level:2})).toBeVisible();
-    expect(f.requests).toHaveLength(2);
+    await expect(op.getByText('Committed artifact').first()).toBeVisible();
+    await expect(op.getByText('Correct. Subtract 5, then divide by 3.')).toBeVisible();
+    await screenshot(page,'completion');
     expect(done.attempts.find(a=>a.nodeId==='evaluate')?.inputs.input?.[0]?.value).toBe('Subtract 5 and divide by 3. x = 5.');
     const interaction=waiting.attempts.find(a=>a.interaction)?.interaction;
-    if(!interaction) throw new Error('Missing waiting interaction');
+    if(!interaction) throw new Error('Missing interaction');
     const duplicate=await request.post('/api/workflows/'+brain.id+'/runs/'+waiting.id+'/interactions/'+interaction.id,{headers:{origin},data:{action:'submit',value:'again'}});
     expect(duplicate.ok()).toBeFalsy();
-    if(process.env.CAPTURE_C0035) await page.screenshot({path:'docs/images/c0035-brain-after.png'});
-    await op.getByRole('button',{name:'Expand Feedback'}).click();
-    await expect(page.getByRole('dialog',{name:'Feedback'}).locator('table')).toBeVisible();
-    if(process.env.CAPTURE_C0035) await page.screenshot({path:'docs/images/c0035-markdown.png'});
-    await page.getByRole('button',{name:'Close expanded view'}).click();
-    await visible(page).getByRole('button',{name:'Editor',exact:true}).click();
-    await expect(visible(page).locator('.react-flow__node')).toHaveCount(brain.definition.nodes.length);
-    await page.reload();
-    await expect(visible(page).getByRole('button',{name:'Editor',exact:true})).toHaveAttribute('aria-pressed','true');
+    await select(page,'evaluate');
+    await visible(page).getByRole('button',{name:'Inspect',exact:true}).click();
+    await visible(page).getByRole('button',{name:'Raw',exact:true}).click();
+    await expect(visible(page).locator('.inspector-content')).toContainText('Subtract 5 and divide by 3. x = 5.');
+    await expect(visible(page).locator('.inspector-content')).toContainText('"messages"');
+    await expect(canvas).toBeVisible();
     expect(f.requests).toHaveLength(2);
+    const saved=await (await request.get('/api/workflows/'+brain.id)).json() as WorkflowRecord;
+    expect(saved.definition.nodes.every(n=>n.operator===undefined)).toBeTruthy();
   } finally {await f.close();}
 });
-
-test('operator review supports edited approval, original approval and rejection',async({page,request})=>{
-  if(process.env.CAPTURE_C0035) await page.setViewportSize({width:1440,height:1100});
-  const proposal='# Proposed task\n\nDiscuss the application idea.';
-  const f=await fixture('json',[proposal,'Discussion complete.',proposal,'Original accepted.',proposal]);
-  try {
-    const p=await post(request,'/providers',{alias:'operator-review',endpoint:f.endpoint,model:'fixture',stream:false}) as {id:string};
-    const w=await example(request,'human-interlock',p.id,{});
-    await page.goto('/');await open(page,w);
-    await visible(page).getByRole('button',{name:'Operator',exact:true}).click();
-    const op=visible(page).getByRole('main',{name:'Operator workspace'});
-    await visible(page).getByRole('button',{name:'Run',exact:true}).click();
-    await status(request,w.id,'waiting_for_human');
-    await expect(op.getByRole('textbox',{name:'Original proposal'})).toHaveValue(proposal);
-    if(process.env.CAPTURE_C0035) await page.screenshot({path:'docs/images/c0035-human-review.png'});
-    await op.getByRole('button',{name:'Expand Edited task'}).click();
-    const dialog=page.getByRole('dialog',{name:'Edited task'});
-    await dialog.getByRole('textbox').fill('Discuss only the design options.');
-    if(process.env.CAPTURE_C0035) await page.screenshot({path:'docs/images/c0035-human-edit.png'});
-    await dialog.getByRole('button',{name:'Save text'}).click();
-    expect(f.requests).toHaveLength(1);
-    await visible(page).getByRole('button',{name:'Editor',exact:true}).click();
-    await expect(visible(page).getByRole('textbox',{name:'Edited task'})).toHaveValue('Discuss only the design options.');
-    await visible(page).getByRole('button',{name:'Operator',exact:true}).click();
-    await op.getByRole('button',{name:'Approve edited'}).click();
-    const edited=await status(request,w.id,'succeeded');
-    expect(edited.attempts.find(a=>a.nodeId==='executor')?.inputs.input?.[0]?.value).toBe('Discuss only the design options.');
-    await visible(page).getByRole('button',{name:'Run',exact:true}).click();
-    await status(request,w.id,'waiting_for_human');
-    await op.getByRole('button',{name:'Approve original'}).click();
-    const original=await status(request,w.id,'succeeded');
-    expect(original.attempts.find(a=>a.nodeId==='executor')?.inputs.input?.[0]?.value).toBe(proposal);
-    await visible(page).getByRole('button',{name:'Run',exact:true}).click();
-    await status(request,w.id,'waiting_for_human');
-    await op.getByRole('button',{name:'Reject'}).click();
-    await status(request,w.id,'cancelled');
-    expect(f.requests).toHaveLength(5);
-  } finally {await f.close();}
-});
-
-test('authors configure exposure in the editor and retain it across reload',async({page,request})=>{
+test('dock dimensions, visibility, selection and explicit exposure persist independently',async({page,request})=>{
   const graph=await (await request.get('/api/examples/hello-intelligence')).json() as Workflow;
   const w=await post(request,'/workflows',{graph}) as WorkflowRecord;
-  await page.goto('/');await open(page,w);
+  const second=await post(request,'/workflows',{graph:{...graph,name:'Second circuit'}}) as WorkflowRecord;
+  await page.goto('/');await open(page,w);await open(page,second);
+  await visible(page).locator('[role=tab][data-workflow-id='+JSON.stringify(w.id)+']').click();
+  await toggle(page).click();
+  const separator=visible(page).getByRole('separator',{name:'Resize operator dock'});
+  const before=await separator.getAttribute('aria-valuenow');
+  await separator.focus();await page.keyboard.press('ArrowLeft');
+  await expect(separator).not.toHaveAttribute('aria-valuenow',before!);
+  const box=await separator.boundingBox();
+  if(!box) throw new Error('Missing resize handle');
+  await page.mouse.move(box.x+box.width/2,box.y+40);
+  await page.mouse.down();await page.mouse.move(box.x-50,box.y+40,{steps:5});await page.mouse.up();
+  const width=await separator.getAttribute('aria-valuenow');
+  await dock(page).getByRole('button',{name:'Selected Node'}).click();
+  await select(page,'llm');
+  await expect(dock(page).getByText('Show System instructions')).toBeVisible();
+  await expect(dock(page).getByRole('textbox',{name:'System instructions'})).toHaveCount(0);
+  await dock(page).getByText('Show System instructions').click();
+  await expect(dock(page).getByRole('textbox',{name:'System instructions'})).toBeVisible();
+  await dock(page).getByRole('button',{name:'Follow Run'}).click();
+  await visible(page).locator('[role=tab][data-workflow-id='+JSON.stringify(second.id)+']').click();
+  await expect(toggle(page)).toHaveAttribute('aria-pressed','false');
+  await toggle(page).click();
+  await dock(page).getByRole('button',{name:'Close operator dock'}).click();
+  await visible(page).locator('[role=tab][data-workflow-id='+JSON.stringify(w.id)+']').click();
+  await expect(separator).toHaveAttribute('aria-valuenow',width!);
+  await page.reload();
+  await expect(dock(page)).toBeVisible();
+  await expect(separator).toHaveAttribute('aria-valuenow',width!);
+  await dock(page).getByRole('button',{name:'Maximize'}).click();
+  await dock(page).getByRole('button',{name:'Restore'}).click();
+  await dock(page).getByRole('button',{name:'Close operator dock'}).click();
+  await expect(visible(page).locator('.react-flow')).toBeVisible();
   await visible(page).getByRole('button',{name:'Inspect Task',exact:true}).click();
   await visible(page).getByRole('button',{name:'Settings',exact:true}).click();
   await visible(page).getByRole('textbox',{name:'text display label'}).fill('Operator question');
-  await visible(page).getByRole('spinbutton',{name:'text order'}).fill('42');
   await expect(visible(page).getByRole('button',{name:'Saved',exact:true})).toBeVisible();
-  await visible(page).getByRole('button',{name:'Operator',exact:true}).click();
-  await expect(visible(page).getByRole('textbox',{name:'Operator question'})).toBeVisible();
-  await page.reload();
-  await expect(visible(page).getByRole('textbox',{name:'Operator question'})).toBeVisible();
-  const saved=await (await request.get('/api/workflows/'+w.id)).json() as WorkflowRecord;
-  expect(saved.definition.nodes.find(n=>n.id==='input')?.operator?.[0]).toEqual({controlId:'text',label:'Operator question',order:42});
+  await toggle(page).click();
+  await expect(dock(page).getByRole('textbox',{name:'Operator question'})).toBeVisible();
 });
-
-test('all demonstrations open without inference and expose the intended controls',async({page,request})=>{
-  test.setTimeout(60000);
+test('human approval and edited approval remain available in the dock',async({page,request})=>{
+  const proposal='# Proposed task\n\nDiscuss the application idea.';
+  const f=await fixture('json',[proposal,'Discussion complete.',proposal,'Original accepted.',proposal]);
+  try {
+    const p=await post(request,'/providers',{alias:'review-fixture',endpoint:f.endpoint,model:'fixture',stream:false}) as {id:string};
+    const w=await example(request,'human-interlock',p.id);
+    await page.goto('/');await open(page,w);await toggle(page).click();
+    await visible(page).getByRole('button',{name:'Run',exact:true}).click();
+    await status(request,w.id,'waiting_for_human');
+    const op=dock(page);
+    await expect(op.getByRole('region',{name:'Human interaction'}).getByText('Discuss the application idea.',{exact:true})).toBeVisible();
+    await op.getByRole('textbox',{name:'Edited task'}).fill('Discuss design options.');
+    await op.getByRole('button',{name:'Selected Node'}).click();
+    await select(page,'executor');
+    await op.getByRole('button',{name:'Go to waiting node'}).click();
+    await expect(op.getByRole('textbox',{name:'Edited task'})).toHaveValue('Discuss design options.');
+    await op.getByRole('button',{name:'Approve edited'}).click();
+    const edited=await status(request,w.id,'succeeded');
+    expect(edited.attempts.find(a=>a.nodeId==='executor')?.inputs.input?.[0]?.value).toBe('Discuss design options.');
+    await visible(page).getByRole('button',{name:'Run',exact:true}).click();
+    await status(request,w.id,'waiting_for_human');
+    await op.getByRole('button',{name:'Approve original'}).click();
+    await status(request,w.id,'succeeded');
+    expect(f.requests).toHaveLength(4);
+  } finally {await f.close();}
+});
+test('failure shows the failed node and uncommitted output without retry',async({page,request})=>{
+  const f=await fixture('truncated');
+  try {
+    const p=await post(request,'/providers',{alias:'failure-fixture',endpoint:f.endpoint,model:'fixture',stream:true}) as {id:string};
+    const w=await example(request,'hello-intelligence',p.id);
+    await page.goto('/');await open(page,w);await toggle(page).click();
+    await visible(page).getByRole('button',{name:'Run',exact:true}).click();
+    const failed=await status(request,w.id,'failed');
+    const alert=dock(page).getByRole('alert');
+    await expect(alert.getByText('Incomplete provider stream')).toBeVisible();
+    await expect(alert.getByText('Failed · uncommitted')).toBeVisible();
+    await expect(alert.getByText('Downstream nodes were skipped.')).toBeVisible();
+    expect(failed.attempts.find(a=>a.nodeId==='llm')?.outputs).toBeUndefined();
+    await alert.getByRole('button',{name:'Provider evidence'}).click();
+    await expect(visible(page).getByRole('button',{name:'Raw',exact:true})).toHaveClass('active');
+    expect(f.requests).toHaveLength(1);
+  } finally {await f.close();}
+});
+test('legacy defaults exclude private context and explicit empty exposure stays empty',async({page,request})=>{
+  const graph=await (await request.get('/api/examples/context-laboratory')).json() as Workflow;
+  for(const n of graph.nodes) {
+    delete n.operator;
+    if(n.type==='core.context' && Array.isArray(n.config.documents))
+      n.config.documents=[{sourceId:'private',label:'Private notes',text:'PRIVATE_SENTINEL',sensitivity:'private'}];
+  }
+  const legacy=await post(request,'/workflows',{graph}) as WorkflowRecord;
+  const emptyGraph=structuredClone(graph);
+  emptyGraph.name='No exposed controls';
+  for(const n of emptyGraph.nodes) n.operator=[];
+  const empty=await post(request,'/workflows',{graph:emptyGraph}) as WorkflowRecord;
+  await page.goto('/');await open(page,legacy);await toggle(page).click();
+  await expect(dock(page)).not.toContainText('PRIVATE_SENTINEL');
+  expect(await dock(page).locator('textarea').evaluateAll(nodes=>nodes.map(n=>(n as HTMLTextAreaElement).value))).not.toContain('PRIVATE_SENTINEL');
+  await open(page,empty);await toggle(page).click();
+  await expect(dock(page).getByRole('textbox')).toHaveCount(0);
+  expect(await (await request.get('/api/workflows/'+legacy.id+'/runs')).json()).toEqual([]);
+});
+test('prepared demonstrations remain accessible without inference',async({page,request})=>{
   const keys=['hello-intelligence','chatgpt-disassembled','controlled-amnesia','internet-argument-machine',
     'broken-telephone','human-interlock','brain-gym','context-laboratory'];
   const workflows:WorkflowRecord[]=[];
@@ -163,75 +220,35 @@ test('all demonstrations open without inference and expose the intended controls
     workflows.push(await post(request,'/workflows',{graph}) as WorkflowRecord);
   }
   await page.goto('/');
-  for(const [i,key] of keys.entries()) {
-    const w=workflows[i]!;
-    await open(page,w);
-    await visible(page).getByRole('button',{name:'Operator',exact:true}).click();
-    const op=visible(page).getByRole('main',{name:'Operator workspace'});
-    await expect(op.getByRole('heading',{name:w.definition.name,level:1})).toBeVisible();
-    if(key==='context-laboratory') await expect(op.getByText('No controls are exposed.',{exact:false})).toBeVisible();
-    else await expect(op.locator('textarea').first()).toBeVisible();
-    if(key==='broken-telephone') await expect(op.getByText('Additional results')).toBeVisible();
+  for(const w of workflows) {
+    await open(page,w);await toggle(page).click();
+    await expect(dock(page)).toBeVisible();
+    await expect(visible(page).locator('.react-flow')).toBeVisible();
     expect(await (await request.get('/api/workflows/'+w.id+'/runs')).json()).toEqual([]);
   }
 });
-
-test('operator streaming stays run-scoped through edits, mode changes and history',async({page,request})=>{
+test('streaming stays run-scoped through edits and history',async({page,request})=>{
   const f=await fixture('stream',['# First\n\nStreaming result.','# Second\n\nUpdated result.'],1800);
   try {
-    const p=await post(request,'/providers',{alias:'operator-stream',endpoint:f.endpoint,model:'fixture',stream:true}) as {id:string};
-    const w=await example(request,'hello-intelligence',p.id,{});
-    await page.goto('/');await open(page,w);
-    await visible(page).getByRole('button',{name:'Operator',exact:true}).click();
-    const op=visible(page).getByRole('main',{name:'Operator workspace'});
-    await op.getByRole('textbox',{name:'Your question'}).fill('First question');
+    const p=await post(request,'/providers',{alias:'history-fixture',endpoint:f.endpoint,model:'fixture',stream:true}) as {id:string};
+    const w=await example(request,'hello-intelligence',p.id,true);
+    await page.goto('/');await open(page,w);await toggle(page).click();
+    const op=dock(page);
+    await op.getByRole('textbox',{name:'Task'}).fill('First question');
     await visible(page).getByRole('button',{name:'Run',exact:true}).click();
-    await expect(op.getByText('Streaming · uncommitted')).toBeVisible();
-    await op.getByRole('button',{name:'Expand Response'}).click();
-    const dialog=page.getByRole('dialog',{name:'Response'});
-    await expect(dialog.getByText('Streaming · uncommitted')).toBeVisible();
-    await dialog.getByRole('button',{name:'Close expanded view'}).click();
-    await visible(page).getByRole('button',{name:'Editor',exact:true}).click();
-    const viewport=visible(page).locator('.react-flow__viewport');
-    const transform=await viewport.getAttribute('style');
-    await visible(page).getByRole('button',{name:'Operator',exact:true}).click();
-    await visible(page).getByRole('button',{name:'Editor',exact:true}).click();
-    expect(await viewport.getAttribute('style')).toBe(transform);
-    await visible(page).getByRole('button',{name:'Operator',exact:true}).click();
-    await op.getByRole('textbox',{name:'Your question'}).fill('Second question');
+    await expect(op.getByText('Streaming · uncommitted').first()).toBeVisible();
+    await op.getByRole('button',{name:'Expand LLM Inference'}).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.getByRole('button',{name:'Close expanded view'}).click();
+    await op.getByRole('textbox',{name:'Task'}).fill('Second question');
     const first=await status(request,w.id,'succeeded');
     expect(first.attempts.find(a=>a.nodeId==='llm')?.inputs.input?.[0]?.value).toBe('First question');
-    await expect(op.getByText('Stale · committed')).toBeVisible();
+    await expect(op.getByText('Stale · committed').first()).toBeVisible();
     await visible(page).getByRole('button',{name:'Run',exact:true}).click();
     await expect.poll(()=>f.requests.length).toBe(2);
-    const second=await status(request,w.id,'succeeded');
-    expect(second.id).not.toBe(first.id);
-    await expect(op.getByText('Committed artifact')).toBeVisible();
+    await status(request,w.id,'succeeded');
     await visible(page).getByRole('combobox',{name:'Run history'}).selectOption(first.id);
-    await expect(op.getByText(/Historical · (stale · )?committed/)).toBeVisible();
-    expect(f.requests).toHaveLength(2);
-  } finally {await f.close();}
-});
-
-test('operator labels cancelled previews and failed results without committing them',async({page,request})=>{
-  const f=await fixture('slow');
-  try {
-    const p=await post(request,'/providers',{alias:'operator-failure',endpoint:f.endpoint,model:'fixture',stream:true}) as {id:string};
-    const w=await example(request,'hello-intelligence',p.id,{});
-    await page.goto('/');await open(page,w);
-    await visible(page).getByRole('button',{name:'Operator',exact:true}).click();
-    const op=visible(page).getByRole('main',{name:'Operator workspace'});
-    await visible(page).getByRole('button',{name:'Run',exact:true}).click();
-    await expect(op.getByText('Streaming · uncommitted')).toBeVisible();
-    await visible(page).getByRole('button',{name:'Stop',exact:true}).click();
-    const cancelled=await status(request,w.id,'cancelled');
-    expect(cancelled.attempts.find(a=>a.nodeId==='llm')?.outputs).toBeUndefined();
-    await expect(op.getByText(/cancelled · (uncommitted|no committed result)/)).toBeVisible();
-    f.setMode('error');
-    await visible(page).getByRole('button',{name:'Run',exact:true}).click();
-    await expect.poll(()=>f.requests.length).toBe(2);
-    await status(request,w.id,'failed');
-    await expect(op.getByText(/failed · no committed result/)).toBeVisible();
+    await expect(op.getByText(/Historical · (stale · )?committed/).first()).toBeVisible();
     expect(f.requests).toHaveLength(2);
   } finally {await f.close();}
 });

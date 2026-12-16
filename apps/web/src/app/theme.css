@@ -308,16 +308,9 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 var(--mono) }
 .markdown-viewer > button { margin-top:5px; font-size:12px }
 .markdown .katex-display { overflow-x:auto; overflow-y:hidden }
 
-.mode-switch { display:flex; border:1px solid var(--border); border-radius:6px; overflow:hidden }
-.mode-switch button { border:0; border-radius:0; color:var(--muted); background:transparent }
-.mode-switch button[aria-pressed=true] { color:var(--signal-cyan); background:#20343b }
 .editor-workspace { position:relative; flex:1; min-width:0; display:flex }
-.editor-workspace.concealed { position:absolute; inset:0; visibility:hidden; pointer-events:none }
-.editor-workspace.concealed * { visibility:hidden !important; pointer-events:none !important }
-.operator-workspace { flex:1; min-width:0; overflow:auto; background:var(--canvas); padding:28px 32px 48px }
 .operator-content { max-width:900px; margin:0 auto; display:flex; flex-direction:column; gap:20px }
 .operator-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; border-bottom:1px solid var(--border); padding-bottom:16px }
-.operator-heading h1 { font-size:26px; font-weight:600; margin:5px 0 0 }
 .operator-status { color:var(--signal-cyan); font:12px var(--mono) }
 .operator-section { border-top:1px solid var(--line); padding-top:16px; display:flex; flex-direction:column; gap:10px; min-width:0 }
 .operator-section h2 { font-size:18px; font-weight:600 }
@@ -331,3 +324,31 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 var(--mono) }
 .exposure-editor > div { border-bottom:1px solid var(--line); padding:4px 0 8px; display:flex; flex-wrap:wrap; gap:6px }
 .exposure-editor label { display:flex; align-items:center; gap:4px; font-size:12px }
 .exposure-editor input[type=number] { width:65px }
+
+/* The operator dock shares the workspace with the circuit canvas. */
+.operator-panel { position:relative; flex:none; max-width:65%; min-width:280px; display:flex; background:var(--panel); border-left:1px solid #3b505b; z-index:7; }
+.operator-panel.panel-maximized { position:absolute; inset:0; width:100% !important; max-width:none; z-index:12; }
+.operator-resize { position:absolute; left:-5px; top:0; bottom:0; width:9px; cursor:ew-resize; touch-action:none; z-index:9; }
+.operator-resize:hover,.operator-resize:focus-visible { background:#50d9e655; outline:1px solid var(--signal-cyan); }
+.operator-dock { min-width:0; flex:1; display:flex; flex-direction:column; background:var(--panel); }
+.operator-dock .operator-heading { padding:14px 14px 11px; gap:8px; align-items:flex-start; }
+.operator-heading strong { display:block; font-size:16px; margin-top:4px; overflow-wrap:anywhere; }
+.operator-row { display:flex; gap:6px; justify-content:space-between; align-items:center; flex-wrap:wrap; }
+.operator-row button,.operator-modes button { font-size:12px; padding:5px 8px; }
+.operator-modes { display:flex; gap:5px; padding:9px 14px; border-bottom:1px solid var(--border); }
+.operator-modes button[aria-pressed=true] { color:var(--signal-cyan); border-color:#38616b; background:#1b3037; }
+.operator-scroll { overflow:auto; flex:1; min-height:0; overscroll-behavior:contain; scrollbar-width:thin; }
+.operator-content { margin:0; padding:14px 16px 30px; gap:15px; }
+.operator-section { gap:8px; padding-top:12px; }
+.operator-section h2,.operator-pending h2,.operator-failure h2 { font-size:16px; margin:0; }
+.operator-section h3 { font-size:13px; margin:0; color:var(--muted); }
+.operator-section textarea { font-size:14px; }
+.operator-section .markdown,.operator-pending .markdown { font-size:15px; line-height:1.55; }
+.operator-readable,.operator-dock pre { white-space:pre-wrap; overflow-wrap:anywhere; }
+.operator-dock details > summary { cursor:pointer; color:var(--muted); }
+.operator-pending,.operator-failure { padding:12px; border:1px solid #987343; border-radius:8px; display:flex; flex-direction:column; gap:9px; background:#29231b; }
+.operator-failure { border-color:#a45a55; background:#2b2020; }
+.operator-pending .human-interaction { padding:8px; }
+.operator-pending .human-interaction textarea { min-height:100px; }
+.rail-pending { position:absolute; right:6px; margin-top:-12px; width:8px; height:8px; background:#efb467; border-radius:50%; }
+.operator-pending-bar { flex:none; margin:0; border:0; border-bottom:1px solid #987343; border-radius:0; background:#392b1b; color:#ffd18d; text-align:left; font-size:12px; padding:8px 14px; }

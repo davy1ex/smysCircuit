@@ -7,7 +7,7 @@ export function HumanDraftProvider({children}:{children:React.ReactNode}) {
   const [values,setValues]=useState<Record<string,string>>({});
   return <Drafts.Provider value={{values,set:(id,value)=>setValues(old=>({...old,[id]:value}))}}>{children}</Drafts.Provider>;
 }
-export function HumanInteraction({interaction,onAction}:{interaction:Interaction;onAction:(a:HumanAction)=>Promise<void>}) {
+export function HumanInteraction({interaction,onAction,renderOriginal}:{interaction:Interaction;onAction:(a:HumanAction)=>Promise<void>;renderOriginal?:(text:string)=>React.ReactNode}) {
   const {request}=interaction;
   const original=typeof request.value.value==='string' ? request.value.value : JSON.stringify(request.value.value,null,2);
   const drafts=useContext(Drafts);
@@ -25,9 +25,12 @@ export function HumanInteraction({interaction,onAction}:{interaction:Interaction
   return <section className="human-interaction nodrag nowheel" aria-label="Human interaction">
     <strong>{request.mode==='response'?'HUMAN RESPONSE':'HUMAN INTERLOCK'}</strong>
     <small>{request.mode==='response'?'WAITING FOR ANSWER':'WAITING FOR OPERATOR'}</small>
-    <label className="field-stack">{request.mode==='response'?'Question':'Original proposal'}
-      <textarea aria-label="Original proposal" readOnly value={original} rows={5}/>
-    </label>
+    {renderOriginal ? <div className="field-stack"><span>{request.mode==='response'?'Question':'Original proposal'}</span>
+      {renderOriginal(original)}<details><summary>View source</summary>
+        <textarea aria-label="Original proposal" readOnly value={original} rows={5}/></details></div> :
+      <label className="field-stack">{request.mode==='response'?'Question':'Original proposal'}
+        <textarea aria-label="Original proposal" readOnly value={original} rows={5}/>
+      </label>}
     <button onClick={()=>setExpanded(true)}>Expand original</button>
     {expanded && <SurfaceDialog title="Original proposal" onClose={()=>setExpanded(false)}>
       <textarea className="expanded-text" aria-label="Original proposal expanded" readOnly value={original}/>
