@@ -18,7 +18,7 @@ test('production canvas configures, runs and inspects a real fixture stream',asy
     await dialog.getByRole('button',{name:'Close settings'}).click();
     await page.getByLabel('LLM Inference provider').selectOption({label:'demo-model · fixture-model'});
     await page.getByRole('button',{name:'Save •'}).click();
-    await page.getByRole('button',{name:'▶ Run'}).click();
+    await page.getByRole('button',{name:'Run'}).click();
     const review=page.getByRole('dialog',{name:'Review execution'});
     await expect(review.getByText('fixture-model')).toBeVisible();
     await review.getByRole('checkbox').check();
@@ -35,6 +35,7 @@ test('production canvas configures, runs and inspects a real fixture stream',asy
     await expect(page.locator('.viewer-scroll')).toContainText('Exact text.');
     await expect(page.getByLabel('LLM Inference provider').locator('option:checked')).toHaveText('demo-model · fixture-model');
     expect(f.requests).toHaveLength(1);
+    await page.locator('.react-flow__node').filter({has:page.locator('.node-header strong',{hasText:'LLM Inference'})}).locator('.node-header').click();
     await page.screenshot({path:testInfo.outputPath('live-wire.png')});
   } finally {await f.close();}
 });
@@ -51,9 +52,10 @@ test('editing and dragging do not execute, and blank circuits can be assembled',
   await page.mouse.move(box.x+30,box.y+15);await page.mouse.down();
   await page.mouse.move(box.x+70,box.y+55,{steps:10});await page.mouse.up();
   await page.getByRole('button',{name:'Save •'}).click();
-  await page.getByRole('button',{name:'＋ New'}).click();
+  await page.getByRole('button',{name:'New'}).click();
   await page.getByRole('dialog',{name:'New circuit'}).getByLabel('Name').fill('Blank assembly');
   await page.getByRole('button',{name:'Create',exact:true}).click();
+  await page.getByRole('button',{name:'Components',exact:true}).click();
   await page.locator('.library-item').filter({hasText:'Text Input'}).click();
   await page.locator('.library-item').filter({hasText:'LLM Inference'}).click();
   await page.locator('.library-item').filter({hasText:'Markdown Viewer'}).click();
@@ -81,7 +83,7 @@ test('editing and dragging do not execute, and blank circuits can be assembled',
   await page.getByLabel('Search components').fill('markdown');
   await expect(page.locator('.library-item')).toHaveCount(1);
 });
-test('stop aborts a visible partial stream without committing the viewer',async({page})=>{
+test('stop aborts a visible partial stream without committing the viewer',async({page},testInfo)=>{
   const f=await fixture('slow');
   try {
     await page.goto('/');
@@ -95,12 +97,18 @@ test('stop aborts a visible partial stream without committing the viewer',async(
     await dialog.getByRole('button',{name:'Close settings'}).click();
     await page.getByLabel('LLM Inference provider').selectOption({label:'slow-model · slow-fixture'});
     await page.getByRole('button',{name:'Save •'}).click();
-    await page.getByRole('button',{name:'▶ Run'}).click();
+    await page.getByRole('button',{name:'Run'}).click();
     await page.getByRole('dialog',{name:'Review execution'}).getByRole('checkbox').check();
     await page.getByRole('button',{name:'Start run'}).click();
     await expect(page.locator('.partial-label').first()).toBeVisible();
-    await page.getByRole('button',{name:'■ Stop'}).click();
+    await expect(page.locator('.wire-pulse').first()).toBeAttached();
+    await page.getByRole('button',{name:'Toggle execution console'}).click();
+    await page.screenshot({path:testInfo.outputPath('active-wire.png')});
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await expect(page.locator('.wire-pulse').first()).toHaveCSS('animation-name','none');
+    await page.getByRole('button',{name:'Stop'}).click();
     await expect(page.locator('.run-state')).toContainText('cancelled');
+    await expect(page.locator('.wire-pulse')).toHaveCount(0);
     await expect(page.getByText('Waiting for committed text')).toBeVisible();
     await expect.poll(()=>f.closed).toBe(1);
     expect(f.requests).toHaveLength(1);

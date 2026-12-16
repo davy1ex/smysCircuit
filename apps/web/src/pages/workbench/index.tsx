@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ReactFlow, ReactFlowProvider, Background, BackgroundVariant, Controls, MiniMap, useReactFlow, MarkerType } from '@xyflow/react';
+import { ReactFlow, ReactFlowProvider, Background, BackgroundVariant, Controls, useReactFlow, useViewport } from '@xyflow/react';
 import type { Connection, Edge, NodeChange, EdgeChange, NodeTypes } from '@xyflow/react';
 import type { Manifest, Provider, Workflow, WorkflowRecord, Run, RunPlan, RunEvent } from '@circuits/contracts';
 import { CircuitCard, NodeControls } from '../../features/circuit-node/index.tsx';
@@ -7,13 +7,18 @@ import type { CircuitFlowNode } from '../../features/circuit-node/index.tsx';
 import { ProvidersDialog } from '../../features/providers/index.tsx';
 import { api, message } from '../../shared/api.ts';
 import { Markdown } from '../../entities/markdown/index.tsx';
+import { Icon } from '../../shared/icons.tsx';
+import { SignalWire } from '../../features/signal-wire/index.tsx';
+import type { SignalEdge } from '../../features/signal-wire/index.tsx';
 
 const nodeTypes: NodeTypes = { circuit:CircuitCard };
+const edgeTypes = { signal:SignalWire };
 const terminal = (r?: Run) => !!r && !['queued','running'].includes(r.status);
 const id = () => crypto.randomUUID();
 
 function Bench() {
   const flow = useReactFlow();
+  const {zoom} = useViewport();
   const canvas = useRef<HTMLDivElement>(null);
   const viewport = useRef({x:0,y:0,zoom:1});
   const [records,setRecords] = useState<WorkflowRecord[]>([]);
@@ -25,7 +30,7 @@ function Bench() {
   const [dirty,setDirty] = useState(false);
   const [selected,setSelected] = useState<string>();
   const [edgeSelected,setEdgeSelected] = useState<string>();
-  const [library,setLibrary] = useState(true);
+  const [library,setLibrary] = useState(false);
   const [inspector,setInspector] = useState(false);
   const [tab,setTab] = useState('Inputs');
   const [search,setSearch] = useState('');
@@ -125,9 +130,11 @@ function Bench() {
       style:n.size ? {width:n.size.width,height:n.size.height} : undefined,
       data:{node:n,manifest:m,attempt:a,preview:upstream?.status==='running' ? upstream.partial : undefined}}];
   }) ?? [],[graph,manifest,run,selected]);
-  const edges: Edge[] = useMemo(()=>graph?.edges.map(e=>({id:e.id,source:e.source,target:e.target,sourceHandle:e.sourcePort,targetHandle:e.targetPort,
-    selected:edgeSelected===e.id, animated:false, type:'smoothstep', markerEnd:{type:MarkerType.ArrowClosed},
-    className:e.enabled ? 'wire' : 'wire disabled'})) ?? [],[graph,edgeSelected]);
+  const edges: SignalEdge[] = useMemo(()=>graph?.edges.map(e=>({id:e.id,source:e.source,target:e.target,sourceHandle:e.sourcePort,targetHandle:e.targetPort,
+    selected:edgeSelected===e.id, type:'signal' as const,
+    data:{active:!dirty && e.enabled && run?.status==='running' && run.revision===record?.revision &&
+      !!run.attempts.some(a=>(a.nodeId===e.source || a.nodeId===e.target) && a.status==='running')},
+    className:e.enabled ? 'wire' : 'wire disabled'})) ?? [],[graph,edgeSelected,run,record?.revision,dirty]);
   function onNodesChange(changes: NodeChange<CircuitFlowNode>[]) {
     for (const c of changes) {
       if(c.type==='select' && c.selected) {setSelected(c.id);setEdgeSelected(undefined);}
@@ -259,59 +266,64 @@ function Bench() {
   if(!graph || !record) return <div className="loading">{notice || 'Loading workspace…'}</div>;
   return <div className="bench">
     <header className="topbar">
-      <div className="brand"><span className="brand-icon">⌁</span><div><strong>Thinking Circuits</strong><small>INFERENCE WORKBENCH</small></div></div>
+      <div className="brand"><span className="brand-icon"><Icon name="scope" size={27}/></span><div><strong>Thinking Circuits</strong><small>INFERENCE LAB</small></div></div>
       <div className="toolbar-divider" />
       <select aria-label="Workflow" value={record.id} onChange={e=>{
         if(dirty && !window.confirm('Discard unsaved changes?')) return;
         const r=records.find(r=>r.id===e.target.value);if(r) openRecord(r);
       }}>{records.map(r=><option key={r.id} value={r.id}>{r.definition.name}</option>)}</select>
-      <button onClick={()=>setNewDialog(true)} title="New circuit">＋ New</button>
+      <button className="new-circuit" onClick={()=>setNewDialog(true)} title="New circuit"><Icon name="plus" size={15}/> New</button>
       <div className="toolbar-spacer" />
       <span className="local-badge"><i /> LOCAL</span>
-      <button onClick={()=>void save()} disabled={busy || !dirty}>Save{dirty ? ' •' : ''}</button>
-      <button className="primary" onClick={()=>void review()} disabled={dirty || busy || (!!run && !terminal(run))}>▶ Run</button>
-      <button className="stop" onClick={()=>void stop()} disabled={!run || terminal(run)}>■ Stop</button>
-      <button onClick={()=>setSettings(true)}>Providers</button>
+      <button className="toolbar-action" onClick={()=>void save()} disabled={busy || !dirty}><Icon name="save" size={16}/> Save{dirty ? ' •' : ''}</button>
+      <button className="primary" onClick={()=>void review()} disabled={dirty || busy || (!!run && !terminal(run))}><Icon name="play" size={16}/> Run</button>
+      <button className="stop" onClick={()=>void stop()} disabled={!run || terminal(run)}><Icon name="stop" size={16}/> Stop</button>
+      <button className="toolbar-action" onClick={()=>setSettings(true)}><Icon name="settings" size={16}/> Providers</button>
     </header>
     <div className="workspace">
-      {library && <aside className="library">
-        <div className="side-heading"><span className="eyebrow">COMPONENTS</span><button aria-label="Collapse library" onClick={()=>setLibrary(false)}>‹</button></div>
+      {library && <aside className="library floating-panel">
+        <div className="side-heading"><span className="eyebrow">Component library</span><button aria-label="Collapse library" onClick={()=>setLibrary(false)}>‹</button></div>
         <input aria-label="Search components" placeholder="Search nodes…" value={search} onChange={e=>setSearch(e.target.value)} />
         {[...new Set(catalog.map(m=>m.category))].map(category=>{
           const list=catalog.filter(m=>m.category===category && (m.label+' '+m.typeId).toLowerCase().includes(search.toLowerCase()));
-          return list.length ? <section key={category}><h3>{category}</h3>{list.map(m=><button className="library-item" key={m.typeId+m.version} onClick={()=>addNode(m)}><span className="library-mark">＋</span><span>{m.label}<small>{m.typeId}</small></span></button>)}</section>:null;
+          return list.length ? <section key={category}><h3>{category}</h3>{list.map(m=><button className="library-item" key={m.typeId+m.version} onClick={()=>addNode(m)}><span className="library-mark"><Icon name={m.capabilities.includes('llm')?'model':m.renderer?'viewer':'source'} size={17}/></span><span>{m.label}<small>{m.typeId}</small></span></button>)}</section>:null;
         })}
         <div className="library-note">Add a component, then connect its typed ports.</div>
       </aside>}
       <div className="canvas" ref={canvas}>
+        <nav className="tool-rail" aria-label="Workbench tools">
+          <button title="Component library" aria-label="Components" className={library?'rail-active':''} onClick={()=>setLibrary(!library)}><Icon name="layers"/></button>
+          <span className="rail-divider"/>
+          <button title="Node inspector" aria-label="Toggle node inspector" className={inspector?'rail-active':''} onClick={()=>setInspector(!inspector)}><Icon name="inspect"/></button>
+          <button title="Execution console" aria-label="Toggle execution console" className={consoleOpen?'rail-active':''} onClick={()=>setConsoleOpen(!consoleOpen)}><Icon name="terminal"/></button>
+        </nav>
         <NodeControls.Provider value={controls}>
-          <ReactFlow key={newKey} nodes={renderedNodes} edges={edges} nodeTypes={nodeTypes} onNodesChange={handleNodes}
+          <ReactFlow key={newKey} nodes={renderedNodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} onNodesChange={handleNodes}
             onEdgesChange={(changes:EdgeChange[])=>{for(const c of changes) if(c.type==='select' && c.selected) {setEdgeSelected(c.id);setSelected(undefined);}}}
             onConnect={connect} isValidConnection={valid} onPaneClick={()=>{setSelected(undefined);setEdgeSelected(undefined);}}
             onNodeClick={(_,n)=>{setSelected(n.id);setEdgeSelected(undefined);}} onEdgeClick={(_,e)=>{setEdgeSelected(e.id);setSelected(undefined);}}
             onNodeDoubleClick={(_,n)=>inspect(n.id)}
             onMoveEnd={(event,v)=>{if(event) {viewport.current=v;setDirty(true);}}}
             defaultViewport={graph.viewport} fitView={graph.viewport.x===0 && graph.viewport.y===0 && graph.nodes.length>0}
-            fitViewOptions={{padding:0.18,maxZoom:1}} minZoom={0.2} maxZoom={2} deleteKeyCode={null}
+            fitViewOptions={{padding:0.15,maxZoom:1.15}} minZoom={0.2} maxZoom={2} deleteKeyCode={null}
             onDoubleClick={e=>{if((e.target as HTMLElement).classList.contains('react-flow__pane')) {
               const rect=canvas.current!.getBoundingClientRect();
               const pos=flow.screenToFlowPosition({x:e.clientX,y:e.clientY});
               setPalette({...pos,left:Math.min(e.clientX-rect.left,rect.width-220),top:Math.min(e.clientY-rect.top,rect.height-220)});setSearch('');
             }}}
             zoomOnDoubleClick={false}>
-            <Background variant={BackgroundVariant.Dots} gap={22} size={1} color="#343848" />
-            <Controls showInteractive={false} />
-            <MiniMap pannable zoomable nodeColor="#444a60" maskColor="#101119aa" />
+            <Background variant={BackgroundVariant.Lines} gap={32} color="#263139" />
+            <Controls position="bottom-right" showInteractive={false} />
           </ReactFlow>
         </NodeControls.Provider>
-        <div className="canvas-label"><span className="eyebrow">CIRCUIT CANVAS</span><strong>{graph.name}</strong><small>{graph.nodes.length} nodes · {graph.edges.length} wires{stale ? ' · Previous results stale' : ''}</small></div>
+        <div className="canvas-label"><span className="eyebrow"><i className="canvas-indicator"/> CIRCUIT WORKSPACE</span><strong>{graph.name}</strong><small>{graph.nodes.length} nodes · {graph.edges.length} wires{stale ? ' · Previous results stale' : ''}</small></div>
         {palette && <div className="canvas-palette" style={{left:palette.left,top:palette.top}}>
           <input autoFocus aria-label="Find component" placeholder="Find component…" value={search} onChange={e=>setSearch(e.target.value)}
             onKeyDown={e=>{if(e.key==='Enter') {const m=catalog.find(m=>(m.label+' '+m.typeId).toLowerCase().includes(search.toLowerCase()));if(m) addNode(m,{x:palette.x,y:palette.y});}}} />
           {catalog.filter(m=>(m.label+' '+m.typeId).toLowerCase().includes(search.toLowerCase())).map(m=><button key={m.typeId} onClick={()=>addNode(m,{x:palette.x,y:palette.y})}>{m.label}</button>)}
           <button onClick={()=>setPalette(undefined)}>Close</button>
         </div>}
-        {!library && <button className="open-library" onClick={()=>setLibrary(true)}>＋ Components</button>}
+        <div className="zoom-readout" aria-label="Canvas zoom">{Math.round(zoom*100)}%</div>
         {selectedNode && <div className="selection-tools"><button onClick={()=>inspect(selectedNode.id)}>Inspect</button><button onClick={()=>{
           const node={...structuredClone(selectedNode),id:id(),position:{x:selectedNode.position.x+40,y:selectedNode.position.y+60}};
           edit(g=>({...g,nodes:[...g.nodes,node]}));setSelected(node.id);
