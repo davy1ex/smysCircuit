@@ -289,3 +289,20 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 var(--mono) }
 .human-actions button { padding:4px 6px; font-size:11px }
 .human-actions .human-primary { color:#21190e; background:var(--signal-amber); border-color:var(--signal-amber) }
 .pending-fallback { position:absolute; z-index:8; top:12px; right:12px; width:340px; max-height:80%; overflow:auto; background:var(--panel); padding:8px; border:1px solid var(--signal-amber); border-radius:5px }
+
+.text-area-field { display:flex; flex-direction:column; align-items:flex-start; gap:4px; min-width:0; width:100% }
+.text-area-field textarea { width:100% }
+.expand-text { font-size:11px; padding:3px 7px; color:var(--muted) }
+.surface-dialog { color:var(--text); background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:20px; width:min(900px,90vw); height:min(720px,85vh); min-width:340px; min-height:260px; max-width:96vw; max-height:94vh; resize:both; overflow:auto }
+.surface-dialog[open] { display:flex; flex-direction:column; gap:12px }
+.surface-dialog::backdrop { background:#060b10bb }
+.surface-dialog header,.surface-dialog footer,.viewer-toolbar { display:flex; align-items:center; gap:8px; flex:none }
+.surface-dialog header { justify-content:space-between }
+.surface-dialog footer { justify-content:flex-end }
+.surface-dialog h2 { font-size:19px }
+.expanded-text { flex:1; min-height:100px; width:100%; resize:none; background:var(--screen); font-size:16px; padding:16px; line-height:1.6 }
+.expanded-markdown { flex:1; min-height:80px; overflow:auto; padding:12px 20px; background:var(--screen); border:1px solid var(--border); border-radius:6px; font-size:16px }
+.result-state { color:var(--muted); font:11px var(--mono) }
+.markdown-viewer { min-width:0 }
+.markdown-viewer > button { margin-top:5px; font-size:12px }
+.markdown .katex-display { overflow-x:auto; overflow-y:hidden }
