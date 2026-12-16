@@ -120,7 +120,7 @@ export function OperatorDock({graph,catalog,run,pending,stale,historical,selecte
       {failure && <section className="operator-failure" role="alert"><h2>Execution failed</h2>
         <strong>{graph.nodes.find(n=>n.id===failure.nodeId)?.label ?? failure.nodeId}</strong>
         <p>{failure.error ?? run?.error ?? 'Component failed'}</p>
-        {failure.diagnostic?.timeoutMs!==undefined && <p>The provider exceeded the {failure.diagnostic.timeoutMs/1000} second deadline{failure.diagnostic.stage==='streaming'?' while streaming':''}.</p>}
+        {failure.diagnostic?.timeoutMs!==undefined && <p>Limit {failure.diagnostic.timeoutMs/1000}s · {failure.diagnostic.phase?.replaceAll('-',' ') ?? failure.diagnostic.stage}{failure.diagnostic.elapsedMs!==undefined ? ' · elapsed '+(failure.diagnostic.elapsedMs/1000).toFixed(1)+'s' : ''}</p>}
         {failure.diagnostic && <details><summary>Sanitized error details</summary><pre>{readable(failure.diagnostic)}</pre></details>}
         <div className="operator-row"><button onClick={()=>locate(failure.nodeId)}>Locate failed node</button>
           <button onClick={()=>evidence(failure.nodeId)}>Provider evidence</button></div>

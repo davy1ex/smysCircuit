@@ -53,3 +53,7 @@ C003.5 provides expanded reading and editing, workflow-derived Operator Mode and
 ## C003.5.1 correction
 
 C003.5.1 corrects the operator presentation and adds runtime failure diagnostics. Owner acceptance remains pending. C003.6 and C004 require separate approval.
+
+## C003.5.3 runtime reliability
+
+Per-profile runtime limits and timeout diagnostics are implemented for owner review. Monitor Mode, Genesis Machine and C004 remain outside this checkpoint and require separate approval.

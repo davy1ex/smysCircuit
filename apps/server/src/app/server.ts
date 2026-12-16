@@ -11,16 +11,17 @@ import type { RegistryPort } from '@circuits/component-sdk';
 import { Store } from '../shared/store.ts';
 import { SafeError, safeMessage } from '../shared/errors.ts';
 import { Providers } from '../modules/providers/infrastructure/provider.ts';
+import type { RuntimeClock } from '../modules/providers/infrastructure/runtime-limits.ts';
 import { validateGraph, migrateWorkflow } from '../modules/workflows/domain/graph.ts';
 import { Engine } from '../modules/execution/application/engine.ts';
 import { SqliteRunRepository } from '../modules/execution/infrastructure/sqlite.ts';
 import { PromptLibrary } from '../modules/prompts/infrastructure/library.ts';
 
-export function createApp(options: { directory: string; devOrigin?: string; webRoot?: string; registry?: RegistryPort; providerTimeoutMs?:number }) {
+export function createApp(options: { directory: string; devOrigin?: string; webRoot?: string; registry?: RegistryPort; providerTimeoutMs?:number; providerClock?:RuntimeClock }) {
   const store = new Store(options.directory);
   const registry = options.registry ?? createRegistry();
   let providers: Providers;
-  try { providers=new Providers(store,options.providerTimeoutMs); } catch (e) { store.close(); throw e; }
+  try { providers=new Providers(store,options.providerTimeoutMs,options.providerClock); } catch (e) { store.close(); throw e; }
   const engine = new Engine(new SqliteRunRepository(store),registry,providers);
   const prompts = new PromptLibrary(store);
   const app = Fastify({ logger: false, bodyLimit: 1048576 });

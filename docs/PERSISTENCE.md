@@ -88,7 +88,7 @@ Workflow updates compare revisions in server.ts and increment the stored revisio
 
 Startup uses CREATE TABLE IF NOT EXISTS and inserts markers 1 and 2. These markers do not implement a general ordered migration runner. The context migration in workflows/domain/graph.ts transforms legacy node config on read and writes the new form on save. The engine converts historical string context during delivery without changing history. Startup marks unfinished runs and probes interrupted. No inference resumes automatically.
 
-Schema evolution needs explicit upgrade tests and backups. CREATE IF NOT EXISTS cannot alter existing columns. There are no cascading deletes. The workflow deletion route explicitly removes that workflow’s pins, events, artifacts, runs and provider bindings in one transaction. It rejects active runs and stale revisions. Lock recovery relies on PID liveness, so PID reuse can require operator investigation. Runs and event history grow until the data directory is managed externally.
+Schema evolution uses explicit migrations and needs upgrade tests and backups. CREATE IF NOT EXISTS cannot alter existing columns. There are no cascading deletes. The workflow deletion route explicitly removes that workflow’s pins, events, artifacts, runs and provider bindings in one transaction. It rejects active runs and stale revisions. Lock recovery relies on PID liveness, so PID reuse can require operator investigation. Runs and event history grow until the data directory is managed externally.
 
 Browser reload retains database records, pins and prompts. Browser localStorage retains open tab IDs and the active ID. Viewports are saved in the workflow definition. Server restart retains them and interrupts active work. Portable export and import contain only the definition, including literal text and layout. Import creates a new local ID without bindings, pins or history. Workflow duplication creates a new identity and copies the definition and validated local provider mappings. It omits runs, artifacts and pins. Shared provider and prompt records survive deletion. Node clipboard fragments carry definitions and internal edges only.
 
@@ -97,3 +97,7 @@ The startup seed marker 3 prevents recreating the initial workflow after the use
 ## C003 interaction storage
 
 Migration 4 adds the interactions table and a unique pending-request index per run. Each row stores the request, action evidence and frozen continuation. The run snapshot remains in runs. Acceptance and artifact commitment share a transaction. Waiting runs survive restart. Active runs are interrupted without replay.
+
+## C003.5.3 provider limits
+
+Migration 6 adds nullable providers.runtime_limits as JSON. Existing rows retain their identity and revision and resolve to 60 seconds total, 60 seconds inactivity and no explicit token limit. Saving a profile writes validated limits and advances its revision. An older client that omits limits on update preserves them. Existing run history remains unchanged. A pre-migration waiting snapshot uses legacy defaults when delivered. Limits and local provider records remain outside portable workflow definitions.

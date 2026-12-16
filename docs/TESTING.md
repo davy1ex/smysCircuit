@@ -28,3 +28,9 @@ The interlock unit and integration tests cover action validation, durable contin
 ## C003.5 checks
 
 The operator unit tests validate manifest references and portable examples. Integration tests cover exposure roundtrips and existing provider and durable interaction boundaries. Production browser tests cover expanded editing, live output, mode switching, human actions, history, stale results and all examples. Run `CAPTURE_C0035=1 npm run test:e2e -- tests/e2e/operator.spec.ts` to regenerate the review screenshots with the local deterministic fixture. No live inference is required.
+
+## C003.5.3 checks
+
+Run the standard clean install, lint, typecheck, test, build and browser commands. The provider runtime integration test uses real loopback HTTP with a manually advanced clock. It verifies successful generation at 180 seconds of virtual time, progress and reasoning deltas, hard and idle deadlines, keepalives, cancellation and timer cleanup. A separate integration test checks persisted limits, partial evidence and skipped downstream work. Migration tests open a legacy SQLite profile. Existing interlock, workspace and operator browser tests remain in the full suite.
+
+Set `CAPTURE_C00353=1` for `npm test` and `npm run test:e2e -- tests/e2e/provider-limits.spec.ts` to regenerate the [stream evidence](images/c003-5-3-stream-evidence.json) and [settings screenshot](images/c003-5-3-provider-limits.png). The evidence uses virtual elapsed time and local HTTP.

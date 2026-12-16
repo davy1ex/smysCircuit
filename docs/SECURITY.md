@@ -8,7 +8,7 @@ The trust boundary is one local OS user. This application has no multi-user auth
 - Store requires an owner-only directory, creates a PID lock, and uses AES-256-GCM with a random nonce and profile ID plus endpoint as associated data. The separate vault key and database are set to mode 0600. The optional environment key stays in process memory. A missing key with an existing database fails startup.
 - Provider DTOs expose key presence only. Endpoint changes require replacement or removal of a stored key. Remote HTTPS destinations require explicit endpoint-bound trust. Loopback HTTP is allowed for localhost and 127.0.0.1.
 - The adapter rejects credentials, queries, fragments, IPv6 and forbidden IPv4 destinations. Remote DNS results are checked and the connection uses a pinned address. HTTP redirects are not followed. TLS uses the normal HTTPS client.
-- The adapter limits request/output size and response bytes, times out the HTTP request and honors cancellation. The engine bounds calls and run duration. No automatic retries. Probe requires a separate explicit one-call approval.
+- The adapter limits request/output size and response bytes, bounds each call with a hard deadline and streaming inactivity timer, and honors cancellation. The engine bounds planned calls. No automatic retries. Probe requires a separate explicit one-call approval.
 - Graph JSON is parsed as data. Known configs are validated, credential-named fields rejected recursively, and unknown types remain unresolved and cannot execute. Import never installs or executes source.
 - Private context propagates through committed artifact metadata. The planner requests separate approval for identified private inputs to remote inference, bound to the plan hash. The executor checks actual input sensitivity before sending. Pins and replay retain provenance.
 - Raw inspector records the logical request body without authorization headers. Markdown skips HTML and renders links and images as inert text. No automatic image fetch is made by the Markdown renderer.
@@ -23,7 +23,7 @@ Source extensions run in the server process with OS permissions. Capability decl
 
 ## Risks and future requirements
 
-Same-account malware can read the vault key and database. PID reuse can leave a stale lock apparently live. DNS lookup precedes the HTTP timeout. Localhost is treated as local and connected to 127.0.0.1. Provider compatibility and real network behavior beyond fixtures remain unverified.
+Same-account malware can read the vault key and database. PID reuse can leave a stale lock apparently live. DNS waiting is bounded by the call deadline and cancellation. The underlying OS lookup may finish later without sending a request. Localhost is treated as local and connected to 127.0.0.1. Provider compatibility and real network behavior beyond fixtures remain unverified.
 
 Before file access, define explicit roots, canonical path and symlink handling, size limits and write authorization. Before Python, tools or community installation, define trust, isolation, quotas, cancellation, credential access, network policy and effect approvals. A source review alone does not create a sandbox. Human task approval must remain separate from disclosure or write approval.
 
@@ -34,3 +34,5 @@ No credential disclosure or network-policy bypass was demonstrated by the review
 ## C003 human decisions
 
 Human actions are validated and bound to workflow, run and request identity. Acceptance is single-use and committed with the artifact. Local run data includes plaintext proposals and answers. The portable workflow excludes execution history. Human Interlock controls circuit execution only and provides no OS sandbox or filesystem protection.
+
+Runtime limits are per profile and are included in revision-bound execution evidence. Increasing them can increase resource use and provider costs. The optional token limit is sent only when configured and does not guarantee a monetary ceiling. Request inspection excludes authorization headers. Reasoning deltas are not persisted.

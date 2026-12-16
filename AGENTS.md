@@ -78,3 +78,7 @@ Operator interaction supplements the circuit editor. Keep the canvas visible alo
 ## Standing documentation requirement
 
 Every future component or feature must include user-facing usage, its contract, extension instructions where applicable, operator presentation capabilities and limits, an executable example where applicable, automated verification, a manual acceptance procedure and known limitations. Update the linked catalog and guides with the implementation. Documentation is part of acceptance.
+
+## C003.5.3 provider runtime limits
+
+Each provider call has a hard deadline and streaming inactivity monitoring. Preserve legacy 60-second defaults and record effective limits with execution evidence. Reasoning deltas may reset inactivity without being stored. Keep human waiting outside provider timers. Use deterministic fixtures for verification and obtain owner approval before live inference. Stop for owner review before C003.6 or C004.

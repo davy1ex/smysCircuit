@@ -41,3 +41,11 @@ Provider input requires alias, endpoint, model and stream. Credentials are write
 ## Human actions
 
 POST `/api/workflows/:id/runs/:runId/interactions/:interactionId` with an action of approve, edit with value, submit with value, reject or cancel. The server validates the mode and scope and returns the updated run. Obsolete requests return 409. GET run and event endpoints expose waiting state and local decision evidence. The active endpoint includes waiting runs.
+
+## Provider runtime limits
+
+POST and PUT /api/providers accept an optional `runtimeLimits` object with integer `requestDeadlineSeconds` (1–3600, default 60), integer `streamInactivitySeconds` (1–3600, default 60), and optional integer `maxOutputTokens` (1–131072). Unknown fields are rejected. Omitting the object on creation uses defaults. Omitting it on update preserves the stored limits. Providing the object applies defaults to omitted time fields and clears an omitted token limit.
+
+Safe provider DTOs include the effective limits. When configured, the OpenAI-compatible adapter sends `max_tokens` in the actual request. Omitting the token limit leaves it to the provider. Providers that reject the parameter return an error without a retry. Attempts retain the provider snapshot, sanitized request and diagnostic. The request.sent event includes runtimeLimits. Diagnostics can include code, stage, phase, timeoutMs, elapsedMs and httpStatus.
+
+The read-only environment profile accepts optional `CIRCUITS_PROVIDER_REQUEST_DEADLINE_SECONDS`, `CIRCUITS_PROVIDER_STREAM_INACTIVITY_SECONDS` and `CIRCUITS_PROVIDER_MAX_OUTPUT_TOKENS` alongside its existing endpoint and model variables. The same ranges and defaults apply. Invalid values prevent startup.
