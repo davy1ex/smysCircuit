@@ -8,6 +8,7 @@ export const humanInterlock:ComponentDefinition={
     typeId:'core.human-interlock',version:'1.0.0',label:'Human Interlock',category:'Human',
     description:'Pause execution for an explicit operator decision or answer',
     behavior:'human',capabilities:[],
+    operator:[{id:'interaction',kind:'human'},{id:'status',kind:'status'}],
     inputs:[{id:'proposal',type:'text',required:true}],outputs:[{id:'approved',type:'text'}],
     defaults:{mode:'review'},fields:[{key:'mode',label:'Interaction mode',kind:'mode',options:['approval','review','response']}],
     configSchema:{type:'object',properties:{mode:{enum:['approval','review','response']}},required:['mode'],additionalProperties:false}

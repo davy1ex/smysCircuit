@@ -22,6 +22,7 @@ export const textComponent: ComponentDefinition = {
   manifest: { ...base, typeId: 'core.text', label: 'Text Input', category: 'Sources',
     description: 'Editable text source', behavior: 'pure', inputs: [], outputs: [{ id: 'text', type: 'text' }],
     defaults: { text: '' }, fields: [{ key: 'text', label: 'Text', kind: 'text', multiline: true }],
+    operator:[{id:'text',kind:'input',field:'text'},{id:'result',kind:'result',port:'text',direction:'output'},{id:'status',kind:'status'}],
     configSchema: { type: 'object', properties: { text: { type: 'string', maxLength: 200000 } }, required: ['text'], additionalProperties: false } },
   config: textConfig,
   async execute(ctx) { return { text: { type: 'text', value: ctx.config.text } }; }
@@ -32,6 +33,7 @@ export const llmComponent: ComponentDefinition = {
     inputs: [{ id: 'input', type: 'text', required: true },{id:'system',type:'text'},{id:'context',type:'context',multiple:true},{id:'memory',type:'messages'},{id:'model',type:'model-ref'}], outputs: [{ id: 'response', type: 'text' }],
     defaults: { modelMode: 'inline', profileAlias: '', systemMode: 'inline', systemPrompt: '' },
     fields: [{ key: 'profileAlias', label: 'Provider', kind: 'provider', overriddenBy:'model' }, { key: 'systemPrompt', label: 'System instructions', kind: 'text', multiline: true, overriddenBy:'system' }],
+    operator:[{id:'system',kind:'input',field:'systemPrompt'},{id:'response',kind:'result',port:'response',direction:'output'},{id:'status',kind:'status'}],
     configSchema: { type: 'object', properties: { modelMode: { const: 'inline' }, profileAlias: { type: 'string' }, systemMode: { const: 'inline' }, systemPrompt: { type: 'string' } }, required: ['modelMode','profileAlias','systemMode','systemPrompt'], additionalProperties: false } },
   config: llmConfig,
   async execute(ctx) {
@@ -51,7 +53,7 @@ export const llmComponent: ComponentDefinition = {
 export const markdownComponent: ComponentDefinition = {
   manifest: { ...base, typeId: 'core.markdown', label: 'Markdown Viewer', category: 'Outputs',
     description: 'Display committed Markdown locally', renderer: 'markdown', behavior: 'sink', inputs: [{ id: 'text', type: 'text', required: true }], outputs: [],
-    defaults: {}, configSchema: { type: 'object', properties: {}, additionalProperties: false } },
+    defaults: {}, operator:[{id:'text',kind:'result',port:'text',direction:'input'},{id:'status',kind:'status'}], configSchema: { type: 'object', properties: {}, additionalProperties: false } },
   config: emptyConfig,
   async execute(ctx) { textInput(ctx, 'text'); return {}; }
 };
@@ -67,6 +69,7 @@ function source(typeId:string,label:string,port:string,type:'text'|'context'|'me
   return {
     manifest:{...base,typeId,label,category:'Sources',description:label+' explicit source',behavior:'pure',
       inputs:[],outputs:[{id:port,type}],defaults:{[key]:initial},
+      ...(kind==='text' ? {operator:[{id:'text',kind:'input' as const,field:key},{id:'result',kind:'result' as const,port,direction:'output' as const},{id:'status',kind:'status' as const}]} : {}),
       fields:[{key,label:kind==='provider'?'Provider':label,kind,multiline:kind==='text'}],
       configSchema:{type:'object',additionalProperties:false,properties:{[key]:kind==='json'?{type:'array'}:{type:'string'}},required:[key]}},
     config,
@@ -79,6 +82,7 @@ export const contextComponents:ComponentDefinition[] = [
   {
     manifest:{...base,typeId:'core.context',label:'Context',category:'Sources',description:'Ordered editable context documents',behavior:'pure',
       inputs:[],outputs:[{id:'context',type:'context'}],defaults:{documents:[{sourceId:'document-1',label:'Text 1',text:'',sensitivity:'normal'}]},
+      operator:[{id:'documents',kind:'input',field:'documents',editor:'documents'},{id:'status',kind:'status'}],
       fields:[{key:'documents',label:'Documents',kind:'documents'}],configSchema:{type:'object',properties:{documents:{type:'array'}},required:['documents'],additionalProperties:false}},
     config:contextConfigSchema,
     async execute(ctx) {return {context:{type:'context',value:await Promise.all(contextConfigSchema.parse(ctx.config).documents.map(makeContextDocument))}};}
@@ -131,3 +135,6 @@ export const contextComponents:ComponentDefinition[] = [
   }
 ];
 contextComponents[0]!.manifest.promptField='text';
+contextComponents.find(c=>c.manifest.typeId==='core.memory')!.manifest.operator=[
+  {id:'messages',kind:'input',field:'messages',editor:'messages'},{id:'status',kind:'status'}
+];

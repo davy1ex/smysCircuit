@@ -3,7 +3,8 @@ import { ReactFlow, Background, BackgroundVariant, Controls, useReactFlow, useVi
 import type { Connection, Edge, NodeChange, EdgeChange, NodeTypes } from '@xyflow/react';
 import { compatibleTypes } from '@circuits/contracts';
 import type { DataTypeDescriptor, Manifest, Provider, WorkflowRecord, Run, RunPlan, RunEvent, RunScope, HumanAction, Interaction } from '@circuits/contracts';
-import {HumanInteraction} from '../../entities/human-interaction/index.tsx';
+import {HumanDraftProvider,HumanInteraction} from '../../entities/human-interaction/index.tsx';
+import {ExposureEditor,OperatorWorkspace} from '../../features/operator-workspace/index.tsx';
 import { CircuitCard, NodeControls, defaultNodeWidth } from '../../features/circuit-node/index.tsx';
 import type { CircuitFlowNode } from '../../features/circuit-node/index.tsx';
 import type { EditorProps } from './workspace.tsx';
@@ -24,7 +25,7 @@ const edgeTypes = { signal:SignalWire };
 const terminal = (r?: Run) => !!r && !['queued','running','waiting_for_human'].includes(r.status);
 const id = () => crypto.randomUUID();
 
-export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onRunStarted,onRunFinished,onStatus,tabBar,clipboard,editorRef}:EditorProps) {
+export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onRunStarted,onRunFinished,onStatus,tabBar,clipboard,editorRef,mode,onMode}:EditorProps) {
   const flow = useReactFlow();
   const {zoom} = useViewport();
   const canvas = useRef<HTMLDivElement>(null);
@@ -171,11 +172,20 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
       return {...g,edges:g.edges.map(e=>order.has(e.id)?{...e,order:order.get(e.id)!}:e)};
     });
   },[edit]);
+  const submitting=useRef(new Set<string>());
   const respond=useCallback(async(interaction:Interaction,action:HumanAction)=>{
-    const r=await api<Run>('/workflows/'+initial.id+'/runs/'+interaction.runId+'/interactions/'+interaction.id,'POST',action);
-    setRun(r);setRuns(old=>[r,...old.filter(x=>x.id!==r.id)]);
-    if(terminal(r)) onRunFinished(r); else onRunStarted(r);
+    if(submitting.current.has(interaction.id)) throw new Error('Action already being submitted');
+    submitting.current.add(interaction.id);
+    try {
+      const r=await api<Run>('/workflows/'+initial.id+'/runs/'+interaction.runId+'/interactions/'+interaction.id,'POST',action);
+      setRun(r);setRuns(old=>[r,...old.filter(x=>x.id!==r.id)]);
+      if(terminal(r)) onRunFinished(r); else onRunStarted(r);
+    } finally {submitting.current.delete(interaction.id);}
   },[initial.id,onRunFinished,onRunStarted]);
+  useEffect(()=>{
+    if(mode==='operator' && activeRun?.workflowId===initial.id && run?.id!==activeRun.id)
+      void api<Run>('/runs/'+activeRun.id).then(setRun).catch(e=>setNotice(message(e)));
+  },[mode,activeRun?.id,activeRun?.workflowId,initial.id,run?.id]);
   const pending=run?.status==='waiting_for_human' && activeRun?.id===run.id
     ? run.attempts.find(a=>a.status==='waiting_for_human')?.interaction : undefined;
   const controls = useMemo(()=>({update,resize,inspect,providers,bindings,selectProvider,portAction,ordered,reorder,respond,promptLibrary:(nodeId:string)=>setPromptDialog({nodeId}),configs:Object.fromEntries((graph?.nodes ?? []).map(n=>[n.id,n.config]))}),[update,resize,inspect,providers,bindings,selectProvider,portAction,graph,ordered,reorder,respond]);
@@ -284,7 +294,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
       if(p.requiresPrivateTransfer && !window.confirm('Send private context to these external provider destinations for this run?\n'+p.destinations.map(d=>d.endpoint).join('\n'))) return;
       const r=await api<Run>('/workflows/'+saved.id+'/runs','POST',{planHash:p.hash,approved:true,maxCalls:p.calls,mode:'configured',revision:saved.revision,
         ...(p.requiresPrivateTransfer?{privateTransferApproved:true}:{}),...(scope?{scope}:{})});
-      setRun(r);onRunStarted(r);setConsoleOpen(true);void loadRuns(saved.id);
+      setRun(r);onRunStarted(r);if(mode==='editor') setConsoleOpen(true);void loadRuns(saved.id);
     } catch(e) {if(e instanceof ApiError && e.code==='WORKFLOW_STALE') markConflict(message(e));else setNotice(message(e));}
     finally {launchLock.current=false;setBusy(false);resume();}
   }
@@ -345,18 +355,18 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
     const key=(e:KeyboardEvent)=>{
       if(!active) return;
       if(document.querySelector('[role=dialog]') && e.key!=='Escape') return;
-      if((e.metaKey || e.ctrlKey) && e.key.toLowerCase()==='a' &&
+      if(mode==='editor' && (e.metaKey || e.ctrlKey) && e.key.toLowerCase()==='a' &&
         !(e.target as HTMLElement).closest('input,textarea,select,[contenteditable=true]') && !document.querySelector('[role=dialog]')) {
         e.preventDefault();const ids=graphRef.current?.nodes.map(n=>n.id) ?? [];
         setSelectedIds(ids);setSelected(ids.at(-1));setEdgeSelected(undefined);return;
       }
-      if((e.metaKey || e.ctrlKey) && e.key.toLowerCase()==='c' &&
+      if(mode==='editor' && (e.metaKey || e.ctrlKey) && e.key.toLowerCase()==='c' &&
         !window.getSelection()?.toString() && !(e.target as HTMLElement).closest('input,textarea,select,[contenteditable=true]')) {
         const text=copySelection();
         if(text) {e.preventDefault();void navigator.clipboard?.writeText(text).catch(()=>{});}
         return;
       }
-      if((e.metaKey || e.ctrlKey) && e.key.toLowerCase()==='v' && clipboard.current &&
+      if(mode==='editor' && (e.metaKey || e.ctrlKey) && e.key.toLowerCase()==='v' && clipboard.current &&
         !(e.target as HTMLElement).closest('input,textarea,select,[contenteditable=true]')) {
         const before=pasteEvents.current;
         setTimeout(()=>{if(before===pasteEvents.current) pasteSelection();},50);
@@ -367,6 +377,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
         e.preventDefault();if(!e.repeat) void start();return;
       }
       if(e.key==='Escape') {setSettings(false);setPromptDialog(undefined);setExportDialog(false);setPalette(undefined);setPendingPort(undefined);return;}
+      if(mode==='operator') return;
       if((e.target as HTMLElement).closest('input,textarea,select,[contenteditable=true]')) return;
       if(e.key==='/') {e.preventDefault();setLibrary(true);setTimeout(()=>document.querySelector<HTMLInputElement>('[aria-label="Search components"]')?.focus(),0);return;}
       if(e.key.toLowerCase()==='t' && edgeSelected) {e.preventDefault();if(!e.repeat) toggleEdge();return;}
@@ -420,7 +431,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
     } catch(e) {setNotice(message(e));}
   }
   useEffect(()=>{
-    if(!active) return;
+    if(!active || mode!=='editor') return;
     const copy=(e:ClipboardEvent)=>{
       if((e.target as HTMLElement).closest('input,textarea,select,[contenteditable=true]')) return;
       const text=copySelection();if(text && e.clipboardData) {e.preventDefault();e.clipboardData.setData('text/plain',text);}
@@ -439,10 +450,14 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
     edit(g=>({...g,edges:g.edges.map(e=>e.id===edgeSelected ? {...e,enabled:!e.enabled}:e)}));
   }
   if(!graph || !record) return <div className="loading">{notice || 'Loading workspace…'}</div>;
-  return <div className="bench">
+  return <HumanDraftProvider><div className="bench">
     <header className="topbar">
       <span className="brand-icon" role="img" aria-label="Thinking Circuits"><Icon name="scope" size={27}/></span>
       <button className="new-circuit" onClick={onNew} title="New circuit"><Icon name="plus" size={15}/> New</button>
+      <div className="mode-switch" role="group" aria-label="Workspace mode">
+        <button aria-pressed={mode==='editor'} onClick={()=>onMode(initial.id,'editor')}>Editor</button>
+        <button aria-pressed={mode==='operator'} onClick={()=>onMode(initial.id,'operator')}>Operator</button>
+      </div>
       <div className="toolbar-spacer" />
       <span className="local-badge"><i /> LOCAL</span>
       <button className="toolbar-action save-indicator" data-state={saveState} title={saveError || 'Save workflow (Cmd/Ctrl+S)'} onClick={()=>void flush(true)} aria-live="polite">
@@ -461,6 +476,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
     </header>
     {tabBar}
     <div className="workspace">
+      <div className={'editor-workspace '+(mode==='operator'?'concealed':'')} inert={mode==='operator'} aria-hidden={mode==='operator'}>
         <nav className="tool-rail" aria-label="Workbench tools">
           <button title="Component library" aria-label="Components" className={library?'rail-active':''} onClick={()=>setLibrary(!library)}><Icon name="layers"/></button>
           <span className="rail-divider"/>
@@ -548,20 +564,24 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
         }}>Duplicate</button><button onClick={removeSelected}>Delete</button></div>}
         {selectedEdge && <div className="selection-tools"><button onClick={toggleEdge}>{selectedEdge.enabled?'Disable':'Enable'} wire</button><button onClick={removeSelected}>Delete</button></div>}
       </div>
+      </div>
+      {mode==='operator' && <OperatorWorkspace graph={graph} catalog={catalog} run={run} pending={pending}
+        stale={stale} historical={!!run && run.id!==runs[0]?.id} update={update} respond={respond}
+        editor={()=>onMode(initial.id,'editor')}/>}
     </div>
     <div className="lower-bar">
-      <button onClick={()=>setInspector(!inspector)}>{inspector?'▾':'▴'} Inspector</button>
-      <button onClick={()=>setConsoleOpen(!consoleOpen)}>{consoleOpen?'▾':'▴'} Console</button>
+      {mode==='editor' && <button onClick={()=>setInspector(!inspector)}>{inspector?'▾':'▴'} Inspector</button>}
+      {mode==='editor' && <button onClick={()=>setConsoleOpen(!consoleOpen)}>{consoleOpen?'▾':'▴'} Console</button>}
       <span className="toolbar-spacer" />
       {activeRun?.workflowId===initial.id && activeRun.status==='waiting_for_human' && run?.id!==activeRun.id &&
         <button onClick={()=>void api<Run>('/runs/'+activeRun.id).then(setRun).catch(e=>setNotice(message(e)))}>Return to waiting run</button>}
       <span className="run-state">{run ? run.status + ' · ' + run.calls + ' calls' : 'No execution yet'}</span>
-      <select aria-label="Run history" value={run?.id ?? ''} onChange={e=>{const r=runs.find(r=>r.id===e.target.value);if(r) setRun(r);}}>
+      <select aria-label="Run history" disabled={mode==='operator' && activeRun?.workflowId===initial.id} value={run?.id ?? ''} onChange={e=>{const r=runs.find(r=>r.id===e.target.value);if(r) setRun(r);}}>
         <option value="" disabled>Run history</option>{run && !runs.some(r=>r.id===run.id) && <option value={run.id}>{run.id.slice(0,8)}</option>}
         {runs.map(r=><option key={r.id} value={r.id}>{new Date(r.startedAt).toLocaleTimeString()} · {r.status}</option>)}
       </select>
     </div>
-    {(inspector || consoleOpen) && <div ref={dockRef} className={'dock '+(consoleOpen?'console-open':'')} style={consoleOpen?{height:consoleHeight}:undefined}>
+    {mode==='editor' && (inspector || consoleOpen) && <div ref={dockRef} className={'dock '+(consoleOpen?'console-open':'')} style={consoleOpen?{height:consoleHeight}:undefined}>
       {consoleOpen && <div className="dock-resize" role="separator" aria-label="Resize execution console" aria-orientation="horizontal"
         aria-valuemin={130} aria-valuemax={Math.round(window.innerHeight*0.65)} aria-valuenow={Math.round(consoleHeight)} tabIndex={0}
         onPointerDown={e=>{resizeStart.current={y:e.clientY,height:dockRef.current?.getBoundingClientRect().height ?? consoleHeight};e.currentTarget.setPointerCapture(e.pointerId);}}
@@ -569,7 +589,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
         onPointerUp={e=>{resizeStart.current=undefined;e.currentTarget.releasePointerCapture(e.pointerId);}}
         onPointerCancel={()=>{resizeStart.current=undefined;}}
         onKeyDown={e=>{if(e.key==='ArrowUp' || e.key==='ArrowDown') {e.preventDefault();setConsoleHeight(h=>clampConsole(h+(e.key==='ArrowUp'?30:-30)));}}}/>}
-      {inspector && <section className="inspector"><div className="dock-heading"><strong>{selectedNode?.label ?? 'Node inspector'}{selected && pins[selected] ? ' · Pinned '+pins[selected].slice(0,8) : ''}</strong><span>{stale?'STALE SNAPSHOT':''}</span></div>
+      {inspector && mode==='editor' && <section className="inspector"><div className="dock-heading"><strong>{selectedNode?.label ?? 'Node inspector'}{selected && pins[selected] ? ' · Pinned '+pins[selected].slice(0,8) : ''}</strong><span>{stale?'STALE SNAPSHOT':''}</span></div>
         <div className="tabs">{['Settings','Inputs','Execution','Outputs','Raw','Circuit'].map(t=><button key={t} className={tab===t?'active':''} onClick={()=>setTab(t)}>{t}</button>)}</div>
         <div className="inspector-content">{tab==='Circuit' ? <div>
           <button onClick={()=>void preview()}>Preview circuit</button>
@@ -580,11 +600,13 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
           <p>{graph.nodes.length} nodes · {graph.edges.length} wires{stale ? ' · Previous results stale' : ''}</p>
           <p>Select a node to inspect its recorded data.</p>
         </div> :
-          tab==='Settings' ? <pre>{JSON.stringify({config:selectedNode.config,inputs:manifest(selectedNode.type,selectedNode.version)?.inputs.map(p=>({
+          tab==='Settings' ? <><h3>Operator controls</h3><ExposureEditor node={selectedNode} manifest={manifest(selectedNode.type,selectedNode.version)}
+            onChange={node=>edit(g=>({...g,nodes:g.nodes.map(n=>n.id===node.id ? {...n,operator:node.operator} : n)}))}/>
+          <pre>{JSON.stringify({config:selectedNode.config,inputs:manifest(selectedNode.type,selectedNode.version)?.inputs.map(p=>({
             port:p.id,mode:graph.edges.some(e=>e.enabled && e.target===selected && e.targetPort===p.id)?'Connected':'Unconnected'
           })),fields:manifest(selectedNode.type,selectedNode.version)?.fields.filter(f=>f.overriddenBy).map(f=>({
             field:f.key,mode:graph.edges.some(e=>e.enabled && e.target===selected && e.targetPort===f.overriddenBy)?'Connected':'Inline fallback'
-          }))},null,2)}</pre> :
+          }))},null,2)}</pre></> :
           tab==='Inputs' ? <pre>{attempt ? JSON.stringify({sources:Object.fromEntries(Object.entries(attempt.inputs).map(([port,values])=>[port,values.map(v=>v.source ?? 'Local value')])),values:attempt.inputs,pinnedFrom:attempt.pinnedFrom},null,2) : 'No recorded inputs.'}</pre> :
           tab==='Outputs' ? <pre>{attempt?.outputs ? JSON.stringify(attempt.outputs,null,2) : 'No committed output.'}</pre> :
           tab==='Raw' ? <pre>{attempt?.request ? JSON.stringify(attempt.request,null,2) : 'No provider request recorded.'}</pre> :
@@ -610,7 +632,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
         <button onClick={()=>void resolveConflict(false)}>Reload server version</button>
       </> : <button onClick={()=>void flush(true)}>Retry save</button>}
     </div>}
-  </div>;
+  </div></HumanDraftProvider>;
 }
 
 export { Workspace } from './workspace.tsx';

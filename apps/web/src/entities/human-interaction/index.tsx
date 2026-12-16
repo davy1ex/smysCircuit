@@ -1,11 +1,18 @@
-import {useState} from 'react';
+import {createContext,useContext,useState} from 'react';
 import type {HumanAction,Interaction} from '@circuits/contracts';
 import {SurfaceDialog,TextAreaField} from '../../shared/text-editor/index.tsx';
 
+const Drafts=createContext<{values:Record<string,string>;set:(id:string,value:string)=>void}>({values:{},set:()=>{}});
+export function HumanDraftProvider({children}:{children:React.ReactNode}) {
+  const [values,setValues]=useState<Record<string,string>>({});
+  return <Drafts.Provider value={{values,set:(id,value)=>setValues(old=>({...old,[id]:value}))}}>{children}</Drafts.Provider>;
+}
 export function HumanInteraction({interaction,onAction}:{interaction:Interaction;onAction:(a:HumanAction)=>Promise<void>}) {
   const {request}=interaction;
   const original=typeof request.value.value==='string' ? request.value.value : JSON.stringify(request.value.value,null,2);
-  const [value,setValue]=useState(request.mode==='review'?original:'');
+  const drafts=useContext(Drafts);
+  const value=drafts.values[interaction.id] ?? (request.mode==='review'?original:'');
+  const setValue=(value:string)=>drafts.set(interaction.id,value);
   const [sending,setSending]=useState(false);
   const [error,setError]=useState('');
   const [expanded,setExpanded]=useState(false);

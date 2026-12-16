@@ -4,13 +4,12 @@ test('expanded configuration edits save through autosave and cancel leaves text 
   await page.goto('/');
   await page.getByRole('button',{name:'New',exact:true}).click();
   await page.getByRole('button',{name:'Hello Intelligence example'}).click();
+  await expect(page.getByRole('tab',{name:'Hello Intelligence',exact:true}).last()).toHaveAttribute('aria-selected','true');
   const editor=page.locator('.document-editor.visible');
   const field=editor.getByRole('textbox',{name:'Task Text'});
   await expect(field).toBeVisible();
   const original=await field.inputValue();
-  const button=editor.getByRole('button',{name:'Expand Task Text'});
-  const box=await button.boundingBox();
-  await page.mouse.click(box!.x+box!.width/2,box!.y+box!.height/2);
+  await editor.getByRole('button',{name:'Expand Task Text'}).click();
   const dialog=page.getByRole('dialog',{name:'Task Text'});
   await dialog.getByRole('textbox').fill('A draft that is cancelled');
   await dialog.getByRole('button',{name:'Cancel'}).click();

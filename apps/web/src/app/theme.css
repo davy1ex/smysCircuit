@@ -306,3 +306,26 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 var(--mono) }
 .markdown-viewer { min-width:0 }
 .markdown-viewer > button { margin-top:5px; font-size:12px }
 .markdown .katex-display { overflow-x:auto; overflow-y:hidden }
+
+.mode-switch { display:flex; border:1px solid var(--border); border-radius:6px; overflow:hidden }
+.mode-switch button { border:0; border-radius:0; color:var(--muted); background:transparent }
+.mode-switch button[aria-pressed=true] { color:var(--signal-cyan); background:#20343b }
+.editor-workspace { position:relative; flex:1; min-width:0; display:flex }
+.editor-workspace.concealed { visibility:hidden; pointer-events:none }
+.operator-workspace { flex:1; min-width:0; overflow:auto; background:var(--canvas); padding:28px 32px 48px }
+.operator-content { max-width:900px; margin:0 auto; display:flex; flex-direction:column; gap:20px }
+.operator-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; border-bottom:1px solid var(--border); padding-bottom:16px }
+.operator-heading h1 { font-size:26px; font-weight:600; margin:5px 0 0 }
+.operator-status { color:var(--signal-cyan); font:12px var(--mono) }
+.operator-section { border-top:1px solid var(--line); padding-top:16px; display:flex; flex-direction:column; gap:10px; min-width:0 }
+.operator-section h2 { font-size:18px; font-weight:600 }
+.operator-section textarea { font-size:15px; line-height:1.55; padding:10px 12px; background:var(--screen) }
+.operator-section .markdown { font-size:16px; line-height:1.65 }
+.operator-section .human-interaction { padding:14px; gap:10px }
+.operator-section .human-interaction textarea { min-height:130px }
+.operator-section .human-actions button { padding:7px 12px; font-size:13px }
+.operator-empty,.exposure-editor { color:var(--muted) }
+.exposure-editor { display:grid; gap:8px; margin:8px 0 14px }
+.exposure-editor > div { border-bottom:1px solid var(--line); padding:4px 0 8px; display:flex; flex-wrap:wrap; gap:6px }
+.exposure-editor label { display:flex; align-items:center; gap:4px; font-size:12px }
+.exposure-editor input[type=number] { width:65px }
