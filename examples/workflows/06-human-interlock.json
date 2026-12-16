@@ -13,7 +13,14 @@
       },
       "config": {
         "text": "Let's discuss an idea for an application."
-      }
+      },
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Requested task",
+          "order": 0
+        }
+      ]
     },
     {
       "id": "decoder",
@@ -58,7 +65,14 @@
         "profileAlias": "",
         "systemMode": "inline",
         "systemPrompt": "Respond only to the approved task. Respect its scope and constraints. For discussion, explore the idea and alternatives. Do not claim to perform external actions."
-      }
+      },
+      "operator": [
+        {
+          "controlId": "response",
+          "label": "Execution result",
+          "order": 10
+        }
+      ]
     },
     {
       "id": "viewer",

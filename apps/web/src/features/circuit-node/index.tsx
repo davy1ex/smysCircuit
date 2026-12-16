@@ -98,7 +98,7 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
           {f.key!=='text' && <span>{f.label}</span>}
           {f.kind === 'provider' ? <select aria-label={node.label + ' provider'} value={bindings[String(config[f.key] ?? '')] ?? ''} onChange={e=>selectProvider(node.id,f.key,e.target.value)}>
             <option value="">Select provider</option>{providers.map(p=><option key={p.id} value={p.id}>{p.alias} · {p.model}</option>)}
-          </select> : f.multiline ? <TextAreaField label={node.label + ' ' + f.label} rows={isModel?3:4} value={String(config[f.key] ?? '')}
+          </select> : f.multiline ? <TextAreaField label={node.label + ' ' + f.label} rows={isModel?3:4} maxLength={f.maxLength} value={String(config[f.key] ?? '')}
             placeholder={isModel?'Optional system instructions':'Enter text…'} onChange={value=>update(node.id,{[f.key]:value})}/> :
             <input aria-label={node.label + ' ' + f.label} value={String(config[f.key] ?? '')} onChange={e=>update(node.id,{[f.key]:e.target.value})} />}
           {f.kind==='provider' && !!config[f.key] && !bindings[String(config[f.key])] &&

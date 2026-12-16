@@ -47,3 +47,9 @@ Development serves the UI on 127.0.0.1:5173 and API on port 4317. Tests use isol
 - [Agent contract](AGENTS.md), [contributing](CONTRIBUTING.md), [decisions](docs/DECISIONS.md), [acceptance](docs/ACCEPTANCE.md), [changelog](CHANGELOG.md)
 
 Source extensions require manual review and registration and run with local OS permissions. The license holder and publication approval remain pending. See [LICENSE.template](LICENSE.template).
+
+## Operator workspace
+
+Choose **Operator** in any workflow tab to enter exposed inputs, run the circuit, review human requests and read results. **Editor** returns to the same canvas and viewport. Switching modes leaves execution untouched. Configure exposure under a selected node's **Inspector → Settings → Operator controls**. The seven examples include operator settings. Context Laboratory remains under Diagnostics.
+
+Expanded text editors save configuration through autosave. Human drafts require an explicit action to submit. Expanded Markdown supports tables, code and math with source and rendered copying. See [acceptance](docs/ACCEPTANCE.md) and [demo instructions](docs/WORKFLOW_DEMOS.md).

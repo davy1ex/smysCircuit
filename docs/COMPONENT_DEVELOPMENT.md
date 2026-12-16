@@ -48,3 +48,7 @@ Config schemas are parsed for validity during graph validation. The parsed resul
 ## Human components
 
 A reviewed source component may declare human behavior and implement requestInteraction and resume. It must return a typed request and validate the resumed action. No inference capability is available during resume. Register and test it through the existing registry. See [Human interaction](HUMAN_INTERACTION.md).
+
+## Operator presentation
+
+Declare optional controls in the manifest using stable IDs. Reference existing text fields or explicitly supported document and message editors for inputs. Reference a single text port for results. Declare human behavior for human controls. Add registry and presentation tests for new control kinds. Exposure settings remain workflow data and cannot install renderers or code.

@@ -1,6 +1,6 @@
 # Current product sequence
 
-C003 is owner-approved for implementation. C002.3 owner acceptance remains pending.
+C003.5 is technically verified and awaits owner acceptance. C003.6 requires separate approval.
 
 | Slice | Outcome |
 |---|---|
@@ -45,3 +45,7 @@ The C002.2 checkpoint extends C002 with versioned shared data types, ordered con
 ## Upcoming direction
 
 C003 Human Interlock and C004 Human Profile and File Context remain subject to owner approval. Instrumentation and Component Workshop, Circuit Architect, demonstration workflows and release preparation follow. Copium Detector and AI inspection stations should be assembled from reusable components. Exact slice boundaries remain open.
+
+## C003.5 and next planned slice
+
+C003.5 provides expanded reading and editing, workflow-derived Operator Mode and operator-ready demonstrations. Owner acceptance remains pending. C003.6 is planned for read-only Monitor Mode and Genesis Machine. Both require separate approval. C004 remains outside this checkpoint.

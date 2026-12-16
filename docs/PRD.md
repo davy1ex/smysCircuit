@@ -44,3 +44,7 @@ P01, P02, P04, P05, P08 and P09 gain explicit typed context and memory, prompt a
 ## C003 delivered scope
 
 P06 uses a readable TEXT Task Decoder proposal and the registered Human Interlock component. Approval, review and editing, and human response share one durable interaction lifecycle. Brain Gym demonstrates a single exercise with explicit exercise context and an independent human answer. Profile and file sources remain outside C003.
+
+## C003.5 operator experience
+
+Circuit engineering uses the canvas to configure and connect components. Circuit operation uses an authored selection of inputs, results and status controls from the same workflow. Operators can review durable human requests and return to the canvas at any time. Mode changes never run or reset a workflow. Brain Gym is the primary acceptance scenario. See OP-01 through OP-08 in [Acceptance](ACCEPTANCE.md).

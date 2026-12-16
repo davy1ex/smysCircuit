@@ -65,7 +65,8 @@
               "properties": {
                 "controlId": {"type": "string", "minLength": 1, "maxLength": 200},
                 "label": {"type": "string", "minLength": 1, "maxLength": 200},
-                "order": {"type": "integer", "minimum": 0, "maximum": 9999}
+                "order": {"type": "integer", "minimum": 0, "maximum": 9999},
+                "collapsed": {"type": "boolean"}
               },
               "required": ["controlId", "label", "order"]
             }

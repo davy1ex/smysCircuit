@@ -13,7 +13,14 @@
       },
       "config": {
         "text": "Should the fictional city of Aster replace its public clocks with a shared bell tower?"
-      }
+      },
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Argument to discuss",
+          "order": 0
+        }
+      ]
     },
     {
       "id": "pro",
@@ -29,7 +36,14 @@
         "profileAlias": "",
         "systemMode": "inline",
         "systemPrompt": "Make a fictional argument in favor of the proposal. Label it FOR and state assumptions."
-      }
+      },
+      "operator": [
+        {
+          "controlId": "response",
+          "label": "Argument for",
+          "order": 10
+        }
+      ]
     },
     {
       "id": "con",
@@ -45,7 +59,14 @@
         "profileAlias": "",
         "systemMode": "inline",
         "systemPrompt": "Make a fictional argument against the proposal. Label it AGAINST and state assumptions."
-      }
+      },
+      "operator": [
+        {
+          "controlId": "response",
+          "label": "Argument against",
+          "order": 20
+        }
+      ]
     },
     {
       "id": "join",
@@ -72,7 +93,14 @@
         "profileAlias": "",
         "systemMode": "inline",
         "systemPrompt": "Compare the two fictional arguments. Identify their strongest reasoning, assumptions and unresolved questions."
-      }
+      },
+      "operator": [
+        {
+          "controlId": "response",
+          "label": "Reasoning evaluation",
+          "order": 30
+        }
+      ]
     },
     {
       "id": "result",

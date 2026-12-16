@@ -77,6 +77,25 @@ test('real local SSE, provenance, redaction, event replay, persistence and host 
     assert.equal(again.status,200);
   } finally {await s.close();await f.close();}
 });
+test('operator settings survive workflow duplication and portable import without local state',async()=>{
+  const s=await setup();
+  try {
+    const graph=(await s.req<import('@circuits/contracts').Workflow>('/examples/broken-telephone')).data;
+    const created=await s.req<WorkflowRecord>('/workflows','POST',{graph});
+    assert.equal(created.status,201);
+    const w=created.data;
+    const duplicate=await s.req<WorkflowRecord>('/workflows/'+w.id+'/duplicate','POST',{revision:w.revision,name:'Copy'});
+    assert.equal(duplicate.status,201);
+    assert.deepEqual(duplicate.data.definition.nodes.map(n=>n.operator),graph.nodes.map(n=>n.operator));
+    const imported=await s.req<WorkflowRecord>('/workflows','POST',{graph:JSON.parse(JSON.stringify(w.definition))});
+    assert.equal(imported.status,201);
+    assert.deepEqual(imported.data.definition,graph);
+    assert.deepEqual((await s.req('/workflows/'+imported.data.id+'/runs')).data,[]);
+    const invalid=structuredClone(graph);
+    invalid.nodes[0]!.operator=[{controlId:'provider',label:'Provider',order:0}];
+    assert.equal((await s.req('/workflows','POST',{graph:invalid})).status,422);
+  } finally {await s.close();}
+});
 test('nonstream and failure variants never commit partial downstream',async()=>{
   const f=await fixture('json');const s=await setup();
   try {
@@ -162,6 +181,7 @@ test('a registered deterministic component executes without scheduler changes',a
     const w=(await call<WorkflowRecord[]>('/workflows'))[0]!;
     const graph=structuredClone(w.definition);
     graph.nodes[1]={...graph.nodes[1]!,type:'test.upper',label:'Uppercase',config:{}};
+    delete graph.nodes[1]!.operator;
     const saved=await call<WorkflowRecord>('/workflows/'+w.id,'PUT',{revision:w.revision,graph});
     const plan=await call<RunPlan>('/workflows/'+w.id+'/plan','POST',{});
     assert.equal(plan.calls,0);

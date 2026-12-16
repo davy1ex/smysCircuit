@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### C003.5
+
+- Added expanded text and Markdown surfaces with safe math rendering.
+- Added workflow-derived Operator Mode and portable exposure settings.
+- Prepared seven operator demonstrations and retained Context Laboratory as a diagnostic.
+
 ### C002.3
 
 - Added independent workflow tabs, revisioned autosave, workspace recovery and lifecycle controls.

@@ -1,3 +1,37 @@
+# C003.5 operator experience handoff
+
+The workbench now supports Editor and Operator presentations of the same workflow. The operator uses exposed inputs, durable human interactions and result viewers. The editor retains the graph and inspection controls. Switching modes leaves the execution and viewport intact.
+
+## Checkpoints
+
+- `3c78d0b` adds expanded text and Markdown surfaces.
+- `c0c4296` adds the workflow-derived operator interface.
+- The C003.5c commit prepares the examples and acceptance evidence. Find its hash with `git log -1 --oneline` after the checkpoint.
+
+## Launch and review
+
+Use Node 24 on macOS. Run `npm ci`, `npm run build` and `npm start`. Open [the workbench](http://127.0.0.1:4317). Configure a trusted provider under Providers and select it on the example's model node in Editor. Opening and editing a workflow makes no model calls.
+
+Open Brain Gym from New, choose Operator, enter a topic and click Run after approving the destination and request budget. Read the exercise, enter your own answer and submit it. Read the feedback, expand the Markdown and return to Editor to inspect the request. Repeat I Didn't Ask You To for edited approval, original approval and rejection. See [Acceptance](docs/ACCEPTANCE.md) and [Workflow demos](docs/WORKFLOW_DEMOS.md) for the full checklist.
+
+## Evidence
+
+The [demo guide](docs/WORKFLOW_DEMOS.md) links the six production screenshots covering Brain Gym before submission and after evaluation, expanded Markdown, expanded text, human review and edited approval. All use deterministic local fixture output. [Status](docs/STATUS.md) records verification commands and results.
+
+## Architecture and decisions
+
+The existing Bench owns the graph, selected run, subscriptions, autosave and human action handler. Mode preferences use the existing workspace localStorage entry keyed by workflow ID. Optional node exposure is portable and validated against the component manifest. Labels, order and collapsed results were chosen as the minimal author controls. The input, human interaction and result sections retain a consistent order, with author ordering within each section. Human drafts are shared in memory across views and submitted through the existing single-use endpoint. The canvas remains mounted and sized while concealed.
+
+## Documentation inventory
+
+Updated README, AGENTS, CHANGELOG, PRD, architecture, state management, component contract and development, workflow format and schema, UX, feature matrix, acceptance, testing, workflow demos, roadmap, video MVP, recording plan and status. The plan is in [C003.5 implementation plan](docs/C003_5_PLAN.md).
+
+## Limitations
+
+Owner acceptance, physical trackpad review and separately authorized live-model verification remain pending. Human drafts are lost on reload or tab close. Clipboard writes depend on browser permissions. The production build reports a large main chunk warning. The workspace remains sequential. Monitor Mode and Genesis Machine are planned for C003.6 and require approval. C004 remains outside this checkpoint. No push, publication or tag was performed.
+
+---
+
 # C003.4 acceptance and recording handoff
 
 The [workflow demos guide](docs/WORKFLOW_DEMOS.md) contains the complete inventory, portable files, layout screenshots, per-example review steps and the manual live-model checklist. Seven examples appear under Examples and Context Laboratory appears under Diagnostics.

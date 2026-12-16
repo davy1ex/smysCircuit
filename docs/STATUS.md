@@ -1,5 +1,21 @@
 # Status
 
+## C003.5 — Operator Experience
+
+**TECHNICALLY VERIFIED / OWNER REVIEW PENDING.** Node 24.24.0 on macOS. No live inference was performed.
+
+| Command | Actual result |
+|---|---|
+| `npm audit --json` | PASS, zero reported vulnerabilities after aligning transitive KaTeX versions |
+| `npm ci --offline` | PASS, clean install. npm warned about esbuild and fsevents install scripts |
+| `npm run check` | PASS, lint, typecheck and 41 unit, integration and architecture tests |
+| `npm run build` | PASS, Vite reports a main chunk-size warning |
+| `CAPTURE_C0035=1 npm run test:e2e` | PASS, 24 production browser tests and six fixture screenshots |
+
+The first sandbox test run could not bind loopback ports. Local tests passed with permission to bind them. Initial browser regressions exposed ambiguous test selectors and a concealed canvas occupying layout space. Both were corrected. The first dependency audit reported four low-severity findings through older transitive KaTeX versions. The final audit reports zero.
+
+The [demo guide](WORKFLOW_DEMOS.md) links the screenshots. Tests cover operator exposure, serialization, shared human drafts, single-use actions, mode and viewport preservation, streaming, stale and historical results, cancellation, failure, trust and all eight examples. Physical trackpad review, live-model verification and owner acceptance remain pending.
+
 ## C003.4 — User acceptance and recording collection
 
 **TECHNICALLY VERIFIED / OWNER REVIEW PENDING.** Node 24.24.0 on macOS. No live inference was performed.

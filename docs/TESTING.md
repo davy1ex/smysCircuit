@@ -24,3 +24,7 @@ workspace.spec.ts covers WS-01 through WS-09 with isolated workflows and loopbac
 ## C003 checks
 
 The interlock unit and integration tests cover action validation, durable continuation and a real local process restart. The production browser tests exercise both examples, workspace switching, reload and scoped Stop. Set `CAPTURE_C003=1` for fixture screenshots and request evidence. All inference uses the loopback fixture.
+
+## C003.5 checks
+
+The operator unit tests validate manifest references and portable examples. Integration tests cover exposure roundtrips and existing provider and durable interaction boundaries. Production browser tests cover expanded editing, live output, mode switching, human actions, history, stale results and all examples. Run `CAPTURE_C0035=1 npm run test:e2e -- tests/e2e/operator.spec.ts` to regenerate the review screenshots with the local deterministic fixture. No live inference is required.

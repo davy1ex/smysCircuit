@@ -32,3 +32,7 @@ Clipboard fragments use a separate validated, versioned in-memory/text represent
 ## C003 portability
 
 Human Interlock mode and literal node configuration are portable. Pending requests, decisions, responses, run snapshots, local bindings and pins are excluded. Both C003 examples import as inert editable definitions.
+
+## C003.5 optional node exposure
+
+A node may include an `operator` array containing `controlId`, `label` and integer `order`. Result entries may include `collapsed` to place them under Additional results. IDs must match the registered manifest and be unique within the node. Older version 1 workflows without this property remain valid and expose no ordinary controls. Human requests remain accessible during a wait. Duplication and portable import and export preserve exposure settings. Run history, drafts and local provider bindings remain excluded.

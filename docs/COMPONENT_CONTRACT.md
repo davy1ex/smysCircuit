@@ -6,8 +6,12 @@ ComponentContext contains nodeId, config, ordered inputs, AbortSignal and servic
 
 ComponentRegistry rejects duplicate identities, unknown types, duplicate ports and non-value connection kinds. RegistryPort exposes get, catalog and types. Components are registered in source. The engine uses registry dispatch and capability metadata, with special handling for inference planning and the Markdown sink. It does not switch on core component IDs.
 
-Only llm is a declared capability today. A generic field renderer exists for the supported field kinds. Custom renderers, effect services, durable gates and control-flow execution are not implemented. See [development guide](COMPONENT_DEVELOPMENT.md) for practical steps and limitations.
+Only llm is a declared capability today. A generic field renderer exists for the supported field kinds. Custom renderers, effect services and control-flow execution are not implemented. Human behavior uses the durable interaction contract. See [development guide](COMPONENT_DEVELOPMENT.md) for practical steps and limitations.
 
 ## C003 interaction contract
 
 Human behavior declares no inference capabilities. A registered component supplies requestInteraction and resume. The engine persists the request and invokes resume only for a valid explicit operator action. The component returns typed outputs through the normal validation and commitment path. See [Human interaction](HUMAN_INTERACTION.md).
+
+## C003.5 operator controls
+
+A manifest may declare an `operator` list. Input controls reference a field with a text, documents or messages editor. Result controls reference a single text input or output port. Status controls describe node status. Human controls identify human behavior, and pending interactions are always shown. The registry checks references. Workflow nodes optionally store control IDs, labels, order and result collapse preferences. Provider fields cannot be exposed as input controls.

@@ -1,6 +1,6 @@
 # Current architecture
 
-Baseline C002.3. The audit of f611a62 remains historical. This document describes the checked-in implementation. Product targets live in [PRD](PRD.md), [DESIGN](DESIGN.md) and [ROADMAP](ROADMAP.md). See the [audit](ARCHITECTURE_AUDIT.md) for exceptions and evidence.
+Baseline C003.5. The audit of f611a62 remains historical. This document describes the checked-in implementation. Product targets live in [PRD](PRD.md), [DESIGN](DESIGN.md) and [ROADMAP](ROADMAP.md). See the [audit](ARCHITECTURE_AUDIT.md) for exceptions and evidence.
 
 ## System context
 
@@ -106,3 +106,7 @@ See [Execution](EXECUTION.md), [State](STATE_MANAGEMENT.md), [Persistence](PERSI
 ## C003 execution boundary
 
 The generic component contract exposes requestInteraction and resume for human behavior. SQLite stores the pending request and serialized continuation alongside the run snapshot. The engine validates and commits the operator action before continuing the sequential schedule. See the [sequence and recovery diagrams](HUMAN_INTERACTION.md).
+
+## C003.5 presentation boundary
+
+The existing Bench composes the editor and OperatorWorkspace from the same graph, run subscription and action handler. The canvas remains mounted and sized while concealed. The workspace stores per-tab mode preferences. Manifest-declared controls describe eligible fields and text ports. Revisioned workflow definitions store exposure labels, order and optional collapsed results. The engine does not schedule or execute presentation controls.

@@ -13,7 +13,14 @@
       },
       "config": {
         "text": "Assess the proposal to replace all office meeting rooms with bookable standing desks."
-      }
+      },
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Shared question",
+          "order": 0
+        }
+      ]
     },
     {
       "id": "opinion",
@@ -82,7 +89,14 @@
         "profileAlias": "",
         "systemMode": "inline",
         "systemPrompt": ""
-      }
+      },
+      "operator": [
+        {
+          "controlId": "response",
+          "label": "Context-free critic",
+          "order": 10
+        }
+      ]
     },
     {
       "id": "aware",
@@ -98,7 +112,14 @@
         "profileAlias": "",
         "systemMode": "inline",
         "systemPrompt": ""
-      }
+      },
+      "operator": [
+        {
+          "controlId": "response",
+          "label": "Opinion-aware critic",
+          "order": 20
+        }
+      ]
     },
     {
       "id": "view-a",

@@ -288,6 +288,7 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 var(--mono) }
 .human-actions { display:flex; flex-wrap:wrap; gap:4px }
 .human-actions button { padding:4px 6px; font-size:11px }
 .human-actions .human-primary { color:#21190e; background:var(--signal-amber); border-color:var(--signal-amber) }
+.human-interaction > button { align-self:flex-start; font-size:12px }
 .pending-fallback { position:absolute; z-index:8; top:12px; right:12px; width:340px; max-height:80%; overflow:auto; background:var(--panel); padding:8px; border:1px solid var(--signal-amber); border-radius:5px }
 
 .text-area-field { display:flex; flex-direction:column; align-items:flex-start; gap:4px; min-width:0; width:100% }
@@ -311,7 +312,8 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 var(--mono) }
 .mode-switch button { border:0; border-radius:0; color:var(--muted); background:transparent }
 .mode-switch button[aria-pressed=true] { color:var(--signal-cyan); background:#20343b }
 .editor-workspace { position:relative; flex:1; min-width:0; display:flex }
-.editor-workspace.concealed { visibility:hidden; pointer-events:none }
+.editor-workspace.concealed { position:absolute; inset:0; visibility:hidden; pointer-events:none }
+.editor-workspace.concealed * { visibility:hidden !important; pointer-events:none !important }
 .operator-workspace { flex:1; min-width:0; overflow:auto; background:var(--canvas); padding:28px 32px 48px }
 .operator-content { max-width:900px; margin:0 auto; display:flex; flex-direction:column; gap:20px }
 .operator-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; border-bottom:1px solid var(--border); padding-bottom:16px }

@@ -35,3 +35,7 @@ Show actual run UI with active node, observed stream events, first-content time,
 ## D4 — Brain Gym
 
 Open Brain Gym. Run the exercise generator, pause at Human Response and enter a reasoned answer. Inspect the evaluator’s explicit original exercise context and submitted answer. Show the resulting feedback. This is a reusable single-exercise example. No educational effectiveness claim is made.
+
+## C003.5 operator scene
+
+Use Brain Gym to show topic entry, the generated exercise, a human answer and the resulting evaluation. Return to Editor to reveal the circuit. Use I Didn't Ask You To for the proposal review and explicit approval or rejection. Capture only authorized live runs as live footage. Local fixture evidence is labeled in [Workflow demos](WORKFLOW_DEMOS.md).

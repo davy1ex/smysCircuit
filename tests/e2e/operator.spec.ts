@@ -33,8 +33,9 @@ async function status(request:APIRequestContext,id:string,status:string) {
   return run!;
 }
 test('operator Brain Gym shares drafts and execution across modes and isolates workflows',async({page,request})=>{
+  if(process.env.CAPTURE_C0035) await page.setViewportSize({width:1440,height:1100});
   const exercise='Solve 3x + 5 = 20. Explain your reasoning.';
-  const feedback='# Feedback\n\n| Step | Result |\n| --- | --- |\n| Divide | $x=5$ |';
+  const feedback='# Evaluation\n\nYour reasoning is correct. Subtract 5 from both sides, then divide by 3.\n\n| Step | Result |\n| --- | --- |\n| Divide | $x=5$ |';
   const f=await fixture('stream',[exercise,feedback],900);
   try {
     const p=await post(request,'/providers',{alias:'operator-fixture',endpoint:f.endpoint,model:'fixture',stream:true}) as {id:string};
@@ -46,6 +47,11 @@ test('operator Brain Gym shares drafts and execution across modes and isolates w
     const op=visible(page).getByRole('main',{name:'Operator workspace'});
     await expect(op.getByRole('textbox',{name:'Learning Topic'})).toBeVisible();
     expect(f.requests).toHaveLength(0);
+    await op.getByRole('button',{name:'Expand Learning Topic'}).click();
+    const textDialog=page.getByRole('dialog',{name:'Learning Topic'});
+    await textDialog.getByRole('textbox').fill('Linear equations');
+    if(process.env.CAPTURE_C0035) await page.screenshot({path:'docs/images/c0035-text-editor.png'});
+    await textDialog.getByRole('button',{name:'Save text'}).click();
     await op.getByRole('textbox',{name:'Learning Topic'}).fill('Linear equations');
     await visible(page).getByRole('button',{name:'Run',exact:true}).click();
     await expect.poll(()=>f.requests.length).toBe(1);
@@ -55,8 +61,8 @@ test('operator Brain Gym shares drafts and execution across modes and isolates w
     await visible(page).getByRole('button',{name:'Operator',exact:true}).click();
     await expect(op.getByRole('textbox',{name:'Your answer'})).toHaveValue('');
     await expect(op.getByText(feedback,{exact:true})).toHaveCount(0);
-    if(process.env.CAPTURE_C0035) await page.screenshot({path:'docs/images/c0035-brain-before.png'});
     await op.getByRole('textbox',{name:'Your answer'}).fill('Subtract 5 and divide by 3. x = 5.');
+    if(process.env.CAPTURE_C0035) await page.screenshot({path:'docs/images/c0035-brain-before.png'});
     await visible(page).getByRole('button',{name:'Editor',exact:true}).click();
     await expect(visible(page).getByRole('textbox',{name:'Your answer'})).toHaveValue('Subtract 5 and divide by 3. x = 5.');
     await visible(page).locator('[role=tab][data-workflow-id='+JSON.stringify(hello.id)+']').click();
@@ -87,6 +93,145 @@ test('operator Brain Gym shares drafts and execution across modes and isolates w
     await expect(visible(page).locator('.react-flow__node')).toHaveCount(brain.definition.nodes.length);
     await page.reload();
     await expect(visible(page).getByRole('button',{name:'Editor',exact:true})).toHaveAttribute('aria-pressed','true');
+    expect(f.requests).toHaveLength(2);
+  } finally {await f.close();}
+});
+
+test('operator review supports edited approval, original approval and rejection',async({page,request})=>{
+  if(process.env.CAPTURE_C0035) await page.setViewportSize({width:1440,height:1100});
+  const proposal='# Proposed task\n\nDiscuss the application idea.';
+  const f=await fixture('json',[proposal,'Discussion complete.',proposal,'Original accepted.',proposal]);
+  try {
+    const p=await post(request,'/providers',{alias:'operator-review',endpoint:f.endpoint,model:'fixture',stream:false}) as {id:string};
+    const w=await example(request,'human-interlock',p.id,{});
+    await page.goto('/');await open(page,w);
+    await visible(page).getByRole('button',{name:'Operator',exact:true}).click();
+    const op=visible(page).getByRole('main',{name:'Operator workspace'});
+    await visible(page).getByRole('button',{name:'Run',exact:true}).click();
+    await status(request,w.id,'waiting_for_human');
+    await expect(op.getByRole('textbox',{name:'Original proposal'})).toHaveValue(proposal);
+    if(process.env.CAPTURE_C0035) await page.screenshot({path:'docs/images/c0035-human-review.png'});
+    await op.getByRole('button',{name:'Expand Edited task'}).click();
+    const dialog=page.getByRole('dialog',{name:'Edited task'});
+    await dialog.getByRole('textbox').fill('Discuss only the design options.');
+    if(process.env.CAPTURE_C0035) await page.screenshot({path:'docs/images/c0035-human-edit.png'});
+    await dialog.getByRole('button',{name:'Save text'}).click();
+    expect(f.requests).toHaveLength(1);
+    await visible(page).getByRole('button',{name:'Editor',exact:true}).click();
+    await expect(visible(page).getByRole('textbox',{name:'Edited task'})).toHaveValue('Discuss only the design options.');
+    await visible(page).getByRole('button',{name:'Operator',exact:true}).click();
+    await op.getByRole('button',{name:'Approve edited'}).click();
+    const edited=await status(request,w.id,'succeeded');
+    expect(edited.attempts.find(a=>a.nodeId==='executor')?.inputs.input?.[0]?.value).toBe('Discuss only the design options.');
+    await visible(page).getByRole('button',{name:'Run',exact:true}).click();
+    await status(request,w.id,'waiting_for_human');
+    await op.getByRole('button',{name:'Approve original'}).click();
+    const original=await status(request,w.id,'succeeded');
+    expect(original.attempts.find(a=>a.nodeId==='executor')?.inputs.input?.[0]?.value).toBe(proposal);
+    await visible(page).getByRole('button',{name:'Run',exact:true}).click();
+    await status(request,w.id,'waiting_for_human');
+    await op.getByRole('button',{name:'Reject'}).click();
+    await status(request,w.id,'cancelled');
+    expect(f.requests).toHaveLength(5);
+  } finally {await f.close();}
+});
+
+test('authors configure exposure in the editor and retain it across reload',async({page,request})=>{
+  const graph=await (await request.get('/api/examples/hello-intelligence')).json() as Workflow;
+  const w=await post(request,'/workflows',{graph}) as WorkflowRecord;
+  await page.goto('/');await open(page,w);
+  await visible(page).getByRole('button',{name:'Inspect Task',exact:true}).click();
+  await visible(page).getByRole('button',{name:'Settings',exact:true}).click();
+  await visible(page).getByRole('textbox',{name:'text display label'}).fill('Operator question');
+  await visible(page).getByRole('spinbutton',{name:'text order'}).fill('42');
+  await expect(visible(page).getByRole('button',{name:'Saved',exact:true})).toBeVisible();
+  await visible(page).getByRole('button',{name:'Operator',exact:true}).click();
+  await expect(visible(page).getByRole('textbox',{name:'Operator question'})).toBeVisible();
+  await page.reload();
+  await expect(visible(page).getByRole('textbox',{name:'Operator question'})).toBeVisible();
+  const saved=await (await request.get('/api/workflows/'+w.id)).json() as WorkflowRecord;
+  expect(saved.definition.nodes.find(n=>n.id==='input')?.operator?.[0]).toEqual({controlId:'text',label:'Operator question',order:42});
+});
+
+test('all demonstrations open without inference and expose the intended controls',async({page,request})=>{
+  test.setTimeout(60000);
+  const keys=['hello-intelligence','chatgpt-disassembled','controlled-amnesia','internet-argument-machine',
+    'broken-telephone','human-interlock','brain-gym','context-laboratory'];
+  const workflows:WorkflowRecord[]=[];
+  for(const key of keys) {
+    const graph=await (await request.get('/api/examples/'+key)).json() as Workflow;
+    workflows.push(await post(request,'/workflows',{graph}) as WorkflowRecord);
+  }
+  await page.goto('/');
+  for(const [i,key] of keys.entries()) {
+    const w=workflows[i]!;
+    await open(page,w);
+    await visible(page).getByRole('button',{name:'Operator',exact:true}).click();
+    const op=visible(page).getByRole('main',{name:'Operator workspace'});
+    await expect(op.getByRole('heading',{name:w.definition.name,level:1})).toBeVisible();
+    if(key==='context-laboratory') await expect(op.getByText('No controls are exposed.',{exact:false})).toBeVisible();
+    else await expect(op.locator('textarea').first()).toBeVisible();
+    if(key==='broken-telephone') await expect(op.getByText('Additional results')).toBeVisible();
+    expect(await (await request.get('/api/workflows/'+w.id+'/runs')).json()).toEqual([]);
+  }
+});
+
+test('operator streaming stays run-scoped through edits, mode changes and history',async({page,request})=>{
+  const f=await fixture('stream',['# First\n\nStreaming result.','# Second\n\nUpdated result.'],1800);
+  try {
+    const p=await post(request,'/providers',{alias:'operator-stream',endpoint:f.endpoint,model:'fixture',stream:true}) as {id:string};
+    const w=await example(request,'hello-intelligence',p.id,{});
+    await page.goto('/');await open(page,w);
+    await visible(page).getByRole('button',{name:'Operator',exact:true}).click();
+    const op=visible(page).getByRole('main',{name:'Operator workspace'});
+    await op.getByRole('textbox',{name:'Your question'}).fill('First question');
+    await visible(page).getByRole('button',{name:'Run',exact:true}).click();
+    await expect(op.getByText('Streaming · uncommitted')).toBeVisible();
+    await op.getByRole('button',{name:'Expand Response'}).click();
+    const dialog=page.getByRole('dialog',{name:'Response'});
+    await expect(dialog.getByText('Streaming · uncommitted')).toBeVisible();
+    await dialog.getByRole('button',{name:'Close expanded view'}).click();
+    await visible(page).getByRole('button',{name:'Editor',exact:true}).click();
+    const viewport=visible(page).locator('.react-flow__viewport');
+    const transform=await viewport.getAttribute('style');
+    await visible(page).getByRole('button',{name:'Operator',exact:true}).click();
+    await visible(page).getByRole('button',{name:'Editor',exact:true}).click();
+    expect(await viewport.getAttribute('style')).toBe(transform);
+    await visible(page).getByRole('button',{name:'Operator',exact:true}).click();
+    await op.getByRole('textbox',{name:'Your question'}).fill('Second question');
+    const first=await status(request,w.id,'succeeded');
+    expect(first.attempts.find(a=>a.nodeId==='llm')?.inputs.input?.[0]?.value).toBe('First question');
+    await expect(op.getByText('Stale · committed')).toBeVisible();
+    await visible(page).getByRole('button',{name:'Run',exact:true}).click();
+    await expect.poll(()=>f.requests.length).toBe(2);
+    const second=await status(request,w.id,'succeeded');
+    expect(second.id).not.toBe(first.id);
+    await expect(op.getByText('Committed artifact')).toBeVisible();
+    await visible(page).getByRole('combobox',{name:'Run history'}).selectOption(first.id);
+    await expect(op.getByText(/Historical · (stale · )?committed/)).toBeVisible();
+    expect(f.requests).toHaveLength(2);
+  } finally {await f.close();}
+});
+
+test('operator labels cancelled previews and failed results without committing them',async({page,request})=>{
+  const f=await fixture('slow');
+  try {
+    const p=await post(request,'/providers',{alias:'operator-failure',endpoint:f.endpoint,model:'fixture',stream:true}) as {id:string};
+    const w=await example(request,'hello-intelligence',p.id,{});
+    await page.goto('/');await open(page,w);
+    await visible(page).getByRole('button',{name:'Operator',exact:true}).click();
+    const op=visible(page).getByRole('main',{name:'Operator workspace'});
+    await visible(page).getByRole('button',{name:'Run',exact:true}).click();
+    await expect(op.getByText('Streaming · uncommitted')).toBeVisible();
+    await visible(page).getByRole('button',{name:'Stop',exact:true}).click();
+    const cancelled=await status(request,w.id,'cancelled');
+    expect(cancelled.attempts.find(a=>a.nodeId==='llm')?.outputs).toBeUndefined();
+    await expect(op.getByText(/cancelled · (uncommitted|no committed result)/)).toBeVisible();
+    f.setMode('error');
+    await visible(page).getByRole('button',{name:'Run',exact:true}).click();
+    await expect.poll(()=>f.requests.length).toBe(2);
+    await status(request,w.id,'failed');
+    await expect(op.getByText(/failed · no committed result/)).toBeVisible();
     expect(f.requests).toHaveLength(2);
   } finally {await f.close();}
 });

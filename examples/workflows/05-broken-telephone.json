@@ -13,7 +13,14 @@
       },
       "config": {
         "text": "Write a three-line announcement for a fictional museum. Mention free entry on Friday and the blue entrance. Avoid exclamation marks."
-      }
+      },
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Original task",
+          "order": 0
+        }
+      ]
     },
     {
       "id": "original-view",
@@ -40,7 +47,15 @@
         "profileAlias": "",
         "systemMode": "inline",
         "systemPrompt": "Rewrite the preceding task as a concise instruction for the next relay. Preserve every requirement, including formatting and exclusions. Return only the rewritten task. Do not perform it."
-      }
+      },
+      "operator": [
+        {
+          "controlId": "response",
+          "label": "Relay 1",
+          "order": 10,
+          "collapsed": true
+        }
+      ]
     },
     {
       "id": "relay-2",
@@ -56,7 +71,15 @@
         "profileAlias": "",
         "systemMode": "inline",
         "systemPrompt": "Rewrite the preceding task as a concise instruction for the next relay. Preserve every requirement, including formatting and exclusions. Return only the rewritten task. Do not perform it."
-      }
+      },
+      "operator": [
+        {
+          "controlId": "response",
+          "label": "Relay 2",
+          "order": 20,
+          "collapsed": true
+        }
+      ]
     },
     {
       "id": "relay-3",
@@ -72,7 +95,15 @@
         "profileAlias": "",
         "systemMode": "inline",
         "systemPrompt": "Rewrite the preceding task as a concise instruction for the next relay. Preserve every requirement, including formatting and exclusions. Return only the rewritten task. Do not perform it."
-      }
+      },
+      "operator": [
+        {
+          "controlId": "response",
+          "label": "Relay 3",
+          "order": 30,
+          "collapsed": true
+        }
+      ]
     },
     {
       "id": "provider",
@@ -101,7 +132,15 @@
         "profileAlias": "",
         "systemMode": "inline",
         "systemPrompt": "Rewrite the preceding task as a concise instruction for the next relay. Preserve every requirement, including formatting and exclusions. Return only the rewritten task. Do not perform it."
-      }
+      },
+      "operator": [
+        {
+          "controlId": "response",
+          "label": "Relay 4",
+          "order": 40,
+          "collapsed": true
+        }
+      ]
     },
     {
       "id": "relay-5",
@@ -117,7 +156,14 @@
         "profileAlias": "",
         "systemMode": "inline",
         "systemPrompt": "Rewrite the preceding task as a concise instruction for the next relay. Preserve every requirement, including formatting and exclusions. Return only the rewritten task. Do not perform it."
-      }
+      },
+      "operator": [
+        {
+          "controlId": "response",
+          "label": "Final interpretation",
+          "order": 50
+        }
+      ]
     },
     {
       "id": "final",

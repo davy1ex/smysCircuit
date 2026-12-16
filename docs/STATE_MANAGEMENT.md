@@ -31,3 +31,7 @@ Multiple browser windows use revision conflicts without collaborative merging. U
 ## C003 waiting ownership
 
 The server owns pending interactions and their continuation. Browser tabs only display them. A waiting run occupies the global slot and remains available through workflow history after closing a tab or restarting the server. Editing the definition does not change the run snapshot.
+
+## C003.5 presentation state
+
+The existing workspace localStorage entry stores mode preferences keyed by workflow ID. Each mounted Bench retains its canvas viewport, selected run, subscriptions and save loop. Exposure settings and edits to input fields use the workflow revision protocol. Human answer and review drafts live in the mounted Bench and are shared between the two views. Drafts are lost on reload or tab close. Submitted actions remain durable on the server. Switching views does not submit drafts or mutate a run snapshot.
