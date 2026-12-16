@@ -20,7 +20,7 @@ const paths: Record<IconName, React.ReactNode> = {
   download:<><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></>,
   wire:<><circle cx="5" cy="17" r="2"/><circle cx="19" cy="7" r="2"/><path d="M7 17h3c6 0 1-10 7-10"/></>,
   activity:<path d="M2 12h5l3-7 4 14 3-7h5"/>,
-  panel:<><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 14h18"/></>,
+  panel:<><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></>,
   trash:<><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 10v7m4-7v7"/></>
 };
 export function Icon({name,size=18,style}:{name:IconName;size?:number;style?:CSSProperties}) {

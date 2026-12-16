@@ -70,7 +70,7 @@ test('Human Interlock pauses, survives workspace changes and forwards only the e
     if(process.env.CAPTURE_C003) await prepareCapture(page);
     await page.getByRole('button',{name:'Run',exact:true}).click();
     const waiting=await pending(request,w.id);
-    await expect(editor(page).getByRole('textbox',{name:'Original proposal'})).toHaveValue(proposal);
+    await expect(editor(page).getByRole('region',{name:'Human interaction'}).getByRole('paragraph').filter({hasText:proposal})).toBeVisible();
     expect(f.requests).toHaveLength(1);
     expect(waiting.attempts.find(a=>a.nodeId==='executor')?.status).toBe('queued');
     if(process.env.CAPTURE_C003) await capture(page,'docs/images/c003-human-interlock.png');
@@ -80,9 +80,9 @@ test('Human Interlock pauses, survives workspace changes and forwards only the e
     await expect(page.getByRole('button',{name:'Run',exact:true})).toBeDisabled();
     await page.getByRole('button',{name:'Close '+w.definition.name}).click();
     await page.getByRole('button',{name:'Waiting for human'}).click();
-    await expect(editor(page).getByRole('textbox',{name:'Original proposal'})).toHaveValue(proposal);
+    await expect(editor(page).getByRole('region',{name:'Human interaction'}).getByRole('paragraph').filter({hasText:proposal})).toBeVisible();
     await page.reload();
-    await expect(editor(page).getByRole('textbox',{name:'Original proposal'})).toHaveValue(proposal);
+    await expect(editor(page).getByRole('region',{name:'Human interaction'}).getByRole('paragraph').filter({hasText:proposal})).toBeVisible();
     await editor(page).getByRole('textbox',{name:'Edited task'}).fill(approved);
     await editor(page).getByRole('button',{name:'Approve edited'}).click();
     const done=await finished(request,w.id);
@@ -129,7 +129,7 @@ test('Brain Gym submits an independent answer with the original exercise as expl
     if(process.env.CAPTURE_C003) await prepareCapture(page,true);
     await page.getByRole('button',{name:'Run',exact:true}).click();
     await pending(request,w.id);
-    await expect(editor(page).getByRole('textbox',{name:'Original proposal'})).toHaveValue(exercise);
+    await expect(editor(page).getByRole('region',{name:'Human interaction'}).getByRole('paragraph').filter({hasText:exercise})).toBeVisible();
     expect(f.requests).toHaveLength(1);
     await expect(editor(page).getByRole('button',{name:'Submit answer'})).toBeDisabled();
     if(process.env.CAPTURE_C003) await capture(page,'docs/images/c003-brain-gym.png');

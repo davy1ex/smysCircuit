@@ -30,8 +30,8 @@ export type WorkflowRecord = { id: string; revision: number; definition: Workflo
 export type Port = { id: string; type: string; required?: boolean; multiple?: boolean };
 export type Field = { key: string; label: string; kind: 'text' | 'provider' | 'mode' | 'json' | 'documents' | 'sensitivity'; multiline?: boolean; overriddenBy?: string; options?:string[]; maxLength?:number };
 export type OperatorControl =
-  | {id:string;kind:'input';field:string;editor?:'text'|'documents'|'messages'}
-  | {id:string;kind:'result';port:string;direction:'input'|'output'}
+  | {id:string;kind:'input';field:string;editor?:'text'|'documents'|'messages';defaultExposure?:boolean}
+  | {id:string;kind:'result';port:string;direction:'input'|'output';defaultExposure?:boolean}
   | {id:string;kind:'human'|'status'};
 export { explicitMessagesSchema as messagesSchema } from './data.ts';
 import { explicitMessagesSchema as messagesSchema } from './data.ts';
@@ -71,10 +71,13 @@ export type Interaction = {id:string; workflowId:string; runId:string; nodeId:st
 export type RunStatus = 'queued' | 'running' | 'waiting_for_human' | 'succeeded' | 'failed' | 'cancelled' | 'interrupted';
 export type NodeStatus = RunStatus | 'skipped';
 export type RunEvent = { seq: number; at: string; type: string; nodeId?: string; data: Record<string, unknown> };
+export type FailureDiagnostic = {
+  code:string; stage?:'connecting'|'reading'|'streaming'; timeoutMs?:number; httpStatus?:number
+};
 export type Attempt = {
   nodeId: string; status: NodeStatus; inputs: Record<string, ArtifactValue[]>;
   request?: Record<string, unknown>; outputs?: Record<string, ArtifactValue>;
-  error?: string; partial?: string; firstContentAt?: string; usage?: Record<string, number>; startedAt?: string; endedAt?: string;
+  error?: string; diagnostic?: FailureDiagnostic; partial?: string; firstContentAt?: string; usage?: Record<string, number>; startedAt?: string; endedAt?: string;
   interaction?: Interaction; fingerprint?: string; pinnedFrom?: {runId:string; artifactId:string};
   component?: {type:string;version:string}; provider?: Provider;
 };

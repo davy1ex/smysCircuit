@@ -4,7 +4,7 @@ import type { Connection, Edge, NodeChange, EdgeChange, NodeTypes } from '@xyflo
 import { compatibleTypes } from '@circuits/contracts';
 import type { DataTypeDescriptor, Manifest, Provider, WorkflowRecord, Run, RunPlan, RunEvent, RunScope, HumanAction, Interaction } from '@circuits/contracts';
 import {HumanDraftProvider,HumanInteraction} from '../../entities/human-interaction/index.tsx';
-import {ExposureEditor,OperatorWorkspace} from '../../features/operator-workspace/index.tsx';
+import {ExposureEditor,OperatorDock} from '../../features/operator-workspace/index.tsx';
 import { CircuitCard, NodeControls, defaultNodeWidth } from '../../features/circuit-node/index.tsx';
 import type { CircuitFlowNode } from '../../features/circuit-node/index.tsx';
 import type { EditorProps } from './workspace.tsx';
@@ -25,7 +25,7 @@ const edgeTypes = { signal:SignalWire };
 const terminal = (r?: Run) => !!r && !['queued','running','waiting_for_human'].includes(r.status);
 const id = () => crypto.randomUUID();
 
-export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onRunStarted,onRunFinished,onStatus,tabBar,clipboard,editorRef,mode,onMode}:EditorProps) {
+export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onRunStarted,onRunFinished,onStatus,tabBar,clipboard,editorRef,dock,onDock}:EditorProps) {
   const flow = useReactFlow();
   const {zoom} = useViewport();
   const canvas = useRef<HTMLDivElement>(null);
@@ -183,11 +183,18 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
     } finally {submitting.current.delete(interaction.id);}
   },[initial.id,onRunFinished,onRunStarted]);
   useEffect(()=>{
-    if(mode==='operator' && activeRun?.workflowId===initial.id && run?.id!==activeRun.id)
+    if(activeRun?.workflowId===initial.id && run?.id!==activeRun.id)
       void api<Run>('/runs/'+activeRun.id).then(setRun).catch(e=>setNotice(message(e)));
-  },[mode,activeRun?.id,activeRun?.workflowId,initial.id,run?.id]);
+  },[activeRun?.id,activeRun?.workflowId,initial.id,run?.id]);
   const pending=run?.status==='waiting_for_human' && activeRun?.id===run.id
     ? run.attempts.find(a=>a.status==='waiting_for_human')?.interaction : undefined;
+  const lastPending=useRef<string|undefined>(undefined);
+  useEffect(()=>{
+    if(pending && lastPending.current!==pending.id) {lastPending.current=pending.id;onDock(initial.id,{open:true,maximized:false});}
+    if(!pending) lastPending.current=undefined;
+  },[pending?.id,initial.id,onDock]);
+  const dockResize=useRef<{x:number;width:number}|undefined>(undefined);
+  const clampDock=(width:number)=>Math.round(Math.max(280,Math.min(width,Math.max(280,window.innerWidth*0.65),760)));
   const controls = useMemo(()=>({update,resize,inspect,providers,bindings,selectProvider,portAction,ordered,reorder,respond,promptLibrary:(nodeId:string)=>setPromptDialog({nodeId}),configs:Object.fromEntries((graph?.nodes ?? []).map(n=>[n.id,n.config]))}),[update,resize,inspect,providers,bindings,selectProvider,portAction,graph,ordered,reorder,respond]);
   const nodes: CircuitFlowNode[] = useMemo(()=>graph?.nodes.flatMap(n=>{
     const m=manifest(n.type,n.version) ?? {
@@ -201,12 +208,12 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
     const upstream=incoming ? run?.attempts.find(a=>a.nodeId===incoming.source) : undefined;
     return [{id:n.id,type:'circuit' as const,position:n.position,selected:selectedIds.includes(n.id),dragHandle:'.node-header',
       style:{width:n.size?.width ?? defaultNodeWidth(m), ...(n.size ? {height:n.size.height} : {})},
-      data:{node:n,manifest:m,attempt:a,canRespond:!!pending && pending.nodeId===n.id && a?.component?.type===n.type && a?.component?.version===n.version,pinned:!!pins[n.id],earlier,
+      data:{node:n,manifest:m,attempt:a,canRespond:!dock.open && !!pending && pending.nodeId===n.id && a?.component?.type===n.type && a?.component?.version===n.version,pinned:!!pins[n.id],earlier,
         executionStatus:execution?.runId===run?.id ? execution?.nodes[n.id] : currentAttempt?.status,
         stale:!!currentAttempt && (dirty || run?.revision!==record?.revision),
         connected:Object.fromEntries(graph.edges.filter(e=>e.enabled && e.target===n.id).map(e=>[e.targetPort,(graph.nodes.find(s=>s.id===e.source)?.label ?? e.source)+' / '+e.sourcePort])),
         preview:upstream?.status==='running' ? upstream.partial : undefined}}];
-  }) ?? [],[graph,manifest,run,selected,selectedIds,pins,runs,execution,dirty,record?.revision,pending]);
+  }) ?? [],[graph,manifest,run,selected,selectedIds,pins,runs,execution,dirty,record?.revision,pending,dock.open]);
   const edges: SignalEdge[] = useMemo(()=>graph?.edges.map(e=>({id:e.id,source:e.source,target:e.target,sourceHandle:e.sourcePort,targetHandle:e.targetPort,
     selected:edgeSelected===e.id, type:'signal' as const,
     data:{signalType:(()=>{const n=graph.nodes.find(n=>n.id===e.source);return n && manifest(n.type,n.version)?.outputs.find(p=>p.id===e.sourcePort)?.type;})(),
@@ -294,7 +301,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
       if(p.requiresPrivateTransfer && !window.confirm('Send private context to these external provider destinations for this run?\n'+p.destinations.map(d=>d.endpoint).join('\n'))) return;
       const r=await api<Run>('/workflows/'+saved.id+'/runs','POST',{planHash:p.hash,approved:true,maxCalls:p.calls,mode:'configured',revision:saved.revision,
         ...(p.requiresPrivateTransfer?{privateTransferApproved:true}:{}),...(scope?{scope}:{})});
-      setRun(r);onRunStarted(r);if(mode==='editor') setConsoleOpen(true);void loadRuns(saved.id);
+      setRun(r);onRunStarted(r);if(!dock.open) setConsoleOpen(true);void loadRuns(saved.id);
     } catch(e) {if(e instanceof ApiError && e.code==='WORKFLOW_STALE') markConflict(message(e));else setNotice(message(e));}
     finally {launchLock.current=false;setBusy(false);resume();}
   }
@@ -355,18 +362,18 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
     const key=(e:KeyboardEvent)=>{
       if(!active) return;
       if(document.querySelector('[role=dialog]') && e.key!=='Escape') return;
-      if(mode==='editor' && (e.metaKey || e.ctrlKey) && e.key.toLowerCase()==='a' &&
+      if((e.metaKey || e.ctrlKey) && e.key.toLowerCase()==='a' &&
         !(e.target as HTMLElement).closest('input,textarea,select,[contenteditable=true]') && !document.querySelector('[role=dialog]')) {
         e.preventDefault();const ids=graphRef.current?.nodes.map(n=>n.id) ?? [];
         setSelectedIds(ids);setSelected(ids.at(-1));setEdgeSelected(undefined);return;
       }
-      if(mode==='editor' && (e.metaKey || e.ctrlKey) && e.key.toLowerCase()==='c' &&
+      if((e.metaKey || e.ctrlKey) && e.key.toLowerCase()==='c' &&
         !window.getSelection()?.toString() && !(e.target as HTMLElement).closest('input,textarea,select,[contenteditable=true]')) {
         const text=copySelection();
         if(text) {e.preventDefault();void navigator.clipboard?.writeText(text).catch(()=>{});}
         return;
       }
-      if(mode==='editor' && (e.metaKey || e.ctrlKey) && e.key.toLowerCase()==='v' && clipboard.current &&
+      if((e.metaKey || e.ctrlKey) && e.key.toLowerCase()==='v' && clipboard.current &&
         !(e.target as HTMLElement).closest('input,textarea,select,[contenteditable=true]')) {
         const before=pasteEvents.current;
         setTimeout(()=>{if(before===pasteEvents.current) pasteSelection();},50);
@@ -377,7 +384,6 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
         e.preventDefault();if(!e.repeat) void start();return;
       }
       if(e.key==='Escape') {setSettings(false);setPromptDialog(undefined);setExportDialog(false);setPalette(undefined);setPendingPort(undefined);return;}
-      if(mode==='operator') return;
       if((e.target as HTMLElement).closest('input,textarea,select,[contenteditable=true]')) return;
       if(e.key==='/') {e.preventDefault();setLibrary(true);setTimeout(()=>document.querySelector<HTMLInputElement>('[aria-label="Search components"]')?.focus(),0);return;}
       if(e.key.toLowerCase()==='t' && edgeSelected) {e.preventDefault();if(!e.repeat) toggleEdge();return;}
@@ -431,7 +437,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
     } catch(e) {setNotice(message(e));}
   }
   useEffect(()=>{
-    if(!active || mode!=='editor') return;
+    if(!active) return;
     const copy=(e:ClipboardEvent)=>{
       if((e.target as HTMLElement).closest('input,textarea,select,[contenteditable=true]')) return;
       const text=copySelection();if(text && e.clipboardData) {e.preventDefault();e.clipboardData.setData('text/plain',text);}
@@ -454,10 +460,6 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
     <header className="topbar">
       <span className="brand-icon" role="img" aria-label="Thinking Circuits"><Icon name="scope" size={27}/></span>
       <button className="new-circuit" onClick={onNew} title="New circuit"><Icon name="plus" size={15}/> New</button>
-      <div className="mode-switch" role="group" aria-label="Workspace mode">
-        <button aria-pressed={mode==='editor'} onClick={()=>onMode(initial.id,'editor')}>Editor</button>
-        <button aria-pressed={mode==='operator'} onClick={()=>onMode(initial.id,'operator')}>Operator</button>
-      </div>
       <div className="toolbar-spacer" />
       <span className="local-badge"><i /> LOCAL</span>
       <button className="toolbar-action save-indicator" data-state={saveState} title={saveError || 'Save workflow (Cmd/Ctrl+S)'} onClick={()=>void flush(true)} aria-live="polite">
@@ -476,11 +478,13 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
     </header>
     {tabBar}
     <div className="workspace">
-      <div className={'editor-workspace '+(mode==='operator'?'concealed':'')} inert={mode==='operator'} aria-hidden={mode==='operator'}>
+      <div className="editor-workspace">
         <nav className="tool-rail" aria-label="Workbench tools">
           <button title="Component library" aria-label="Components" className={library?'rail-active':''} onClick={()=>setLibrary(!library)}><Icon name="layers"/></button>
           <span className="rail-divider"/>
           <button title="Node inspector" aria-label="Toggle node inspector" className={inspector?'rail-active':''} onClick={()=>setInspector(!inspector)}><Icon name="inspect"/></button>
+          <button title="Operator dock" aria-label="Toggle operator dock" aria-pressed={dock.open} className={dock.open?'rail-active':''} onClick={()=>onDock(initial.id,{open:!dock.open,maximized:false})}>
+            <Icon name="panel"/>{pending && <i className="rail-pending"/>}</button>
           <button title="Execution console" aria-label="Toggle execution console" className={consoleOpen?'rail-active':''} onClick={()=>setConsoleOpen(!consoleOpen)}><Icon name="terminal"/></button>
         </nav>
       {library && <aside className="library floating-panel">
@@ -502,7 +506,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
           setSelectedIds(next);setSelected(next.at(-1));setEdgeSelected(undefined);
         }}>
 
-        {pending && !graph.nodes.some(n=>n.id===pending.nodeId && run?.attempts.find(a=>a.nodeId===n.id)?.component?.type===n.type &&
+        {pending && !dock.open && !graph.nodes.some(n=>n.id===pending.nodeId && run?.attempts.find(a=>a.nodeId===n.id)?.component?.type===n.type &&
           run?.attempts.find(a=>a.nodeId===n.id)?.component?.version===n.version) &&
           <div className="pending-fallback"><p>Waiting in the saved execution snapshot</p>
             <HumanInteraction key={pending.id} interaction={pending} onAction={a=>respond(pending,a)}/></div>}
@@ -565,23 +569,33 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
         {selectedEdge && <div className="selection-tools"><button onClick={toggleEdge}>{selectedEdge.enabled?'Disable':'Enable'} wire</button><button onClick={removeSelected}>Delete</button></div>}
       </div>
       </div>
-      {mode==='operator' && <OperatorWorkspace graph={graph} catalog={catalog} run={run} pending={pending}
-        stale={stale} historical={!!run && run.id!==runs[0]?.id} update={update} respond={respond}
-        editor={()=>onMode(initial.id,'editor')}/>}
+      {dock.open && <div className={'operator-panel '+(dock.maximized?'panel-maximized':'')} style={{width:clampDock(dock.width)}}>
+        {!dock.maximized && <div className="operator-resize" role="separator" aria-label="Resize operator dock" aria-orientation="vertical"
+          aria-valuemin={280} aria-valuemax={clampDock(760)} aria-valuenow={clampDock(dock.width)} tabIndex={0}
+          onPointerDown={e=>{dockResize.current={x:e.clientX,width:e.currentTarget.parentElement!.getBoundingClientRect().width};e.currentTarget.setPointerCapture(e.pointerId);}}
+          onPointerMove={e=>{if(dockResize.current) onDock(initial.id,{width:clampDock(dockResize.current.width+dockResize.current.x-e.clientX)});}}
+          onPointerUp={e=>{dockResize.current=undefined;e.currentTarget.releasePointerCapture(e.pointerId);}}
+          onPointerCancel={()=>{dockResize.current=undefined;}}
+          onKeyDown={e=>{if(e.key==='ArrowLeft' || e.key==='ArrowRight') {e.preventDefault();onDock(initial.id,{width:clampDock(dock.width+(e.key==='ArrowLeft'?30:-30))});}}}/>}
+        <OperatorDock graph={graph} catalog={catalog} run={run} pending={pending} selected={selected}
+          dock={dock} change={patch=>onDock(initial.id,patch)} stale={stale} historical={!!run && run.id!==runs[0]?.id}
+          update={update} respond={respond} locate={focusEventNode}
+          evidence={nodeId=>{focusEventNode(nodeId);setInspector(true);setTab('Raw');}}/>
+      </div>}
     </div>
     <div className="lower-bar">
-      {mode==='editor' && <button onClick={()=>setInspector(!inspector)}>{inspector?'▾':'▴'} Inspector</button>}
-      {mode==='editor' && <button onClick={()=>setConsoleOpen(!consoleOpen)}>{consoleOpen?'▾':'▴'} Console</button>}
+      <button onClick={()=>setInspector(!inspector)}>{inspector?'▾':'▴'} Inspector</button>
+      <button onClick={()=>setConsoleOpen(!consoleOpen)}>{consoleOpen?'▾':'▴'} Console</button>
       <span className="toolbar-spacer" />
       {activeRun?.workflowId===initial.id && activeRun.status==='waiting_for_human' && run?.id!==activeRun.id &&
         <button onClick={()=>void api<Run>('/runs/'+activeRun.id).then(setRun).catch(e=>setNotice(message(e)))}>Return to waiting run</button>}
       <span className="run-state">{run ? run.status + ' · ' + run.calls + ' calls' : 'No execution yet'}</span>
-      <select aria-label="Run history" disabled={mode==='operator' && activeRun?.workflowId===initial.id} value={run?.id ?? ''} onChange={e=>{const r=runs.find(r=>r.id===e.target.value);if(r) setRun(r);}}>
+      <select aria-label="Run history" disabled={activeRun?.workflowId===initial.id} value={run?.id ?? ''} onChange={e=>{const r=runs.find(r=>r.id===e.target.value);if(r) setRun(r);}}>
         <option value="" disabled>Run history</option>{run && !runs.some(r=>r.id===run.id) && <option value={run.id}>{run.id.slice(0,8)}</option>}
         {runs.map(r=><option key={r.id} value={r.id}>{new Date(r.startedAt).toLocaleTimeString()} · {r.status}</option>)}
       </select>
     </div>
-    {mode==='editor' && (inspector || consoleOpen) && <div ref={dockRef} className={'dock '+(consoleOpen?'console-open':'')} style={consoleOpen?{height:consoleHeight}:undefined}>
+    {(inspector || consoleOpen) && <div ref={dockRef} className={'dock '+(consoleOpen?'console-open':'')} style={consoleOpen?{height:consoleHeight}:undefined}>
       {consoleOpen && <div className="dock-resize" role="separator" aria-label="Resize execution console" aria-orientation="horizontal"
         aria-valuemin={130} aria-valuemax={Math.round(window.innerHeight*0.65)} aria-valuenow={Math.round(consoleHeight)} tabIndex={0}
         onPointerDown={e=>{resizeStart.current={y:e.clientY,height:dockRef.current?.getBoundingClientRect().height ?? consoleHeight};e.currentTarget.setPointerCapture(e.pointerId);}}
@@ -589,7 +603,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
         onPointerUp={e=>{resizeStart.current=undefined;e.currentTarget.releasePointerCapture(e.pointerId);}}
         onPointerCancel={()=>{resizeStart.current=undefined;}}
         onKeyDown={e=>{if(e.key==='ArrowUp' || e.key==='ArrowDown') {e.preventDefault();setConsoleHeight(h=>clampConsole(h+(e.key==='ArrowUp'?30:-30)));}}}/>}
-      {inspector && mode==='editor' && <section className="inspector"><div className="dock-heading"><strong>{selectedNode?.label ?? 'Node inspector'}{selected && pins[selected] ? ' · Pinned '+pins[selected].slice(0,8) : ''}</strong><span>{stale?'STALE SNAPSHOT':''}</span></div>
+      {inspector && <section className="inspector"><div className="dock-heading"><strong>{selectedNode?.label ?? 'Node inspector'}{selected && pins[selected] ? ' · Pinned '+pins[selected].slice(0,8) : ''}</strong><span>{stale?'STALE SNAPSHOT':''}</span></div>
         <div className="tabs">{['Settings','Inputs','Execution','Outputs','Raw','Circuit'].map(t=><button key={t} className={tab===t?'active':''} onClick={()=>setTab(t)}>{t}</button>)}</div>
         <div className="inspector-content">{tab==='Circuit' ? <div>
           <button onClick={()=>void preview()}>Preview circuit</button>
@@ -609,7 +623,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
           }))},null,2)}</pre></> :
           tab==='Inputs' ? <pre>{attempt ? JSON.stringify({sources:Object.fromEntries(Object.entries(attempt.inputs).map(([port,values])=>[port,values.map(v=>v.source ?? 'Local value')])),values:attempt.inputs,pinnedFrom:attempt.pinnedFrom},null,2) : 'No recorded inputs.'}</pre> :
           tab==='Outputs' ? <pre>{attempt?.outputs ? JSON.stringify(attempt.outputs,null,2) : 'No committed output.'}</pre> :
-          tab==='Raw' ? <pre>{attempt?.request ? JSON.stringify(attempt.request,null,2) : 'No provider request recorded.'}</pre> :
+          tab==='Raw' ? <pre>{attempt ? JSON.stringify({request:attempt.request ?? 'No provider request recorded.',status:attempt.status,error:attempt.error,diagnostic:attempt.diagnostic},null,2) : 'No recorded execution.'}</pre> :
           <pre>{attempt ? JSON.stringify({status:attempt.status,provider:attempt.provider && {alias:attempt.provider.alias,model:attempt.provider.model,endpoint:attempt.provider.endpoint},startedAt:attempt.startedAt,firstContentAt:attempt.firstContentAt,endedAt:attempt.endedAt,durationMs:attempt.startedAt && attempt.endedAt ? Date.parse(attempt.endedAt)-Date.parse(attempt.startedAt) : undefined,usage:attempt.usage ?? 'Unknown',partial:attempt.partial,pinnedFrom:attempt.pinnedFrom,error:attempt.error},null,2) : 'No recorded execution.'}</pre>}</div>
       </section>}
       {consoleOpen && <ExecutionConsole events={events} run={run}
