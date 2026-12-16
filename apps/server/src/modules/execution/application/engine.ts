@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import type { ArtifactValue, Attempt, Provider, Run, RunPlan, Authorization, WorkflowRecord } from '@circuits/contracts';
+import type { ArtifactValue, Attempt, Provider, Run, RunPlan, Authorization, WorkflowRecord, RunScope, CircuitNode } from '@circuits/contracts';
 import type { RegistryPort } from '@circuits/component-sdk';
 import { valueType } from '@circuits/contracts';
 import type { RunRepository } from '../domain/repository.ts';
@@ -26,42 +26,142 @@ export class Engine {
   }
   get(id:string) { return this.repo.get(id); }
   events(id:string,after:number) { return this.repo.events(id,after); }
-  plan(workflow: WorkflowRecord): RunPlan {
-    const { graph, order } = validateGraph(workflow.definition, this.registry, true);
-    let calls = 0;
-    const profiles = new Map<string,Provider>();
-    const bindings: Record<string,Provider> = {};
-    const sources: RunPlan['sources'] = [];
-    let derived = false;
-    const inferenceAncestors = new Set<string>();
+  pins(workflowId:string) { return this.repo.pins(workflowId); }
+  pin(workflow:WorkflowRecord,nodeId:string,runId?:string) {
+    if (!runId) { this.repo.setPin(workflow.id,nodeId); return; }
+    const node=workflow.definition.nodes.find(n=>n.id===nodeId);
+    const def=node && this.registry.get(node.type,node.version);
+    const run=this.repo.get(runId);
+    const attempt=run.attempts.find(a=>a.nodeId===nodeId);
+    if (!def || def.manifest.behavior==='sink' || def.manifest.outputs.length!==1 ||
+      run.workflowId!==workflow.id || attempt?.status!=='succeeded' || !attempt.fingerprint ||
+      attempt.component?.type!==node?.type || attempt.component?.version!==node?.version ||
+      !def.manifest.outputs.every(p=>attempt.outputs?.[p.id]?.type===p.type))
+      throw new SafeError('PIN','Only committed compatible single outputs can be pinned',422);
+    this.repo.setPin(workflow.id,nodeId,runId);
+  }
+  private prepare(workflow:WorkflowRecord, scope:RunScope = {mode:'workflow'}) {
+    const {graph,order:all} = validateGraph(workflow.definition,this.registry,false);
+    const nodes=new Map(all.map(n=>[n.id,n]));
+    if (scope.mode!=='workflow' && (!scope.nodeId || !nodes.has(scope.nodeId)))
+      throw new SafeError('SCOPE','Select a valid target node',422);
+    const pins=scope.usePins===false ? {} : this.repo.pins(workflow.id);
+    const reused=new Map<string,Attempt>();
+    const selected=new Set<string>();
+    const incoming=(id:string)=>graph.edges.filter(e=>e.enabled && e.target===id).sort((a,b)=>a.order-b.order || a.id.localeCompare(b.id));
+    const pinned=(id:string)=>{
+      const runId=pins[id];
+      if (!runId) return false;
+      const a=this.repo.get(runId).attempts.find(a=>a.nodeId===id);
+      const n=nodes.get(id), def=n && this.registry.get(n.type,n.version);
+      if (!a || a.status!=='succeeded' || !def || a.component?.type!==n?.type || a.component?.version!==n?.version || !def.manifest.outputs.every(p=>a.outputs?.[p.id]?.type===p.type))
+        throw new SafeError('PIN','Pinned output is incompatible: '+id,422);
+      reused.set(id,a); return true;
+    };
+    const visit=(id:string)=>{
+      if (selected.has(id)) return;
+      selected.add(id);
+      if (pinned(id)) return;
+      for (const e of incoming(id)) visit(e.source);
+    };
+    if (scope.mode==='workflow') for (const n of all) {
+      if (!graph.edges.some(e=>e.enabled && e.source===n.id)) visit(n.id);
+    }
+    else if (scope.mode==='upstream') visit(scope.nodeId!);
+    else {
+      selected.add(scope.nodeId!);
+      if (scope.mode==='node') for (const e of incoming(scope.nodeId!)) pinned(e.source);
+    }
+    const order=all.filter(n=>selected.has(n.id));
+    const bindings:Record<string,Provider>={};
+    const profiles=new Map<string,Provider>();
+    const fingerprintCache=new Map<string,string>();
+    const fingerprint=(n:CircuitNode):string=>{
+      const cached=fingerprintCache.get(n.id); if(cached) return cached;
+      const def=this.registry.get(n.type,n.version)!;
+      const providers=def.manifest.fields.filter(f=>f.kind==='provider' && !(f.overriddenBy && incoming(n.id).some(e=>e.targetPort===f.overriddenBy)))
+        .map(f=>{ const alias=String(n.config[f.key] ?? ''); return [alias,this.providers.bound(workflow.id,alias)]; });
+      const value=digest({node:{id:n.id,type:n.type,version:n.version,config:n.config},providers,
+        inputs:incoming(n.id).map(e=>[e.id,e.source,e.sourcePort,e.targetPort,e.order,
+          pins[e.source] ? this.repo.get(pins[e.source]!).attempts.find(a=>a.nodeId===e.source)?.outputs : fingerprint(nodes.get(e.source)!)])});
+      fingerprintCache.set(n.id,value);return value;
+    };
+    const fingerprints:Record<string,string>={};
+    const sourceRun=scope.runId ? this.repo.get(scope.runId) : undefined;
+    if (sourceRun && sourceRun.workflowId!==workflow.id) throw new SafeError('SCOPE','Source run belongs to another workflow',422);
+    let replay:Record<string,ArtifactValue[]>|undefined;
+    if (scope.mode==='replay') {
+      const a=sourceRun?.attempts.find(a=>a.nodeId===scope.nodeId);
+      if (!a || a.status!=='succeeded' || !a.request) throw new SafeError('INPUT','Select a successful inference snapshot',422);
+      replay=structuredClone(a.inputs);
+    }
+    if (scope.mode==='node') for (const e of incoming(scope.nodeId!)) {
+      if (reused.has(e.source)) continue;
+      const a=sourceRun?.attempts.find(a=>a.nodeId===e.source);
+      if (!a || a.status!=='succeeded' || a.fingerprint!==fingerprint(nodes.get(e.source)!))
+        throw new SafeError('INPUT','Missing or stale upstream input for '+e.targetPort+'. Run Upstream or pin an output.',422);
+      reused.set(e.source,a);
+    }
+    let calls=0, derived=false;
+    const sources:RunPlan['sources']=[];
+    const ancestors=new Set<string>();
     for (const n of order) {
-      const def = this.registry.get(n.type,n.version)!;
-      const isDerived = graph.edges.some(e => e.enabled && e.target === n.id && inferenceAncestors.has(e.source));
-      if (def.manifest.capabilities.includes('llm')) {
-        calls++;
-        if (isDerived) derived = true;
-        inferenceAncestors.add(n.id);
-      } else if (isDerived) inferenceAncestors.add(n.id);
-      for (const field of def.manifest.fields) {
-        if (field.kind === 'provider') {
-          const alias=String(n.config[field.key] ?? '');
-          if (!graph.bindings.some(b=>b.kind==='provider' && b.alias===alias)) throw new SafeError('BINDING','Declare a provider binding for ' + n.label,422);
-          const p = this.providers.bound(workflow.id,alias); profiles.set(p.id,p); bindings[alias]=p;
+      const def=this.registry.get(n.type,n.version)!;
+      if (reused.has(n.id)) continue;
+      const ports=def.manifest.inputs;
+      const edges=incoming(n.id);
+      if (replay && n.id===scope.nodeId) {
+        for (const [port,values] of Object.entries(replay)) {
+          const p=ports.find(p=>p.id===port);
+          if (!p || (!p.multiple && values.length>1) || values.some(v=>v.type!==p.type))
+            throw new SafeError('INPUT','Recorded inputs are incompatible',422);
         }
-        if (field.kind === 'text') sources.push({ nodeId: n.id + '/' + field.label, text: String(n.config[field.key] ?? '') });
+      }
+      for (const p of ports) if (p.required && !(replay ? replay[p.id]?.length : edges.some(e=>e.targetPort===p.id)))
+        throw new SafeError('INPUT','Missing input: '+n.label+' / '+p.id,422);
+      const isDerived=edges.some(e=>ancestors.has(e.source));
+      if (def.manifest.capabilities.includes('llm')) { calls++; if(isDerived) derived=true; ancestors.add(n.id); }
+      else if(isDerived) ancestors.add(n.id);
+      fingerprints[n.id]=replay ? digest({node:n,replay}) : fingerprint(n);
+      for (const f of def.manifest.fields) {
+        if (f.overriddenBy && (replay ? !!replay[f.overriddenBy]?.length : edges.some(e=>e.targetPort===f.overriddenBy))) continue;
+        if (f.kind==='provider') {
+          const alias=String(n.config[f.key] ?? '');
+          if (!graph.bindings.some(b=>b.kind==='provider' && b.alias===alias)) throw new SafeError('BINDING','Declare a provider binding for '+n.label,422);
+          const p=this.providers.bound(workflow.id,alias);profiles.set(p.id,p);bindings[alias]=p;
+        }
+        if (f.kind==='text') sources.push({nodeId:n.id+'/'+f.label,text:String(n.config[f.key] ?? '')});
       }
     }
-    if (calls > 20) throw new SafeError('LIMIT', 'Maximum 20 model calls per run', 422);
-    const destinations = [...profiles.values()].sort((a,b) => a.id.localeCompare(b.id));
-    const hash = digest({ workflow, destinations, bindings, calls, sources, derived });
-    return { hash, calls, destinations, sources, derived };
+    // Explicit model references in recorded inputs are local aliases, never credentials.
+    for (const n of order) {
+      if (reused.has(n.id)) continue;
+      const def=this.registry.get(n.type,n.version)!;
+      for (const f of def.manifest.fields.filter(f=>f.kind==='provider' && f.overriddenBy)) {
+        const values=replay ? replay[f.overriddenBy!] : undefined;
+        const edge=replay ? undefined : incoming(n.id).find(e=>e.targetPort===f.overriddenBy);
+        const value=values?.[0] ?? (edge ? reused.get(edge.source)?.outputs?.[edge.sourcePort] : undefined);
+        if (value) {
+          if (value.type!=='model-ref' || typeof value.value!=='string') throw new SafeError('PROVIDER','Invalid model reference',422);
+          const p=this.providers.bound(workflow.id,value.value);bindings[value.value]=p;profiles.set(p.id,p);
+        }
+      }
+    }
+    if (calls>20) throw new SafeError('LIMIT','Maximum 20 model calls per run',422);
+    const destinations=[...profiles.values()].sort((a,b)=>a.id.localeCompare(b.id));
+    const reuseIdentity=[...reused].map(([id,a])=>[id,a.outputs]);
+    const hash=digest({workflow,scope,destinations,bindings,calls,sources,derived,reuseIdentity,replay,fingerprints});
+    const plan:RunPlan={hash,calls,destinations,sources,derived};
+    return {plan,order,bindings,reused,replay,fingerprints};
   }
+  plan(workflow:WorkflowRecord,scope?:RunScope):RunPlan { return this.prepare(workflow,scope).plan; }
   start(workflow: WorkflowRecord, auth: Authorization): Run {
     if (this.active) throw new SafeError('BUSY', 'Another execution is active', 409);
-    const plan = this.plan(workflow);
+    const scope='mode' in auth ? auth.scope : undefined;
+    const prepared=this.prepare(workflow,scope);
+    const {plan,order,bindings}=prepared;
     if ('sensitivity' in auth && auth.sensitivity === 'local' && plan.destinations.some(p => !/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(p.endpoint))) throw new SafeError('CONSENT','Local-only input cannot be sent to a remote provider',403);
     if (auth.planHash !== plan.hash || auth.maxCalls !== plan.calls) throw new SafeError('STALE', 'Plan changed. Review it again.', 409);
-    const { order } = validateGraph(workflow.definition,this.registry,true);
     if ('mode' in auth && order.some(n => {
       const m=this.registry.get(n.type,n.version)!.manifest;
       return m.behavior==='sink' ? m.renderer!=='markdown' || m.capabilities.length!==0
@@ -70,29 +170,27 @@ export class Engine {
     })) throw new SafeError('CONSENT','This component requires separate authorization',403);
     const run: Run = { id: randomUUID(), workflowId: workflow.id, revision: workflow.revision, status: 'queued',
       attempts: order.map(n => ({ nodeId: n.id, status: 'queued', inputs: {} })), calls: 0, startedAt: now() };
-    const bindings: Record<string,Provider> = {};
-    for (const n of workflow.definition.nodes) for (const f of this.registry.get(n.type,n.version)!.manifest.fields) {
-      if (f.kind==='provider') { const alias=String(n.config[f.key] ?? ''); bindings[alias]=this.providers.bound(workflow.id,alias); }
-    }
-    const snapshot: Snapshot = { workflow, providers: plan.destinations, bindings, plan, authorization:auth };
+    if (scope) run.scope=scope;
+    const snapshot: Snapshot = { workflow:structuredClone(workflow), providers: plan.destinations, bindings, plan, authorization:auth };
     this.repo.transaction(() => {
       this.repo.insert(run,snapshot);
       this.repo.event(run.id,'run.queued',undefined,{});
     });
     const controller = new AbortController();
     this.active = { id: run.id, controller };
-    setImmediate(() => { void this.execute(run,snapshot,controller).finally(() => { this.active = undefined; }); });
+    setImmediate(() => { void this.execute(run,snapshot,controller,prepared).finally(() => { this.active = undefined; }); });
     return structuredClone(run);
   }
   cancel(id: string) {
     if (this.active?.id === id) this.active.controller.abort();
     return this.get(id);
   }
-  private async execute(run: Run, snap: Snapshot, controller: AbortController) {
+  private async execute(run: Run, snap: Snapshot, controller: AbortController, prepared:ReturnType<Engine['prepare']>) {
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(600000)]);
     const graph = snap.workflow.definition;
-    const { order } = validateGraph(graph,this.registry,true);
+    const {order,reused,replay,fingerprints}=prepared;
     const outputs = new Map<string,Record<string,ArtifactValue>>();
+    for (const [id,a] of reused) if(a.outputs) outputs.set(id,a.outputs);
     let current: Attempt | undefined;
     try {
       if (signal.aborted) throw new SafeError('CANCELLED','Cancelled');
@@ -101,16 +199,25 @@ export class Engine {
         if (signal.aborted) throw new SafeError('CANCELLED','Cancelled');
         const def = this.registry.get(n.type,n.version)!;
         const attempt = run.attempts.find(a => a.nodeId === n.id)!;
+        const reuse=reused.get(n.id);
+        if (reuse) {
+          attempt.status='skipped'; attempt.pinnedFrom={runId:Object.values(reuse.outputs ?? {})[0]?.source?.runId ?? '',artifactId:Object.values(reuse.outputs ?? {})[0]?.id ?? ''};
+          attempt.fingerprint=reuse.fingerprint; attempt.outputs=reuse.outputs;
+          this.repo.save(run);this.repo.event(run.id,'node.reused',n.id,{provenance:attempt.pinnedFrom});continue;
+        }
+        attempt.fingerprint=fingerprints[n.id];
+        attempt.component={type:n.type,version:n.version};
         current = attempt; attempt.status = 'running'; attempt.startedAt = now();
         this.repo.event(run.id,'node.started',n.id,{});
-        for (const e of graph.edges.filter(e => e.enabled && e.target === n.id).sort((a,b) => a.order-b.order || a.id.localeCompare(b.id))) {
+        if (replay && run.scope?.nodeId===n.id) attempt.inputs=structuredClone(replay);
+        else for (const e of graph.edges.filter(e => e.enabled && e.target === n.id).sort((a,b) => a.order-b.order || a.id.localeCompare(b.id))) {
           const value = outputs.get(e.source)?.[e.sourcePort];
           if (!value) throw new SafeError('INPUT','Missing committed input');
           (attempt.inputs[e.targetPort] ??= []).push(value);
         }
         this.repo.save(run); this.repo.event(run.id,'inputs.resolved',n.id,{ inputs: attempt.inputs });
         let inferenceCount = 0;
-        const services = def.manifest.capabilities.includes('llm') ? { infer: async (req: {profileAlias:string; system:string; input:string}) => {
+        const services = def.manifest.capabilities.includes('llm') ? { infer: async (req: import('@circuits/component-sdk').InferenceRequest) => {
           if (++inferenceCount > 1 || run.calls >= snap.plan.calls) throw new SafeError('LIMIT','Model call limit exceeded');
           const profile = snap.bindings[req.profileAlias];
           if (!profile) throw new SafeError('PROVIDER','Provider not approved');
@@ -136,9 +243,9 @@ export class Engine {
               u => { attempt.usage = u; this.repo.event(run.id,'usage.reported',n.id,{ usage:u }); },
               payload => {
                 if (signal.aborted) throw new SafeError('CANCELLED','Cancelled');
-                run.calls++; attempt.request = payload; this.repo.save(run);
+                run.calls++; attempt.request = payload; attempt.provider=profile; this.repo.save(run);
                 this.repo.event(run.id,'request.sent',n.id,{ payload });
-              });
+              }, {context:req.context,memory:req.memory});
           } finally { flush(); }
         }} : {};
         const result = await def.execute({ config: n.config, inputs: attempt.inputs, signal, services });

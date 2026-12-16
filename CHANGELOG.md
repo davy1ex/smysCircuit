@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added C002 typed context, prompt and provider sources, explicit messages and text adapters.
+- Added revisioned prompt library, scoped execution, local pins, portable JSON and Controlled Amnesia.
+- Added fixture-backed request isolation and production browser evidence.
+
 - Added revision-aware autosave and immediate Run with optional circuit preview. External destinations are trusted during configuration.
 
 - Simplified shared nodes with compact title bars, adjustable dimensions and progressive output and telemetry disclosure.

@@ -36,3 +36,15 @@ Same-origin JSON REST and server-sent events. Later-slice routes remain design t
 | DELETE /api/runs/:id | Confirm terminal run deletion; reject if referenced by pins or remove refs explicitly |
 
 Start payload includes `mode: workflow|upstream|node|replay`, `targetNodeId` where relevant, selected artifact bindings keyed by port, prior attempt ID for replay, selected pins, limits, authorization scope. Plan is validated again on start; stale plan cannot run. Source contents not fully known before execution may need additional approval before external send. Gate decision never changes graph definition. Use `202` for accepted asynchronous execution, `409` for active slot/revision conflict, `422` for graph validation, `413` for limits. UI reconciles using run snapshot; disconnecting SSE alone does not cancel server run.
+
+## C002 implemented routes
+
+* `GET, POST /api/prompts` lists and creates presets.
+* `PUT, DELETE /api/prompts/:id` edits or deletes a user preset with its expected revision. Built-ins are read-only.
+* `GET /api/examples/controlled-amnesia` returns the inert example definition.
+* `GET /api/workflows/:id/pins` lists local pins.
+* `PUT /api/workflows/:id/pins/:nodeId` accepts a successful run ID or an empty object to unpin.
+* `POST /api/workflows` accepts `{graph}` for import. The browser exports the definition directly.
+* Plan and configured run requests accept an optional `scope` with `mode` set to workflow, node, upstream or replay, plus `nodeId` and `runId` as applicable. `usePins: false` disables pin reuse. Send the same scope to both routes.
+
+Other routes in the design table remain future targets where no implementation exists.

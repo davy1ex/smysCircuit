@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { authorizationSchema } from '@circuits/contracts';
+import { authorizationSchema, scopeSchema } from '@circuits/contracts';
 import type { WorkflowRecord } from '@circuits/contracts';
 import { createRegistry } from '@circuits/components';
 import type { RegistryPort } from '@circuits/component-sdk';
@@ -14,6 +14,7 @@ import { Providers } from '../modules/providers/infrastructure/provider.ts';
 import { validateGraph } from '../modules/workflows/domain/graph.ts';
 import { Engine } from '../modules/execution/application/engine.ts';
 import { SqliteRunRepository } from '../modules/execution/infrastructure/sqlite.ts';
+import { PromptLibrary } from '../modules/prompts/infrastructure/library.ts';
 
 export function createApp(options: { directory: string; devOrigin?: string; webRoot?: string; registry?: RegistryPort }) {
   const store = new Store(options.directory);
@@ -21,6 +22,7 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   let providers: Providers;
   try { providers=new Providers(store); } catch (e) { store.close(); throw e; }
   const engine = new Engine(new SqliteRunRepository(store),registry,providers);
+  const prompts = new PromptLibrary(store);
   const app = Fastify({ logger: false, bodyLimit: 1048576 });
   let probing = false;
   function writable() { if (engine.busy || probing) throw new SafeError('BUSY','An execution or probe is active',409); }
@@ -57,10 +59,11 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   });
   app.get('/api/health', async () => ({ status:'ok', busy:engine.busy || probing }));
   app.get('/api/components', async () => registry.catalog());
+  app.get('/api/examples/controlled-amnesia', async () => JSON.parse(readFileSync(resolve('examples/workflows/01-controlled-amnesia.json'),'utf8')));
   app.get('/api/workflows', async () => (store.db.prepare('SELECT id FROM workflows ORDER BY rowid').all() as {id:string}[]).map(r => workflow(r.id)));
   app.post('/api/workflows', async (req,reply) => {
     const { graph } = z.object({graph:z.unknown()}).parse(req.body);
-    const { graph:definition } = validateGraph(graph,registry,false);
+    const { graph:definition } = validateGraph(graph,registry,false,true);
     const id = randomUUID();
     store.db.prepare('INSERT INTO workflows VALUES (?,?,?)').run(id,1,JSON.stringify(definition));
     return reply.code(201).send(workflow(id));
@@ -72,7 +75,7 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     const { revision, graph, providerBindings } = z.object({ revision:z.number().int(), graph:z.unknown(), providerBindings:z.record(z.string(),z.string()).optional() }).parse(req.body);
     const old = workflow(id);
     if (old.revision !== revision) throw new SafeError('STALE','Workflow changed. Reload before saving.',409);
-    const { graph:definition } = validateGraph(graph,registry,false);
+    const { graph:definition } = validateGraph(graph,registry,false,true);
     if (providerBindings) {
       const current=providers.bindings(id);
       const changed=Object.keys(current).length!==Object.keys(providerBindings).length || Object.entries(providerBindings).some(([a,p])=>current[a]!==p);
@@ -94,6 +97,22 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     return workflow(id);
   });
   app.get('/api/providers', async () => providers.list());
+  app.get('/api/prompts', async () => prompts.list());
+  app.post('/api/prompts', async (req,reply) => reply.code(201).send(prompts.save(req.body)));
+  app.put('/api/prompts/:id', async req => prompts.save(req.body,params.parse(req.params).id));
+  app.delete('/api/prompts/:id', async req => {
+    const {revision}=z.object({revision:z.number().int().positive()}).strict().parse(req.body);
+    prompts.delete(params.parse(req.params).id,revision);return {ok:true};
+  });
+  app.get('/api/workflows/:id/pins', async req => {
+    const id=params.parse(req.params).id; workflow(id);return engine.pins(id);
+  });
+  app.put('/api/workflows/:id/pins/:nodeId', async req => {
+    writable();
+    const {id,nodeId}=z.object({id:z.string(),nodeId:z.string()}).parse(req.params);
+    const {runId}=z.object({runId:z.string().optional()}).strict().parse(req.body);
+    engine.pin(workflow(id),nodeId,runId);return engine.pins(id);
+  });
   app.post('/api/providers', async (req,reply) => { writable(); return reply.code(201).send(providers.save(req.body)); });
   app.put('/api/providers/:id', async req => { writable(); return providers.save(req.body,params.parse(req.params).id); });
   app.get('/api/workflows/:id/provider-bindings', async req => {
@@ -148,8 +167,8 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     return current;
   }
   app.post('/api/workflows/:id/plan', async req => {
-    const {revision}=z.object({revision:z.number().int().positive().optional()}).strict().parse(req.body ?? {});
-    return engine.plan(expectedWorkflow(params.parse(req.params).id,revision));
+    const {revision,scope}=z.object({revision:z.number().int().positive().optional(),scope:scopeSchema.optional()}).strict().parse(req.body ?? {});
+    return engine.plan(expectedWorkflow(params.parse(req.params).id,revision),scope);
   });
   app.post('/api/workflows/:id/runs', async (req,reply) => {
     if (probing) throw new SafeError('BUSY','Provider probe is active',409);

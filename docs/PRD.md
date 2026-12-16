@@ -36,3 +36,7 @@ Universal n8n clone, chatbot replacement for everyone, cloud SaaS, agent marketp
 
 ## Success evidence
 All three demo circuits can be assembled from reusable nodes, actually execute, persist and be rerun. A disconnected opinion is absent from the sanitized outgoing request. An unapproved task cannot execute downstream. A profile change produces an inspectable changed input. A community contributor can add a component without editing scheduler internals. Human reviewer can understand the graph and see two outputs side by side. Record real results separately from fixture tests and avoid promising a favorable outcome.
+
+## C002 delivered scope
+
+P01, P02, P04, P05, P08 and P09 gain explicit typed context and memory, prompt and provider sources, scoped execution, pins, request inspection and portable JSON. P07 gains the basic persistent prompt library and nine reusable instruction templates. Specialized structured role engines, human gates and personal file sources remain later work.

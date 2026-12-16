@@ -265,3 +265,129 @@ test('untrusted existing profiles cannot plan or probe until explicitly trusted'
     assert.equal((await s.req('/workflows/'+w.id+'/plan','POST',{revision:updated.revision})).status,200);
   } finally {await s.close();}
 });
+
+test('Controlled Amnesia isolates requests, scopes execution, pins and replays explicit inputs',async()=>{
+  const f=await fixture('json');const s=await setup();
+  try {
+    const p=await configure(s,f.endpoint,false,'C002_SECRET_SENTINEL');
+    const graph=(await s.req<WorkflowRecord['definition']>('/examples/controlled-amnesia')).data;
+    const created=await s.req<WorkflowRecord>('/workflows','POST',{graph});
+    assert.equal(created.status,201);
+    let w=created.data;
+    await s.req('/workflows/'+w.id+'/provider-bindings/demo-model','PUT',{providerId:p.id});
+    w=(await s.req<WorkflowRecord>('/workflows/'+w.id)).data;
+    async function scoped(scope?:import('@circuits/contracts').RunScope) {
+      const plan=await s.req<RunPlan>('/workflows/'+w.id+'/plan','POST',{...(scope?{scope}:{})});
+      assert.equal(plan.status,200,JSON.stringify(plan.data));
+      const started=await s.req<Run>('/workflows/'+w.id+'/runs','POST',{approved:true,mode:'configured',revision:w.revision,
+        planHash:plan.data.hash,maxCalls:plan.data.calls,...(scope?{scope}:{})});
+      assert.equal(started.status,202);
+      return s.wait(started.data.id);
+    }
+    const full=await scoped();
+    assert.equal(full.status,'succeeded',full.error);
+    assert.equal(f.requests.length,2);
+    const blind=full.attempts.find(a=>a.nodeId==='blind')!;
+    const aware=full.attempts.find(a=>a.nodeId==='aware')!;
+    const opinion=String(graph.nodes.find(n=>n.id==='opinion')!.config.text);
+    assert.ok(!JSON.stringify(blind.request).includes(opinion));
+    assert.ok(JSON.stringify(aware.request).includes(opinion));
+    for(const a of [blind,aware]) {
+      const sent=f.requests.find(r=>JSON.stringify(r.body)===JSON.stringify(a.request));
+      assert.ok(sent,'Inspector must match the HTTP body');
+      assert.ok(!JSON.stringify(a.request).includes('C002_SECRET_SENTINEL'));
+    }
+    const edited=structuredClone(w.definition);
+    edited.edges.find(e=>e.id==='toggle-me')!.enabled=false;
+    const saved=await s.req<WorkflowRecord>('/workflows/'+w.id,'PUT',{revision:w.revision,graph:edited});
+    assert.equal(saved.status,200);w=saved.data;
+    const node=await scoped({mode:'node',nodeId:'aware',runId:full.id});
+    assert.equal(node.status,'succeeded',node.error);
+    assert.equal(node.attempts.length,1);assert.equal(node.calls,1);assert.equal(f.requests.length,3);
+    assert.ok(!JSON.stringify(node.attempts[0]!.request).includes(opinion));
+    assert.deepEqual(node.attempts[0]!.inputs.context,undefined);
+    assert.deepEqual(f.requests[2]!.body,node.attempts[0]!.request);
+    assert.equal((await s.req('/workflows/'+w.id+'/pins/aware','PUT',{runId:node.id})).status,200);
+    const pinned=await scoped();
+    assert.equal(pinned.status,'succeeded');assert.equal(pinned.calls,1);assert.equal(f.requests.length,4);
+    assert.equal(pinned.attempts.find(a=>a.nodeId==='aware')!.pinnedFrom?.runId,node.id);
+    await s.req('/workflows/'+w.id+'/pins/aware','PUT',{});
+    const changed=structuredClone(w.definition);
+    changed.nodes.find(n=>n.id==='input')!.config.text='Changed task';
+    w=(await s.req<WorkflowRecord>('/workflows/'+w.id,'PUT',{revision:w.revision,graph:changed})).data;
+    const stale=await s.req('/workflows/'+w.id+'/plan','POST',{scope:{mode:'node',nodeId:'aware',runId:full.id}});
+    assert.equal(stale.status,422);
+    const replay=await scoped({mode:'replay',nodeId:'aware',runId:full.id});
+    assert.equal(replay.status,'succeeded');assert.equal(replay.calls,1);
+    assert.ok(JSON.stringify(replay.attempts[0]!.request).includes(opinion));
+    assert.equal(replay.attempts[0]!.inputs.input![0]!.value,graph.nodes.find(n=>n.id==='input')!.config.text);
+    const roundtrip=await s.req<WorkflowRecord>('/workflows','POST',{graph:w.definition});
+    assert.equal(roundtrip.status,201);
+    assert.deepEqual(roundtrip.data.definition,w.definition);
+    assert.equal((await s.req('/workflows/'+roundtrip.data.id+'/plan','POST',{})).status,422);
+    const unknown=structuredClone(w.definition);unknown.nodes.find(n=>n.id==='opinion')!.version='9.0.0';
+    const draft=await s.req<WorkflowRecord>('/workflows','POST',{graph:unknown});
+    assert.equal(draft.status,201);
+    assert.equal((await s.req('/workflows/'+draft.data.id+'/plan','POST',{})).status,422);
+  } finally {await s.close();await f.close();}
+});
+
+test('prompt library CRUD is revisioned and persists independently of copied nodes',async()=>{
+  const s=await setup();
+  try {
+    type Preset=import('@circuits/contracts').PromptPreset;
+    const builtins=(await s.req<Preset[]>('/prompts')).data;
+    assert.equal(builtins.filter(p=>p.builtin).length,9);
+    const created=await s.req<Preset>('/prompts','POST',{name:'My prompt',content:'Original'});
+    assert.equal(created.status,201);
+    const p=created.data;
+    const updated=await s.req<Preset>('/prompts/'+p.id,'PUT',{name:'Renamed',content:'Changed',revision:p.revision});
+    assert.equal(updated.data.revision,2);
+    assert.equal((await s.req('/prompts/'+p.id,'PUT',{name:'Stale',content:'',revision:1})).status,409);
+    const copy=await s.req<Preset>('/prompts','POST',{name:'Copy',content:updated.data.content});
+    assert.notEqual(copy.data.id,p.id);
+    assert.equal((await s.req('/prompts/'+p.id,'DELETE',{revision:2})).status,200);
+    assert.equal((await s.req('/prompts/'+builtins[0]!.id,'DELETE',{revision:1})).status,422);
+    assert.ok((await s.req<Preset[]>('/prompts')).data.some(x=>x.id===copy.data.id));
+    const row=s.store.db.prepare('SELECT content FROM prompts WHERE id=?').get(copy.data.id) as {content:string};
+    assert.equal(row.content,'Changed');
+  } finally {await s.close();}
+});
+
+test('explicit memory and system replace fallbacks without hidden messages',async()=>{
+  const f=await fixture('json');const s=await setup();
+  try {
+    await configure(s,f.endpoint,false);
+    let w=(await s.req<WorkflowRecord[]>('/workflows')).data[0]!;
+    const graph=structuredClone(w.definition);
+    graph.nodes.push(
+      {id:'system',type:'core.prompt',version:'1.0.0',label:'System',position:{x:0,y:0},config:{text:'Connected system'}},
+      {id:'memory',type:'core.memory',version:'1.0.0',label:'Memory',position:{x:0,y:0},config:{messages:[{role:'user',content:'Earlier'},{role:'assistant',content:'Reply'}]}},
+      {id:'context',type:'core.context',version:'1.0.0',label:'Context',position:{x:0,y:0},config:{text:'Evidence'}}
+    );
+    graph.edges.push(
+      {id:'sys',source:'system',sourcePort:'text',target:'llm',targetPort:'system',enabled:true,order:0},
+      {id:'mem',source:'memory',sourcePort:'messages',target:'llm',targetPort:'memory',enabled:true,order:0},
+      {id:'ctx',source:'context',sourcePort:'context',target:'llm',targetPort:'context',enabled:true,order:0}
+    );
+    w=(await s.req<WorkflowRecord>('/workflows/'+w.id,'PUT',{revision:w.revision,graph})).data;
+    const run=await s.wait((await start(s,w)).id);
+    assert.equal(run.status,'succeeded');
+    const messages=f.requests[0]!.body.messages as {role:string;content:string}[];
+    assert.deepEqual(messages.map(m=>m.content),['Connected system','Earlier','Reply','Additional context:\nEvidence',String(graph.nodes[0]!.config.text)]);
+    assert.deepEqual(run.attempts.find(a=>a.nodeId==='llm')!.request,f.requests[0]!.body);
+    graph.edges.find(e=>e.id==='mem')!.enabled=false;
+    graph.edges.find(e=>e.id==='sys')!.enabled=false;
+    graph.edges.find(e=>e.id==='ctx')!.enabled=false;
+    graph.edges.find(e=>e.id==='e1')!.enabled=false;
+    w=(await s.req<WorkflowRecord>('/workflows/'+w.id,'PUT',{revision:w.revision,graph})).data;
+    assert.equal((await s.req('/workflows/'+w.id+'/plan','POST',{})).status,422);
+    graph.edges.find(e=>e.id==='e1')!.enabled=true;
+    w=(await s.req<WorkflowRecord>('/workflows/'+w.id,'PUT',{revision:w.revision,graph})).data;
+    await s.wait((await start(s,w)).id);
+    assert.deepEqual((f.requests[1]!.body.messages as {content:string}[]).map(m=>m.content),['Answer concisely.',String(graph.nodes[0]!.config.text)]);
+    const unsafe=structuredClone(graph);
+    unsafe.nodes[0]!.config.apiKey='secret';
+    assert.equal((await s.req('/workflows','POST',{graph:unsafe})).status,422);
+  } finally {await s.close();await f.close();}
+});

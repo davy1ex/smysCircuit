@@ -32,4 +32,11 @@ export class SqliteRunRepository implements RunRepository {
   artifact(runId:string,nodeId:string,port:string,value:ArtifactValue) {
     this.store.db.prepare('INSERT INTO artifacts VALUES (?,?,?,?,?)').run(value.id!,runId,nodeId,port,JSON.stringify(value));
   }
+  pins(workflowId:string) {
+    return Object.fromEntries((this.store.db.prepare('SELECT node_id,run_id FROM pins WHERE workflow_id=?').all(workflowId) as {node_id:string;run_id:string}[]).map(r=>[r.node_id,r.run_id]));
+  }
+  setPin(workflowId:string,nodeId:string,runId?:string) {
+    if (!runId) this.store.db.prepare('DELETE FROM pins WHERE workflow_id=? AND node_id=?').run(workflowId,nodeId);
+    else this.store.db.prepare('INSERT INTO pins VALUES (?,?,?) ON CONFLICT(workflow_id,node_id) DO UPDATE SET run_id=excluded.run_id').run(workflowId,nodeId,runId);
+  }
 }

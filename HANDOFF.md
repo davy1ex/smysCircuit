@@ -1,4 +1,31 @@
-# C001 review handoff
+# C002 review handoff
+
+## Launch
+
+Use Node 24 on macOS and run `npm ci && npm run build && npm start`. Open [the workbench](http://127.0.0.1:4317). Configure a provider only when ready to authorize inference. No live requests were made during implementation.
+
+## Manual acceptance
+
+1. Choose **New → Controlled Amnesia example**. Configure a provider and select it on Shared model. Run the workflow.
+2. Read both viewers. Inspect each critic's Raw request and Inputs. The opinion appears only in the aware request.
+3. Disable the opinion wire. Select Opinion-aware critic and choose Run Node. Confirm one call and inspect Raw for absence of the opinion.
+4. Pin the committed output. Edit the shared System Prompt, save a preset, and load it into the node. Review Run Upstream and Rerun inputs behavior.
+5. Export JSON, import it as a new circuit, and verify it remains idle until local provider binding and Run. Test keyboard connection, wire toggle with T, resizing and physical trackpad behavior.
+
+## Review evidence
+
+[Comparison](docs/images/c002-controlled-amnesia.png), [inference ports](docs/images/c002-inference.png), [Prompt Library](docs/images/c002-prompt-library.png), and [actual loopback request bodies](docs/images/c002-request-isolation.json) were captured using a deterministic fixture. The fixture returns identical text for both branches.
+
+Run `npm run check && npm run build && npm run test:e2e`. See [STATUS](docs/STATUS.md) for results. Live provider compatibility, physical trackpad review and owner acceptance remain pending. No C003 work or release tag is included.
+
+## Decisions and limits
+
+Presets load by copying text. Explicit Messages supports user and assistant roles. Replay uses recorded inputs with current settings. Pins are local and reference committed single outputs. Imports retain unknown versions as blocked drafts. The user must review embedded text before sharing exports. Remote IPv6 remains unsupported.
+
+---
+
+# C001 historical handoff
+
 
 ## Launch
 

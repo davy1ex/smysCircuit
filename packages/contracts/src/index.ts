@@ -23,11 +23,19 @@ export type CircuitNode = z.infer<typeof nodeSchema>;
 export type CircuitEdge = z.infer<typeof edgeSchema>;
 export type WorkflowRecord = { id: string; revision: number; definition: Workflow };
 export type Port = { id: string; type: ValueType; required?: boolean; multiple?: boolean };
-export type Field = { key: string; label: string; kind: 'text' | 'provider' | 'mode'; multiline?: boolean };
+export type Field = { key: string; label: string; kind: 'text' | 'provider' | 'mode' | 'json'; multiline?: boolean; overriddenBy?: string };
+export const messagesSchema = z.array(z.object({role:z.enum(['user','assistant']),content:z.string().max(200000)}).strict()).max(100);
+export type ExplicitMessage = z.infer<typeof messagesSchema>[number];
+export type PromptPreset = { id:string; name:string; content:string; revision:number; builtin:boolean };
+export const scopeSchema = z.object({
+  mode:z.enum(['workflow','node','upstream','replay']), nodeId:id.optional(),
+  runId:id.optional(), usePins:z.boolean().optional()
+}).strict();
+export type RunScope = z.infer<typeof scopeSchema>;
 export type Manifest = {
   typeId: string; version: string; label: string; category: string; description: string;
   inputs: Port[]; outputs: Port[]; defaults: Record<string, unknown>; fields: Field[];
-  renderer?: 'markdown'; capabilities: ('llm')[]; behavior: 'pure' | 'inference' | 'sink'; configSchema: Record<string, unknown>;
+  renderer?: 'markdown'; promptField?:string; capabilities: ('llm')[]; behavior: 'pure' | 'inference' | 'sink'; configSchema: Record<string, unknown>;
 };
 export type Provider = { id: string; alias: string; endpoint: string; model: string; hasKey: boolean; revision: number; stream: boolean; trusted: boolean; managed?: boolean };
 export const providerInputSchema = z.object({
@@ -44,11 +52,13 @@ export type Attempt = {
   nodeId: string; status: NodeStatus; inputs: Record<string, ArtifactValue[]>;
   request?: Record<string, unknown>; outputs?: Record<string, ArtifactValue>;
   error?: string; partial?: string; firstContentAt?: string; usage?: Record<string, number>; startedAt?: string; endedAt?: string;
+  fingerprint?: string; pinnedFrom?: {runId:string; artifactId:string};
+  component?: {type:string;version:string}; provider?: Provider;
 };
-export type Run = { id: string; workflowId: string; revision: number; status: RunStatus; attempts: Attempt[]; calls: number; startedAt: string; endedAt?: string; error?: string };
+export type Run = { id: string; workflowId: string; revision: number; status: RunStatus; attempts: Attempt[]; calls: number; startedAt: string; endedAt?: string; error?: string; scope?:RunScope };
 const authorizationBase = { planHash: z.string().min(1), approved: z.literal(true), maxCalls: z.number().int().min(0).max(20) };
 export const authorizationSchema = z.union([
-  z.object({ ...authorizationBase, mode: z.literal('configured'), revision:z.number().int().positive() }).strict(),
+  z.object({ ...authorizationBase, mode: z.literal('configured'), revision:z.number().int().positive(), scope:scopeSchema.optional() }).strict(),
   z.object({ ...authorizationBase, sensitivity: z.enum(['local', 'non-sensitive', 'sensitive']) }).strict()
 ]);
 export type Authorization = z.infer<typeof authorizationSchema>;

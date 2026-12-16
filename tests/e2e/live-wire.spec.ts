@@ -75,7 +75,7 @@ test('editing and dragging do not execute, and blank circuits can be assembled',
   await page.getByRole('button',{name:'Fit View'}).click();
   async function wire(from:string,to:string) {
     const source=page.locator('.react-flow__node').filter({has:page.locator('.node-header strong',{hasText:from})}).locator('.react-flow__handle.source');
-    const target=page.locator('.react-flow__node').filter({has:page.locator('.node-header strong',{hasText:to})}).locator('.react-flow__handle.target');
+    const target=page.locator('.react-flow__node').filter({has:page.locator('.node-header strong',{hasText:to})}).locator('.react-flow__handle.target').first();
     await source.hover(); await target.hover(); await source.hover();
     const a=await source.boundingBox(),b=await target.boundingBox();
     if(!a || !b) throw new Error('Missing handles');

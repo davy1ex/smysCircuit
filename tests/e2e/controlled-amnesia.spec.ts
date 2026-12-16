@@ -1,0 +1,135 @@
+import { test, expect } from '@playwright/test';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { fixture } from '../fixtures/provider.ts';
+
+test('Controlled Amnesia isolates context and supports prompt reuse and portability',async({page})=>{
+  const f=await fixture('stream');
+  try {
+    await page.goto('/');
+    await page.getByRole('button',{name:'Providers',exact:true}).click();
+    const settings=page.getByRole('dialog',{name:'Provider settings'});
+    await settings.getByLabel('Alias',{exact:true}).fill('amnesia-fixture');
+    await settings.getByLabel('Endpoint base URL').fill(f.endpoint);
+    await settings.getByLabel('Model ID').fill('fixture-model');
+    await settings.getByRole('button',{name:'Save profile'}).click();
+    await expect(settings.getByText('Provider saved.')).toBeVisible();
+    await settings.getByRole('button',{name:'Close settings'}).click();
+    await page.getByRole('button',{name:'New',exact:false}).first().click();
+    await page.getByRole('button',{name:'Controlled Amnesia example'}).click();
+    await expect(page.locator('.canvas-label strong')).toHaveText('Controlled Amnesia');
+    const card=(label:string)=>page.locator('.react-flow__node').filter({has:page.locator('.node-header strong',{hasText:label})});
+    await card('Shared model').getByRole('combobox').selectOption({label:'amnesia-fixture · fixture-model'});
+    await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
+    await page.getByRole('button',{name:'Run',exact:true}).click();
+    await expect(page.locator('.run-state')).toContainText('succeeded');
+    expect(f.requests).toHaveLength(2);
+    const opinion='I think this idea is absolutely brilliant';
+    const bodies=f.requests.map(r=>JSON.stringify(r.body));
+    expect(bodies.filter(b=>b.includes(opinion))).toHaveLength(1);
+    await expect(page.locator('.viewer-scroll')).toHaveCount(2);
+    await page.getByRole('button',{name:'Toggle execution console'}).click();
+    if(process.env.CAPTURE_C002) await page.screenshot({path:'docs/images/c002-controlled-amnesia.png'});
+    await card('Opinion-aware critic').locator('.node-header').click();
+    if(process.env.CAPTURE_C002) await page.screenshot({path:'docs/images/c002-inference.png'});
+    await page.getByRole('button',{name:'Inspect',exact:true}).click();
+    await page.getByRole('button',{name:'Raw',exact:true}).click();
+    await expect(page.locator('.inspector-content')).toContainText(opinion);
+    const wire=page.locator('.react-flow__edge[data-id="toggle-me"] .wire-core');
+    const point=await wire.evaluate((el:SVGPathElement)=>{const p=el.getPointAtLength(el.getTotalLength()*0.22);const q=p.matrixTransform(el.getScreenCTM()!);return {x:q.x,y:q.y};});
+    await page.mouse.click(point.x,point.y);
+    await expect(page.locator('.react-flow__edge.selected')).toHaveAttribute('data-id','toggle-me');
+    await page.getByRole('button',{name:'Disable wire'}).click();
+    await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
+    const selected=await page.getByLabel('Workflow',{exact:true}).inputValue();
+    const saved=await (await page.request.get('/api/workflows/'+selected)).json();
+    expect(saved.definition.edges.find((e:{id:string})=>e.id==='toggle-me').enabled).toBe(false);
+    await card('Opinion-aware critic').locator('.node-header').click();
+    const previous=await page.getByLabel('Run history').inputValue();
+    await page.getByRole('button',{name:'Run Node',exact:true}).click();
+    await expect(page.getByLabel('Run history')).not.toHaveValue(previous);
+    await expect.poll(()=>f.requests.length).toBe(3);
+    await expect(page.locator('.run-state')).toContainText('succeeded');
+    await page.getByRole('button',{name:'Raw',exact:true}).click();
+    expect(JSON.stringify(f.requests[2]!.body)).not.toContain(opinion);
+    await expect(page.locator('.inspector-content')).not.toContainText(opinion);
+    expect(JSON.stringify(f.requests[2]!.body)).not.toContain(opinion);
+    if(process.env.CAPTURE_C002) writeFileSync('docs/images/c002-request-isolation.json',JSON.stringify({
+      evidence:'Actual HTTP bodies received by the deterministic loopback fixture',
+      blind:f.requests.find(r=>!JSON.stringify(r.body).includes(opinion))!.body,
+      aware:f.requests.find(r=>JSON.stringify(r.body).includes(opinion))!.body,
+      afterDisconnect:f.requests[2]!.body
+    },null,2)+'\n');
+    await page.getByRole('button',{name:'Pin Output'}).click();
+    await expect(page.getByRole('button',{name:'Unpin'})).toBeVisible();
+    await card('Shared critic instructions').getByRole('button',{name:'Prompt Library'}).click();
+    const library=page.getByRole('dialog',{name:'Prompt Library'});
+    await library.getByLabel('Name',{exact:true}).fill('Review prompt');
+    await library.getByRole('button',{name:'Create preset'}).click();
+    await expect(library.getByRole('button',{name:/Review prompt/})).toBeVisible();
+    if(process.env.CAPTURE_C002) await page.screenshot({path:'docs/images/c002-prompt-library.png'});
+    await library.getByRole('button',{name:/Logic Auditor/}).click();
+    await library.getByRole('button',{name:'Load into node'}).click();
+    await expect(card('Shared critic instructions').locator('textarea')).toHaveValue(/Audit the reasoning/);
+    const downloadPromise=page.waitForEvent('download');
+    await page.getByRole('button',{name:'Export',exact:true}).click();
+    await page.getByRole('button',{name:'Download JSON'}).click();
+    const download=await downloadPromise;
+    const path=await download.path();
+    if(!path) throw new Error('Missing download');
+    const exported=JSON.parse(readFileSync(path,'utf8'));
+    expect(exported.edges.find((e:{id:string})=>e.id==='toggle-me').enabled).toBe(false);
+    expect(exported).not.toHaveProperty('attempts');
+    await page.locator('input[type=file]').setInputFiles({name:'roundtrip.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(exported))});
+    await expect(page.locator('.canvas-label strong')).toHaveText('Controlled Amnesia');
+    expect(f.requests).toHaveLength(3);
+  } finally {await f.close();}
+});
+
+test('assemble two isolated branches from a blank circuit using the component library',async({page})=>{
+  const f=await fixture('stream');
+  try {
+    await page.goto('/');
+    await page.getByRole('button',{name:'Providers',exact:true}).click();
+    const settings=page.getByRole('dialog',{name:'Provider settings'});
+    await settings.getByLabel('Alias',{exact:true}).fill('assembly-fixture');
+    await settings.getByLabel('Endpoint base URL').fill(f.endpoint);
+    await settings.getByLabel('Model ID').fill('assembly-model');
+    await settings.getByRole('button',{name:'Save profile'}).click();
+    await expect(settings.getByText('Provider saved.')).toBeVisible();
+    await settings.getByRole('button',{name:'Close settings'}).click();
+    await page.getByRole('button',{name:'New',exact:true}).click();
+    await page.getByRole('dialog',{name:'New circuit'}).getByLabel('Name').fill('Assembled comparison');
+    await page.getByRole('button',{name:'Create',exact:true}).click();
+    await page.getByRole('button',{name:'Components',exact:true}).click();
+    for(const type of ['core.text','core.prompt','core.provider','core.context','core.llm','core.llm','core.markdown','core.markdown']) {
+      await page.locator('.library-item').filter({has:page.locator('small').getByText(type,{exact:true})}).click();
+    }
+    await page.getByRole('button',{name:'Collapse library'}).click();
+    const cards=page.locator('.react-flow__node');
+    await expect(cards).toHaveCount(8);
+    await cards.nth(0).locator('textarea').fill('Evaluate an umbrella subscription');
+    await cards.nth(1).locator('textarea').fill('Consider evidence');
+    await cards.nth(2).getByRole('combobox').selectOption({label:'assembly-fixture · assembly-model'});
+    await cards.nth(3).locator('textarea').fill('An opinion');
+    async function connect(from:number,out:string,to:number,input:string) {
+      await cards.nth(from).getByRole('button',{name:new RegExp('Connect output .* '+out+'$')}).focus();
+      await page.keyboard.press('Enter');
+      await cards.nth(to).getByRole('button',{name:new RegExp('Connect input .* '+input+'$')}).focus();
+      await page.keyboard.press('Enter');
+    }
+    for(const target of [4,5]) {
+      await connect(0,'text',target,'input');
+      await connect(1,'text',target,'system');
+      await connect(2,'model',target,'model');
+    }
+    await connect(3,'context',5,'context');
+    await connect(4,'response',6,'text');
+    await connect(5,'response',7,'text');
+    await expect(page.locator('.react-flow__edge')).toHaveCount(9);
+    await page.getByRole('button',{name:'Run',exact:true}).click();
+    await expect(page.locator('.run-state')).toContainText('succeeded');
+    expect(f.requests).toHaveLength(2);
+    expect(f.requests.filter(r=>JSON.stringify(r.body).includes('An opinion'))).toHaveLength(1);
+    await expect(page.locator('.viewer-scroll')).toHaveCount(2);
+  } finally {await f.close();}
+});

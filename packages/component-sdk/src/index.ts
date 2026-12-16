@@ -1,9 +1,9 @@
-import type { ArtifactValue, Manifest } from '@circuits/contracts';
+import type { ArtifactValue, Manifest, ExplicitMessage } from '@circuits/contracts';
 import type { z } from 'zod';
 
 export class ComponentError extends Error {}
 export type SafeProgress = { type: 'response.delta'; text: string } | { type: 'usage.reported'; usage: Record<string, number> };
-export type InferenceRequest = { profileAlias: string; system: string; input: string };
+export type InferenceRequest = { profileAlias: string; system: string; input: string; context?:string[]; memory?:ExplicitMessage[] };
 export type ComponentContext = {
   config: Readonly<Record<string, unknown>>;
   inputs: Readonly<Record<string, readonly ArtifactValue[]>>;

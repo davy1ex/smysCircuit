@@ -44,3 +44,17 @@ Disconnect = enabled flag on edge. Meter = console + node telemetry. Pin = run o
 
 ## Later components (not implemented or approved for first slice)
 Advocate, Prosecutor and additional custom roles can be presets; deterministic Selector (rank validated evaluations with tie rules), IF/Switch (branch activation), Repeat/Feedback (bounded subgraph), Python (trusted local code), Researcher/Web Search and Fetch Document (explicit network), Tools binding and tool-call executor, Telegram sink and Workflow Input/Output/Invoke. No tool use is implied merely by an OpenAI-compatible provider. See SECURITY and ROADMAP. New nodes require manifest and tests even if they reuse existing inference.
+
+## C002 implemented components
+
+| Component | Inputs → outputs | Configuration |
+|---|---|---|
+| core.prompt | — → text:text | Editable instructions, copied from library optionally |
+| core.provider | — → model:model-ref | Local provider alias binding |
+| core.context | — → context:context | Explicit text |
+| core.memory | — → messages:messages | Ordered user and assistant messages |
+| core.join-text | items:text* → text:text | Required items, joined with blank lines |
+| core.context-from-text | text:text → context:context | Explicit text conversion |
+| core.llm | input:text, system:text?, context:context*, memory:messages?, model:model-ref? → response:text | Inline system and provider fallbacks |
+
+All use version 1.0.0. Other entries above describe future slices. Prompt presets supply instructions for the shared inference component.

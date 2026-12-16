@@ -210,3 +210,20 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 var(--mono) }
 }
 .save-indicator[data-state="failed"],.save-indicator[data-state="conflict"] { color:var(--error); border-color:#a2514e }
 .save-error { position:fixed; top:64px; right:14px; z-index:25; display:flex; align-items:center; gap:8px; padding:9px 12px; border:1px solid #a2514e; border-radius:6px; background:#282023; color:#ffd2ca; font-size:12px; max-width:calc(100vw - 28px) }
+.connected-source { color:var(--signal-violet); font:10px/1.4 var(--mono); overflow-wrap:anywhere; padding:3px 0 }
+.node-library { font-size:11px; padding:3px 6px; align-self:flex-start }
+.prompt-form { flex:1; min-width:0 }
+.prompt-form .actions { flex-wrap:wrap }
+.provider-body aside { max-height:60vh; overflow:auto }
+.prompt-form label { display:flex; flex-direction:column; gap:5px; margin-bottom:10px; color:var(--muted); font-size:12px }
+.prompt-form textarea,.messages-editor textarea { width:100%; background:#101619; color:var(--text); border:1px solid var(--border); border-radius:4px; padding:6px; font:inherit }
+.messages-editor > div { margin-bottom:6px; border-bottom:1px solid var(--border); padding-bottom:4px }
+.messages-editor button,.messages-editor select { font-size:11px; padding:3px 5px }
+.selection-tools { flex-wrap:wrap; max-width:calc(100% - 130px) }
+.type-context { --wire-color:var(--signal-pink) }
+.type-messages { --wire-color:var(--signal-pink) }
+.type-model-ref { --wire-color:var(--signal-violet) }
+.signal-wire .wire-core { stroke:var(--wire-color,var(--signal-cyan)) }
+.react-flow__handle.type-context,.react-flow__handle.type-messages,.react-flow__handle.type-model-ref { background:var(--wire-color); border-color:var(--wire-color) }
+.react-flow__edge.disabled .wire-core { stroke:#75838b; stroke-dasharray:5 6; opacity:.55 }
+.react-flow__edge.disabled .wire-halo { opacity:0 }

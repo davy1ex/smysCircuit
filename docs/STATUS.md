@@ -1,5 +1,38 @@
 # Status
 
+## C002 — Controlled Amnesia
+
+**TECHNICALLY VERIFIED / OWNER REVIEW PENDING.** C002 implements explicit context and memory, prompt and provider sources, typed adapters, prompt library, disabled wires, scoped runs, replay, local pins and portable JSON.
+
+### Verification on macOS, 2026-12-16
+
+Node 24.24.0 was used. All provider requests went to isolated loopback fixtures.
+
+| Command | Result |
+|---|---|
+| `npm ci --offline` | PASS, clean install of 308 packages from cache. npm warned about unapproved optional install scripts for esbuild and fsevents. |
+| `npm run check` | PASS, lint, typecheck, 20 unit, integration and architecture tests. |
+| `npm run build` | PASS. Vite reports the existing main chunk size warning. |
+| `CAPTURE_C002=1 npm run test:e2e` | PASS, 8 production Chrome tests at 1280×800. |
+
+The initial sandbox run denied loopback listeners with EPERM. Integration and browser checks passed with permission for isolated local listeners. Earlier browser runs exposed an overlapping wire click and a mismatched fixture response mode. The test now verifies the selected wire and uses the matching streaming fixture.
+
+### Acceptance evidence
+
+* A09 and A13 cover typed fan-out, explicit override precedence, memory order and disabled inputs.
+* A10 and A11 cover scoped execution, stale dependency rejection, replay and pinned artifact reuse.
+* A12 covers inert import, portable roundtrip, unresolved versions and credential exclusion.
+* A20 covers bounded calls, immutable run inputs, cancellation and failure propagation.
+* Browser checks cover blank-canvas comparison assembly, prompt loading, wire toggling, node-only execution, pinning and import/export.
+* [Comparison](images/c002-controlled-amnesia.png), [inference ports](images/c002-inference.png), [Prompt Library](images/c002-prompt-library.png) and [actual HTTP request bodies](images/c002-request-isolation.json) use deterministic fixtures. The fixture returns identical answers.
+
+C001 live verification and physical trackpad review remain pending. No live model request, owner acceptance, publication or release tag is recorded. C003 has not started.
+
+---
+
+# C001 historical status
+
+
 ## C001 — Live Wire
 
 **LIVE VERIFICATION BLOCKED / OWNER REVIEW PENDING.** The deterministic vertical slice is implemented. No live inference, publication, release tag or C002 work has occurred. The review checkpoint is the local commit named `C001 Live Wire review checkpoint`.
