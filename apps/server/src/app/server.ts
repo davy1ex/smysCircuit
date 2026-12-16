@@ -16,11 +16,11 @@ import { Engine } from '../modules/execution/application/engine.ts';
 import { SqliteRunRepository } from '../modules/execution/infrastructure/sqlite.ts';
 import { PromptLibrary } from '../modules/prompts/infrastructure/library.ts';
 
-export function createApp(options: { directory: string; devOrigin?: string; webRoot?: string; registry?: RegistryPort }) {
+export function createApp(options: { directory: string; devOrigin?: string; webRoot?: string; registry?: RegistryPort; providerTimeoutMs?:number }) {
   const store = new Store(options.directory);
   const registry = options.registry ?? createRegistry();
   let providers: Providers;
-  try { providers=new Providers(store); } catch (e) { store.close(); throw e; }
+  try { providers=new Providers(store,options.providerTimeoutMs); } catch (e) { store.close(); throw e; }
   const engine = new Engine(new SqliteRunRepository(store),registry,providers);
   const prompts = new PromptLibrary(store);
   const app = Fastify({ logger: false, bodyLimit: 1048576 });

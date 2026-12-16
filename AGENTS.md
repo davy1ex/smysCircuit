@@ -50,3 +50,7 @@ Every future user-facing feature slice must include automated verification, an a
 ## C003.5 operator workspace
 
 C003.5 adds workflow-derived operator presentation and expanded text and Markdown surfaces. Keep the same editor, persistence, execution and human interaction lifecycle. Exposure is portable and restricted to manifest-declared controls. Human requests remain accessible while waiting. Use deterministic fixtures for verification and obtain owner approval before live inference. Stop at C003.5. Monitor Mode and Genesis Machine are planned for C003.6. C004 requires separate approval.
+
+## C003.5.1 correction
+
+Operator interaction supplements the circuit editor. Keep the canvas visible alongside the right-hand Operator Dock. Use Follow Run and Selected Node with shared execution state and human drafts. Legacy defaults must exclude private context and system configuration. Preserve explicit exposure settings and the existing inference deadline. Stop for owner acceptance before C003.6 or C004.

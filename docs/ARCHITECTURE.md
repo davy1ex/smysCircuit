@@ -110,3 +110,7 @@ The generic component contract exposes requestInteraction and resume for human b
 ## C003.5 presentation boundary
 
 The existing Bench composes the editor and OperatorWorkspace from the same graph, run subscription and action handler. The canvas remains mounted and sized while concealed. The workspace stores per-tab mode preferences. Manifest-declared controls describe eligible fields and text ports. Revisioned workflow definitions store exposure labels, order and optional collapsed results. The engine does not schedule or execute presentation controls.
+
+## C003.5.1 split workspace
+
+Operator interaction supplements the circuit editor. OperatorDock consumes the existing graph, manifest catalog, run snapshot and human action handler. The editor owns selection and explicit canvas navigation. The workspace owns per-workflow display preferences. No dock execution state or scheduler is introduced. Manifest default-exposure metadata supplies a read-only presentation fallback for legacy definitions.

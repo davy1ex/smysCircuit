@@ -115,3 +115,20 @@ Every future user-facing feature slice must include automated verification, an a
 | OP-08 | I,E,M | Brain Gym completes from topic to feedback; all examples remain accessible |
 
 Open Brain Gym, select Operator, enter a topic and click Run after approving the provider destination and request budget. Read the exercise, enter your own answer and submit it. Read the evaluation, expand the Markdown and return to Editor to inspect the request. Repeat with a second workflow tab while waiting. In I Didn't Ask You To, review the proposal and test edited approval, original approval and rejection on separate runs. Use a dedicated test database for live review. Fixture screenshots are linked in [Workflow demos](WORKFLOW_DEMOS.md). Owner review and physical trackpad testing remain separate.
+
+## C003.5.1 owner review
+
+| ID | Levels | Pass condition |
+|---|---|---|
+| DOCK-01 | E,M | Canvas stays visible and its viewport survives dock toggling |
+| DOCK-02 | E,M | Resize and reopen each workflow independently |
+| DOCK-03 | E | Follow Run tracks real streaming and committed output |
+| DOCK-04 | E,M | Select nodes, inspect declared presentations and preserve drafts |
+| DOCK-05 | I,E | Pending actions remain visible and single-use |
+| DOCK-06 | E | Legacy definitions work without exposing system or private context |
+| DOCK-07 | I,E,M | Brain Gym and original or edited approval complete |
+| DOCK-08 | I,E | Failed component, partial output and sanitized evidence are visible |
+
+Open Brain Gym from Workflows → Examples. Toggle the operator dock on the left rail and enter a learning topic. Select a trusted configured provider on Shared model before running. A live review requires owner authorization for the provider and call budget. Run, read the exercise, enter an answer and submit it. Observe the evaluator, read feedback and inspect Raw on the model node. Switch to Selected Node while waiting and return to Follow Run. Check that the draft survives switching workflows. Resize the divider, close and reopen the dock, then reload.
+
+For approval, open I Didn't Ask You To and test original approval and edited approval in separate authorized runs. For failure review, inspect the failed node and its sanitized evidence. Skipped nodes are downstream consequences. Physical trackpad behavior and live model quality require owner review.

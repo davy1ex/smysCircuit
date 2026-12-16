@@ -281,3 +281,18 @@ Lint, typecheck, 33 unit/integration/architecture tests and production build pas
 The registered component supports approval, review and edit, and human response. Automated verification follows below. Owner acceptance remains pending.
 
 C003.2 verification passed lint, typecheck, 34 unit/integration/architecture tests, production build and 14 existing production Chrome tests. An initial architecture check caught a sibling-feature import; the reusable interaction view moved to entities and the checks passed. Browser acceptance for the new controls is part of C003.3.
+
+## C003.5.1 — Operator Dock correction
+
+Implementation is ready for owner acceptance. The split dock, legacy defaults, human priority and sanitized failure evidence are covered by the production browser and deterministic integration tests.
+
+| Gate | Result |
+|---|---|
+| `npm ci --offline` | Passed, 327 packages installed, 0 vulnerabilities reported |
+| `npm run check` | Passed lint, typecheck and 43 unit, integration and architecture tests |
+| `npm run build` | Passed, existing Vite chunk-size warning remains |
+| `CAPTURE_C00351=1 npm run test:e2e -- --max-failures=1` | Passed all 25 production Chrome tests |
+
+The offline install reported unapproved install-script notices for esbuild and fsevents. The build and tests completed. Initial checks caught dependency-boundary violations and browser assertions tied to the previous presentation. Those were corrected before the final passing run.
+
+The [diagnosis](C003_5_1_DIAGNOSIS.md) records read-only findings from the owner database. A shortened deterministic deadline reproduced the partial-stream timeout path. Production timeout remains 60 seconds. No live inference or probe was performed. Physical trackpad behavior, live model quality and owner acceptance remain unverified. Screenshots are linked in [Workflow demos](WORKFLOW_DEMOS.md).

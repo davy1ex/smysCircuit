@@ -132,3 +132,11 @@ Choose Operator after opening any of the first seven examples. Their portable de
 [Brain Gym before submission](images/c0035-brain-before.png) · [Evaluation](images/c0035-brain-after.png) · [Markdown viewer](images/c0035-markdown.png) · [Expanded text](images/c0035-text-editor.png) · [Human review](images/c0035-human-review.png) · [Edited draft](images/c0035-human-edit.png)
 
 These screenshots show deterministic local fixture output from the production build. They establish interface behavior and do not establish model quality. Follow the [manual acceptance checklist](ACCEPTANCE.md) for owner review.
+
+## C003.5.1 split-view recording
+
+All existing portable examples remain usable. Open the dock from the workspace rail. Brain Gym also works when its saved definition predates exposure settings. Follow Run shows the exercise and the required answer while the canvas stays visible. Selected Node exposes declared presentations and preserves unsent drafts.
+
+The production-browser screenshots use deterministic local fixture responses and a legacy Brain Gym definition. They demonstrate presentation and execution flow, with model quality left for live owner review.
+
+[Generation](images/c00351-generation.png) · [Human response](images/c00351-human.png) · [Evaluation](images/c00351-evaluation.png) · [Completion](images/c00351-completion.png)
