@@ -463,7 +463,9 @@ export class Engine {
       const cancelled = controller.signal.aborted;
       run.status = cancelled ? 'cancelled' : 'failed';
       run.error = cancelled ? 'Cancelled by operator' : signal.aborted ? 'Execution timed out' : safeMessage(e);
-      if (current) { current.status = cancelled ? 'cancelled' : 'failed'; current.error = run.error; current.endedAt = now(); this.repo.event(run.id,'node.terminal',current.nodeId,{ status:current.status, error:run.error }); }
+      if (current) { current.status = cancelled ? 'cancelled' : 'failed'; current.error = run.error;
+        if (!cancelled && !signal.aborted && e instanceof SafeError) current.diagnostic={code:e.code,...e.diagnostic};
+        current.endedAt = now(); this.repo.event(run.id,'node.terminal',current.nodeId,{ status:current.status, error:run.error, diagnostic:current.diagnostic }); }
       for (const a of run.attempts) if (a.status === 'queued') { a.status = 'skipped'; a.error = 'Execution stopped before this node'; }
     } finally {
       if (!suspended) {

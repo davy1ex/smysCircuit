@@ -204,3 +204,7 @@ Use Node 24 and run `npm ci && npm run build && npm start`. Open [the workbench]
 6. Export and import the definition. Confirm that import does not run and local bindings are absent.
 
 Review [workflow](docs/images/c0022-workflow.png), [editor](docs/images/c0022-context-editor.png) and [fixture request evidence](docs/images/c0022-isolation.json). Tests use a deterministic loopback fixture. Live inference, physical trackpad behavior and owner acceptance remain pending. The example uses JSON for the context-bearing final user message and plain text when context is empty. The custom type example requires manual registration.
+
+## C003.5.1 review
+
+Use Node 24, then run `npm ci && npm run build && npm start`. Open [the workbench](http://127.0.0.1:4317). Follow the [manual acceptance guide](docs/ACCEPTANCE.md) and review the [Brain Gym screenshots](docs/WORKFLOW_DEMOS.md). Configure and authorize live inference separately. The [runtime diagnosis](docs/C003_5_1_DIAGNOSIS.md) records the read-only findings and limits. Owner acceptance remains pending.

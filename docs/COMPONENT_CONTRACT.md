@@ -15,3 +15,7 @@ Human behavior declares no inference capabilities. A registered component suppli
 ## C003.5 operator controls
 
 A manifest may declare an `operator` list. Input controls reference a field with a text, documents or messages editor. Result controls reference a single text input or output port. Status controls describe node status. Human controls identify human behavior, and pending interactions are always shown. The registry checks references. Workflow nodes optionally store control IDs, labels, order and result collapse preferences. Provider fields cannot be exposed as input controls.
+
+## C003.5.1 default presentations
+
+A manifest input or result may set `defaultExposure` for legacy workflows whose nodes have no exposure configuration. The built-in defaults cover ordinary text input and model response. System instructions, context and messages have no default exposure. Explicit node settings, including an empty list, remain authoritative. Selected Node can inspect declared presentations independently of exposure, with sensitive editors behind a disclosure. Human actions are always available while waiting.

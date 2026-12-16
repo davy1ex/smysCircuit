@@ -57,3 +57,10 @@
 - Collected eight numbered, portable workflows in the example library, with Context Laboratory under Diagnostics.
 - Added a workflow review guide, representative layout screenshots and recording acceptance instructions.
 - Verified template isolation, provider binding, execution and portable roundtrips with local fixtures.
+
+### C003.5.1
+
+- Replace full-screen Operator Mode with a persistent, resizable split dock.
+- Add safe legacy presentation defaults, runtime following and selected-node inspection.
+- Keep human actions prominent and render complete proposals as Markdown.
+- Surface sanitized provider failure diagnostics and preserve uncommitted output for review.

@@ -32,3 +32,7 @@ Choose the commit from Git history and use a fresh owner-only data directory. Re
 ## C003.5 recording preparation
 
 Open the example in Editor, switch to Operator and show the same workflow without starting a run. After separately authorizing the provider and request budget, record Brain Gym before submission and after evaluation. Expand the result and return to the circuit. Record the human review and edited draft in I Didn't Ask You To. Repeat for rejection if budget permits. Reference the fixture screenshots in [Workflow demos](WORKFLOW_DEMOS.md). Keep Monitor Mode and Genesis Machine for C003.6.
+
+## C003.5.1 recording
+
+Open Brain Gym and toggle the Operator Dock. Fit the canvas explicitly if needed. Record the topic, observed Exercise Generator streaming, the waiting Human Response node and the complete question. Enter and submit an answer, then record evaluator streaming and committed feedback. Inspect the provider request in Raw. Use a dedicated test database for any separately authorized live review. The linked [fixture screenshots](WORKFLOW_DEMOS.md) provide a reproducible reference.

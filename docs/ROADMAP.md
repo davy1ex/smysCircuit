@@ -49,3 +49,7 @@ C003 Human Interlock and C004 Human Profile and File Context remain subject to o
 ## C003.5 and next planned slice
 
 C003.5 provides expanded reading and editing, workflow-derived Operator Mode and operator-ready demonstrations. Owner acceptance remains pending. C003.6 is planned for read-only Monitor Mode and Genesis Machine. Both require separate approval. C004 remains outside this checkpoint.
+
+## C003.5.1 correction
+
+C003.5.1 corrects the operator presentation and adds runtime failure diagnostics. Owner acceptance remains pending. C003.6 and C004 require separate approval.

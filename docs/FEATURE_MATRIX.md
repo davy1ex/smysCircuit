@@ -37,3 +37,11 @@ See [Audit](ARCHITECTURE_AUDIT.md) and [Testing](TESTING.md) for verification sc
 | Operator Mode | Implemented | operator.spec, operator.test | Workflow-derived controls only |
 | Expanded text and Markdown | Implemented | expanded-surfaces.spec, markdown.test | Clipboard support depends on browser permissions |
 | Operator demonstrations | Implemented | operator.spec, circuit.test | Context Laboratory remains diagnostic |
+
+## C003.5.1 correction
+
+| Capability | Status | Evidence | Limits |
+|---|---|---|---|
+| Operator Dock | Implemented | operator.spec | Desktop split view, per-workflow browser preferences |
+| Legacy presentation defaults | Implemented | operator.spec | No saved definition rewrite |
+| Sanitized failure diagnostics | Implemented | circuit.test, operator.spec | Historical runs may lack diagnostic codes |

@@ -189,6 +189,7 @@ test('failure shows the failed node and uncommitted output without retry',async(
     expect(failed.attempts.find(a=>a.nodeId==='llm')?.outputs).toBeUndefined();
     await alert.getByRole('button',{name:'Provider evidence'}).click();
     await expect(visible(page).getByRole('button',{name:'Raw',exact:true})).toHaveClass('active');
+    await expect(visible(page).locator('.inspector-content')).toContainText('STREAM');
     expect(f.requests).toHaveLength(1);
   } finally {await f.close();}
 });

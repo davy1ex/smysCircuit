@@ -11,9 +11,9 @@ import { fixture } from '../fixtures/provider.ts';
 import type { FixtureMode } from '../fixtures/provider.ts';
 import type { Provider, Run, RunPlan, WorkflowRecord, RunEvent } from '@circuits/contracts';
 
-async function setup(registry?:RegistryPort) {
+async function setup(registry?:RegistryPort,providerTimeoutMs?:number) {
   const directory=mkdtempSync(join(tmpdir(),'circuits-test-'));
-  const server=createApp({directory,registry});
+  const server=createApp({directory,registry,providerTimeoutMs});
   await server.app.listen({host:'127.0.0.1',port:0});
   const base='http://127.0.0.1:'+(server.app.server.address() as AddressInfo).port;
   async function req<T>(path:string,method='GET',body?:unknown, extra:Record<string,string>={}) {
@@ -643,5 +643,43 @@ test('recording collection instantiates, runs and roundtrips without altering te
       const current=(await s.req<WorkflowRecord>('/workflows/'+a.data.id)).data;
       assert.equal((await s.req('/workflows/'+a.data.id,'DELETE',{revision:current.revision})).status,200);
     }
+  } finally {await s.close();await f.close();}
+});
+
+test('a stream that remains open reaches the absolute deadline with uncommitted evidence',async()=>{
+  const f=await fixture('slow');const s=await setup(undefined,250);
+  try {
+    await configure(s,f.endpoint,true,'private-test-key');
+    const w=(await s.req<WorkflowRecord[]>('/workflows')).data[0]!;
+    const result=await s.wait((await start(s,w)).id);
+    const failed=result.attempts.find(a=>a.nodeId==='llm')!;
+    assert.equal(result.status,'failed');
+    assert.equal(failed.status,'failed');
+    assert.equal(failed.error,'Provider timed out');
+    assert.deepEqual(failed.diagnostic,{code:'TIMEOUT',stage:'streaming',timeoutMs:250});
+    assert.ok(failed.partial?.length);
+    assert.equal(failed.outputs,undefined);
+    assert.equal(result.attempts.find(a=>a.nodeId==='viewer')?.status,'skipped');
+    assert.ok(!JSON.stringify(result).includes('private-test-key'));
+    assert.equal(f.requests.length,1);
+    const persisted=(await s.req<Run>('/runs/'+result.id)).data;
+    assert.deepEqual(persisted.attempts.find(a=>a.nodeId==='llm')?.diagnostic,failed.diagnostic);
+  } finally {await s.close();await f.close();}
+});
+test('provider failures expose safe classifications without response bodies',async()=>{
+  const f=await fixture('malformed');const s=await setup();
+  try {
+    await configure(s,f.endpoint);
+    const w=(await s.req<WorkflowRecord[]>('/workflows')).data[0]!;
+    for(const [mode,code] of [['malformed','INVALID_RESPONSE'],['error','PROVIDER_STATUS'],['truncated','STREAM'],['length','TRUNCATED']] as const) {
+      f.setMode(mode);
+      const result=await s.wait((await start(s,w)).id);
+      const diagnostic=result.attempts.find(a=>a.nodeId==='llm')?.diagnostic;
+      assert.equal(diagnostic?.code,code);
+      assert.equal(diagnostic?.stage,mode==='error'?'connecting':'streaming');
+      if(mode==='error') assert.equal(diagnostic?.httpStatus,500);
+      assert.ok(!JSON.stringify(result).includes('secret provider error'));
+    }
+    assert.equal(f.requests.length,4);
   } finally {await s.close();await f.close();}
 });

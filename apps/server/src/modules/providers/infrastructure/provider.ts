@@ -33,7 +33,7 @@ function dto(row: Row, trusted: boolean, envKey?:string): Provider {
 export class Providers implements ProviderGateway {
   private envEnabled=false;
   private envKey?:string;
-  constructor(private store: Store) {
+  constructor(private store: Store, private readonly timeoutMs=60_000) {
     const endpoint=process.env.CIRCUITS_PROVIDER_ENDPOINT, model=process.env.CIRCUITS_PROVIDER_MODEL;
     this.envKey=process.env.CIRCUITS_PROVIDER_KEY;
     if (endpoint || model || this.envKey) {
@@ -132,8 +132,9 @@ export class Providers implements ProviderGateway {
     }
     const key = row.id==='environment' ? this.envKey : row.secret ? this.store.decrypt(row.secret, row.id, row.endpoint) : undefined;
     if (signal.aborted) throw new SafeError('CANCELLED', 'Cancelled');
-    const combined = AbortSignal.any([signal, AbortSignal.timeout(60000)]);
+    const combined = AbortSignal.any([signal, AbortSignal.timeout(this.timeoutMs)]);
     onSend(payload);
+    let stage: 'connecting'|'reading'|'streaming' = 'connecting';
     try {
       const response = await new Promise<import('node:http').IncomingMessage>((resolve, reject) => {
         const req = (url.protocol === 'https:' ? httpsRequest : httpRequest)(url, {
@@ -143,7 +144,12 @@ export class Providers implements ProviderGateway {
         }, resolve);
         req.on('error', reject); req.end(body);
       });
-      if (response.statusCode !== 200) { response.destroy(); throw new SafeError('PROVIDER_STATUS', 'Provider returned HTTP ' + response.statusCode, 502); }
+      if (response.statusCode !== 200) {
+        const httpStatus=response.statusCode;
+        response.destroy();
+        throw new SafeError('PROVIDER_STATUS', 'Provider returned HTTP ' + httpStatus, 502, {stage, httpStatus});
+      }
+      stage = row.stream ? 'streaming' : 'reading';
       let total = 0, output = '';
       const add = (s: string) => {
         output += s;
@@ -194,10 +200,15 @@ export class Providers implements ProviderGateway {
       if (!output.trim()) throw new SafeError('EMPTY', 'Provider returned empty text', 502);
       return output;
     } catch (e) {
-      if (e instanceof SafeError) throw e;
-      if (signal.aborted) throw new SafeError('CANCELLED', 'Cancelled');
-      if (combined.aborted) throw new SafeError('TIMEOUT', 'Provider timed out', 504);
-      throw new SafeError('NETWORK', 'Provider response or connection failed', 502);
+      if (e instanceof SafeError) {
+        if (!e.diagnostic) e.diagnostic={stage};
+        throw e;
+      }
+      if (signal.aborted) throw new SafeError('CANCELLED', 'Cancelled', 400, {stage});
+      if (combined.aborted) throw new SafeError('TIMEOUT', 'Provider timed out', 504, {stage, timeoutMs:this.timeoutMs});
+      if (e instanceof SyntaxError || e instanceof z.ZodError)
+        throw new SafeError('INVALID_RESPONSE', 'Provider returned an invalid response', 502, {stage});
+      throw new SafeError('NETWORK', 'Provider response or connection failed', 502, {stage});
     }
   }
 }
