@@ -1,18 +1,20 @@
 # Current product sequence
 
-C002.3 is the current implementation checkpoint, pending owner acceptance. C003 requires separate owner approval. The mandatory video demonstrations remain Controlled Amnesia, Human Interlock and Copium Detector.
+C003 is owner-approved for implementation. C002.3 owner acceptance remains pending.
 
-| Slice | Outcome | Architectural prerequisites |
-|---|---|---|
-| C002.3 — Workflow Workspace | Implemented, owner review pending | Independent editors, lifecycle, clipboard, portability and examples |
-| C003 — Human Interlock | Task Decoder and durable approve/edit/reject gate | Validated task schema, persisted gate decisions, resumable execution and single-use authorization |
-| C004 — Human Profile & File Context | Explicit profile and authorized file sources | Local source bindings, file access threat model, sensitivity and destination-bound disclosure |
-| C005 — Copium Detector | Reusable audit branches and synthesis | C004 sources, role contracts and fan-in; preserve uncertainty and human judgment |
-| C006 — Component Workshop | Practical reviewed component contribution workflow | Existing registry, expanded developer tooling and review guidance |
-| C007 — Circuit Architect, experimental | Explore assisted graph construction | Validated inert graph proposals and explicit execution authorization |
-| C008 — Community & Release | Review community contribution and release evidence | License approval, security review, owner acceptance and real demo evidence |
+| Slice | Outcome |
+|---|---|
+| C001 — Live Wire | Basic observable inference |
+| C002 — Controlled Amnesia and explicit inputs | Explicit prompts, provider and context |
+| C002.1 — Execution visualization | Observed node and wire activity |
+| C002.2 — Data Protocol & Context | Typed, ordered context |
+| C002.3 — Workflow Workspace | Independent workflow tabs and editing |
+| C003 — Human Interlock & Human-in-the-Loop | Durable operator decisions and Brain Gym |
+| C004 — Human Profile & File Context | Explicit local sources |
+| C005 — Component Workshop & Community Extensions | Reviewed source contributions |
+| C006 — Recording preparation and public release | Owner-approved release evidence |
 
-No additional mandatory video scope is approved here. The [audit](ARCHITECTURE_AUDIT.md#c0023-readiness) proposes an implementation order for C002.3. Future slices require owner approval. The original sequence below is retained for historical context.
+Copium Detector is a future demonstration using explicit human principles. Circuit Architect remains optional and experimental. Benchmarking, parameter sweeps, advanced instrumentation, loops, autonomous evolution, Python execution and parallel scheduling remain in the backlog. Future slices require owner approval.
 
 ## Historical roadmap
 

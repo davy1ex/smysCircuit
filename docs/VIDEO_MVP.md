@@ -7,8 +7,12 @@ Set a neutral task and a separate strong personal opinion. Feed same model and s
 
 Comedy: everyone sells more memory, we build a memory switch. Acceptance: actual wire controls inclusion; no implicit memory or stale artifact leakage. Saved circuit can be used on another question.
 
+## C003 recording direction
+
+Thinking Circuits gives humans control over explicit intellectual workflows. The recording sequence and historical checkout procedure are in [Recording plan](RECORDING_PLAN.md). Brain Gym is a single exercise circuit with a human answer and feedback. It makes no claim of demonstrated educational benefit. Task Decoder produces a readable proposal for human review.
+
 ## D2 — Human Interlock
-Input deliberately ambiguous: “Let's think about building an application.” Task Decoder proposes task, constraints, criteria and plan. Interlock waits; show downstream blocked state and zero executor calls. Edit to “Discuss concept only; no implementation.” Approve; executor consumes exact approved task. Repeat with reject and verify no executor call. Restart during waiting and recover or explicitly fail safely per EXECUTION. No need for actual code generation or external actions.
+Input deliberately ambiguous: “Let’s discuss an idea for an application.” Task Decoder proposes task, constraints, criteria and plan. Interlock waits; show downstream blocked state and zero executor calls. Edit to “Discuss concept only; no implementation.” Approve; executor consumes exact approved task. Repeat with reject and verify no executor call. Restart during waiting and recover or explicitly fail safely per EXECUTION. No need for actual code generation or external actions.
 
 Comedy: humanity invented AI; we invented a safety interlock. Acceptance: visible pause, edit, approved task only, durable state, rejection prevents work.
 
