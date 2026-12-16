@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ReactFlow, Background, BackgroundVariant, Controls, useReactFlow, useViewport } from '@xyflow/react';
 import type { Connection, Edge, NodeChange, EdgeChange, NodeTypes } from '@xyflow/react';
 import { compatibleTypes } from '@circuits/contracts';
-import type { DataTypeDescriptor, Manifest, Provider, WorkflowRecord, Run, RunPlan, RunEvent, RunScope } from '@circuits/contracts';
+import type { DataTypeDescriptor, Manifest, Provider, WorkflowRecord, Run, RunPlan, RunEvent, RunScope, HumanAction, Interaction } from '@circuits/contracts';
+import {HumanInteraction} from '../../entities/human-interaction/index.tsx';
 import { CircuitCard, NodeControls, defaultNodeWidth } from '../../features/circuit-node/index.tsx';
 import type { CircuitFlowNode } from '../../features/circuit-node/index.tsx';
 import type { EditorProps } from './workspace.tsx';
@@ -20,7 +21,7 @@ import type { SignalEdge } from '../../features/signal-wire/index.tsx';
 
 const nodeTypes: NodeTypes = { circuit:CircuitCard };
 const edgeTypes = { signal:SignalWire };
-const terminal = (r?: Run) => !!r && !['queued','running'].includes(r.status);
+const terminal = (r?: Run) => !!r && !['queued','running','waiting_for_human'].includes(r.status);
 const id = () => crypto.randomUUID();
 
 export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onRunStarted,onRunFinished,onStatus,tabBar,clipboard,editorRef}:EditorProps) {
@@ -170,7 +171,14 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
       return {...g,edges:g.edges.map(e=>order.has(e.id)?{...e,order:order.get(e.id)!}:e)};
     });
   },[edit]);
-  const controls = useMemo(()=>({update,resize,inspect,providers,bindings,selectProvider,portAction,ordered,reorder,promptLibrary:(nodeId:string)=>setPromptDialog({nodeId}),configs:Object.fromEntries((graph?.nodes ?? []).map(n=>[n.id,n.config]))}),[update,resize,inspect,providers,bindings,selectProvider,portAction,graph,ordered,reorder]);
+  const respond=useCallback(async(interaction:Interaction,action:HumanAction)=>{
+    const r=await api<Run>('/workflows/'+initial.id+'/runs/'+interaction.runId+'/interactions/'+interaction.id,'POST',action);
+    setRun(r);setRuns(old=>[r,...old.filter(x=>x.id!==r.id)]);
+    if(terminal(r)) onRunFinished(r); else onRunStarted(r);
+  },[initial.id,onRunFinished,onRunStarted]);
+  const pending=run?.status==='waiting_for_human' && activeRun?.id===run.id
+    ? run.attempts.find(a=>a.status==='waiting_for_human')?.interaction : undefined;
+  const controls = useMemo(()=>({update,resize,inspect,providers,bindings,selectProvider,portAction,ordered,reorder,respond,promptLibrary:(nodeId:string)=>setPromptDialog({nodeId}),configs:Object.fromEntries((graph?.nodes ?? []).map(n=>[n.id,n.config]))}),[update,resize,inspect,providers,bindings,selectProvider,portAction,graph,ordered,reorder,respond]);
   const nodes: CircuitFlowNode[] = useMemo(()=>graph?.nodes.flatMap(n=>{
     const m=manifest(n.type,n.version) ?? {
       typeId:n.type,version:n.version,label:'Unresolved · '+n.label,category:'Unresolved',
@@ -183,12 +191,12 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
     const upstream=incoming ? run?.attempts.find(a=>a.nodeId===incoming.source) : undefined;
     return [{id:n.id,type:'circuit' as const,position:n.position,selected:selectedIds.includes(n.id),dragHandle:'.node-header',
       style:{width:n.size?.width ?? defaultNodeWidth(m), ...(n.size ? {height:n.size.height} : {})},
-      data:{node:n,manifest:m,attempt:a,pinned:!!pins[n.id],earlier,
+      data:{node:n,manifest:m,attempt:a,canRespond:!!pending && pending.nodeId===n.id && a?.component?.type===n.type && a?.component?.version===n.version,pinned:!!pins[n.id],earlier,
         executionStatus:execution?.runId===run?.id ? execution?.nodes[n.id] : currentAttempt?.status,
         stale:!!currentAttempt && (dirty || run?.revision!==record?.revision),
         connected:Object.fromEntries(graph.edges.filter(e=>e.enabled && e.target===n.id).map(e=>[e.targetPort,(graph.nodes.find(s=>s.id===e.source)?.label ?? e.source)+' / '+e.sourcePort])),
         preview:upstream?.status==='running' ? upstream.partial : undefined}}];
-  }) ?? [],[graph,manifest,run,selected,selectedIds,pins,runs,execution,dirty,record?.revision]);
+  }) ?? [],[graph,manifest,run,selected,selectedIds,pins,runs,execution,dirty,record?.revision,pending]);
   const edges: SignalEdge[] = useMemo(()=>graph?.edges.map(e=>({id:e.id,source:e.source,target:e.target,sourceHandle:e.sourcePort,targetHandle:e.targetPort,
     selected:edgeSelected===e.id, type:'signal' as const,
     data:{signalType:(()=>{const n=graph.nodes.find(n=>n.id===e.source);return n && manifest(n.type,n.version)?.outputs.find(p=>p.id===e.sourcePort)?.type;})(),
@@ -440,7 +448,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
       <button className="toolbar-action save-indicator" data-state={saveState} title={saveError || 'Save workflow (Cmd/Ctrl+S)'} onClick={()=>void flush(true)} aria-live="polite">
         <Icon name="save" size={16}/> {saveState==='saving' ? 'Saving' : saveState==='failed' || saveState==='conflict' ? 'Save failed' : saveState==='pending' ? 'Saving' : 'Saved'}
       </button>
-      <button className="primary" title={activeRun ? 'One execution is already active' : probing ? 'Provider probe is active' : 'Run workflow (Cmd/Ctrl+Enter)'} onClick={()=>void start()} disabled={busy || !!activeRun || probing || (!!run && !terminal(run))}><Icon name="play" size={16}/> Run</button>
+      <button className="primary" title={activeRun?.status==='waiting_for_human' ? 'A run is waiting for human input' : activeRun ? 'One execution is already active' : probing ? 'Provider probe is active' : 'Run workflow (Cmd/Ctrl+Enter)'} onClick={()=>void start()} disabled={busy || !!activeRun || probing || (!!run && !terminal(run))}><Icon name="play" size={16}/> Run</button>
       <button className="stop" onClick={()=>void stop()} disabled={activeRun?.workflowId!==initial.id}><Icon name="stop" size={16}/> Stop</button>
       <button className="toolbar-action" onClick={()=>setPromptDialog({})}>Prompts</button>
       <button className="toolbar-action" onClick={()=>importFile.current?.click()}>Import</button>
@@ -478,6 +486,10 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
           setSelectedIds(next);setSelected(next.at(-1));setEdgeSelected(undefined);
         }}>
 
+        {pending && !graph.nodes.some(n=>n.id===pending.nodeId && run?.attempts.find(a=>a.nodeId===n.id)?.component?.type===n.type &&
+          run?.attempts.find(a=>a.nodeId===n.id)?.component?.version===n.version) &&
+          <div className="pending-fallback"><p>Waiting in the saved execution snapshot</p>
+            <HumanInteraction key={pending.id} interaction={pending} onAction={a=>respond(pending,a)}/></div>}
         <NodeControls.Provider value={controls}>
           <ReactFlow key={newKey} nodes={renderedNodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} onNodesChange={handleNodes}
             multiSelectionKeyCode={['Meta','Control']}
@@ -541,6 +553,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
       <button onClick={()=>setInspector(!inspector)}>{inspector?'▾':'▴'} Inspector</button>
       <button onClick={()=>setConsoleOpen(!consoleOpen)}>{consoleOpen?'▾':'▴'} Console</button>
       <span className="toolbar-spacer" />
+      {activeRun?.workflowId===initial.id && activeRun.status==='waiting_for_human' && run?.id!==activeRun.id &&
+        <button onClick={()=>void api<Run>('/runs/'+activeRun.id).then(setRun).catch(e=>setNotice(message(e)))}>Return to waiting run</button>}
       <span className="run-state">{run ? run.status + ' · ' + run.calls + ' calls' : 'No execution yet'}</span>
       <select aria-label="Run history" value={run?.id ?? ''} onChange={e=>{const r=runs.find(r=>r.id===e.target.value);if(r) setRun(r);}}>
         <option value="" disabled>Run history</option>{run && !runs.some(r=>r.id===run.id) && <option value={run.id}>{run.id.slice(0,8)}</option>}

@@ -30,3 +30,7 @@ Before file access, define explicit roots, canonical path and symlink handling, 
 ## Audit classification
 
 No credential disclosure or network-policy bypass was demonstrated by the reviewed tests. Confirmed implementation limits include plaintext local run data and DNS resolution outside the HTTP timeout. Potential risks include unmarked secrets, prompt injection and trusted source code with OS privileges. File sandboxing, tool permissions and durable human decisions are unimplemented protections for future slices. This review did not perform penetration testing.
+
+## C003 human decisions
+
+Human actions are validated and bound to workflow, run and request identity. Acceptance is single-use and committed with the artifact. Local run data includes plaintext proposals and answers. The portable workflow excludes execution history. Human Interlock controls circuit execution only and provides no OS sandbox or filesystem protection.

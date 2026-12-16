@@ -44,3 +44,7 @@ This example replaces the composition in main.ts. Preserve its loopback listener
 The example registers a document-count schema, then a Context source, a counter and a label converter. The generic renderer uses the documents field for the source and standard port controls for the others. tests/unit/context.test.ts exercises the handlers. The custom type integration case in tests/integration/circuit.test.ts injects the registry and verifies commitment, provenance and invalid output rejection. No database migration or scheduler switch is involved.
 
 Config schemas are parsed for validity during graph validation. The parsed result is not substituted for the stored config. Handlers should parse explicitly when relying on Zod defaults or transformations. Manifest configSchema is manually maintained and can drift from config.
+
+## Human components
+
+A reviewed source component may declare human behavior and implement requestInteraction and resume. It must return a typed request and validate the resumed action. No inference capability is available during resume. Register and test it through the existing registry. See [Human interaction](HUMAN_INTERACTION.md).

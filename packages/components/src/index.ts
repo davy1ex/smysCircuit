@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import {humanInterlock} from './human-interlock.ts';
+export {humanInterlock} from './human-interlock.ts';
 import { ComponentError, ComponentRegistry } from '@circuits/component-sdk';
 import type { ComponentDefinition, ComponentContext } from '@circuits/component-sdk';
 import { messagesSchema, contextConfigSchema, contextSchema, makeContextDocument, sensitivitySchema, serializeContext } from '@circuits/contracts';
@@ -54,7 +56,7 @@ export const markdownComponent: ComponentDefinition = {
   async execute(ctx) { textInput(ctx, 'text'); return {}; }
 };
 export function createRegistry() {
-  const registry = new ComponentRegistry().register(textComponent).register(llmComponent).register(markdownComponent);
+  const registry = new ComponentRegistry().register(textComponent).register(llmComponent).register(markdownComponent).register(humanInterlock);
   for (const component of contextComponents) registry.register(component);
   return registry;
 }

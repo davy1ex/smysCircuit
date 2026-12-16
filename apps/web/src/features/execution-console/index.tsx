@@ -6,7 +6,10 @@ const descriptions:Record<string,string>={
   'node.started':'Node started','node.terminal':'Node finished','node.reused':'Pinned output reused',
   'inputs.resolved':'Inputs resolved','request.sent':'Provider request sent',
   'response.first-content':'First response content received','response.delta':'Response content received',
-  'usage.reported':'Provider usage reported','artifact.committed':'Output committed'
+  'human.requested':'Waiting for operator','human.response':'Human response received',
+  'human.approved':'Original proposal approved','human.edited':'Edited proposal approved',
+  'human.submitted':'Human answer submitted','human.rejected':'Interaction rejected','human.cancelled':'Interaction cancelled',
+  'run.resumed':'Execution resumed','usage.reported':'Provider usage reported','artifact.committed':'Output committed'
 };
 function elapsed(at:string,start:string) {
   const ms=Math.max(0,Date.parse(at)-Date.parse(start));

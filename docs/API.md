@@ -37,3 +37,7 @@ All routes are served by app/server.ts under /api. Browser mutations require an 
 Scope modes are workflow, node, upstream and replay with nodeId, optional runId and usePins. The legacy authorization form with sensitivity instead of configured mode remains accepted. Prefer configured mode. Plan and start must use matching scope and call count. Rename uses the revisioned workflow PUT. No API exists for provider deletion, file access or human decisions. Export is generated in the browser.
 
 Provider input requires alias, endpoint, model and stream. Credentials are write-only. External endpoint changes require trust. Prompt builtins cannot be edited or deleted. See [Execution](EXECUTION.md) and [Security](SECURITY.md).
+
+## Human actions
+
+POST `/api/workflows/:id/runs/:runId/interactions/:interactionId` with an action of approve, edit with value, submit with value, reject or cancel. The server validates the mode and scope and returns the updated run. Obsolete requests return 409. GET run and event endpoints expose waiting state and local decision evidence. The active endpoint includes waiting runs.

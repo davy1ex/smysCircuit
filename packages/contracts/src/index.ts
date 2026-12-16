@@ -24,7 +24,7 @@ export type CircuitNode = z.infer<typeof nodeSchema>;
 export type CircuitEdge = z.infer<typeof edgeSchema>;
 export type WorkflowRecord = { id: string; revision: number; definition: Workflow };
 export type Port = { id: string; type: string; required?: boolean; multiple?: boolean };
-export type Field = { key: string; label: string; kind: 'text' | 'provider' | 'mode' | 'json' | 'documents' | 'sensitivity'; multiline?: boolean; overriddenBy?: string };
+export type Field = { key: string; label: string; kind: 'text' | 'provider' | 'mode' | 'json' | 'documents' | 'sensitivity'; multiline?: boolean; overriddenBy?: string; options?:string[] };
 export { explicitMessagesSchema as messagesSchema } from './data.ts';
 import { explicitMessagesSchema as messagesSchema } from './data.ts';
 export type ExplicitMessage = z.infer<typeof messagesSchema>[number];
