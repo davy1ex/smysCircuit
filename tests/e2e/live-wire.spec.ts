@@ -17,12 +17,8 @@ test('production canvas configures, runs and inspects a real fixture stream',asy
     await expect(dialog.getByText('Provider saved.')).toBeVisible();
     await dialog.getByRole('button',{name:'Close settings'}).click();
     await page.getByLabel('LLM Inference provider').selectOption({label:'demo-model · fixture-model'});
-    await page.getByRole('button',{name:'Save •'}).click();
     await page.getByRole('button',{name:'Run'}).click();
-    const review=page.getByRole('dialog',{name:'Review execution'});
-    await expect(review.getByText('fixture-model')).toBeVisible();
-    await review.getByRole('checkbox').check();
-    await review.getByRole('button',{name:'Start run'}).click();
+    await expect(page.getByRole('dialog',{name:'Review execution'})).toHaveCount(0);
     await expect(page.locator('.run-state')).toContainText('succeeded');
     await expect(page.locator('.viewer-scroll')).toContainText('Exact text.');
     expect(f.requests).toHaveLength(1);
@@ -51,14 +47,13 @@ test('editing and dragging do not execute, and blank circuits can be assembled',
   await expect(page.getByRole('textbox',{name:'Task Text',exact:true})).toHaveValue(/explicit input|Edited task/);
   await page.getByRole('textbox',{name:'Task Text',exact:true}).fill('Edited task');
   await expect(page.getByRole('textbox',{name:'Task Text',exact:true})).toHaveValue('Edited task');
-  await expect(page.getByRole('button',{name:'Save •'})).toBeEnabled();
-  await page.getByRole('button',{name:'Save •'}).click();
+  await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
   const header=page.locator('.react-flow__node').filter({hasText:'Task'}).locator('.node-header');
   const box=await header.boundingBox();
   if(!box) throw new Error('Node not visible');
   await page.mouse.move(box.x+30,box.y+15);await page.mouse.down();
   await page.mouse.move(box.x+70,box.y+55,{steps:10});await page.mouse.up();
-  await page.getByRole('button',{name:'Save •'}).click();
+  await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
   await header.click();
   const resize=page.locator('.react-flow__resize-control.handle.bottom.right');
   await resize.hover();
@@ -66,7 +61,7 @@ test('editing and dragging do not execute, and blank circuits can be assembled',
   if(!corner) throw new Error('Resize handle missing');
   await page.mouse.move(corner.x+corner.width/2,corner.y+corner.height/2);await page.mouse.down();
   await page.mouse.move(corner.x+corner.width/2+45,corner.y+corner.height/2+35,{steps:10});await page.mouse.up();
-  await page.getByRole('button',{name:'Save •'}).click();
+  await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
   const saved=await (await page.request.get('/api/workflows')).json();
   expect(saved[0].definition.nodes.find((n:{id:string})=>n.id==='input').size.width).toBeGreaterThan(260);
   await page.getByRole('button',{name:'New'}).click();
@@ -94,7 +89,7 @@ test('editing and dragging do not execute, and blank circuits can be assembled',
   await page.getByRole('button',{name:'Connect input Markdown Viewer text'}).focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('.react-flow__edge')).toHaveCount(2);
-  await page.getByRole('button',{name:'Save •'}).click();
+  await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
   await page.keyboard.press('/');
   await expect(page.getByLabel('Search components')).toBeFocused();
   await page.getByLabel('Search components').fill('markdown');
@@ -113,10 +108,8 @@ test('stop aborts a visible partial stream without committing the viewer',async(
     await expect(dialog.getByText('Provider saved.')).toBeVisible();
     await dialog.getByRole('button',{name:'Close settings'}).click();
     await page.getByLabel('LLM Inference provider').selectOption({label:'slow-model · slow-fixture'});
-    await page.getByRole('button',{name:'Save •'}).click();
+    await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
     await page.getByRole('button',{name:'Run'}).click();
-    await page.getByRole('dialog',{name:'Review execution'}).getByRole('checkbox').check();
-    await page.getByRole('button',{name:'Start run'}).click();
     await expect(page.locator('.partial-label').first()).toBeVisible();
     await expect(page.locator('.wire-pulse').first()).toBeAttached();
     await page.getByRole('button',{name:'Toggle execution console'}).click();
@@ -130,4 +123,117 @@ test('stop aborts a visible partial stream without committing the viewer',async(
     await expect.poll(()=>f.closed).toBe(1);
     expect(f.requests).toHaveLength(1);
   } finally {await f.close();}
+});
+
+test('Run uses the latest edit during a delayed autosave and on repeated keyboard runs',async({page})=>{
+  const f=await fixture('stream');
+  try {
+    await page.goto('/');
+    await page.getByRole('button',{name:'Providers',exact:true}).click();
+    const dialog=page.getByRole('dialog',{name:'Provider settings'});
+    await dialog.getByLabel('Alias',{exact:true}).fill('repeat-model');
+    await dialog.getByLabel('Endpoint base URL').fill(f.endpoint);
+    await dialog.getByLabel('Model ID').fill('repeat-fixture');
+    await dialog.getByRole('button',{name:'Save profile'}).click();
+    await expect(dialog.getByText('Provider saved.')).toBeVisible();
+    await dialog.getByRole('button',{name:'Close settings'}).click();
+    await page.getByLabel('LLM Inference provider').selectOption({label:'repeat-model · repeat-fixture'});
+    await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
+
+    let release!:()=>void, started!:()=>void;
+    const gate=new Promise<void>(r=>{release=r;});
+    const intercepted=new Promise<void>(r=>{started=r;});
+    let first=true;
+    await page.route('**/api/workflows/*',async route=>{
+      if(route.request().method()!=='PUT' || !first) {await route.continue();return;}
+      first=false;
+      const response=await route.fetch();
+      started();await gate;await route.fulfill({response});
+    });
+    const input=page.getByRole('textbox',{name:'Task Text',exact:true});
+    await input.fill('Earlier edit');
+    await intercepted;
+    await input.fill('Latest edit while saving');
+    await page.getByRole('button',{name:'Run',exact:true}).click();
+    await input.press('Control+Enter');
+    await expect(page.getByRole('dialog',{name:'Review execution'})).toHaveCount(0);
+    release();
+    await expect.poll(()=>f.requests.length).toBe(1);
+    await expect(page.locator('.run-state')).toContainText('succeeded');
+    expect((f.requests[0]!.body.messages as {content:string}[]).at(-1)!.content).toBe('Latest edit while saving');
+    await page.unroute('**/api/workflows/*');
+    for(let i=0;i<2;i++) {
+      await input.fill('Keyboard edit '+i);
+      await input.press('Enter');
+      await input.press('Control+Enter');
+      await expect.poll(()=>f.requests.length).toBe(i+2);
+      await expect(page.locator('.run-state')).toContainText('succeeded');
+      expect((f.requests[i+1]!.body.messages as {content:string}[]).at(-1)!.content).toBe('Keyboard edit '+i+'\n');
+    }
+    await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
+    await page.reload();
+    await expect(input).toHaveValue('Keyboard edit 1\n');
+  } finally {await f.close();}
+});
+
+test('save failure and revision conflict preserve edits and offer recovery',async({page})=>{
+  await page.goto('/');
+  const input=page.getByRole('textbox',{name:'Task Text',exact:true});
+  await expect(input).toBeVisible();
+  await page.route('**/api/workflows/*',async route=>{
+    if(route.request().method()==='PUT') await route.fulfill({status:503,json:{code:'UNAVAILABLE',message:'Storage unavailable'}});
+    else await route.continue();
+  });
+  await input.fill('Keep this edit');
+  await expect(page.getByRole('alert')).toContainText('Storage unavailable');
+  await expect(input).toHaveValue('Keep this edit');
+  await page.unroute('**/api/workflows/*');
+  await page.getByRole('button',{name:'Retry save'}).click();
+  await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
+  const workflows=await (await page.request.get('/api/workflows')).json();
+  const selected=await page.getByLabel('Workflow',{exact:true}).inputValue();
+  const remote=workflows.find((w:{id:string})=>w.id===selected);
+  remote.definition.nodes[0].config.text='Other editor';
+  const response=await page.request.put('/api/workflows/'+selected,{
+    headers:{origin:'http://127.0.0.1:4399'},data:{revision:remote.revision,graph:remote.definition}
+  });
+  expect(response.ok()).toBeTruthy();
+  await input.fill('Local conflict edit');
+  await expect(page.getByRole('alert')).toContainText('Revision conflict');
+  await expect(input).toHaveValue('Local conflict edit');
+  page.once('dialog',d=>d.accept());
+  await page.getByRole('button',{name:'Keep local edits'}).click();
+  await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
+  await page.reload();
+  await expect(input).toHaveValue('Local conflict edit');
+
+  const current=(await (await page.request.get('/api/workflows')).json()).find((w:{id:string})=>w.id===selected);
+  current.definition.nodes[0].config.text='Server version';
+  expect((await page.request.put('/api/workflows/'+selected,{
+    headers:{origin:'http://127.0.0.1:4399'},data:{revision:current.revision,graph:current.definition}
+  })).ok()).toBeTruthy();
+  await input.fill('Discard on request');
+  await expect(page.getByRole('alert')).toContainText('Revision conflict');
+  page.once('dialog',d=>d.accept());
+  await page.getByRole('button',{name:'Reload server version'}).click();
+  await expect(input).toHaveValue('Server version');
+});
+
+test('external destination trust is explicit and resets when the address changes',async({page})=>{
+  await page.goto('/');
+  await page.getByRole('button',{name:'Providers',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Provider settings'});
+  await dialog.getByLabel('Alias',{exact:true}).fill('external-test');
+  const endpoint=dialog.getByLabel('Endpoint base URL');
+  await endpoint.fill('https://example.com/v1');
+  await dialog.getByLabel('Model ID').fill('test-model');
+  const save=dialog.getByRole('button',{name:'Save profile'});
+  await expect(save).toBeDisabled();
+  await dialog.getByRole('checkbox',{name:/Trust https:\/\/example.com/}).check();
+  await endpoint.fill('https://example.org/v1');
+  await expect(save).toBeDisabled();
+  await dialog.getByRole('checkbox',{name:/Trust https:\/\/example.org/}).check();
+  await save.click();
+  await expect(dialog.getByText('Provider saved.')).toBeVisible();
+  await dialog.getByRole('button',{name:'Close settings'}).click();
 });

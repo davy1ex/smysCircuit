@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added revision-aware autosave and immediate Run with optional circuit preview. External destinations are trusted during configuration.
+
 - Simplified shared nodes with compact title bars, adjustable dimensions and progressive output and telemetry disclosure.
 
 - Refined the canvas into a compact instrument workspace with modular device panels, live signal wires, and reduced-motion support.

@@ -6,7 +6,7 @@ U unit; I integration; E production browser E2E; A architecture; M manual owner 
 |---|---|---|
 | A01 | I,E,M | Clean install/build/start on macOS, loopback only, fresh DB/restart, unconfigured app usable, zero implicit network. |
 | A02 | U,I,E | Provider profile create/edit/test; env optional; exact endpoint/model, no silent fallback, encrypted keys, keyless local and bearer fixture. |
-| A03 | U,I,E | Text → LLM → Viewer persists, typed handles valid, drag/edit/reload works, no inference on edits. |
+| A03 | U,I,E | Text → LLM → Viewer persists via debounced autosave, typed handles valid, drag/edit/reload works, no inference on edits. Immediate and repeated Run uses the latest text, including during an in-flight save. Failed saves and revision conflicts retain edits and offer recovery. |
 | A04 | U,I | Registry rejects duplicate IDs, bad config, missing/invalid ports, cycles, unknown versions and overlimits before effects. |
 | A05 | U,I,E | Real incremental fixture SSE, nonstream variant, malformed/truncated/error behavior; exact text committed; UI partial/terminal distinction. |
 | A06 | I,E | Stop aborts upstream, no downstream consumption of partial, concurrent run conflict, crash interruption without replay. |
@@ -23,7 +23,7 @@ U unit; I integration; E production browser E2E; A architecture; M manual owner 
 | A17 | U,I,E | File/folder limits, deterministic order, traversal/symlink/overwrite defense; authorized save with receipt; no auto replay. |
 | A18 | U,I,E | Specialist role config/ports validated; audits evidence/uncertainty prompts; fan-in to synthesizer; Markdown viewer copy/download/table. |
 | A19 | A | Frontend/backend/SDK layering enforced, deliberate violations rejected; no engine component type switch. |
-| A20 | U,I,E | Bounds/timeouts/error mapping, actual request count, no auto retry, stale plan rejected, UI reconnect/reconcile. |
+| A20 | U,I,E | Bounds/timeouts/error mapping, actual request count, no auto retry, stale plan rejected, immutable snapshots, duplicate starts prevented, UI reconnect/reconcile. |
 | A21 | U,I | Structured generation/judge validation if delivered; score total in code, mutation/crossbreed provenance; no hidden repair request. |
 | A22 | U,I,E,A | Add community.word-count via documented registry path, appears in palette, executes, inspect output; scheduler unchanged. |
 | A23 | E,M | Three example graphs import and execute in fixture; assemble one from blank canvas; side-by-side outputs legible, inspector and trackpad usable; default dark neon theme follows UX.md, states remain distinguishable without color, and reduced motion respected. |

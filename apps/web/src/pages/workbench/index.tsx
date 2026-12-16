@@ -4,8 +4,9 @@ import type { Connection, Edge, NodeChange, EdgeChange, NodeTypes } from '@xyflo
 import type { Manifest, Provider, Workflow, WorkflowRecord, Run, RunPlan, RunEvent } from '@circuits/contracts';
 import { CircuitCard, NodeControls, defaultNodeWidth } from '../../features/circuit-node/index.tsx';
 import type { CircuitFlowNode } from '../../features/circuit-node/index.tsx';
+import { useWorkflowPersistence } from '../../features/workflow-persistence/index.ts';
 import { ProvidersDialog } from '../../features/providers/index.tsx';
-import { api, message } from '../../shared/api.ts';
+import { api, ApiError, message } from '../../shared/api.ts';
 import { Markdown } from '../../entities/markdown/index.tsx';
 import { Icon } from '../../shared/icons.tsx';
 import { SignalWire } from '../../features/signal-wire/index.tsx';
@@ -20,14 +21,9 @@ function Bench() {
   const flow = useReactFlow();
   const {zoom} = useViewport();
   const canvas = useRef<HTMLDivElement>(null);
-  const viewport = useRef({x:0,y:0,zoom:1});
   const [records,setRecords] = useState<WorkflowRecord[]>([]);
-  const [record,setRecord] = useState<WorkflowRecord>();
-  const [graph,setGraph] = useState<Workflow>();
   const [catalog,setCatalog] = useState<Manifest[]>([]);
-  const [bindings,setBindings] = useState<Record<string,string>>({});
   const [providers,setProviders] = useState<Provider[]>([]);
-  const [dirty,setDirty] = useState(false);
   const [selected,setSelected] = useState<string>();
   const [edgeSelected,setEdgeSelected] = useState<string>();
   const [library,setLibrary] = useState(false);
@@ -36,8 +32,7 @@ function Bench() {
   const [search,setSearch] = useState('');
   const [settings,setSettings] = useState(false);
   const [plan,setPlan] = useState<RunPlan>();
-  const [sensitivity,setSensitivity] = useState<'local'|'non-sensitive'|'sensitive'>('non-sensitive');
-  const [consent,setConsent] = useState(false);
+  const [planRevision,setPlanRevision] = useState<number>();
   const [run,setRun] = useState<Run>();
   const [runs,setRuns] = useState<Run[]>([]);
   const [events,setEvents] = useState<RunEvent[]>([]);
@@ -50,11 +45,14 @@ function Bench() {
   const [palette,setPalette] = useState<{x:number;y:number;left:number;top:number}>();
   const [newKey,setNewKey] = useState(0);
   const openRequest = useRef(0);
-  const graphRef = useRef(graph); graphRef.current = graph;
+  const onSaved=useCallback((saved:WorkflowRecord)=>setRecords(old=>old.map(r=>r.id===saved.id?saved:r)),[]);
+  const persistence=useWorkflowPersistence(onSaved);
+  const {record,graph,bindings,dirty,state:saveState,error:saveError,graphRef,viewport,edit,editBindings,changed,load,flush,hold,resume,keepLocal,markConflict}=persistence;
+  const launchLock=useRef(false);
   const manifest = useCallback((type:string,version:string)=>catalog.find(m=>m.typeId===type && m.version===version),[catalog]);
   const loadProviders = useCallback(async()=>setProviders(await api<Provider[]>('/providers')),[]);
   const loadRuns = useCallback(async(workflowId:string)=>setRuns(await api<Run[]>('/workflows/'+workflowId+'/runs')),[]);
-  async function openRecord(r: WorkflowRecord) {
+  async function openRecord(r: WorkflowRecord, discard=false) {
     const request=++openRequest.current;
     try {
       const [localBindings,history]=await Promise.all([
@@ -62,9 +60,9 @@ function Bench() {
         api<Run[]>('/workflows/'+r.id+'/runs')
       ]);
       if(request!==openRequest.current) return;
-      setRecord(r); setGraph(structuredClone(r.definition)); viewport.current = r.definition.viewport;
-      setBindings(localBindings);setRuns(history);setRun(history[0]);setEvents([]);
-      setDirty(false); setSelected(undefined); setEdgeSelected(undefined); setNewKey(k=>k+1);
+      if(persistence.recordRef.current && !discard && !await flush(true)) return;
+      load(r,localBindings);setPlan(undefined);setRuns(history);setRun(history[0]);setEvents([]);
+      setSelected(undefined); setEdgeSelected(undefined); setNewKey(k=>k+1);
     } catch(e) {setNotice(message(e));}
   }
   useEffect(()=>{
@@ -97,14 +95,13 @@ function Bench() {
     return ()=>{alive=false;stream.close();if(timer) clearTimeout(timer);};
     // Subscribe once per run; terminal state is reconciled from the server.
   },[run?.id]);
-  function edit(fn:(g:Workflow)=>Workflow) { setGraph(g=>g ? fn(g) : g); setDirty(true); }
   const update = useCallback((nodeId:string,config:Record<string,unknown>)=>{
-    setGraph(g=>g ? {...g,nodes:g.nodes.map(n=>n.id===nodeId ? {...n,config:{...n.config,...config}}:n)}:g); setDirty(true);
-  },[]);
+    edit(g=>({...g,nodes:g.nodes.map(n=>n.id===nodeId ? {...n,config:{...n.config,...config}}:n)}));
+  },[edit]);
   const inspect = useCallback((nodeId:string)=>{setSelected(nodeId);setEdgeSelected(undefined);setInspector(true);},[]);
   const resize = useCallback((nodeId:string,size:{width:number;height:number})=>{
-    setGraph(g=>g ? {...g,nodes:g.nodes.map(n=>n.id===nodeId ? {...n,size}:n)}:g);setDirty(true);
-  },[]);
+    edit(g=>({...g,nodes:g.nodes.map(n=>n.id===nodeId ? {...n,size}:n)}));
+  },[edit]);
   const selectProvider = useCallback((nodeId:string,field:string,providerId:string)=>{
     const g=graphRef.current;
     const node=g?.nodes.find(n=>n.id===nodeId);
@@ -113,13 +110,12 @@ function Bench() {
     const oldAlias=String(node.config[field] ?? '');
     const shared=g.nodes.some(n=>n.id!==nodeId && n.config[field]===oldAlias);
     const alias=oldAlias && !shared ? oldAlias : 'model-'+nodeId;
-    setBindings(b=>({...b,[alias]:providerId}));
-    setGraph(current=>current ? {...current,
+    editBindings(b=>({...b,[alias]:providerId}));
+    edit(current=>({...current,
       nodes:current.nodes.map(n=>n.id===nodeId ? {...n,config:{...n.config,[field]:alias}}:n),
       bindings:current.bindings.some(x=>x.alias===alias) ? current.bindings : [...current.bindings,{alias,kind:'provider',label:'Local model'}]
-    }:current);
-    setDirty(true);
-  },[update]);
+    }));
+  },[update,edit,editBindings,graphRef]);
   const controls = useMemo(()=>({update,resize,inspect,providers,bindings,selectProvider,portAction,configs:Object.fromEntries((graph?.nodes ?? []).map(n=>[n.id,n.config]))}),[update,resize,inspect,providers,bindings,selectProvider,portAction,graph]);
   const nodes: CircuitFlowNode[] = useMemo(()=>graph?.nodes.flatMap(n=>{
     const m=manifest(n.type,n.version); if(!m) return [];
@@ -203,29 +199,44 @@ function Bench() {
     edit(g=>({...g,nodes:[...g.nodes,{id:nodeId,type:m.typeId,version:m.version,label:m.label,position,config:structuredClone(m.defaults)}]}));
     setSelected(nodeId);setEdgeSelected(undefined);
   }
-  async function save(): Promise<WorkflowRecord | undefined> {
-    if(!record || !graph) return;
-    setBusy(true);
-    try {
-      const saved=await api<WorkflowRecord>('/workflows/'+record.id,'PUT',{revision:record.revision,graph:{...graph,viewport:viewport.current},providerBindings:bindings});
-      setRecord(saved);setGraph(saved.definition);setDirty(false);setRecords(old=>old.map(r=>r.id===saved.id?saved:r));setNotice('Circuit saved.');
-      return saved;
-    } catch(e) {setNotice(message(e));return undefined;} finally {setBusy(false);}
-  }
-  async function review() {
-    if(!record || dirty) return;
-    try {
-      const p=await api<RunPlan>('/workflows/'+record.id+'/plan','POST',{});
-      setPlan(p);setConsent(false);setSensitivity('non-sensitive');setNotice('');
-    } catch(e) {setNotice(message(e));}
-  }
   async function start() {
-    if(!plan || !record || !consent) return;
-    setBusy(true);
+    if(launchLock.current || (run && !terminal(run))) return;
+    launchLock.current=true;hold();setBusy(true);setNotice('');
     try {
-      const r=await api<Run>('/workflows/'+record.id+'/runs','POST',{planHash:plan.hash,approved:true,maxCalls:plan.calls,sensitivity});
-      setRun(r);setPlan(undefined);setConsoleOpen(true);setNotice('');void loadRuns(record.id);
-    } catch(e) {setNotice(message(e));setPlan(undefined);} finally {setBusy(false);}
+      const saved=await flush(true);
+      if(!saved) return;
+      const p=await api<RunPlan>('/workflows/'+saved.id+'/plan','POST',{revision:saved.revision});
+      setPlan(p);setPlanRevision(saved.revision);
+      const r=await api<Run>('/workflows/'+saved.id+'/runs','POST',{planHash:p.hash,approved:true,maxCalls:p.calls,mode:'configured',revision:saved.revision});
+      setRun(r);setConsoleOpen(true);void loadRuns(saved.id);
+    } catch(e) {if(e instanceof ApiError && e.code==='WORKFLOW_STALE') markConflict(message(e));else setNotice(message(e));}
+    finally {launchLock.current=false;setBusy(false);resume();}
+  }
+  async function preview() {
+    hold();
+    try {
+      const saved=await flush(true);
+      if(saved) {
+        setPlan(await api<RunPlan>('/workflows/'+saved.id+'/plan','POST',{revision:saved.revision}));
+        setPlanRevision(saved.revision);
+      }
+    } catch(e) {if(e instanceof ApiError && e.code==='WORKFLOW_STALE') markConflict(message(e));else setNotice(message(e));} finally {resume();}
+  }
+  async function switchRecord(id:string) {
+    hold();
+    try {
+      if(!await flush(true)) return;
+      const r=await api<WorkflowRecord>('/workflows/'+id);
+      await openRecord(r);
+    } catch(e) {setNotice(message(e));} finally {resume();}
+  }
+  async function resolveConflict(keep:boolean) {
+    if(!window.confirm(keep ? 'Replace the server version with your local edits?' : 'Discard local edits and load the server version?')) return;
+    hold();
+    try {
+      if(keep) await keepLocal();
+      else if(record) await openRecord(await api<WorkflowRecord>('/workflows/'+record.id),true);
+    } catch(e) {setNotice(message(e));} finally {resume();}
   }
   async function stop() {
     if(!run) return;
@@ -233,10 +244,12 @@ function Bench() {
   }
   async function create() {
     const empty:Workflow={formatVersion:1,name:newName.trim() || 'Untitled circuit',nodes:[],edges:[],bindings:[],viewport:{x:0,y:0,zoom:1}};
+    hold();
     try {
+      if(!await flush(true)) return;
       const r=await api<WorkflowRecord>('/workflows','POST',{graph:empty});
-      setRecords(old=>[...old,r]);openRecord(r);setNewDialog(false);
-    } catch(e) {setNotice(message(e));}
+      setRecords(old=>[...old,r]);await openRecord(r);setNewDialog(false);
+    } catch(e) {setNotice(message(e));} finally {resume();}
   }
   function removeSelected() {
     if(edgeSelected) {
@@ -247,9 +260,13 @@ function Bench() {
   }
   useEffect(()=>{
     const key=(e:KeyboardEvent)=>{
-      if((e.metaKey || e.ctrlKey) && e.key.toLowerCase()==='s') {e.preventDefault();void save();return;}
+      if((e.metaKey || e.ctrlKey) && e.key.toLowerCase()==='s') {e.preventDefault();if(!e.repeat) void flush(true);return;}
+      if((e.metaKey || e.ctrlKey) && e.key==='Enter') {
+        if(settings || newDialog) return;
+        e.preventDefault();if(!e.repeat) void start();return;
+      }
       if((e.target as HTMLElement).closest('input,textarea,select,[contenteditable=true]')) return;
-      if(e.key==='Escape') {setPlan(undefined);setSettings(false);setNewDialog(false);setPalette(undefined);setPendingPort(undefined);return;}
+      if(e.key==='Escape') {setSettings(false);setNewDialog(false);setPalette(undefined);setPendingPort(undefined);return;}
       if(e.key==='/') {e.preventDefault();setLibrary(true);setTimeout(()=>document.querySelector<HTMLInputElement>('[aria-label="Search components"]')?.focus(),0);return;}
       if((e.key==='Delete' || e.key==='Backspace') && (selected || edgeSelected)) {e.preventDefault();removeSelected();}
     };
@@ -268,15 +285,14 @@ function Bench() {
     <header className="topbar">
       <div className="brand"><span className="brand-icon"><Icon name="scope" size={27}/></span><div><strong>Thinking Circuits</strong><small>INFERENCE LAB</small></div></div>
       <div className="toolbar-divider" />
-      <select aria-label="Workflow" value={record.id} onChange={e=>{
-        if(dirty && !window.confirm('Discard unsaved changes?')) return;
-        const r=records.find(r=>r.id===e.target.value);if(r) openRecord(r);
-      }}>{records.map(r=><option key={r.id} value={r.id}>{r.definition.name}</option>)}</select>
-      <button className="new-circuit" onClick={()=>setNewDialog(true)} title="New circuit"><Icon name="plus" size={15}/> New</button>
+      <select aria-label="Workflow" value={record.id} disabled={busy} onChange={e=>void switchRecord(e.target.value)}>{records.map(r=><option key={r.id} value={r.id}>{r.definition.name}</option>)}</select>
+      <button className="new-circuit" disabled={busy} onClick={()=>setNewDialog(true)} title="New circuit"><Icon name="plus" size={15}/> New</button>
       <div className="toolbar-spacer" />
       <span className="local-badge"><i /> LOCAL</span>
-      <button className="toolbar-action" onClick={()=>void save()} disabled={busy || !dirty}><Icon name="save" size={16}/> Save{dirty ? ' •' : ''}</button>
-      <button className="primary" onClick={()=>void review()} disabled={dirty || busy || (!!run && !terminal(run))}><Icon name="play" size={16}/> Run</button>
+      <button className="toolbar-action save-indicator" data-state={saveState} title={saveError || 'Save workflow (Cmd/Ctrl+S)'} onClick={()=>void flush(true)} aria-live="polite">
+        <Icon name="save" size={16}/> {saveState==='saving' ? 'Saving' : saveState==='failed' || saveState==='conflict' ? 'Save failed' : saveState==='pending' ? 'Saving' : 'Saved'}
+      </button>
+      <button className="primary" title="Run workflow (Cmd/Ctrl+Enter)" onClick={()=>void start()} disabled={busy || (!!run && !terminal(run))}><Icon name="play" size={16}/> Run</button>
       <button className="stop" onClick={()=>void stop()} disabled={!run || terminal(run)}><Icon name="stop" size={16}/> Stop</button>
       <button className="toolbar-action" onClick={()=>setSettings(true)}><Icon name="settings" size={16}/> Providers</button>
     </header>
@@ -303,7 +319,7 @@ function Bench() {
             onConnect={connect} isValidConnection={valid} onPaneClick={()=>{setSelected(undefined);setEdgeSelected(undefined);}}
             onNodeClick={(_,n)=>{setSelected(n.id);setEdgeSelected(undefined);}} onEdgeClick={(_,e)=>{setEdgeSelected(e.id);setSelected(undefined);}}
             onNodeDoubleClick={(_,n)=>inspect(n.id)}
-            onMoveEnd={(event,v)=>{if(event) {viewport.current=v;setDirty(true);}}}
+            onMoveEnd={(event,v)=>{if(event) {viewport.current=v;changed();}}}
             defaultViewport={graph.viewport} fitView={graph.viewport.x===0 && graph.viewport.y===0 && graph.nodes.length>0}
             fitViewOptions={{padding:0.15,maxZoom:1.15}} minZoom={0.2} maxZoom={2} deleteKeyCode={null}
             onDoubleClick={e=>{if((e.target as HTMLElement).classList.contains('react-flow__pane')) {
@@ -343,8 +359,13 @@ function Bench() {
     </div>
     {(inspector || consoleOpen) && <div className="dock">
       {inspector && <section className="inspector"><div className="dock-heading"><strong>{selectedNode?.label ?? 'Node inspector'}</strong><span>{stale?'STALE SNAPSHOT':''}</span></div>
-        <div className="tabs">{['Settings','Inputs','Execution','Outputs','Raw'].map(t=><button key={t} className={tab===t?'active':''} onClick={()=>setTab(t)}>{t}</button>)}</div>
-        <div className="inspector-content">{!selectedNode ? 'Select a node to inspect its recorded data.' :
+        <div className="tabs">{['Settings','Inputs','Execution','Outputs','Raw','Circuit'].map(t=><button key={t} className={tab===t?'active':''} onClick={()=>setTab(t)}>{t}</button>)}</div>
+        <div className="inspector-content">{tab==='Circuit' ? <div>
+          <button onClick={()=>void preview()}>Preview circuit</button>
+          {plan && <>{(dirty || planRevision!==record.revision) && <p>Preview is out of date.</p>}<p>Maximum {plan.calls} model calls</p>{plan.destinations.map(p=><div key={p.id}>{p.model} · {p.endpoint}</div>)}
+            {plan.derived && <p>Model output may be forwarded to another model.</p>}
+            {plan.sources.map(s=><details key={s.nodeId}><summary>{s.nodeId}</summary><pre>{s.text}</pre></details>)}</>}
+        </div> : !selectedNode ? 'Select a node to inspect its recorded data.' :
           tab==='Settings' ? <pre>{JSON.stringify(selectedNode.config,null,2)}</pre> :
           tab==='Inputs' ? <pre>{attempt ? JSON.stringify(attempt.inputs,null,2) : 'No recorded inputs.'}</pre> :
           tab==='Outputs' ? <pre>{attempt?.outputs ? JSON.stringify(attempt.outputs,null,2) : 'No committed output.'}</pre> :
@@ -358,16 +379,13 @@ function Bench() {
     </div>}
     {notice && <div className="toast" role="status">{notice}<button onClick={()=>setNotice('')} aria-label="Dismiss message">×</button></div>}
     {settings && <ProvidersDialog providers={providers} onClose={()=>setSettings(false)} onChange={loadProviders} />}
-    {plan && <div className="modal-backdrop"><section className="dialog plan-dialog" role="dialog" aria-modal="true" aria-label="Review execution">
-      <div className="dialog-head"><div><span className="eyebrow">EXECUTION AUTHORIZATION</span><h2>Review circuit run</h2></div><button onClick={()=>setPlan(undefined)}>×</button></div>
-      <p>Maximum {plan.calls} model calls. Each destination receives the connected input and configured instructions.</p>
-      <div className="plan-list">{plan.destinations.map(p=><div key={p.id}><strong>{p.model}</strong><small>{p.endpoint}</small></div>)}</div>
-      <details open><summary>Configured text sources and instructions</summary>{plan.sources.map(s=><div key={s.nodeId}><small>{s.nodeId}</small><pre>{s.text || '(empty)'}</pre></div>)}</details>
-      {plan.derived && <p>Model output may be forwarded to another model.</p>}
-      <label>Input sensitivity<select value={sensitivity} onChange={e=>setSensitivity(e.target.value as typeof sensitivity)}><option value="non-sensitive">Non-sensitive</option><option value="sensitive">Sensitive</option><option value="local">Local only</option></select></label>
-      <label className="check"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} /> I authorize these destinations, inputs and {plan.calls} calls.</label>
-      <div className="actions"><button onClick={()=>setPlan(undefined)}>Cancel</button><button className="primary" disabled={!consent || busy || (sensitivity==='local' && plan.destinations.some(p=>!/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(p.endpoint)))} onClick={()=>void start()}>Start run</button></div>
-    </section></div>}
+    {(saveState==='failed' || saveState==='conflict') && <div className="save-error" role="alert">
+      <strong>{saveState==='conflict' ? 'Revision conflict' : 'Save failed'}</strong> · {saveError}
+      {saveState==='conflict' ? <>
+        <button onClick={()=>void resolveConflict(true)}>Keep local edits</button>
+        <button onClick={()=>void resolveConflict(false)}>Reload server version</button>
+      </> : <button onClick={()=>void flush(true)}>Retry save</button>}
+    </div>}
     {newDialog && <div className="modal-backdrop"><section className="dialog" role="dialog" aria-label="New circuit"><h2>New circuit</h2><label>Name<input value={newName} onChange={e=>setNewName(e.target.value)} maxLength={200} /></label><div className="actions"><button onClick={()=>setNewDialog(false)}>Cancel</button><button className="primary" onClick={()=>void create()}>Create</button></div></section></div>}
   </div>;
 }

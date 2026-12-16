@@ -195,3 +195,73 @@ test('environment profile is explicit, read-only and never persists its key',asy
     keys.forEach((k,i)=>{if(previous[i]===undefined) delete process.env[k];else process.env[k]=previous[i];});
   }
 });
+
+test('configured runs pin the requested revision and preserve immutable inputs while editing',async()=>{
+  const f=await fixture('slow');const s=await setup();
+  try {
+    await configure(s,f.endpoint);
+    const w=(await s.req<WorkflowRecord[]>('/workflows')).data[0]!;
+    const plan=(await s.req<RunPlan>('/workflows/'+w.id+'/plan','POST',{revision:w.revision})).data;
+    const auth={approved:true,planHash:plan.hash,maxCalls:plan.calls,mode:'configured',revision:w.revision};
+    const run=await s.req<Run>('/workflows/'+w.id+'/runs','POST',auth);
+    assert.equal(run.status,202);
+    for(let i=0;i<100 && !f.requests.length;i++) await new Promise(resolve=>setTimeout(resolve,10));
+    assert.equal(f.requests.length,1);
+    const graph=structuredClone(w.definition);
+    graph.nodes.find(n=>n.id==='input')!.config.text='New prompt after start';
+    const saved=await s.req<WorkflowRecord>('/workflows/'+w.id,'PUT',{revision:w.revision,graph});
+    assert.equal(saved.status,200);
+    assert.equal((await s.req('/workflows/'+w.id+'/plan','POST',{revision:w.revision})).status,409);
+    await s.req('/runs/'+run.data.id+'/cancel','POST',{});
+    const old=await s.wait(run.data.id);
+    assert.equal(old.revision,w.revision);
+    assert.equal(old.attempts.find(a=>a.nodeId==='llm')!.inputs.input![0]!.value,w.definition.nodes[0]!.config.text);
+    assert.equal((await s.req('/workflows/'+w.id+'/runs','POST',auth)).status,409);
+    f.setMode('stream');
+    const nextPlan=(await s.req<RunPlan>('/workflows/'+w.id+'/plan','POST',{revision:saved.data.revision})).data;
+    const next=await s.req<Run>('/workflows/'+w.id+'/runs','POST',{...auth,revision:saved.data.revision,planHash:nextPlan.hash});
+    assert.equal(next.status,202);
+    assert.equal((await s.wait(next.data.id)).status,'succeeded');
+    assert.equal((f.requests[1]!.body.messages as {content:string}[]).at(-1)!.content,'New prompt after start');
+    const snapshot=s.store.db.prepare('SELECT snapshot FROM runs WHERE id=?').get(run.data.id) as {snapshot:string};
+    assert.equal(JSON.parse(snapshot.snapshot).workflow.definition.nodes[0].config.text,w.definition.nodes[0]!.config.text);
+  } finally {await s.close();await f.close();}
+});
+
+test('external trust is explicit, endpoint-bound and enforced before network access',async()=>{
+  const s=await setup();
+  try {
+    const profile={alias:'remote',endpoint:'https://example.com/v1',model:'test',stream:false};
+    assert.equal((await s.req('/providers','POST',profile)).status,403);
+    const created=await s.req<Provider>('/providers','POST',{...profile,trustEndpoint:true,key:'sentinel'});
+    assert.equal(created.status,201);assert.equal(created.data.trusted,true);
+    const p=created.data;
+    const changed={...profile,endpoint:'https://example.org/v1',removeKey:true};
+    assert.equal((await s.req('/providers/'+p.id,'PUT',changed)).status,403);
+    assert.equal((await s.req('/providers/'+p.id,'PUT',{...changed,trustEndpoint:true})).status,200);
+    assert.equal((await s.req('/providers/'+p.id+'/trust','POST',{approved:true,revision:p.revision,endpoint:p.endpoint})).status,409);
+    const local=await s.req<Provider>('/providers/'+p.id,'PUT',{...profile,endpoint:'http://127.0.0.1:1234/v1'});
+    assert.equal(local.data.trusted,true);
+    assert.equal((await s.req('/providers/'+p.id,'PUT',profile)).status,403);
+    assert.equal((await s.req('/providers','POST',{...profile,endpoint:'https://127.0.0.2/v1',trustEndpoint:true})).status,422);
+  } finally {await s.close();}
+});
+
+test('untrusted existing profiles cannot plan or probe until explicitly trusted',async()=>{
+  const s=await setup();
+  try {
+    s.store.db.prepare('INSERT INTO providers VALUES (?,?,?,?,?,?,?)')
+      .run('legacy','legacy','https://example.com/v1','legacy-model',0,1,null);
+    const w=(await s.req<WorkflowRecord[]>('/workflows')).data[0]!;
+    await s.req('/workflows/'+w.id+'/provider-bindings/demo-model','PUT',{providerId:'legacy'});
+    const updated=(await s.req<WorkflowRecord>('/workflows/'+w.id)).data;
+    assert.equal(updated.revision,w.revision+1);
+    assert.equal((await s.req('/workflows/'+w.id+'/plan','POST',{revision:w.revision})).status,409);
+    assert.equal((await s.req('/workflows/'+w.id+'/plan','POST',{revision:updated.revision})).status,403);
+    const probe=await s.req('/providers/legacy/probe','POST',{approved:true,revision:1,endpoint:'https://example.com/v1',model:'legacy-model',maxCalls:1,sensitivity:'non-sensitive'});
+    assert.equal(probe.status,403);
+    const trusted=await s.req<Provider>('/providers/legacy/trust','POST',{approved:true,revision:1,endpoint:'https://example.com/v1'});
+    assert.equal(trusted.status,200);assert.equal(trusted.data.trusted,true);
+    assert.equal((await s.req('/workflows/'+w.id+'/plan','POST',{revision:updated.revision})).status,200);
+  } finally {await s.close();}
+});

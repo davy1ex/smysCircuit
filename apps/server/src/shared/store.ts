@@ -38,13 +38,15 @@ export class Store {
         CREATE TABLE IF NOT EXISTS migrations (version INTEGER PRIMARY KEY);
         CREATE TABLE IF NOT EXISTS workflows (id TEXT PRIMARY KEY, revision INTEGER NOT NULL, definition TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS providers (id TEXT PRIMARY KEY, alias TEXT UNIQUE NOT NULL, endpoint TEXT NOT NULL, model TEXT NOT NULL, stream INTEGER NOT NULL, revision INTEGER NOT NULL, secret TEXT);
+        CREATE TABLE IF NOT EXISTS provider_trust (provider_id TEXT PRIMARY KEY REFERENCES providers(id), endpoint TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS provider_bindings (workflow_id TEXT NOT NULL REFERENCES workflows(id), alias TEXT NOT NULL, provider_id TEXT NOT NULL REFERENCES providers(id), PRIMARY KEY(workflow_id,alias));
         CREATE TABLE IF NOT EXISTS provider_probes (id TEXT PRIMARY KEY, provider_id TEXT NOT NULL REFERENCES providers(id), revision INTEGER NOT NULL, calls INTEGER NOT NULL, status TEXT NOT NULL, at TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, workflow_id TEXT NOT NULL, status TEXT NOT NULL, snapshot TEXT NOT NULL, body TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS artifacts (id TEXT PRIMARY KEY, run_id TEXT NOT NULL REFERENCES runs(id), node_id TEXT NOT NULL, port TEXT NOT NULL, body TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS events (run_id TEXT NOT NULL REFERENCES runs(id), seq INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY(run_id,seq));
         UPDATE provider_probes SET status='interrupted' WHERE status='running';
-        INSERT OR IGNORE INTO migrations VALUES (1);`);
+        INSERT OR IGNORE INTO migrations VALUES (1);
+        INSERT OR IGNORE INTO migrations VALUES (2);`);
     } catch (e) { unlinkSync(this.lock); throw e; }
   }
   encrypt(secret: string, id: string, endpoint: string) {

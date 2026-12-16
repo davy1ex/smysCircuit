@@ -29,11 +29,11 @@ export type Manifest = {
   inputs: Port[]; outputs: Port[]; defaults: Record<string, unknown>; fields: Field[];
   renderer?: 'markdown'; capabilities: ('llm')[]; behavior: 'pure' | 'inference' | 'sink'; configSchema: Record<string, unknown>;
 };
-export type Provider = { id: string; alias: string; endpoint: string; model: string; hasKey: boolean; revision: number; stream: boolean; managed?: boolean };
+export type Provider = { id: string; alias: string; endpoint: string; model: string; hasKey: boolean; revision: number; stream: boolean; trusted: boolean; managed?: boolean };
 export const providerInputSchema = z.object({
   alias: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/), endpoint: z.string().url().max(2048),
   model: z.string().min(1).max(200), stream: z.boolean(),
-  key: z.string().min(1).max(4096).optional(), removeKey: z.boolean().optional()
+  key: z.string().min(1).max(4096).optional(), removeKey: z.boolean().optional(), trustEndpoint: z.boolean().optional()
 }).strict().refine(v => !(v.key && v.removeKey), 'Choose replacement or removal');
 export type ProviderInput = z.infer<typeof providerInputSchema>;
 export type ArtifactValue = { type: ValueType; value: unknown; id?: string; source?: { nodeId: string; port: string; runId: string } };
@@ -46,10 +46,11 @@ export type Attempt = {
   error?: string; partial?: string; firstContentAt?: string; usage?: Record<string, number>; startedAt?: string; endedAt?: string;
 };
 export type Run = { id: string; workflowId: string; revision: number; status: RunStatus; attempts: Attempt[]; calls: number; startedAt: string; endedAt?: string; error?: string };
-export const authorizationSchema = z.object({
-  planHash: z.string().min(1), approved: z.literal(true), maxCalls: z.number().int().min(0).max(20),
-  sensitivity: z.enum(['local', 'non-sensitive', 'sensitive'])
-}).strict();
+const authorizationBase = { planHash: z.string().min(1), approved: z.literal(true), maxCalls: z.number().int().min(0).max(20) };
+export const authorizationSchema = z.union([
+  z.object({ ...authorizationBase, mode: z.literal('configured'), revision:z.number().int().positive() }).strict(),
+  z.object({ ...authorizationBase, sensitivity: z.enum(['local', 'non-sensitive', 'sensitive']) }).strict()
+]);
 export type Authorization = z.infer<typeof authorizationSchema>;
 export type RunPlan = { hash: string; calls: number; destinations: Provider[]; sources: { nodeId: string; text: string }[]; derived: boolean };
 export type ApiError = { code: string; message: string; requestId: string };
