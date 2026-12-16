@@ -34,3 +34,14 @@ The workspace keeps open editors mounted, so memory and SSE subscriptions grow w
 ## C003 follow-up
 
 TC-14 records the historical state. Human Interlock is now implemented and its portable definition is examples/workflows/06-human-interlock.json. The planned Copium Detector file is examples/planned/copium-detector.json. Copium Detector remains future work. Active execution interrupted by process failure is never replayed automatically. Local interaction evidence is plaintext and shares the existing run retention limitations. The single global slot remains occupied while waiting. Physical trackpad review and owner acceptance remain pending.
+
+## C003.5.2 operator audit
+
+| ID | Class | Evidence and impact | Next action |
+|---|---|---|---|
+| TC-18 | Extension limitation | `OperatorControl` supports fixed field and text-result presentations. There is no custom dock renderer registration, general sensitivity annotation for text fields or structured result widget. | Design a reviewed presentation contract before adding specialized widgets. Keep sensitive defaults off. |
+| TC-19 | Interaction limitation | Human requests use the fixed `HumanRequest` modes and shared `HumanInteraction` form. New action types or richer questions require contract, validation and UI changes. | Review action compatibility and durable continuation before extending. |
+| TC-20 | State limitation | Dock preferences use browser storage and human drafts live in the mounted Bench. Reload or closing the tab loses unsent drafts. | Consider a separately approved draft persistence design if needed. |
+| TC-21 | Execution limitation | The scheduler is sequential and rejects cycles. A multi-stage interview can use fixed interlocks and explicit wires. | Seek separate approval for conditional or repeated execution semantics. |
+
+These findings describe the current implementation. No runtime changes were made in C003.5.2.

@@ -296,3 +296,17 @@ Implementation is ready for owner acceptance. The split dock, legacy defaults, h
 The offline install reported unapproved install-script notices for esbuild and fsevents. The build and tests completed. Initial checks caught dependency-boundary violations and browser assertions tied to the previous presentation. Those were corrected before the final passing run.
 
 The [diagnosis](C003_5_1_DIAGNOSIS.md) records read-only findings from the owner database. A shortened deterministic deadline reproduced the partial-stream timeout path. Production timeout remains 60 seconds. No live inference or probe was performed. Physical trackpad behavior, live model quality and owner acceptance remain unverified. Screenshots are linked in [Workflow demos](WORKFLOW_DEMOS.md).
+
+## C003.5.2 — Documentation audit
+
+Documentation and one portable example changed. No application behavior changed.
+
+| Check | Result |
+|---|---|
+| Local Markdown link audit | Passed for the updated navigation and guide files, zero missing paths |
+| `npm run check` | Passed lint, typecheck and 43 unit, integration and architecture tests |
+| Documented component example | Typechecked in the repository TypeScript configuration |
+| [Workflow validation](../HANDOFF.md#c00352-documentation-review) | Passed for eight built-in definitions and the two-stage interview |
+| Two-stage interview fixture run | Passed with two human waits, two loopback fixture calls, ordered answers and question context |
+
+The first fixture harness used a revision from before provider binding and received a stale revision error. The corrected run used the current revision. The production browser and build gates were not rerun for this documentation-only checkpoint. See the [C003.5.1 evidence](#c00351--operator-dock-correction) for the preceding application verification. No live inference or probe was performed.

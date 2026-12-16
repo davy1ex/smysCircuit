@@ -64,3 +64,8 @@
 - Add safe legacy presentation defaults, runtime following and selected-node inspection.
 - Keep human actions prominent and render complete proposals as Markdown.
 - Surface sanitized provider failure diagnostics and preserve uncommitted output for review.
+
+### C003.5.2
+
+- Document the Operator Dock, built-in component capabilities and actual presentation extension limits.
+- Add workflow authoring patterns, a portable two-stage interview and agent navigation guidance.

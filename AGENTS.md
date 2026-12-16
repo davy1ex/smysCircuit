@@ -3,6 +3,26 @@
 ## Mission
 Build a local, observable, composable LLM circuit workbench. The video is an important acceptance scenario, not a reason to fake execution or hardcode a demo. Core UX and extensibility are product requirements.
 
+## Documentation map for agents
+
+Start with [README](README.md) for launch and [Operator guide](docs/OPERATOR_GUIDE.md) for the current interface. Read [Workflow authoring](docs/WORKFLOW_AUTHORING.md) and [Node catalog](docs/NODE_CATALOG.md) before proposing a new component. For source changes consult [Component contract](docs/COMPONENT_CONTRACT.md), [Component development](docs/COMPONENT_DEVELOPMENT.md), [Architecture](docs/ARCHITECTURE.md), [Data protocol](docs/DATA_PROTOCOL.md) and [Human interaction](docs/HUMAN_INTERACTION.md). Check [Technical debt](docs/TECHNICAL_DEBT.md), [Status](docs/STATUS.md) and [Acceptance](docs/ACCEPTANCE.md) for limits and evidence.
+
+## Choosing an implementation
+
+| Requested capability | Preferred implementation |
+|---|---|
+| New AI role | Prompt preset or configured LLM |
+| New intellectual process | Workflow composed from registered components |
+| Human confirmation | Human Interlock in approval or review mode |
+| Human answer | Human Interlock in response mode |
+| New deterministic data operation | Registered component |
+| New data representation | Registered data type and schema |
+| New operator field or text result | Manifest `OperatorControl` using existing editors |
+| Specialized operator widget | Reviewed frontend and contract change |
+| New execution semantics or side effects | Explicitly approved architecture and security change |
+
+Inspect existing examples and the registry before adding code. Keep type IDs, versions, wire IDs, workflow format, persisted artifacts and human action contracts compatible. Use explicit migrations for incompatible changes. Operator presentation consumes the existing graph and run state. It must not create another execution engine.
+
 ## Before editing
 1. Read README, PRD, DESIGN, ROADMAP, STATUS and the relevant normative documents. Check Git status and actual files. Do not assume a prior project exists in this repository.
 2. Identify the owner-approved slice and acceptance IDs. For substantial work write a short plan with scope, constraints, tests and open issues. If a design conflict changes semantics, security, cost or demo requirements, stop for owner decision; minor choices may be documented and made locally.
@@ -54,3 +74,7 @@ C003.5 adds workflow-derived operator presentation and expanded text and Markdow
 ## C003.5.1 correction
 
 Operator interaction supplements the circuit editor. Keep the canvas visible alongside the right-hand Operator Dock. Use Follow Run and Selected Node with shared execution state and human drafts. Legacy defaults must exclude private context and system configuration. Preserve explicit exposure settings and the existing inference deadline. Stop for owner acceptance before C003.6 or C004.
+
+## Standing documentation requirement
+
+Every future component or feature must include user-facing usage, its contract, extension instructions where applicable, operator presentation capabilities and limits, an executable example where applicable, automated verification, a manual acceptance procedure and known limitations. Update the linked catalog and guides with the implementation. Documentation is part of acceptance.

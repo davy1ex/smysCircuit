@@ -132,3 +132,10 @@ Open Brain Gym, select Operator, enter a topic and click Run after approving the
 Open Brain Gym from Workflows → Examples. Toggle the operator dock on the left rail and enter a learning topic. Select a trusted configured provider on Shared model before running. A live review requires owner authorization for the provider and call budget. Run, read the exercise, enter an answer and submit it. Observe the evaluator, read feedback and inspect Raw on the model node. Switch to Selected Node while waiting and return to Follow Run. Check that the draft survives switching workflows. Resize the divider, close and reopen the dock, then reload.
 
 For approval, open I Didn't Ask You To and test original approval and edited approval in separate authorized runs. For failure review, inspect the failed node and its sanitized evidence. Skipped nodes are downstream consequences. Physical trackpad behavior and live model quality require owner review.
+
+## C003.5.2 documentation review
+
+1. Follow [Operator guide](OPERATOR_GUIDE.md) with Hello Intelligence, Controlled Amnesia, I Didn't Ask You To and Brain Gym. Check the dock, canvas, Inspector and Console descriptions against the workspace.
+2. Follow the [authoring guide](WORKFLOW_AUTHORING.md). Import the two-stage interview JSON and inspect the two interlocks, ordered answers and question context. Import alone makes no calls.
+3. For an owner-authorized live review, bind a trusted provider, run the interview, submit both answers and inspect the summary request. Use a dedicated test database. Live review requires separate approval.
+4. Run the graph validation command in [Handoff](../HANDOFF.md#c00352-documentation-review). Automated fixture verification of the two-stage flow is recorded in the handoff.

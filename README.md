@@ -20,7 +20,7 @@ Data defaults to ~/.thinking-circuits. CIRCUITS_DATA_DIR selects a dedicated own
 
 Use New to create a circuit or open an example. See the [workflow demos](docs/WORKFLOW_DEMOS.md) for the full inventory, provider setup and manual acceptance checklist. Drag node headers, connect handles or use the keyboard-accessible port buttons. Double-click empty canvas to add a component, or press / to search the library. Select a wire to toggle it, including with T. Cmd/Ctrl+S flushes saves and Cmd/Ctrl+Enter runs. Select a node for inspection, scoped runs, replay and eligible pins. The inspector shows inputs, outputs, execution details and the raw logical request. The console displays recorded events.
 
-Human Interlock pauses inside the node for approval, editing or rejection. Brain Gym requires a human answer. A waiting run occupies the single execution slot and survives server restart. Stop cancels only the owning workflow’s run.
+Human Interlock pauses for approval, editing, rejection or an answer. Brain Gym requires a human answer. A waiting run occupies the single execution slot and survives server restart. Stop cancels only the owning workflow’s run.
 
 Use **Workflows** to open, rename, duplicate or delete stored circuits. Tabs keep independent edits and viewports. Closing a tab preserves its workflow. Use Shift-click or Cmd/Ctrl-click to select nodes, then Cmd/Ctrl+C and Cmd/Ctrl+V to reuse them across tabs. Cross-workflow provider references require local selection. Run remains globally sequential, and background runs continue when switching tabs. Export includes embedded text. Review it before sharing.
 
@@ -39,6 +39,7 @@ Development serves the UI on 127.0.0.1:5173 and API on port 4317. Tests use isol
 
 - [Architecture](docs/ARCHITECTURE.md), [audit](docs/ARCHITECTURE_AUDIT.md), [technical debt](docs/TECHNICAL_DEBT.md)
 - [Domain model](docs/DOMAIN_MODEL.md), [execution](docs/EXECUTION.md), [state](docs/STATE_MANAGEMENT.md), [data protocol](docs/DATA_PROTOCOL.md)
+- [Operator guide](docs/OPERATOR_GUIDE.md), [workflow authoring](docs/WORKFLOW_AUTHORING.md)
 - [Component contract](docs/COMPONENT_CONTRACT.md), [development guide](docs/COMPONENT_DEVELOPMENT.md), [catalog](docs/NODE_CATALOG.md)
 - [Persistence](docs/PERSISTENCE.md), [API](docs/API.md), [security](docs/SECURITY.md), [workflow format](docs/WORKFLOW_FORMAT.md)
 - [Human interaction](docs/HUMAN_INTERACTION.md), [workflow demos](docs/WORKFLOW_DEMOS.md), [recording plan](docs/RECORDING_PLAN.md)
@@ -48,8 +49,8 @@ Development serves the UI on 127.0.0.1:5173 and API on port 4317. Tests use isol
 
 Source extensions require manual review and registration and run with local OS permissions. The license holder and publication approval remain pending. See [LICENSE.template](LICENSE.template).
 
-## Operator workspace
+## Operator Dock
 
-Choose **Operator** in any workflow tab to enter exposed inputs, run the circuit, review human requests and read results. **Editor** returns to the same canvas and viewport. Switching modes leaves execution untouched. Configure exposure under a selected node's **Inspector → Settings → Operator controls**. The seven examples include operator settings. Context Laboratory remains under Diagnostics.
+Toggle **Operator dock** on the workspace rail to read and edit beside the canvas. Follow Run tracks execution, and Selected Node shows declared presentations for the current selection. Configure exposure in **Inspector → Settings → Operator controls**. Pending human actions open the dock and require an explicit submission.
 
-Expanded text editors save configuration through autosave. Human drafts require an explicit action to submit. Expanded Markdown supports tables, code and math with source and rendered copying. See [acceptance](docs/ACCEPTANCE.md) and [demo instructions](docs/WORKFLOW_DEMOS.md).
+See the [operator guide](docs/OPERATOR_GUIDE.md) for screenshots, troubleshooting and examples. Workflow authors can use the [authoring guide](docs/WORKFLOW_AUTHORING.md). Coding agents should start with [AGENTS.md](AGENTS.md).

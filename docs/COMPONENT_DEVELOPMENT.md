@@ -52,3 +52,50 @@ A reviewed source component may declare human behavior and implement requestInte
 ## Operator presentation
 
 Declare optional controls in the manifest using stable IDs. Reference existing text fields or explicitly supported document and message editors for inputs. Reference a single text port for results. Declare human behavior for human controls. Add registry and presentation tests for new control kinds. Exposure settings remain workflow data and cannot install renderers or code.
+
+## Add a dock presentation
+
+Start with the existing `OperatorControl` union in [contracts](../packages/contracts/src/index.ts). Add an input only for a compatible field or a result for a single text port. Use stable IDs. Set `defaultExposure` only for content suitable for automatic display. Do not mark system instructions, private documents or messages as defaults. The registry rejects incompatible references.
+
+This minimal trusted source definition uses the existing interfaces. Register it with `createRegistry().register(definition)` at the composition root and add deterministic tests.
+
+```ts
+import { z } from 'zod';
+import type { ComponentDefinition } from '@circuits/component-sdk';
+
+const definition: ComponentDefinition = {
+  manifest: {
+    typeId: 'example.note', version: '1.0.0', label: 'Note',
+    category: 'Sources', description: 'Text note', behavior: 'pure',
+    capabilities: [], inputs: [], outputs: [{ id: 'text', type: 'text' }],
+    defaults: { text: '' },
+    fields: [{ key: 'text', label: 'Note', kind: 'text', multiline: true }],
+    configSchema: { type: 'object', properties: { text: { type: 'string' } },
+      required: ['text'], additionalProperties: false },
+    operator: [
+      { id: 'note', kind: 'input', field: 'text' },
+      { id: 'result', kind: 'result', port: 'text', direction: 'output' }
+    ]
+  },
+  config: z.object({ text: z.string().max(200000) }).strict(),
+  async execute(ctx) {
+    return { text: { type: 'text', value: ctx.config.text } };
+  }
+};
+```
+
+The [built-in text component](../packages/components/src/index.ts) shows the same pattern. The example above is illustrative source and is not registered by default. A workflow author selects controls in Inspector Settings. The application stores exposure as data in the node definition.
+
+For documents use `editor: 'documents'` with a `documents` field. For messages use `editor: 'messages'` with a `json` field. The existing generic editors are in [config editors](../apps/web/src/shared/config-editors/index.tsx). Inspect [OperatorDock](../apps/web/src/features/operator-workspace/index.tsx) for rendering and [Bench](../apps/web/src/pages/workbench/editor.tsx) for shared state and callbacks. No custom widget registration hook exists. Implementing a new widget requires changes to central frontend code, its field contract and tests.
+
+## Human components and evidence
+
+Implement `requestInteraction` and `resume` on `ComponentDefinition` with behavior `human` and no inference capability. The [built-in interlock](../packages/components/src/human-interlock.ts) demonstrates the supported modes. The engine validates action ownership and mode before resume, commits typed output, and resumes the frozen schedule. Resume receives no inference service. The UI shares drafts in the mounted Bench and never submits automatically.
+
+Use the existing run evidence for results. Streaming is available through the inference service and engine delta path. There is no general progress callback on `ComponentContext` for arbitrary components. Custom nontext values can use the registered type and Inspector; a specialized dock viewer needs frontend work. Test invalid configurations and outputs, exposure roundtrip, historical and partial display, and single-use actions where relevant.
+
+## Verification
+
+Run `npm run check`, `npm run build` and `npm run test:e2e` for a user-facing contribution. Use isolated deterministic fixtures. Follow [acceptance](ACCEPTANCE.md) and [operator guide](OPERATOR_GUIDE.md). Live inference and probes require owner approval.
+
+For state ownership, follow [the presentation contract](COMPONENT_CONTRACT.md#state-ownership). The existing `update` callback writes configuration through autosave. Human actions use the separate validated response callback. New controls must preserve workflow isolation and the explicit submission boundary.

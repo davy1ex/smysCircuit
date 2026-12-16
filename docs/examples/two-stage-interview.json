@@ -1,0 +1,278 @@
+{
+  "formatVersion": 1,
+  "name": "Two-stage learning interview",
+  "nodes": [
+    {
+      "id": "question",
+      "type": "core.text",
+      "version": "1.0.0",
+      "label": "Opening question",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "text": "What learning goal are you working toward?"
+      },
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Opening question",
+          "order": 0
+        }
+      ]
+    },
+    {
+      "id": "first",
+      "type": "core.human-interlock",
+      "version": "1.0.0",
+      "label": "First answer",
+      "position": {
+        "x": 350,
+        "y": 0
+      },
+      "config": {
+        "mode": "response"
+      }
+    },
+    {
+      "id": "followup",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Follow-up question",
+      "position": {
+        "x": 700,
+        "y": 0
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": "Ask one concise follow-up interview question based on the learner’s answer. Return only the question."
+      }
+    },
+    {
+      "id": "second",
+      "type": "core.human-interlock",
+      "version": "1.0.0",
+      "label": "Second answer",
+      "position": {
+        "x": 1050,
+        "y": 0
+      },
+      "config": {
+        "mode": "response"
+      }
+    },
+    {
+      "id": "answers",
+      "type": "core.join-text",
+      "version": "1.0.0",
+      "label": "Ordered answers",
+      "position": {
+        "x": 1400,
+        "y": 300
+      },
+      "config": {}
+    },
+    {
+      "id": "q1-context",
+      "type": "core.context-from-text",
+      "version": "1.0.0",
+      "label": "Opening question context",
+      "position": {
+        "x": 350,
+        "y": 500
+      },
+      "config": {
+        "label": "Opening question",
+        "sensitivity": "normal"
+      }
+    },
+    {
+      "id": "q2-context",
+      "type": "core.context-from-text",
+      "version": "1.0.0",
+      "label": "Follow-up context",
+      "position": {
+        "x": 1050,
+        "y": 700
+      },
+      "config": {
+        "label": "Follow-up question",
+        "sensitivity": "normal"
+      }
+    },
+    {
+      "id": "summary",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Interview summary",
+      "position": {
+        "x": 1750,
+        "y": 0
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": "Summarize the two ordered answers using the corresponding questions in context. Identify any open questions. Avoid inventing details."
+      }
+    },
+    {
+      "id": "viewer",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Summary",
+      "position": {
+        "x": 2100,
+        "y": 0
+      },
+      "config": {}
+    },
+    {
+      "id": "model",
+      "type": "core.provider",
+      "version": "1.0.0",
+      "label": "Shared model",
+      "position": {
+        "x": 0,
+        "y": 900
+      },
+      "config": {
+        "profileAlias": "demo-model"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "question",
+      "sourcePort": "text",
+      "target": "first",
+      "targetPort": "proposal",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "e2",
+      "source": "first",
+      "sourcePort": "approved",
+      "target": "followup",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "e3",
+      "source": "followup",
+      "sourcePort": "response",
+      "target": "second",
+      "targetPort": "proposal",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "e4",
+      "source": "first",
+      "sourcePort": "approved",
+      "target": "answers",
+      "targetPort": "items",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "e5",
+      "source": "second",
+      "sourcePort": "approved",
+      "target": "answers",
+      "targetPort": "items",
+      "enabled": true,
+      "order": 1
+    },
+    {
+      "id": "e6",
+      "source": "question",
+      "sourcePort": "text",
+      "target": "q1-context",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "e7",
+      "source": "followup",
+      "sourcePort": "response",
+      "target": "q2-context",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "e8",
+      "source": "q1-context",
+      "sourcePort": "context",
+      "target": "summary",
+      "targetPort": "context",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "e9",
+      "source": "q2-context",
+      "sourcePort": "context",
+      "target": "summary",
+      "targetPort": "context",
+      "enabled": true,
+      "order": 1
+    },
+    {
+      "id": "e10",
+      "source": "answers",
+      "sourcePort": "text",
+      "target": "summary",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "e11",
+      "source": "summary",
+      "sourcePort": "response",
+      "target": "viewer",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "e12",
+      "source": "model",
+      "sourcePort": "model",
+      "target": "followup",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "e13",
+      "source": "model",
+      "sourcePort": "model",
+      "target": "summary",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    }
+  ],
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "bindings": [
+    {
+      "alias": "demo-model",
+      "kind": "provider",
+      "label": "Choose a configured model"
+    }
+  ]
+}
