@@ -8,7 +8,7 @@ import { useWorkflowPersistence } from '../../features/workflow-persistence/inde
 import { PromptLibraryDialog } from '../../features/prompt-library/index.tsx';
 import { ProvidersDialog } from '../../features/providers/index.tsx';
 import { api, ApiError, message } from '../../shared/api.ts';
-import { Markdown } from '../../entities/markdown/index.tsx';
+import { ExecutionConsole } from '../../features/execution-console/index.tsx';
 import { Icon } from '../../shared/icons.tsx';
 import { applyExecutionEvent, deliveryForEdge, executionView } from '../../shared/execution-view/index.ts';
 import type { ExecutionView } from '../../shared/execution-view/index.ts';
@@ -50,6 +50,10 @@ function Bench() {
   const [newDialog,setNewDialog] = useState(false);
   const [newName,setNewName] = useState('Untitled circuit');
   const [consoleOpen,setConsoleOpen] = useState(false);
+  const [consoleHeight,setConsoleHeight]=useState(220);
+  const dockRef=useRef<HTMLDivElement>(null);
+  const resizeStart=useRef<{y:number;height:number} | undefined>(undefined);
+  const clampConsole=(height:number)=>Math.max(130,Math.min(height,window.innerHeight*0.65));
   const [pendingPort,setPendingPort] = useState<{node:string;port:string}>();
   const [palette,setPalette] = useState<{x:number;y:number;left:number;top:number}>();
   const [newKey,setNewKey] = useState(0);
@@ -327,15 +331,19 @@ function Bench() {
   const attempt=run?.attempts.find(a=>a.nodeId===selected);
   const stale=!!run && (dirty || run.revision!==record?.revision);
   const selectedEdge=graph?.edges.find(e=>e.id===edgeSelected);
-  const displayedEvents=events.filter(e=>!selected || !inspector || e.nodeId===selected);
+  function focusEventNode(nodeId:string) {
+    if(!graph?.nodes.some(n=>n.id===nodeId)) return;
+    setSelected(nodeId);setEdgeSelected(undefined);
+    void flow.fitView({nodes:[{id:nodeId}],padding:0.6,maxZoom:1.15,
+      duration:window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 250});
+  }
   function toggleEdge() {
     edit(g=>({...g,edges:g.edges.map(e=>e.id===edgeSelected ? {...e,enabled:!e.enabled}:e)}));
   }
   if(!graph || !record) return <div className="loading">{notice || 'Loading workspace…'}</div>;
   return <div className="bench">
     <header className="topbar">
-      <div className="brand"><span className="brand-icon"><Icon name="scope" size={27}/></span><div><strong>Thinking Circuits</strong><small>INFERENCE LAB</small></div></div>
-      <div className="toolbar-divider" />
+      <span className="brand-icon" role="img" aria-label="Thinking Circuits"><Icon name="scope" size={27}/></span>
       <select aria-label="Workflow" value={record.id} disabled={busy} onChange={e=>void switchRecord(e.target.value)}>{records.map(r=><option key={r.id} value={r.id}>{r.definition.name}</option>)}</select>
       <button className="new-circuit" disabled={busy} onClick={()=>setNewDialog(true)} title="New circuit"><Icon name="plus" size={15}/> New</button>
       <div className="toolbar-spacer" />
@@ -355,6 +363,12 @@ function Bench() {
       <button className="toolbar-action" onClick={()=>setSettings(true)}><Icon name="settings" size={16}/> Providers</button>
     </header>
     <div className="workspace">
+        <nav className="tool-rail" aria-label="Workbench tools">
+          <button title="Component library" aria-label="Components" className={library?'rail-active':''} onClick={()=>setLibrary(!library)}><Icon name="layers"/></button>
+          <span className="rail-divider"/>
+          <button title="Node inspector" aria-label="Toggle node inspector" className={inspector?'rail-active':''} onClick={()=>setInspector(!inspector)}><Icon name="inspect"/></button>
+          <button title="Execution console" aria-label="Toggle execution console" className={consoleOpen?'rail-active':''} onClick={()=>setConsoleOpen(!consoleOpen)}><Icon name="terminal"/></button>
+        </nav>
       {library && <aside className="library floating-panel">
         <div className="side-heading"><span className="eyebrow">Component library</span><button aria-label="Collapse library" onClick={()=>setLibrary(false)}>‹</button></div>
         <input aria-label="Search components" placeholder="Search nodes…" value={search} onChange={e=>setSearch(e.target.value)} />
@@ -365,12 +379,7 @@ function Bench() {
         <div className="library-note">Add a component, then connect its typed ports.</div>
       </aside>}
       <div className="canvas" ref={canvas}>
-        <nav className="tool-rail" aria-label="Workbench tools">
-          <button title="Component library" aria-label="Components" className={library?'rail-active':''} onClick={()=>setLibrary(!library)}><Icon name="layers"/></button>
-          <span className="rail-divider"/>
-          <button title="Node inspector" aria-label="Toggle node inspector" className={inspector?'rail-active':''} onClick={()=>setInspector(!inspector)}><Icon name="inspect"/></button>
-          <button title="Execution console" aria-label="Toggle execution console" className={consoleOpen?'rail-active':''} onClick={()=>setConsoleOpen(!consoleOpen)}><Icon name="terminal"/></button>
-        </nav>
+
         <NodeControls.Provider value={controls}>
           <ReactFlow key={newKey} nodes={renderedNodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} onNodesChange={handleNodes}
             onEdgesChange={(changes:EdgeChange[])=>{for(const c of changes) if(c.type==='select' && c.selected) {setEdgeSelected(c.id);setSelected(undefined);}}}
@@ -392,11 +401,10 @@ function Bench() {
               setPalette({...pos,left:Math.min(e.clientX-rect.left,rect.width-220),top:Math.min(e.clientY-rect.top,rect.height-220)});setSearch('');
             }}}
             zoomOnDoubleClick={false}>
-            <Background variant={BackgroundVariant.Lines} gap={32} color="#263139" />
+            <Background variant={BackgroundVariant.Lines} gap={32} color="#202b31" />
             <Controls position="bottom-right" showInteractive={false} />
           </ReactFlow>
         </NodeControls.Provider>
-        <div className="canvas-label"><span className="eyebrow"><i className="canvas-indicator"/> CIRCUIT WORKSPACE</span><strong>{graph.name}</strong><small>{graph.nodes.length} nodes · {graph.edges.length} wires{stale ? ' · Previous results stale' : ''}</small></div>
         {palette && <div className="canvas-palette" style={{left:palette.left,top:palette.top}}>
           <input autoFocus aria-label="Find component" placeholder="Find component…" value={search} onChange={e=>setSearch(e.target.value)}
             onKeyDown={e=>{if(e.key==='Enter') {const m=catalog.find(m=>(m.label+' '+m.typeId).toLowerCase().includes(search.toLowerCase()));if(m) addNode(m,{x:palette.x,y:palette.y});}}} />
@@ -427,7 +435,14 @@ function Bench() {
         {runs.map(r=><option key={r.id} value={r.id}>{new Date(r.startedAt).toLocaleTimeString()} · {r.status}</option>)}
       </select>
     </div>
-    {(inspector || consoleOpen) && <div className="dock">
+    {(inspector || consoleOpen) && <div ref={dockRef} className={'dock '+(consoleOpen?'console-open':'')} style={consoleOpen?{height:consoleHeight}:undefined}>
+      {consoleOpen && <div className="dock-resize" role="separator" aria-label="Resize execution console" aria-orientation="horizontal"
+        aria-valuemin={130} aria-valuemax={Math.round(window.innerHeight*0.65)} aria-valuenow={Math.round(consoleHeight)} tabIndex={0}
+        onPointerDown={e=>{resizeStart.current={y:e.clientY,height:dockRef.current?.getBoundingClientRect().height ?? consoleHeight};e.currentTarget.setPointerCapture(e.pointerId);}}
+        onPointerMove={e=>{if(resizeStart.current) setConsoleHeight(clampConsole(resizeStart.current.height+resizeStart.current.y-e.clientY));}}
+        onPointerUp={e=>{resizeStart.current=undefined;e.currentTarget.releasePointerCapture(e.pointerId);}}
+        onPointerCancel={()=>{resizeStart.current=undefined;}}
+        onKeyDown={e=>{if(e.key==='ArrowUp' || e.key==='ArrowDown') {e.preventDefault();setConsoleHeight(h=>clampConsole(h+(e.key==='ArrowUp'?30:-30)));}}}/>}
       {inspector && <section className="inspector"><div className="dock-heading"><strong>{selectedNode?.label ?? 'Node inspector'}{selected && pins[selected] ? ' · Pinned '+pins[selected].slice(0,8) : ''}</strong><span>{stale?'STALE SNAPSHOT':''}</span></div>
         <div className="tabs">{['Settings','Inputs','Execution','Outputs','Raw','Circuit'].map(t=><button key={t} className={tab===t?'active':''} onClick={()=>setTab(t)}>{t}</button>)}</div>
         <div className="inspector-content">{tab==='Circuit' ? <div>
@@ -435,7 +450,10 @@ function Bench() {
           {plan && <>{(dirty || planRevision!==record.revision) && <p>Preview is out of date.</p>}<p>Maximum {plan.calls} model calls</p>{plan.destinations.map(p=><div key={p.id}>{p.model} · {p.endpoint}</div>)}
             {plan.derived && <p>Model output may be forwarded to another model.</p>}
             {plan.sources.map(s=><details key={s.nodeId}><summary>{s.nodeId}</summary><pre>{s.text}</pre></details>)}</>}
-        </div> : !selectedNode ? 'Select a node to inspect its recorded data.' :
+        </div> : !selectedNode ? <div>
+          <p>{graph.nodes.length} nodes · {graph.edges.length} wires{stale ? ' · Previous results stale' : ''}</p>
+          <p>Select a node to inspect its recorded data.</p>
+        </div> :
           tab==='Settings' ? <pre>{JSON.stringify({config:selectedNode.config,inputs:manifest(selectedNode.type,selectedNode.version)?.inputs.map(p=>({
             port:p.id,mode:graph.edges.some(e=>e.enabled && e.target===selected && e.targetPort===p.id)?'Connected':'Unconnected'
           })),fields:manifest(selectedNode.type,selectedNode.version)?.fields.filter(f=>f.overriddenBy).map(f=>({
@@ -446,10 +464,8 @@ function Bench() {
           tab==='Raw' ? <pre>{attempt?.request ? JSON.stringify(attempt.request,null,2) : 'No provider request recorded.'}</pre> :
           <pre>{attempt ? JSON.stringify({status:attempt.status,provider:attempt.provider && {alias:attempt.provider.alias,model:attempt.provider.model,endpoint:attempt.provider.endpoint},startedAt:attempt.startedAt,firstContentAt:attempt.firstContentAt,endedAt:attempt.endedAt,durationMs:attempt.startedAt && attempt.endedAt ? Date.parse(attempt.endedAt)-Date.parse(attempt.startedAt) : undefined,usage:attempt.usage ?? 'Unknown',partial:attempt.partial,pinnedFrom:attempt.pinnedFrom,error:attempt.error},null,2) : 'No recorded execution.'}</pre>}</div>
       </section>}
-      {consoleOpen && <section className="console"><div className="dock-heading"><strong>Execution events</strong><span>{run?.status ?? 'IDLE'}</span></div>
-        <div className="event-list">{displayedEvents.length ? displayedEvents.map(ev=><div key={ev.seq}><small>#{ev.seq}</small> {ev.type} <span>{ev.nodeId}</span>
-          {ev.type==='response.delta' && <Markdown text={String(ev.data.text ?? '')} />}</div>):'No recorded events.'}</div>
-      </section>}
+      {consoleOpen && <ExecutionConsole events={events} run={run}
+        names={Object.fromEntries(graph.nodes.map(n=>[n.id,n.label]))} onFocus={focusEventNode}/>}
     </div>}
     {notice && <div className="toast" role="status">{notice}<button onClick={()=>setNotice('')} aria-label="Dismiss message">×</button></div>}
     {exportDialog && <div className="modal-backdrop"><section className="dialog" role="dialog" aria-label="Export workflow">

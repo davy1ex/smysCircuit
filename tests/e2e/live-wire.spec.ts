@@ -5,7 +5,7 @@ test('production canvas configures, runs and inspects a real fixture stream',asy
   const f=await fixture('stream');
   try {
     await page.goto('/');
-    await expect(page.locator('.canvas-label strong').getByText('Live wire',{exact:true})).toBeVisible();
+    await expect(page.getByLabel('Workflow',{exact:true}).locator('option:checked')).toHaveText('Live wire');
     await expect(page.locator('.react-flow__node')).toHaveCount(3);
     await expect(page.locator('.react-flow__edge')).toHaveCount(2);
     await page.getByRole('button',{name:'Providers',exact:true}).click();
@@ -18,6 +18,7 @@ test('production canvas configures, runs and inspects a real fixture stream',asy
     await dialog.getByRole('button',{name:'Close settings'}).click();
     await page.getByLabel('LLM Inference provider').selectOption({label:'demo-model · fixture-model'});
     await page.getByRole('button',{name:'Run'}).click();
+    await expect.poll(()=>f.requests.length).toBe(1);
     await expect(page.getByRole('dialog',{name:'Review execution'})).toHaveCount(0);
     await expect(page.locator('.run-state')).toContainText('succeeded');
     await expect(page.locator('.viewer-scroll')).toContainText('Exact text.');
