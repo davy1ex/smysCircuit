@@ -16,7 +16,7 @@ test('Controlled Amnesia isolates context and supports prompt reuse and portabil
     await settings.getByRole('button',{name:'Close settings'}).click();
     await page.getByRole('button',{name:'New',exact:false}).first().click();
     await page.getByRole('button',{name:'Controlled Amnesia example'}).click();
-    await expect(page.locator('.canvas-label strong')).toHaveText('Controlled Amnesia');
+    await expect(page.getByLabel('Workflow',{exact:true}).locator('option:checked')).toHaveText('Controlled Amnesia');
     const card=(label:string)=>page.locator('.react-flow__node').filter({has:page.locator('.node-header strong',{hasText:label})});
     await card('Shared model').getByRole('combobox').selectOption({label:'amnesia-fixture · fixture-model'});
     await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
@@ -32,7 +32,7 @@ test('Controlled Amnesia isolates context and supports prompt reuse and portabil
     await card('Opinion-aware critic').locator('.node-header').click();
     if(process.env.CAPTURE_C002) await page.screenshot({path:'docs/images/c002-inference.png'});
     await page.getByRole('button',{name:'Inspect',exact:true}).click();
-    await page.getByRole('button',{name:'Raw',exact:true}).click();
+    await page.locator('.inspector').getByRole('button',{name:'Raw',exact:true}).click();
     await expect(page.locator('.inspector-content')).toContainText(opinion);
     const wire=page.locator('.react-flow__edge[data-id="toggle-me"] .wire-core');
     const point=await wire.evaluate((el:SVGPathElement)=>{const p=el.getPointAtLength(el.getTotalLength()*0.22);const q=p.matrixTransform(el.getScreenCTM()!);return {x:q.x,y:q.y};});
@@ -49,7 +49,7 @@ test('Controlled Amnesia isolates context and supports prompt reuse and portabil
     await expect(page.getByLabel('Run history')).not.toHaveValue(previous);
     await expect.poll(()=>f.requests.length).toBe(3);
     await expect(page.locator('.run-state')).toContainText('succeeded');
-    await page.getByRole('button',{name:'Raw',exact:true}).click();
+    await page.locator('.inspector').getByRole('button',{name:'Raw',exact:true}).click();
     expect(JSON.stringify(f.requests[2]!.body)).not.toContain(opinion);
     await expect(page.locator('.inspector-content')).not.toContainText(opinion);
     expect(JSON.stringify(f.requests[2]!.body)).not.toContain(opinion);
@@ -80,7 +80,7 @@ test('Controlled Amnesia isolates context and supports prompt reuse and portabil
     expect(exported.edges.find((e:{id:string})=>e.id==='toggle-me').enabled).toBe(false);
     expect(exported).not.toHaveProperty('attempts');
     await page.locator('input[type=file]').setInputFiles({name:'roundtrip.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(exported))});
-    await expect(page.locator('.canvas-label strong')).toHaveText('Controlled Amnesia');
+    await expect(page.getByLabel('Workflow',{exact:true}).locator('option:checked')).toHaveText('Controlled Amnesia');
     expect(f.requests).toHaveLength(3);
   } finally {await f.close();}
 });

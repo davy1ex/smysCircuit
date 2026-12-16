@@ -91,3 +91,15 @@ Only running node attempts pulse. Static sources and idle wires remain still. A 
 Selection uses its own outline. Reduced motion uses a static active border and a brief static delivery indication. Opening panels, deselecting, panning and zooming do not control execution activity.
 
 Baseline [selected](images/c0021-before.png) and [deselected](images/c0021-before-deselected.png) captures show the redundant save and lost wire activity. Corrected [selected](images/c0021-after.png), [deselected](images/c0021-after-deselected.png) and [recording](images/c0021-after.gif) use the local streaming fixture.
+
+## Workspace and console
+
+The toolbar keeps the application glyph and workflow selector. The canvas has
+no title overlay. Workflow counts appear in the inspector when no node is
+selected. The tool rail sits beside the canvas.
+
+The execution console shows elapsed time from the recorded run start, readable
+event descriptions and node names. Select a name to focus its node. Raw displays
+the original event objects. Drag the upper console edge or focus its separator
+and use the arrow keys to resize. Opening, closing and resizing preserve the
+selected run and event history.

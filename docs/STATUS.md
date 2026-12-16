@@ -1,5 +1,14 @@
 # Status
 
+## Workspace and console refinement
+
+`npm run check` passed with 22 tests. `npm run build` passed with the existing
+Vite chunk size warning. `npm run test:e2e` passed all 9 production browser
+tests using loopback fixtures. Console regression coverage includes raw events,
+node focus, pointer and keyboard resizing, reopening and active-node persistence.
+The initial sandbox run denied loopback listeners. Checks passed with local
+listener permission. No live inference was performed.
+
 ## C002.1 — Execution Visualization & State Tracking
 
 **TECHNICALLY VERIFIED / OWNER REVIEW PENDING.** C002 is preserved at
