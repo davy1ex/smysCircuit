@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ReactFlow, ReactFlowProvider, Background, BackgroundVariant, Controls, useReactFlow, useViewport } from '@xyflow/react';
 import type { Connection, Edge, NodeChange, EdgeChange, NodeTypes } from '@xyflow/react';
-import type { Manifest, Provider, Workflow, WorkflowRecord, Run, RunPlan, RunEvent, RunScope } from '@circuits/contracts';
+import { compatibleTypes } from '@circuits/contracts';
+import type { DataTypeDescriptor, Manifest, Provider, Workflow, WorkflowRecord, Run, RunPlan, RunEvent, RunScope } from '@circuits/contracts';
 import { CircuitCard, NodeControls, defaultNodeWidth } from '../../features/circuit-node/index.tsx';
 import type { CircuitFlowNode } from '../../features/circuit-node/index.tsx';
 import { useWorkflowPersistence } from '../../features/workflow-persistence/index.ts';
@@ -26,6 +27,7 @@ function Bench() {
   const canvas = useRef<HTMLDivElement>(null);
   const [records,setRecords] = useState<WorkflowRecord[]>([]);
   const [catalog,setCatalog] = useState<Manifest[]>([]);
+  const [types,setTypes]=useState<DataTypeDescriptor[]>([]);
   const [providers,setProviders] = useState<Provider[]>([]);
   const [selected,setSelected] = useState<string>();
   const [edgeSelected,setEdgeSelected] = useState<string>();
@@ -80,8 +82,8 @@ function Bench() {
     } catch(e) {setNotice(message(e));}
   }
   useEffect(()=>{
-    void Promise.all([api<WorkflowRecord[]>('/workflows'),api<Manifest[]>('/components'),api<Provider[]>('/providers')])
-      .then(([rs,ms,ps])=>{setRecords(rs);setCatalog(ms);setProviders(ps);if(rs[0]) openRecord(rs[0]);})
+    void Promise.all([api<WorkflowRecord[]>('/workflows'),api<Manifest[]>('/components'),api<Provider[]>('/providers'),api<DataTypeDescriptor[]>('/data-types')])
+      .then(([rs,ms,ps,ts])=>{setRecords(rs);setCatalog(ms);setProviders(ps);setTypes(ts);if(rs[0]) openRecord(rs[0]);})
       .catch(e=>setNotice(message(e)));
     // Initial workspace load.
   },[]);
@@ -136,7 +138,20 @@ function Bench() {
       bindings:current.bindings.some(x=>x.alias===alias) ? current.bindings : [...current.bindings,{alias,kind:'provider',label:'Local model'}]
     }));
   },[update,edit,editBindings,graphRef]);
-  const controls = useMemo(()=>({update,resize,inspect,providers,bindings,selectProvider,portAction,promptLibrary:(nodeId:string)=>setPromptDialog({nodeId}),configs:Object.fromEntries((graph?.nodes ?? []).map(n=>[n.id,n.config]))}),[update,resize,inspect,providers,bindings,selectProvider,portAction,graph]);
+  const ordered=useMemo(()=>Object.fromEntries((graph?.nodes ?? []).map(n=>[n.id,
+    (graph?.edges ?? []).filter(e=>e.target===n.id).sort((a,b)=>a.order-b.order || a.id.localeCompare(b.id))
+      .map(e=>({id:e.id,enabled:e.enabled,label:(graph?.nodes.find(s=>s.id===e.source)?.label ?? e.source)+' / '+e.sourcePort}))])),[graph]);
+  const reorder=useCallback((nodeId:string,edgeId:string,offset:number)=>{
+    edit(g=>{
+      const list=g.edges.filter(e=>e.target===nodeId).sort((a,b)=>a.order-b.order || a.id.localeCompare(b.id));
+      const i=list.findIndex(e=>e.id===edgeId), j=i+offset;
+      if(i<0 || j<0 || j>=list.length) return g;
+      [list[i],list[j]]=[list[j]!,list[i]!];
+      const order=new Map(list.map((e,k)=>[e.id,k]));
+      return {...g,edges:g.edges.map(e=>order.has(e.id)?{...e,order:order.get(e.id)!}:e)};
+    });
+  },[edit]);
+  const controls = useMemo(()=>({update,resize,inspect,providers,bindings,selectProvider,portAction,ordered,reorder,promptLibrary:(nodeId:string)=>setPromptDialog({nodeId}),configs:Object.fromEntries((graph?.nodes ?? []).map(n=>[n.id,n.config]))}),[update,resize,inspect,providers,bindings,selectProvider,portAction,graph,ordered,reorder]);
   const nodes: CircuitFlowNode[] = useMemo(()=>graph?.nodes.flatMap(n=>{
     const m=manifest(n.type,n.version) ?? {
       typeId:n.type,version:n.version,label:'Unresolved · '+n.label,category:'Unresolved',
@@ -195,7 +210,7 @@ function Bench() {
     if(!s || !t) return false;
     const out=manifest(s.type,s.version)?.outputs.find(p=>p.id===c.sourceHandle);
     const input=manifest(t.type,t.version)?.inputs.find(p=>p.id===c.targetHandle);
-    if(!out || !input || out.type!==input.type) return false;
+    if(!out || !input || !compatibleTypes(types.find(t=>t.wireId===out.type),types.find(t=>t.wireId===input.type))) return false;
     if(!input.multiple && graph.edges.some(e=>e.enabled && e.target===c.target && e.targetPort===c.targetHandle)) return false;
     const seen=new Set<string>();
     function reaches(current:string):boolean {
@@ -207,7 +222,7 @@ function Bench() {
   }
   function connect(c: Connection) {
     if(!valid(c) || !c.sourceHandle || !c.targetHandle) {setNotice('Ports are incompatible or the connection creates a cycle.');return;}
-    edit(g=>({...g,edges:[...g.edges,{id:id(),source:c.source,sourcePort:c.sourceHandle!,target:c.target,targetPort:c.targetHandle!,enabled:true,order:0}]}));
+    edit(g=>({...g,edges:[...g.edges,{id:id(),source:c.source,sourcePort:c.sourceHandle!,target:c.target,targetPort:c.targetHandle!,enabled:true,order:Math.max(-1,...g.edges.filter(e=>e.target===c.target && e.targetPort===c.targetHandle).map(e=>e.order))+1}]}));
   }
   function portAction(nodeId:string,port:string,direction:'input'|'output') {
     if(direction==='output') {setPendingPort({node:nodeId,port});setNotice('Choose a compatible input port.');return;}
@@ -225,7 +240,7 @@ function Bench() {
     }
     setPalette(undefined);
     const nodeId=id();
-    edit(g=>({...g,nodes:[...g.nodes,{id:nodeId,type:m.typeId,version:m.version,label:m.label,position,config:structuredClone(m.defaults)}]}));
+    edit(g=>({...g,nodes:[...g.nodes,{id:nodeId,type:m.typeId,version:m.version,label:m.label,position,config:m.typeId==='core.context' ? {documents:[{sourceId:nodeId+'-1',label:'Text 1',text:'',sensitivity:'normal'}]} : structuredClone(m.defaults)}]}));
     setSelected(nodeId);setEdgeSelected(undefined);
   }
   async function start(scope?:RunScope) {
@@ -236,7 +251,9 @@ function Bench() {
       if(!saved) return;
       const p=await api<RunPlan>('/workflows/'+saved.id+'/plan','POST',{revision:saved.revision,...(scope?{scope}:{})});
       setPlan(p);setPlanRevision(saved.revision);
-      const r=await api<Run>('/workflows/'+saved.id+'/runs','POST',{planHash:p.hash,approved:true,maxCalls:p.calls,mode:'configured',revision:saved.revision,...(scope?{scope}:{})});
+      if(p.requiresPrivateTransfer && !window.confirm('Send private context to these external provider destinations for this run?\n'+p.destinations.map(d=>d.endpoint).join('\n'))) return;
+      const r=await api<Run>('/workflows/'+saved.id+'/runs','POST',{planHash:p.hash,approved:true,maxCalls:p.calls,mode:'configured',revision:saved.revision,
+        ...(p.requiresPrivateTransfer?{privateTransferApproved:true}:{}),...(scope?{scope}:{})});
       setRun(r);setConsoleOpen(true);void loadRuns(saved.id);
     } catch(e) {if(e instanceof ApiError && e.code==='WORKFLOW_STALE') markConflict(message(e));else setNotice(message(e));}
     finally {launchLock.current=false;setBusy(false);resume();}
@@ -255,8 +272,8 @@ function Bench() {
       setNotice('Imported as a new circuit. Bind local providers before running.');
     } catch(e) {setNotice(message(e));} finally {resume();}
   }
-  async function importExample() {
-    try {await importGraph(await api<unknown>('/examples/controlled-amnesia'));}
+  async function importExample(example='controlled-amnesia') {
+    try {await importGraph(await api<unknown>('/examples/'+example));}
     catch(e) {setNotice(message(e));}
   }
   function exportGraph() {
@@ -327,6 +344,8 @@ function Bench() {
     };
     window.addEventListener('keydown',key);return ()=>window.removeEventListener('keydown',key);
   });
+  const privateDocuments=(graph?.nodes ?? []).filter(n=>n.type==='core.context').flatMap(n=>Array.isArray(n.config.documents)?n.config.documents:[])
+    .filter(d=>d && typeof d==='object' && d.sensitivity==='private').length;
   const selectedNode=graph?.nodes.find(n=>n.id===selected);
   const attempt=run?.attempts.find(a=>a.nodeId===selected);
   const stale=!!run && (dirty || run.revision!==record?.revision);
@@ -415,11 +434,13 @@ function Bench() {
         {selectedNode && <div className="selection-tools"><button onClick={()=>inspect(selectedNode.id)}>Inspect</button>
           <button disabled={busy || (!!run && !terminal(run))} onClick={()=>void start({mode:'node',nodeId:selectedNode.id,...(run?{runId:run.id}:{})})}>Run Node</button>
           <button disabled={busy || (!!run && !terminal(run))} onClick={()=>void start({mode:'upstream',nodeId:selectedNode.id})}>Run Upstream</button>
-          {attempt?.request && run && <button title={'Repeat inputs from run '+run.id.slice(0,8)+' with current settings'} onClick={()=>void start({mode:'replay',nodeId:selectedNode.id,runId:run.id})}>Rerun inputs</button>}
+          {attempt?.status==='succeeded' && run && <button title={'Repeat inputs from run '+run.id.slice(0,8)+' with current settings'} onClick={()=>void start({mode:'replay',nodeId:selectedNode.id,runId:run.id})}>Rerun inputs</button>}
           {pins[selectedNode.id] ? <button onClick={()=>void pinNode(selectedNode.id)}>Unpin</button> :
             attempt?.status==='succeeded' && Object.keys(attempt.outputs ?? {}).length===1 && run &&
             <button onClick={()=>void pinNode(selectedNode.id,run.id)}>Pin Output</button>}<button onClick={()=>{
           const node={...structuredClone(selectedNode),id:id(),position:{x:selectedNode.position.x+40,y:selectedNode.position.y+60}};
+          if(node.type==='core.context' && Array.isArray(node.config.documents))
+            node.config.documents=node.config.documents.map(d=>({...d,sourceId:crypto.randomUUID()}));
           edit(g=>({...g,nodes:[...g.nodes,node]}));setSelected(node.id);
         }}>Duplicate</button><button onClick={removeSelected}>Delete</button></div>}
         {selectedEdge && <div className="selection-tools"><button onClick={toggleEdge}>{selectedEdge.enabled?'Disable':'Enable'} wire</button><button onClick={removeSelected}>Delete</button></div>}
@@ -469,7 +490,8 @@ function Bench() {
     </div>}
     {notice && <div className="toast" role="status">{notice}<button onClick={()=>setNotice('')} aria-label="Dismiss message">×</button></div>}
     {exportDialog && <div className="modal-backdrop"><section className="dialog" role="dialog" aria-label="Export workflow">
-      <h2>Export workflow</h2><p>The JSON includes your embedded text and instructions. Review them before sharing. Provider credentials, local bindings, pins and run history are excluded.</p>
+      <h2>Export workflow</h2><p>The JSON includes your embedded text and instructions, including any documents marked private. Review them before sharing. Provider credentials, local bindings, pins and run history are excluded.</p>
+      {privateDocuments>0 && <p className="status-error">{privateDocuments} embedded private document{privateDocuments===1?' is':'s are'} included.</p>}
       <details><summary>Preview JSON</summary><pre>{JSON.stringify({...graph,viewport:viewport.current},null,2)}</pre></details>
       <div className="actions"><button onClick={()=>setExportDialog(false)}>Cancel</button><button className="primary" onClick={exportGraph}>Download JSON</button></div>
     </section></div>}
@@ -483,7 +505,7 @@ function Bench() {
         <button onClick={()=>void resolveConflict(false)}>Reload server version</button>
       </> : <button onClick={()=>void flush(true)}>Retry save</button>}
     </div>}
-    {newDialog && <div className="modal-backdrop"><section className="dialog" role="dialog" aria-label="New circuit"><h2>New circuit</h2><label>Name<input value={newName} onChange={e=>setNewName(e.target.value)} maxLength={200} /></label><div className="actions"><button onClick={()=>void importExample()}>Controlled Amnesia example</button><button onClick={()=>setNewDialog(false)}>Cancel</button><button className="primary" onClick={()=>void create()}>Create</button></div></section></div>}
+    {newDialog && <div className="modal-backdrop"><section className="dialog" role="dialog" aria-label="New circuit"><h2>New circuit</h2><label>Name<input value={newName} onChange={e=>setNewName(e.target.value)} maxLength={200} /></label><div className="actions"><button onClick={()=>void importExample()}>Controlled Amnesia example</button><button onClick={()=>void importExample('context-laboratory')}>Context Laboratory example</button><button onClick={()=>setNewDialog(false)}>Cancel</button><button className="primary" onClick={()=>void create()}>Create</button></div></section></div>}
   </div>;
 }
 export function Workbench() { return <ReactFlowProvider><Bench /></ReactFlowProvider>; }

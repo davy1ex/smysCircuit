@@ -30,3 +30,7 @@ Follow the dark neon instrument-bench visual direction and shared theme tokens i
 ## C002 implementation notes
 
 Prompt presets load by copying text. Explicit node runs require selected compatible committed inputs or pins. Replays use recorded inputs with current settings. Keep local pins, provider mappings and execution history out of portable definitions. The Controlled Amnesia example uses only registered components. C003 remains outside this checkpoint.
+
+## C002.2 implementation notes
+
+Use the shared type registry and exact compatibility rules. Context is ordered resolved text with application-computed hashes and preserved sensitivity. Keep messages and system instructions separate. Private external transfers require separate plan-bound authorization. Preserve legacy definitions and historical artifacts through explicit migration. Stop at C002.2 without a completion tag.

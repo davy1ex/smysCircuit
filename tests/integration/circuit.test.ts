@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { RegistryPort } from '@circuits/component-sdk';
 import type { AddressInfo } from 'node:net';
 import { request as httpRequest } from 'node:http';
 import { createApp } from '../../apps/server/src/app/server.ts';
@@ -10,9 +11,9 @@ import { fixture } from '../fixtures/provider.ts';
 import type { FixtureMode } from '../fixtures/provider.ts';
 import type { Provider, Run, RunPlan, WorkflowRecord, RunEvent } from '@circuits/contracts';
 
-async function setup() {
+async function setup(registry?:RegistryPort) {
   const directory=mkdtempSync(join(tmpdir(),'circuits-test-'));
-  const server=createApp({directory});
+  const server=createApp({directory,registry});
   await server.app.listen({host:'127.0.0.1',port:0});
   const base='http://127.0.0.1:'+(server.app.server.address() as AddressInfo).port;
   async function req<T>(path:string,method='GET',body?:unknown, extra:Record<string,string>={}) {
@@ -374,7 +375,11 @@ test('explicit memory and system replace fallbacks without hidden messages',asyn
     const run=await s.wait((await start(s,w)).id);
     assert.equal(run.status,'succeeded');
     const messages=f.requests[0]!.body.messages as {role:string;content:string}[];
-    assert.deepEqual(messages.map(m=>m.content),['Connected system','Earlier','Reply','Additional context:\nEvidence',String(graph.nodes[0]!.config.text)]);
+    assert.deepEqual(messages.map(m=>m.role),['system','user','assistant','user']);
+    assert.deepEqual(messages.slice(0,3).map(m=>m.content),['Connected system','Earlier','Reply']);
+    const envelope=JSON.parse(messages[3]!.content.slice('Context protocol v1\n'.length));
+    assert.equal(envelope.request,graph.nodes[0]!.config.text);
+    assert.equal(envelope.additionalContext[0].text,'Evidence');
     assert.deepEqual(run.attempts.find(a=>a.nodeId==='llm')!.request,f.requests[0]!.body);
     graph.edges.find(e=>e.id==='mem')!.enabled=false;
     graph.edges.find(e=>e.id==='sys')!.enabled=false;
@@ -390,4 +395,119 @@ test('explicit memory and system replace fallbacks without hidden messages',asyn
     unsafe.nodes[0]!.config.apiKey='secret';
     assert.equal((await s.req('/workflows','POST',{graph:unsafe})).status,422);
   } finally {await s.close();await f.close();}
+});
+
+test('Context Laboratory isolates branches, invalidates inputs, pins and roundtrips',async()=>{
+  const f=await fixture('json');const s=await setup();
+  try {
+    const p=(await s.req<Provider>('/providers','POST',{alias:'lab',endpoint:f.endpoint,model:'fixture',stream:false})).data;
+    const graph=JSON.parse(readFileSync('examples/workflows/04-context-laboratory.json','utf8'));
+    let w=(await s.req<WorkflowRecord>('/workflows','POST',{graph})).data;
+    await s.req('/workflows/'+w.id+'/provider-bindings/demo-model','PUT',{providerId:p.id});
+    w=(await s.req<WorkflowRecord>('/workflows/'+w.id)).data;
+    const first=await s.wait((await start(s,w)).id);
+    assert.equal(first.status,'succeeded');assert.equal(f.requests.length,2);
+    const withAttempt=first.attempts.find(a=>a.nodeId==='with')!;
+    const without=first.attempts.find(a=>a.nodeId==='without')!;
+    assert.equal(without.inputs.context,undefined);
+    assert.deepEqual(withAttempt.request,f.requests.find(r=>JSON.stringify(r.body).includes('Weather station'))!.body);
+    assert.ok(!JSON.stringify(without.request).includes('Weather station'));
+    const merged=first.attempts.find(a=>a.nodeId==='merge')!.outputs!.context!;
+    assert.equal((merged.value as unknown[]).length,3);
+    await s.req('/workflows/'+w.id+'/pins/merge','PUT',{runId:first.id});
+    const plan=await s.req<RunPlan>('/workflows/'+w.id+'/plan','POST',{scope:{mode:'upstream',nodeId:'with'}});
+    const pinned=await s.req<Run>('/workflows/'+w.id+'/runs','POST',{approved:true,mode:'configured',revision:w.revision,
+      planHash:plan.data.hash,maxCalls:plan.data.calls,scope:{mode:'upstream',nodeId:'with'}});
+    const pinRun=await s.wait(pinned.data.id);
+    assert.equal(pinRun.attempts.find(a=>a.nodeId==='merge')!.outputs!.context!.id,merged.id);
+    await s.req('/workflows/'+w.id+'/pins/merge','PUT',{});
+    const edited=structuredClone(w.definition);
+    edited.edges.find(e=>e.id==='manual-merge')!.enabled=false;
+    w=(await s.req<WorkflowRecord>('/workflows/'+w.id,'PUT',{revision:w.revision,graph:edited})).data;
+    const replayScope={mode:'replay',nodeId:'merge',runId:first.id};
+    const replayPlan=(await s.req<RunPlan>('/workflows/'+w.id+'/plan','POST',{scope:replayScope})).data;
+    const replayRun=(await s.req<Run>('/workflows/'+w.id+'/runs','POST',{approved:true,mode:'configured',revision:w.revision,
+      planHash:replayPlan.hash,maxCalls:replayPlan.calls,scope:replayScope})).data;
+    const replayed=await s.wait(replayRun.id);
+    assert.equal(replayed.status,'succeeded');
+    assert.deepEqual(replayed.attempts[0]!.outputs!.context!.value,merged.value);
+    const stale=await s.req('/workflows/'+w.id+'/plan','POST',{scope:{mode:'node',nodeId:'with',runId:first.id}});
+    assert.equal(stale.status,422);
+    const scope={mode:'upstream',nodeId:'with'};
+    const nextPlan=(await s.req<RunPlan>('/workflows/'+w.id+'/plan','POST',{scope})).data;
+    const next=(await s.req<Run>('/workflows/'+w.id+'/runs','POST',{approved:true,mode:'configured',revision:w.revision,
+      planHash:nextPlan.hash,maxCalls:nextPlan.calls,scope})).data;
+    const result=await s.wait(next.id);
+    assert.equal(result.status,'succeeded');
+    const request=result.attempts.find(a=>a.nodeId==='with')!.request!;
+    assert.ok(!JSON.stringify(request).includes('Weather station'));
+    assert.ok(JSON.stringify(request).includes('depot closes'));
+    const imported=(await s.req<WorkflowRecord>('/workflows','POST',{graph:JSON.parse(JSON.stringify(w.definition))})).data;
+    assert.deepEqual(imported.definition,w.definition);
+    assert.deepEqual((await s.req('/workflows/'+imported.id+'/provider-bindings')).data,{});
+    assert.deepEqual((await s.req('/workflows/'+imported.id+'/runs')).data,[]);
+    if(process.env.CAPTURE_C0022) {
+      const {writeFileSync}=await import('node:fs');
+      writeFileSync('docs/images/c0022-isolation.json',JSON.stringify({evidence:'Actual loopback fixture HTTP bodies',
+        withContext:withAttempt.request,withoutContext:without.request,afterDisconnect:request,pinnedArtifactId:merged.id},null,2)+'\n');
+    }
+  } finally {await s.close();await f.close();}
+});
+
+test('custom type executes through registry and invalid outputs are rejected before commit',async()=>{
+  const {createRegistry}=await import('@circuits/components');
+  const {registerCommunityExample}=await import('../../packages/components/src/community-example.ts');
+  const {z}=await import('zod');
+  const registry=registerCommunityExample(createRegistry());
+  registry.register({manifest:{typeId:'test.invalid',version:'1.0.0',label:'Invalid',category:'Tests',
+    description:'Invalid output fixture',inputs:[],outputs:[{id:'text',type:'text'}],defaults:{},fields:[],
+    capabilities:[],behavior:'pure',configSchema:{type:'object'}},config:z.object({}).strict(),
+    async execute(){return {text:{type:'text',value:42}};}});
+  const s=await setup(registry);
+  try {
+    let w=(await s.req<WorkflowRecord[]>('/workflows')).data[0]!;
+    const graph={...w.definition,bindings:[],nodes:[
+      {id:'source',type:'community.context-source',version:'1.0.0',label:'Source',position:{x:0,y:0},
+        config:{documents:[{sourceId:'one',label:'One',text:'Example',sensitivity:'private'}]}},
+      {id:'count',type:'community.context-count',version:'1.0.0',label:'Count',position:{x:300,y:0},config:{}},
+      {id:'label',type:'community.count-label',version:'1.0.0',label:'Label',position:{x:600,y:0},config:{}}
+    ],edges:[
+      {id:'a',source:'source',sourcePort:'context',target:'count',targetPort:'context',enabled:true,order:0},
+      {id:'b',source:'count',sourcePort:'count',target:'label',targetPort:'count',enabled:true,order:0}
+    ]};
+    w=(await s.req<WorkflowRecord>('/workflows/'+w.id,'PUT',{revision:w.revision,graph})).data;
+    const run=await s.wait((await start(s,w)).id);
+    assert.equal(run.status,'succeeded');
+    assert.equal(run.attempts.find(a=>a.nodeId==='label')!.outputs!.text!.value,'1 documents');
+    assert.equal(run.attempts.find(a=>a.nodeId==='label')!.outputs!.text!.metadata!.sensitivity,'private');
+    if(process.env.CAPTURE_C0022) {
+      const {writeFileSync}=await import('node:fs');
+      writeFileSync('docs/images/c0022-extension.json',JSON.stringify({evidence:'Actual deterministic execution through the registered component interface',
+        type:registry.types.catalog().find(t=>t.wireId==='community.document-count@1.0.0'),
+        outputs:run.attempts.map(a=>({nodeId:a.nodeId,outputs:a.outputs}))},null,2)+'\n');
+    }
+    const invalid={...graph,nodes:[{id:'bad',type:'test.invalid',version:'1.0.0',label:'Bad',position:{x:0,y:0},config:{}}],edges:[]};
+    w=(await s.req<WorkflowRecord>('/workflows/'+w.id,'PUT',{revision:w.revision,graph:invalid})).data;
+    const fail=await s.wait((await start(s,w)).id);
+    assert.equal(fail.status,'failed');assert.equal(fail.attempts[0]!.outputs,undefined);
+    assert.match(fail.error!,/Invalid component output/);
+  } finally {await s.close();}
+});
+
+test('private context requires separate authorization for a remote destination',async()=>{
+  const s=await setup();
+  try {
+    const p=(await s.req<Provider>('/providers','POST',{alias:'remote',endpoint:'https://example.com/v1',model:'fixture',stream:false,trustEndpoint:true})).data;
+    const graph=JSON.parse(readFileSync('examples/workflows/04-context-laboratory.json','utf8'));
+    graph.nodes.find((n:{id:string})=>n.id==='manual').config.documents[0].sensitivity='private';
+    const w=(await s.req<WorkflowRecord>('/workflows','POST',{graph})).data;
+    await s.req('/workflows/'+w.id+'/provider-bindings/demo-model','PUT',{providerId:p.id});
+    const plan=(await s.req<RunPlan>('/workflows/'+w.id+'/plan','POST',{})).data;
+    assert.equal(plan.requiresPrivateTransfer,true);
+    const current=(await s.req<WorkflowRecord>('/workflows/'+w.id)).data;
+    const denied=await s.req('/workflows/'+w.id+'/runs','POST',{approved:true,mode:'configured',revision:current.revision,
+      planHash:plan.hash,maxCalls:plan.calls});
+    assert.equal(denied.status,403);
+    assert.deepEqual((await s.req('/workflows/'+w.id+'/runs')).data,[]);
+  } finally {await s.close();}
 });

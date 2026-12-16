@@ -1,13 +1,27 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { ArtifactValue, Attempt, Provider, Run, RunPlan, Authorization, WorkflowRecord, RunScope, CircuitNode } from '@circuits/contracts';
 import type { RegistryPort } from '@circuits/component-sdk';
-import { valueType } from '@circuits/contracts';
+import { contextSchema, makeContextDocument } from '@circuits/contracts';
 import type { RunRepository } from '../domain/repository.ts';
 import { SafeError, safeMessage } from '../../../shared/errors.ts';
 import type { ProviderGateway } from '../../providers/application/port.ts';
 import { validateGraph } from '../../workflows/domain/graph.ts';
 
 const digest = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex');
+// Historical C002 artifacts used a string for context. Upgrade only the
+// in-memory delivery, retaining the original committed identity and source.
+async function resolveArtifact(value:ArtifactValue):Promise<ArtifactValue> {
+  if (value.type!=='context' || typeof value.value!=='string') return value;
+  const doc=await makeContextDocument({sourceId:'legacy:'+ (value.source?.nodeId ?? value.id ?? 'context'),
+    label:'Context',text:value.value,sensitivity:value.metadata?.sensitivity ?? 'normal'});
+  return {...value,value:[doc]};
+}
+function privateValue(v:ArtifactValue):boolean {
+  return v.metadata?.sensitivity==='private' || (v.type==='context' && typeof v.value!=='string' && contextSchema.parse(v.value).some(d=>d.sensitivity==='private'));
+}
+function remoteEndpoint(endpoint:string) {
+  return !['localhost','127.0.0.1'].includes(new URL(endpoint).hostname);
+}
 const now = () => new Date().toISOString();
 type Snapshot = { workflow: WorkflowRecord; providers: Provider[]; bindings: Record<string,Provider>; plan: RunPlan; authorization: Authorization };
 export class Engine {
@@ -92,7 +106,10 @@ export class Engine {
     let replay:Record<string,ArtifactValue[]>|undefined;
     if (scope.mode==='replay') {
       const a=sourceRun?.attempts.find(a=>a.nodeId===scope.nodeId);
-      if (!a || a.status!=='succeeded' || !a.request) throw new SafeError('INPUT','Select a successful inference snapshot',422);
+      const target=nodes.get(scope.nodeId!);
+      if (!a || a.status!=='succeeded' || (a.component
+        ? a.component.type!==target?.type || a.component.version!==target?.version
+        : !a.request)) throw new SafeError('INPUT','Select a compatible successful node snapshot',422);
       replay=structuredClone(a.inputs);
     }
     if (scope.mode==='node') for (const e of incoming(scope.nodeId!)) {
@@ -148,10 +165,24 @@ export class Engine {
       }
     }
     if (calls>20) throw new SafeError('LIMIT','Maximum 20 model calls per run',422);
+    const privateNodes=new Set<string>();
+    for (const [id,a] of reused) if(Object.values(a.outputs ?? {}).some(privateValue)) privateNodes.add(id);
+    let requiresPrivateTransfer=false;
+    for (const n of order) {
+      if(reused.has(n.id)) continue;
+      const privateInput=replay && n.id===scope.nodeId ? Object.values(replay).flat().some(privateValue)
+        : incoming(n.id).some(e=>privateNodes.has(e.source));
+      const docs=n.config.documents;
+      const privateConfig=n.config.sensitivity==='private' ||
+        (Array.isArray(docs) && docs.some(d=>d && typeof d==='object' && d.sensitivity==='private'));
+      if(privateInput || privateConfig) privateNodes.add(n.id);
+      if(privateInput && this.registry.get(n.type,n.version)!.manifest.capabilities.includes('llm') &&
+        [...profiles.values()].some(p=>remoteEndpoint(p.endpoint))) requiresPrivateTransfer=true;
+    }
     const destinations=[...profiles.values()].sort((a,b)=>a.id.localeCompare(b.id));
     const reuseIdentity=[...reused].map(([id,a])=>[id,a.outputs]);
-    const hash=digest({workflow,scope,destinations,bindings,calls,sources,derived,reuseIdentity,replay,fingerprints});
-    const plan:RunPlan={hash,calls,destinations,sources,derived};
+    const hash=digest({workflow,scope,destinations,bindings,calls,sources,derived,requiresPrivateTransfer,reuseIdentity,replay,fingerprints});
+    const plan:RunPlan={hash,calls,destinations,sources,derived,...(requiresPrivateTransfer?{requiresPrivateTransfer:true}:{})};
     return {plan,order,bindings,reused,replay,fingerprints};
   }
   plan(workflow:WorkflowRecord,scope?:RunScope):RunPlan { return this.prepare(workflow,scope).plan; }
@@ -161,6 +192,8 @@ export class Engine {
     const prepared=this.prepare(workflow,scope);
     const {plan,order,bindings}=prepared;
     if ('sensitivity' in auth && auth.sensitivity === 'local' && plan.destinations.some(p => !/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(p.endpoint))) throw new SafeError('CONSENT','Local-only input cannot be sent to a remote provider',403);
+    if(plan.requiresPrivateTransfer && !auth.privateTransferApproved)
+      throw new SafeError('CONSENT','Authorize private data transfer to the configured external destination first',403);
     if (auth.planHash !== plan.hash || auth.maxCalls !== plan.calls) throw new SafeError('STALE', 'Plan changed. Review it again.', 409);
     if ('mode' in auth && order.some(n => {
       const m=this.registry.get(n.type,n.version)!.manifest;
@@ -190,7 +223,11 @@ export class Engine {
     const graph = snap.workflow.definition;
     const {order,reused,replay,fingerprints}=prepared;
     const outputs = new Map<string,Record<string,ArtifactValue>>();
-    for (const [id,a] of reused) if(a.outputs) outputs.set(id,a.outputs);
+    for (const [id,a] of reused) if(a.outputs) {
+      const resolved:Record<string,ArtifactValue>={};
+      for (const [port,value] of Object.entries(a.outputs)) resolved[port]=await resolveArtifact(value);
+      outputs.set(id,resolved);
+    }
     let current: Attempt | undefined;
     try {
       if (signal.aborted) throw new SafeError('CANCELLED','Cancelled');
@@ -202,17 +239,22 @@ export class Engine {
         const reuse=reused.get(n.id);
         if (reuse) {
           attempt.status='skipped'; attempt.pinnedFrom={runId:Object.values(reuse.outputs ?? {})[0]?.source?.runId ?? '',artifactId:Object.values(reuse.outputs ?? {})[0]?.id ?? ''};
-          attempt.fingerprint=reuse.fingerprint; attempt.outputs=reuse.outputs;
+          attempt.fingerprint=reuse.fingerprint; attempt.outputs=outputs.get(n.id);
           this.repo.save(run);this.repo.event(run.id,'node.reused',n.id,{provenance:attempt.pinnedFrom});continue;
         }
         attempt.fingerprint=fingerprints[n.id];
         attempt.component={type:n.type,version:n.version};
         current = attempt; attempt.status = 'running'; attempt.startedAt = now();
         this.repo.event(run.id,'node.started',n.id,{});
-        if (replay && run.scope?.nodeId===n.id) attempt.inputs=structuredClone(replay);
+        if (replay && run.scope?.nodeId===n.id) {
+          for (const [port,values] of Object.entries(replay)) attempt.inputs[port]=await Promise.all(values.map(resolveArtifact));
+        }
         else for (const e of graph.edges.filter(e => e.enabled && e.target === n.id).sort((a,b) => a.order-b.order || a.id.localeCompare(b.id))) {
           const value = outputs.get(e.source)?.[e.sourcePort];
           if (!value) throw new SafeError('INPUT','Missing committed input');
+          const port=def.manifest.inputs.find(p=>p.id===e.targetPort);
+          if (!port || !this.registry.types.compatible(value.type,port.type) || !this.registry.types.validate(port.type,value.value))
+            throw new SafeError('INPUT','Invalid committed input');
           (attempt.inputs[e.targetPort] ??= []).push(value);
         }
         this.repo.save(run); this.repo.event(run.id,'inputs.resolved',n.id,{ inputs: attempt.inputs });
@@ -221,6 +263,8 @@ export class Engine {
           if (++inferenceCount > 1 || run.calls >= snap.plan.calls) throw new SafeError('LIMIT','Model call limit exceeded');
           const profile = snap.bindings[req.profileAlias];
           if (!profile) throw new SafeError('PROVIDER','Provider not approved');
+          if(remoteEndpoint(profile.endpoint) && Object.values(attempt.inputs).flat().some(privateValue) && !snap.authorization.privateTransferApproved)
+            throw new SafeError('CONSENT','Private data transfer requires separate authorization',403);
           let buffered = '', last = Date.now(), eventCount = 0;
           let timer: ReturnType<typeof setTimeout> | undefined;
           const flush = () => {
@@ -248,16 +292,28 @@ export class Engine {
               }, {context:req.context,memory:req.memory});
           } finally { flush(); }
         }} : {};
-        const result = await def.execute({ config: n.config, inputs: attempt.inputs, signal, services });
+        const result = await def.execute({ nodeId:n.id, config: n.config, inputs: attempt.inputs, signal, services });
         if (signal.aborted) throw new SafeError('CANCELLED','Cancelled');
         const ports = def.manifest.outputs;
         if (Object.keys(result).length !== ports.length) throw new SafeError('OUTPUT','Invalid component output');
         const committed: Record<string,ArtifactValue> = {};
         for (const p of ports) {
           const value = result[p.id];
-          if (!value || !valueType.safeParse(value.type).success || value.type !== p.type || (p.type === 'text' && typeof value.value !== 'string')) throw new SafeError('OUTPUT','Invalid component output type');
+          if (!value || value.type !== p.type || !this.registry.types.validate(p.type,value.value)) throw new SafeError('OUTPUT','Invalid component output type');
           if (Buffer.byteLength(JSON.stringify(value.value) ?? '') > 262144) throw new SafeError('LIMIT','Component output exceeds 256 KiB');
-          committed[p.id] = { type: p.type, value: value.value, id: randomUUID(), source: { nodeId: n.id, port: p.id, runId: run.id } };
+          if (p.type==='context') {
+            for (const doc of contextSchema.parse(value.value)) {
+              if ((await makeContextDocument({sourceId:doc.sourceId,label:doc.label,text:doc.text,sensitivity:doc.sensitivity})).contentHash!==doc.contentHash)
+                throw new SafeError('OUTPUT','Invalid context content hash');
+            }
+          }
+          const inputs=Object.values(attempt.inputs).flat();
+          const isPrivate=inputs.some(v=>v.metadata?.sensitivity==='private' ||
+            (v.type==='context' && contextSchema.parse(v.value).some(d=>d.sensitivity==='private'))) ||
+            (p.type==='context' && contextSchema.parse(value.value).some(d=>d.sensitivity==='private'));
+          committed[p.id] = { type: p.type, value: structuredClone(value.value), id: randomUUID(),
+            source: { nodeId: n.id, port: p.id, runId: run.id },
+            metadata:{sensitivity:isPrivate?'private':'normal',derivedFrom:inputs.flatMap(v=>v.id?[v.id]:[])} };
         }
         if (Buffer.byteLength(JSON.stringify(run)) > 10485760) throw new SafeError('LIMIT','Run exceeds 10 MiB');
         this.repo.transaction(() => {

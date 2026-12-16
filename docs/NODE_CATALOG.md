@@ -51,10 +51,20 @@ Advocate, Prosecutor and additional custom roles can be presets; deterministic S
 |---|---|---|
 | core.prompt | — → text:text | Editable instructions, copied from library optionally |
 | core.provider | — → model:model-ref | Local provider alias binding |
-| core.context | — → context:context | Explicit text |
+| core.context | — → context:context | Ordered editable documents |
 | core.memory | — → messages:messages | Ordered user and assistant messages |
 | core.join-text | items:text* → text:text | Required items, joined with blank lines |
 | core.context-from-text | text:text → context:context | Explicit text conversion |
 | core.llm | input:text, system:text?, context:context*, memory:messages?, model:model-ref? → response:text | Inline system and provider fallbacks |
 
 All use version 1.0.0. Other entries above describe future slices. Prompt presets supply instructions for the shared inference component.
+
+## C002.2 composition
+
+| Component | Inputs → outputs | Behavior |
+|---|---|---|
+| core.context-from-text | text:text → context:context | Wrap text with label and sensitivity |
+| core.merge-context | items:context* → context:context | Concatenate enabled sources in explicit order, retaining duplicates |
+| core.context-to-text | context:context → text:text | Serialize full documents as indented JSON |
+
+All are version 1.0.0. Explicit Messages contains user and assistant records. See [Data Protocol](DATA_PROTOCOL.md).

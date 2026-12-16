@@ -11,7 +11,7 @@ import type { RegistryPort } from '@circuits/component-sdk';
 import { Store } from '../shared/store.ts';
 import { SafeError, safeMessage } from '../shared/errors.ts';
 import { Providers } from '../modules/providers/infrastructure/provider.ts';
-import { validateGraph } from '../modules/workflows/domain/graph.ts';
+import { validateGraph, migrateWorkflow } from '../modules/workflows/domain/graph.ts';
 import { Engine } from '../modules/execution/application/engine.ts';
 import { SqliteRunRepository } from '../modules/execution/infrastructure/sqlite.ts';
 import { PromptLibrary } from '../modules/prompts/infrastructure/library.ts';
@@ -29,7 +29,7 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   function workflow(id: string): WorkflowRecord {
     const row = store.db.prepare('SELECT * FROM workflows WHERE id=?').get(id) as {id:string;revision:number;definition:string} | undefined;
     if (!row) throw new SafeError('NOT_FOUND','Workflow not found',404);
-    return { ...row, definition: JSON.parse(row.definition) };
+    return { ...row, definition: migrateWorkflow(JSON.parse(row.definition)) };
   }
   if (!(store.db.prepare('SELECT id FROM workflows LIMIT 1').get())) {
     const graph = JSON.parse(readFileSync(resolve('examples/workflows/00-live-wire.json'),'utf8'));
@@ -59,6 +59,8 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   });
   app.get('/api/health', async () => ({ status:'ok', busy:engine.busy || probing }));
   app.get('/api/components', async () => registry.catalog());
+  app.get('/api/data-types', async () => registry.types.catalog());
+  app.get('/api/examples/context-laboratory', async () => JSON.parse(readFileSync(resolve('examples/workflows/04-context-laboratory.json'),'utf8')));
   app.get('/api/examples/controlled-amnesia', async () => JSON.parse(readFileSync(resolve('examples/workflows/01-controlled-amnesia.json'),'utf8')));
   app.get('/api/workflows', async () => (store.db.prepare('SELECT id FROM workflows ORDER BY rowid').all() as {id:string}[]).map(r => workflow(r.id)));
   app.post('/api/workflows', async (req,reply) => {

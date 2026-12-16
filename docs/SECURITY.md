@@ -29,3 +29,9 @@ Do not create a generic FastAPI arbitrary-code endpoint in P0. If approved later
 Explicit context and message sources enter requests only through enabled connections or deliberately replayed snapshots. System overrides replace inline instructions. Model references resolve through existing local provider bindings and vault trust checks. Pins and history remain local and are excluded from workflow exports. Embedded text is included and may contain private information, so the export dialog offers a preview.
 
 Imported drafts cannot execute source code. Known configurations are strictly validated and credential-named configuration fields are rejected recursively. Literal text can still contain sensitive information entered by the operator. The request inspector records the same logical body serialized for HTTP and excludes authorization headers. File, profile and tool capabilities remain unimplemented.
+
+## C002.2 private context
+
+Embedded documents may be marked private. Derived artifacts retain private sensitivity, including transformations and pins. A plan containing private inputs to external inference requires a separate explicit transfer approval bound to the plan hash. The executor checks actual input sensitivity before sending. Unexpected private data without approval blocks the call. Loopback inference remains local. The export dialog reports embedded private document counts. Review literal text before sharing, since sensitivity labels cannot detect all secrets.
+
+Context is serialized as user-role data with JSON escaping. Role separation and escaping do not eliminate prompt injection. Trusted source extensions retain local OS permissions.

@@ -103,3 +103,7 @@ event descriptions and node names. Select a name to focus its node. Raw displays
 the original event objects. Drag the upper console edge or focus its separator
 and use the arrow keys to resize. Opening, closing and resizing preserve the
 selected run and event history.
+
+## C002.2 context controls
+
+Context nodes show an ordered document list with expandable title, text and sensitivity controls. Add Text creates a document. Arrow controls reorder, and Remove deletes it. Inspect resolved context previews the hashed value. Merge Context exposes source order and disabled inputs. The existing output disclosure and inspector show committed artifacts. Export reports embedded private documents. The shell, wire animation and node visual language remain unchanged.

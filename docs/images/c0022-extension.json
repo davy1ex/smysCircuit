@@ -1,0 +1,101 @@
+{
+  "evidence": "Actual deterministic execution through the registered component interface",
+  "type": {
+    "id": "community.document-count",
+    "version": "1.0.0",
+    "wireId": "community.document-count@1.0.0",
+    "name": "Document count",
+    "description": "Number of documents in a context collection",
+    "serialization": "json",
+    "connectionKind": "value",
+    "compatibility": "exact",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "documents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "documents"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "outputs": [
+    {
+      "nodeId": "source",
+      "outputs": {
+        "context": {
+          "type": "context",
+          "value": [
+            {
+              "sourceId": "one",
+              "label": "One",
+              "text": "Example",
+              "sensitivity": "private",
+              "contentHash": "d029f87e3d80f8fd9b1be67c7426b4cc1ff47b4a9d0a8461c826a59d8c5eb6cd"
+            }
+          ],
+          "id": "5cbfd94b-20b6-4b72-9d78-0a837658c9a2",
+          "source": {
+            "nodeId": "source",
+            "port": "context",
+            "runId": "28ce3296-a870-4543-9dff-c042318eb279"
+          },
+          "metadata": {
+            "sensitivity": "private",
+            "derivedFrom": []
+          }
+        }
+      }
+    },
+    {
+      "nodeId": "count",
+      "outputs": {
+        "count": {
+          "type": "community.document-count@1.0.0",
+          "value": {
+            "documents": 1
+          },
+          "id": "9d81064b-822d-40e1-8176-b6da277eb9a6",
+          "source": {
+            "nodeId": "count",
+            "port": "count",
+            "runId": "28ce3296-a870-4543-9dff-c042318eb279"
+          },
+          "metadata": {
+            "sensitivity": "private",
+            "derivedFrom": [
+              "5cbfd94b-20b6-4b72-9d78-0a837658c9a2"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "nodeId": "label",
+      "outputs": {
+        "text": {
+          "type": "text",
+          "value": "1 documents",
+          "id": "1369c67b-d372-4025-93fd-0f9b73dbf783",
+          "source": {
+            "nodeId": "label",
+            "port": "text",
+            "runId": "28ce3296-a870-4543-9dff-c042318eb279"
+          },
+          "metadata": {
+            "sensitivity": "private",
+            "derivedFrom": [
+              "9d81064b-822d-40e1-8176-b6da277eb9a6"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

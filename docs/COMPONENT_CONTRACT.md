@@ -51,3 +51,9 @@ Portable workflow references exact versions. Unknown types/versions render unres
 The manifest's optional `overriddenBy` field identifies the input port controlling an inline field. The editor displays its connected source. `promptField` enables the copy-based prompt library controls. The `json` field control currently edits ordered explicit messages. The existing typed port contract supports context, messages and model references.
 
 Source components return values without invoking a model. Model Provider emits a symbolic local alias. The shared inference service accepts explicit context and messages and resolves approved provider references on the server. Contributions must declare capabilities, validate configuration and outputs, and include deterministic tests and documentation. No runtime source installation is supported.
+
+## C002.2 type and component registration
+
+The registry owns a shared `DataTypeRegistry`. Register a namespaced type with a semantic version, wire ID, Zod schema, JSON serialization, value connection kind and exact compatibility before registering components using it. Non-value ports remain unsupported. The runtime validates output values against the registered schema before commit. Port roles are defined by the component's port IDs. `orderedInputs` exposes source reordering, and the `documents` field uses the inline document editor.
+
+[Community source example](../packages/components/src/community-example.ts) registers a Context source, a document-count type, its producer and a consumer. Call `registerCommunityExample(createRegistry())` at the trusted composition root and pass the resulting registry to `createApp` or use it in the server composition. The example is exercised by integration tests and is not installed by default. Review the source and schema before registration. No scheduler changes are needed.
