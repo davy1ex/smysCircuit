@@ -511,3 +511,65 @@ test('private context requires separate authorization for a remote destination',
     assert.deepEqual((await s.req('/workflows/'+w.id+'/runs')).data,[]);
   } finally {await s.close();}
 });
+
+test('workspace lifecycle isolates copies, bindings, history and active deletion',async()=>{
+  const f=await fixture('slow');const s=await setup();
+  try {
+    const p=await configure(s,f.endpoint);
+    const original=(await s.req<WorkflowRecord[]>('/workflows')).data[0]!;
+    const run=await start(s,original);
+    assert.equal((await s.req('/workflows/'+original.id,'DELETE',{revision:original.revision})).status,409);
+    const active=await s.req<{run:Run|null}>('/execution/active');
+    assert.equal(active.data.run?.workflowId,original.id);
+    await s.engine.stop();
+    const copy=await s.req<WorkflowRecord>('/workflows/'+original.id+'/duplicate','POST',{revision:original.revision,name:'Independent copy'});
+    assert.equal(copy.status,201);assert.notEqual(copy.data.id,original.id);
+    assert.deepEqual((await s.req('/workflows/'+copy.data.id+'/provider-bindings')).data,{['demo-model']:p.id});
+    assert.deepEqual((await s.req('/workflows/'+copy.data.id+'/runs')).data,[]);
+    assert.deepEqual((await s.req('/workflows/'+copy.data.id+'/pins')).data,{});
+    const edited=structuredClone(copy.data.definition);edited.nodes[0]!.label='Changed copy';
+    assert.equal((await s.req('/workflows/'+copy.data.id,'PUT',{revision:1,graph:edited})).status,200);
+    assert.deepEqual((await s.req<WorkflowRecord>('/workflows/'+original.id)).data.definition,original.definition);
+    assert.equal((await s.req('/workflows/'+original.id,'DELETE',{revision:999})).status,409);
+    assert.equal((await s.req('/workflows/'+original.id,'DELETE',{revision:original.revision})).status,200);
+    assert.equal((await s.req('/runs/'+run.id)).status,404);
+    assert.equal((await s.req('/workflows/'+copy.data.id)).status,200);
+    assert.equal((await s.req('/providers')).status,200);
+  } finally {await s.close();await f.close();}
+});
+test('user examples validate with existing components and import without execution',async()=>{
+  const s=await setup();
+  try {
+    for(const id of ['controlled-amnesia','internet-argument-machine','broken-telephone','context-laboratory']) {
+      const template=await s.req<WorkflowRecord['definition']>('/examples/'+id);
+      assert.equal(template.status,200);
+      const a=await s.req<WorkflowRecord>('/workflows','POST',{graph:template.data});
+      const b=await s.req<WorkflowRecord>('/workflows','POST',{graph:template.data});
+      assert.equal(a.status,201);assert.equal(b.status,201);
+      assert.notEqual(a.data.id,b.data.id);assert.deepEqual(a.data.definition,b.data.definition);
+      assert.deepEqual((await s.req('/workflows/'+a.data.id+'/runs')).data,[]);
+    }
+  } finally {await s.close();}
+});
+
+test('user demonstration circuits execute through the existing registry',async()=>{
+  const f=await fixture('stream');const s=await setup();
+  try {
+    const p=await s.req<Provider>('/providers','POST',{alias:'demo-fixture',endpoint:f.endpoint,model:'fixture',stream:true});
+    for(const id of ['internet-argument-machine','broken-telephone']) {
+      const definition=(await s.req<WorkflowRecord['definition']>('/examples/'+id)).data;
+      const created=(await s.req<WorkflowRecord>('/workflows','POST',{graph:definition})).data;
+      const bound=await s.req('/workflows/'+created.id+'/provider-bindings/demo-model','PUT',{providerId:p.data.id});
+      assert.equal(bound.status,200);
+      const result=await s.wait((await start(s,created)).id);
+      assert.equal(result.status,'succeeded');assert.equal(result.calls,3);
+      if(id==='broken-telephone') {
+        const relays=result.attempts.filter(a=>a.nodeId.startsWith('relay-'));
+        assert.equal(relays.length,3);
+        assert.ok(relays.every(a=>a.inputs.context?.length===1));
+        assert.ok(result.attempts.some(a=>a.nodeId==='original-view' && a.status==='succeeded'));
+      }
+    }
+    assert.equal(f.requests.length,6);
+  } finally {await s.close();await f.close();}
+});

@@ -24,3 +24,9 @@ Priorities reflect upcoming workspace and video needs. Findings are based on sou
 | TC-17 | Low | Documentation discrepancy | spec/workflow.schema.json omits the 100-binding maximum from workflowSchema. Its embedded context schema also cannot enforce unique source IDs. External schema validation can accept data rejected by the server. | Synchronize the portable schema where expressible and document semantic checks. | Backlog |
 
 TC-16 describes a confirmed storage property and privacy exposure, not a credential leak. No credential leak was demonstrated. No implementation defects were fixed during this audit.
+
+## C002.3 follow-up
+
+TC-01, TC-02 and TC-03 are addressed by workflow-keyed mounted editors, lifecycle routes and independent active-run ownership. The per-editor save loop and delayed-switch browser test address TC-15 for normal tab switching. Cross-window edits still require revision conflict recovery.
+
+The workspace keeps open editors mounted, so memory and SSE subscriptions grow with tab count. Drafts are not crash durable. Clipboard validation checks shape, registered ports, credential fields and cycles, with server validation on save. Cross-workflow provider references are deliberately left unbound. Deleting a workflow removes its local run history and pins after confirmation.

@@ -1,0 +1,223 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ReactFlowProvider } from '@xyflow/react';
+import type { ActiveRun, Run, Workflow, WorkflowRecord } from '@circuits/contracts';
+import type { GraphClipboard } from '../../features/graph-clipboard/index.ts';
+import { api, message } from '../../shared/api.ts';
+import { Icon } from '../../shared/icons.tsx';
+import { Bench } from './editor.tsx';
+import type { SaveState } from '../../features/workflow-persistence/index.ts';
+
+export type EditorHandle={flush:()=>Promise<WorkflowRecord|undefined>;rename:(name:string)=>Promise<WorkflowRecord|undefined>};
+export type EditorProps={
+  initial:WorkflowRecord; active:boolean; activeRun:ActiveRun|null; probing:boolean;
+  onSaved:(r:WorkflowRecord)=>void; onOpen:(r:WorkflowRecord)=>void; onNew:()=>void;
+  onRunStarted:(r:Run)=>void; onRunFinished:(r:Run)=>void; tabBar:React.ReactNode;
+  onStatus:(id:string,state:SaveState)=>void; clipboard:GraphClipboard; editorRef:(handle:EditorHandle|null)=>void;
+};
+const storageKey='thinking-circuits.workspace.v1';
+type Preferences={tabs:string[];active?:string};
+function readPreferences():Preferences|undefined {
+  try {
+    const raw=JSON.parse(localStorage.getItem(storageKey) ?? 'null') as Preferences|null;
+    if(raw && Array.isArray(raw.tabs) && raw.tabs.every(id=>typeof id==='string'))
+      return {tabs:[...new Set(raw.tabs)],active:raw.active};
+  } catch { /* Storage may be unavailable. */ }
+}
+const blank=(name:string):Workflow=>({formatVersion:1,name,nodes:[],edges:[],bindings:[],viewport:{x:0,y:0,zoom:1}});
+const examples=[
+  ['controlled-amnesia','Controlled Amnesia'],
+  ['internet-argument-machine','Internet Argument Machine'],
+  ['broken-telephone','Broken Telephone']
+] as const;
+const diagnostic=['context-laboratory','Context Laboratory'] as const;
+
+export function Workspace() {
+  const [records,setRecords]=useState<WorkflowRecord[]>([]);
+  const [tabs,setTabs]=useState<string[]>([]);
+  const [active,setActive]=useState<string>();
+  const [ready,setReady]=useState(false);
+  const [activeRun,setActiveRun]=useState<ActiveRun|null>(null);
+  const [probing,setProbing]=useState(false);
+  const [statuses,setStatuses]=useState<Record<string,SaveState>>({});
+  const [library,setLibrary]=useState(false);
+  const [newDialog,setNewDialog]=useState(false);
+  const [name,setName]=useState('Untitled circuit');
+  const [renaming,setRenaming]=useState<string>();
+  const [renameText,setRenameText]=useState('');
+  const [notice,setNotice]=useState('');
+  const [filter,setFilter]=useState('');
+  const [working,setWorking]=useState(false);
+  const editors=useRef(new Map<string,EditorHandle>());
+  const clipboard=useRef<GraphClipboard['current']>(undefined);
+  const shell=useRef<HTMLDivElement>(null);
+  const runGeneration=useRef(0);
+
+  useEffect(()=>{
+    let alive=true;
+    void api<WorkflowRecord[]>('/workflows').then(rs=>{
+      if(!alive) return;
+      const pref=readPreferences(), valid=new Set(rs.map(r=>r.id));
+      const open=pref ? pref.tabs.filter(id=>valid.has(id)) : rs[0] ? [rs[0].id] : [];
+      setRecords(rs);setTabs(open);setActive(pref?.active && open.includes(pref.active) ? pref.active : open[0]);setReady(true);
+    }).catch(e=>{if(alive) setNotice(message(e));});
+    return ()=>{alive=false;};
+  },[]);
+  useEffect(()=>{
+    if(ready) try {localStorage.setItem(storageKey,JSON.stringify({tabs,active}));} catch { /* Optional browser storage. */ }
+  },[tabs,active,ready]);
+  useEffect(()=>{
+    if(!ready) return;
+    let alive=true, timer:ReturnType<typeof setTimeout>;
+    const poll=async()=>{
+      const generation=runGeneration.current;
+      try {
+        const state=await api<{run:ActiveRun|null;probing:boolean}>('/execution/active');
+        if(alive && generation===runGeneration.current) {setActiveRun(state.run);setProbing(state.probing);}
+      } catch { /* The editor remains usable during a temporary connection failure. */ }
+      if(alive) timer=setTimeout(()=>void poll(),1000);
+    };
+    void poll();return ()=>{alive=false;clearTimeout(timer);};
+  },[ready]);
+  useEffect(()=>{
+    const el=shell.current?.querySelector<HTMLElement>('.document-editor.visible [aria-selected="true"]');
+    el?.scrollIntoView({block:'nearest',inline:'nearest'});
+  },[active,tabs]);
+  const saved=useCallback((r:WorkflowRecord)=>setRecords(old=>old.map(x=>x.id===r.id ? r : x)),[]);
+  const opened=useCallback((r:WorkflowRecord)=>{
+    setRecords(old=>old.some(x=>x.id===r.id) ? old.map(x=>x.id===r.id ? r : x) : [...old,r]);
+    setTabs(old=>old.includes(r.id) ? old : [...old,r.id]);setActive(r.id);setLibrary(false);
+  },[]);
+  const statusChanged=useCallback((id:string,state:SaveState)=>setStatuses(old=>old[id]===state ? old : {...old,[id]:state}),[]);
+  const finished=useCallback((r:Run)=>{runGeneration.current++;setActiveRun(current=>current?.id===r.id ? null : current);},[]);
+  const started=useCallback((r:Run)=>{runGeneration.current++;setActiveRun(['queued','running'].includes(r.status) ? r : null);},[]);
+  const openNew=()=>{setName('Untitled circuit');setNewDialog(true);setLibrary(false);};
+  async function closeTab(id:string) {
+    if(working) return;
+    setWorking(true);
+    try {
+      if(!await editors.current.get(id)?.flush()) {setNotice('Resolve the save error before closing this tab.');return;}
+      const index=tabs.indexOf(id), remaining=tabs.filter(t=>t!==id);
+      setTabs(remaining);if(active===id) setActive(remaining[Math.min(index,remaining.length-1)]);
+    } catch(e) {setNotice(message(e));} finally {setWorking(false);}
+  }
+  async function create(example?:string) {
+    if(working) return;
+    setWorking(true);
+    try {
+      const graph=example ? await api<Workflow>('/examples/'+example) : blank(name.trim() || 'Untitled circuit');
+      const r=await api<WorkflowRecord>('/workflows','POST',{graph});
+      opened(r);setNewDialog(false);
+      if(example) setNotice('Example opened as an independent workflow. Select a local provider before running.');
+    } catch(e) {setNotice(message(e));} finally {setWorking(false);}
+  }
+  async function getCurrent(id:string) {
+    return tabs.includes(id) ? await editors.current.get(id)?.flush() : await api<WorkflowRecord>('/workflows/'+id);
+  }
+  async function openExisting(id:string) {
+    if(tabs.includes(id)) {setActive(id);setLibrary(false);return;}
+    try {opened(await api<WorkflowRecord>('/workflows/'+id));} catch(e) {setNotice(message(e));}
+  }
+  async function rename(id:string) {
+    const title=renameText.trim();if(!title || working) return;
+    setWorking(true);
+    try {
+      const editor=editors.current.get(id);
+      let r:WorkflowRecord|undefined;
+      if(editor) r=await editor.rename(title);
+      else {
+        const current=await api<WorkflowRecord>('/workflows/'+id);
+        r=await api<WorkflowRecord>('/workflows/'+id,'PUT',{revision:current.revision,graph:{...current.definition,name:title}});
+      }
+      if(r) {saved(r);setRenaming(undefined);}
+    } catch(e) {setNotice(message(e));} finally {setWorking(false);}
+  }
+  async function duplicate(id:string) {
+    if(working) return;setWorking(true);
+    try {
+      const r=await getCurrent(id);if(!r) return;
+      opened(await api<WorkflowRecord>('/workflows/'+id+'/duplicate','POST',{revision:r.revision,name:(r.definition.name+' copy').slice(0,200)}));
+      setNotice('Duplicated without pins or execution history.');
+    } catch(e) {setNotice(message(e));} finally {setWorking(false);}
+  }
+  async function remove(id:string) {
+    if(working || activeRun?.workflowId===id) return;
+    const label=records.find(r=>r.id===id)?.definition.name ?? 'this workflow';
+    if(!window.confirm('Delete “'+label+'” and its local runs, artifacts and pins? This cannot be undone.')) return;
+    setWorking(true);
+    try {
+      const r=await getCurrent(id);if(!r) return;
+      await api('/workflows/'+id,'DELETE',{revision:r.revision});
+      const index=tabs.indexOf(id), remaining=tabs.filter(t=>t!==id);
+      setRecords(old=>old.filter(x=>x.id!==id));setTabs(remaining);
+      if(active===id) setActive(remaining[Math.min(index,remaining.length-1)]);
+    } catch(e) {setNotice(message(e));} finally {setWorking(false);}
+  }
+  const tabBar=<div className="workspace-tabs">
+    <button className="workspace-library-button" onClick={()=>setLibrary(v=>!v)} aria-expanded={library} title="Workflow library"><Icon name="layers" size={16}/> Workflows</button>
+    <div className="workspace-tab-strip" role="tablist" aria-label="Open workflows">
+      {tabs.map(id=>{
+        const r=records.find(x=>x.id===id);if(!r) return null;
+        return <div key={id} className={'workspace-tab '+(active===id?'current':'')}>
+          <button role="tab" aria-label={r.definition.name} aria-description={'Save status '+(statuses[id] ?? 'saved')}
+            data-workflow-id={id} aria-selected={active===id} tabIndex={active===id ? 0 : -1} onClick={()=>setActive(id)}
+            onKeyDown={e=>{
+              if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return;
+              e.preventDefault();
+              const next=e.key==='Home' ? tabs[0] : e.key==='End' ? tabs.at(-1) :
+                tabs[(tabs.indexOf(id)+(e.key==='ArrowRight' ? 1 : -1)+tabs.length)%tabs.length];
+              if(next) {
+                setActive(next);
+                requestAnimationFrame(()=>shell.current?.querySelector<HTMLElement>('.document-editor.visible [data-workflow-id="'+CSS.escape(next)+'"][role=tab]')?.focus());
+              }
+            }}>
+            {activeRun?.workflowId===id && <i className="tab-running" title="Execution active"/>}{r.definition.name}
+            {statuses[id] && statuses[id]!=='saved' && <span className={'tab-save '+statuses[id]} title={statuses[id]} aria-label={'Save '+statuses[id]}>{statuses[id]==='failed' || statuses[id]==='conflict' ? '!' : '•'}</span>}
+          </button>
+          <button className="tab-close" aria-label={'Close '+r.definition.name} onClick={()=>void closeTab(id)}>×</button>
+        </div>;
+      })}
+    </div>
+    {activeRun && activeRun.workflowId!==active && <button className="background-run" onClick={()=>void openExisting(activeRun.workflowId)}>● Background run</button>}
+    {probing && <span className="background-run">Provider probe active</span>}
+  </div>;
+  return <div className="workspace-shell" ref={shell}>
+    {!ready && <div className="loading">{notice || 'Loading workspace…'}</div>}
+    {tabs.map(id=>{
+      const r=records.find(x=>x.id===id);if(!r) return null;
+      return <div key={id} className={'document-editor '+(active===id?'visible':'hidden')} inert={active!==id} aria-hidden={active!==id ? true : undefined}>
+        <ReactFlowProvider><Bench initial={r} active={active===id} activeRun={activeRun} probing={probing}
+          onSaved={saved} onOpen={opened} onNew={openNew} onRunStarted={started} onRunFinished={finished}
+          tabBar={tabBar} onStatus={statusChanged} clipboard={clipboard} editorRef={handle=>{if(handle) editors.current.set(id,handle);else editors.current.delete(id);}}/>
+        </ReactFlowProvider>
+      </div>;
+    })}
+    {ready && !tabs.length && <div className="bench">
+      <header className="topbar"><span className="brand-icon" role="img" aria-label="Thinking Circuits"><Icon name="scope" size={27}/></span>
+        <button onClick={openNew}><Icon name="plus" size={15}/> New</button></header>
+      {tabBar}<div className="empty-workspace"><p>No workflows open.</p><button onClick={()=>setLibrary(true)}>Open workflow library</button><button onClick={openNew}>New circuit</button></div>
+    </div>}
+    {library && <div className="workspace-popover" role="region" aria-label="Workflow library">
+      <div className="side-heading"><strong>Workflow library</strong><button onClick={()=>setLibrary(false)} aria-label="Close workflow library">×</button></div>
+      <input placeholder="Find workflow…" aria-label="Find workflow" value={filter} onChange={e=>setFilter(e.target.value)}/>
+      <div className="workflow-list">{records.filter(r=>r.definition.name.toLowerCase().includes(filter.toLowerCase())).map(r=><div className="workflow-row" data-workflow-id={r.id} key={r.id}>
+        {renaming===r.id ? <><input aria-label="Workflow name" value={renameText} maxLength={200} onChange={e=>setRenameText(e.target.value)}
+          onKeyDown={e=>{if(e.key==='Enter') void rename(r.id);if(e.key==='Escape') setRenaming(undefined);}}/>
+          <button onClick={()=>void rename(r.id)}>Save</button><button onClick={()=>setRenaming(undefined)}>Cancel</button></> :
+          <><button className="workflow-open" onClick={()=>void openExisting(r.id)}>{r.definition.name}{tabs.includes(r.id) && <small> · Open</small>}</button>
+            <button onClick={()=>{setRenaming(r.id);setRenameText(r.definition.name);}}>Rename</button>
+            <button disabled={working} onClick={()=>void duplicate(r.id)}>Duplicate</button>
+            <button disabled={working || activeRun?.workflowId===r.id} onClick={()=>void remove(r.id)}>Delete</button></>}
+      </div>)}</div>
+      <button onClick={openNew}><Icon name="plus" size={14}/> New circuit</button>
+      <div className="example-list"><strong>Examples</strong>{examples.map(([key,label])=><button key={key} disabled={working} onClick={()=>void create(key)}>{label}</button>)}</div>
+      <div className="example-list"><strong>Diagnostics</strong><button disabled={working} onClick={()=>void create(diagnostic[0])}>{diagnostic[1]}</button></div>
+    </div>}
+    {newDialog && <div className="modal-backdrop"><section className="dialog" role="dialog" aria-label="New circuit"><h2>New circuit</h2>
+      <label>Name<input value={name} onChange={e=>setName(e.target.value)} maxLength={200}/></label>
+      <div className="example-list"><strong>Examples</strong>{examples.map(([key,label])=><button key={key} disabled={working} onClick={()=>void create(key)}>{label} example</button>)}</div>
+      <div className="example-list"><strong>Diagnostics</strong><button disabled={working} onClick={()=>void create(diagnostic[0])}>{diagnostic[1]} example</button></div>
+      <div className="actions"><button onClick={()=>setNewDialog(false)}>Cancel</button><button className="primary" disabled={working} onClick={()=>void create()}>Create</button></div>
+    </section></div>}
+    {notice && <div className="toast" role="status">{notice}<button onClick={()=>setNotice('')} aria-label="Dismiss workspace message">×</button></div>}
+  </div>;
+}

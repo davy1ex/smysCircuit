@@ -244,3 +244,36 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 var(--mono) }
 .document-actions { display: flex; gap: 4px; margin-top: 4px; }
 .document-fields { margin-top: 6px; }
 .documents-editor > pre { max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.workspace-shell { height:100dvh; position:relative; overflow:hidden }
+.document-editor { position:absolute; inset:0 }
+.document-editor.hidden { visibility:hidden; pointer-events:none; z-index:-1 }
+.workspace-tabs { display:flex; align-items:stretch; gap:5px; height:37px; flex:none; background:#11191e; border-bottom:1px solid var(--border); padding:0 12px; min-width:0 }
+.workspace-tabs button { border:0; border-radius:0; background:transparent; font-size:12px; padding:0 10px }
+.workspace-library-button { color:var(--muted); border-right:1px solid var(--border) !important; flex:none }
+.workspace-tab-strip { display:flex; align-items:stretch; flex:1; min-width:0; overflow-x:auto; scrollbar-width:thin }
+.workspace-tab { display:flex; flex:none; align-items:stretch; border-right:1px solid #29363e; border-top:2px solid transparent; color:var(--muted) }
+.workspace-tab.current { color:var(--text); background:var(--panel); border-top-color:var(--signal-cyan) }
+.workspace-tab button { color:inherit }
+.workspace-tab .tab-close { padding:0 8px; color:var(--muted); font-size:16px }
+.tab-running { width:7px; height:7px; border-radius:50%; background:var(--success); box-shadow:0 0 7px #78e7ae65 }
+.workspace-tabs .background-run { color:var(--success); flex:none; font:11px var(--mono) }
+.workspace-popover { position:fixed; z-index:20; top:96px; left:12px; width:min(560px,calc(100vw - 24px)); max-height:calc(100dvh - 110px); overflow:auto; background:var(--panel); border:1px solid var(--border); box-shadow:0 14px 40px #0009; border-radius:8px; padding:14px; display:flex; flex-direction:column; gap:9px }
+.workspace-popover > input { width:100%; background:var(--screen) }
+.workflow-list { max-height:40vh; overflow:auto }
+.workflow-row { display:flex; gap:4px; padding:5px 0; border-bottom:1px solid var(--line); align-items:center }
+.workflow-row button,.example-list button { font-size:11px; padding:5px 7px }
+.workflow-row .workflow-open { flex:1; justify-content:flex-start; min-width:0; overflow:hidden; text-overflow:ellipsis }
+.workflow-row input { flex:1 }
+.example-list { display:flex; flex-wrap:wrap; gap:5px; align-items:center }
+.example-list strong { color:var(--muted); font-size:11px }
+.empty-workspace { margin:auto; display:flex; gap:10px; align-items:center }
+.paste-tool { position:absolute; z-index:5; bottom:14px; left:65px; font-size:11px; padding:5px 8px }
+.selection-tools + .paste-tool { left:unset }
+.canvas:has(.selection-tools) .paste-tool { bottom:55px }
+.document-editor.hidden * { visibility:hidden !important; pointer-events:none !important }
+.dialog .actions { flex-wrap:wrap }
+.tab-save { color:var(--signal-amber) }
+.tab-save.failed,.tab-save.conflict { color:var(--error) }
+.dialog .example-list { margin-top:10px }
+.field-row:has(.status-error) { flex-wrap:wrap }

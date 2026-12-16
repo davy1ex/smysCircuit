@@ -1,18 +1,18 @@
 # Feature inventory
 
-Status refers to C002.2 baseline. Evidence names point to tests, not owner acceptance.
+Status refers to C002.3. Evidence names point to tests, not owner acceptance.
 
 | Capability | Status | Behavior and implementation | Evidence | Limits |
 |---|---|---|---|---|
-| Workflow creation | Implemented | POST workflows, New dialog | controlled-amnesia.spec, circuit.test | One active editor |
+| Workflow creation | Implemented | POST workflows, New dialog | controlled-amnesia.spec, circuit.test | Independent open editors |
 | Saving | Implemented | Revisioned autosave, persistence hook | live-wire delayed save/conflict | No durable unsaved drafts |
-| Switching | Partial | Selector loads one workflow after flush, workbench | browser workflow examples | No tabs or independent open state |
-| Renaming | Missing | Definition has name | schema only | No rename control |
-| Workflow duplication | Missing | Export/import creates a copy | circuit.test roundtrip | No dedicated action |
-| Workflow deletion | Missing | No route | route inspection | No delete |
+| Switching | Implemented | Independent tabs, autosave and viewport | workspace.spec | Drafts remain in memory until saved |
+| Renaming | Implemented | Library edits definition name with revision check | workspace.spec | Local operation |
+| Workflow duplication | Implemented | Independent identity and safe local bindings | workspace.spec, circuit.test | No history or pins copied |
+| Workflow deletion | Implemented | Confirmed transactional deletion | workspace.spec, circuit.test | Removes that workflow’s local history |
 | Canvas | Implemented | React Flow pan, zoom, drag, resize | live-wire, execution-visualization | Physical trackpad pending |
 | Node creation/configuration | Implemented | Catalog and inline fields, circuit-node | controlled-amnesia, context-laboratory | Generic controls only |
-| Node duplication | Implemented | Selection action copies node | workbench source | Does not copy wires |
+| Node reuse | Implemented | Duplicate or copy selected groups with internal wires | graph-clipboard.test, workspace.spec | Cross-workflow providers require selection |
 | Connections | Implemented | Typed ports, toggle and order | context-laboratory, graph.test | Server authoritative |
 | Prompt library | Implemented | Revisioned CRUD and copy into node | circuit.test, controlled-amnesia | Builtins read-only |
 | Provider management | Partial | Create/edit, trust, probe, environment profile | circuit.test, live-wire | No delete UI or route |
@@ -20,10 +20,11 @@ Status refers to C002.2 baseline. Evidence names point to tests, not owner accep
 | Execution | Implemented | Workflow, node, upstream, replay, local pins | circuit.test | Sequential single slot |
 | Streaming | Implemented | SSE events, partial preview, cancel | live-wire, circuit.test | Snapshot polling behind UI |
 | Artifact inspection | Implemented | Node outputs, input and raw request tabs | live-wire, context-laboratory | Local sensitive data visible |
-| Run history | Partial | Latest 50 per workflow, selector | circuit.test, workbench source | No deletion or retention UI |
-| JSON portability | Implemented | Import creates inert record, export definition | controlled-amnesia, circuit.test | Local bindings excluded |
+| Run history | Implemented | Latest 50 per workflow, independent selection | workspace.spec, circuit.test | No individual retention UI |
+| JSON portability | Implemented | Import creates a new tab, export definition | workspace.spec, circuit.test | Local mappings excluded |
 | Community extensibility | Partial | Trusted source registry example | custom type integration test | Manual registration, no custom renderer plug-in |
 | Human Interlock | Planned | Example is a design fixture | examples/workflows/02-human-interlock.json | No durable gate |
 | Copium Detector | Planned | Example is a design fixture | examples/workflows/03-copium-detector.json | No profile/file or role engines |
+| Example library | Implemented | Three user demonstrations and Context Laboratory diagnostics | workspace.spec, circuit.test | Human Interlock and Copium Detector remain design fixtures |
 
 See [Audit](ARCHITECTURE_AUDIT.md) and [Testing](TESTING.md) for verification scope.

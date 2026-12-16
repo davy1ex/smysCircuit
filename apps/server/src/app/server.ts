@@ -31,10 +31,13 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     if (!row) throw new SafeError('NOT_FOUND','Workflow not found',404);
     return { ...row, definition: migrateWorkflow(JSON.parse(row.definition)) };
   }
-  if (!(store.db.prepare('SELECT id FROM workflows LIMIT 1').get())) {
-    const graph = JSON.parse(readFileSync(resolve('examples/workflows/00-live-wire.json'),'utf8'));
-    validateGraph(graph,registry,true);
-    store.db.prepare('INSERT INTO workflows VALUES (?,?,?)').run(randomUUID(),1,JSON.stringify(graph));
+  if (!store.db.prepare('SELECT version FROM migrations WHERE version=3').get()) {
+    if (!store.db.prepare('SELECT id FROM workflows LIMIT 1').get()) {
+      const graph = JSON.parse(readFileSync(resolve('examples/workflows/00-live-wire.json'),'utf8'));
+      validateGraph(graph,registry,true);
+      store.db.prepare('INSERT INTO workflows VALUES (?,?,?)').run(randomUUID(),1,JSON.stringify(graph));
+    }
+    store.db.prepare('INSERT INTO migrations VALUES (3)').run();
   }
   app.addHook('onRequest', async (req,reply) => {
     const address = app.server.address();
@@ -58,10 +61,18 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     reply.code(status).send({ code:safe?.code ?? 'INVALID', message:safe?.message ?? (status < 500 ? 'Invalid request' : 'Operation failed safely'), requestId:req.id });
   });
   app.get('/api/health', async () => ({ status:'ok', busy:engine.busy || probing }));
+  app.get('/api/execution/active', async () => {
+    const row=store.db.prepare("SELECT id,workflow_id,status FROM runs WHERE status IN ('queued','running') ORDER BY rowid DESC LIMIT 1").get() as {id:string;workflow_id:string;status:string}|undefined;
+    return {run:row ? {id:row.id,workflowId:row.workflow_id,status:row.status} : null, probing};
+  });
   app.get('/api/components', async () => registry.catalog());
   app.get('/api/data-types', async () => registry.types.catalog());
   app.get('/api/examples/context-laboratory', async () => JSON.parse(readFileSync(resolve('examples/workflows/04-context-laboratory.json'),'utf8')));
   app.get('/api/examples/controlled-amnesia', async () => JSON.parse(readFileSync(resolve('examples/workflows/01-controlled-amnesia.json'),'utf8')));
+  app.get('/api/examples/:id', async req => {
+    const {id}=z.object({id:z.enum(['internet-argument-machine','broken-telephone'])}).parse(req.params);
+    return JSON.parse(readFileSync(resolve('examples/workflows/'+id+'.json'),'utf8'));
+  });
   app.get('/api/workflows', async () => (store.db.prepare('SELECT id FROM workflows ORDER BY rowid').all() as {id:string}[]).map(r => workflow(r.id)));
   app.post('/api/workflows', async (req,reply) => {
     const { graph } = z.object({graph:z.unknown()}).parse(req.body);
@@ -72,6 +83,36 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   });
   const params = z.object({ id:z.string() });
   app.get('/api/workflows/:id', async req => workflow(params.parse(req.params).id));
+  app.post('/api/workflows/:id/duplicate', async (req,reply) => {
+    const source=workflow(params.parse(req.params).id);
+    const {revision,name}=z.object({revision:z.number().int().positive(),name:z.string().min(1).max(200)}).strict().parse(req.body);
+    if(source.revision!==revision) throw new SafeError('STALE','Workflow changed. Reload before duplicating.',409);
+    const bindings=providers.bindings(source.id);
+    const id=randomUUID();
+    const definition={...source.definition,name};
+    store.transaction(()=>{
+      store.db.prepare('INSERT INTO workflows VALUES (?,?,?)').run(id,1,JSON.stringify(definition));
+      for(const [alias,providerId] of Object.entries(bindings)) providers.bind(id,alias,providerId);
+    });
+    return reply.code(201).send(workflow(id));
+  });
+  app.delete('/api/workflows/:id', async req => {
+    const id=params.parse(req.params).id;
+    const {revision}=z.object({revision:z.number().int().positive()}).strict().parse(req.body);
+    const current=workflow(id);
+    if(current.revision!==revision) throw new SafeError('STALE','Workflow changed. Reload before deleting.',409);
+    if(store.db.prepare("SELECT id FROM runs WHERE workflow_id=? AND status IN ('queued','running')").get(id))
+      throw new SafeError('BUSY','Wait for this workflow execution to finish before deleting it',409);
+    store.transaction(()=>{
+      store.db.prepare('DELETE FROM pins WHERE workflow_id=?').run(id);
+      store.db.prepare('DELETE FROM events WHERE run_id IN (SELECT id FROM runs WHERE workflow_id=?)').run(id);
+      store.db.prepare('DELETE FROM artifacts WHERE run_id IN (SELECT id FROM runs WHERE workflow_id=?)').run(id);
+      store.db.prepare('DELETE FROM runs WHERE workflow_id=?').run(id);
+      store.db.prepare('DELETE FROM provider_bindings WHERE workflow_id=?').run(id);
+      store.db.prepare('DELETE FROM workflows WHERE id=?').run(id);
+    });
+    return {ok:true};
+  });
   app.put('/api/workflows/:id', async req => {
     const id = params.parse(req.params).id;
     const { revision, graph, providerBindings } = z.object({ revision:z.number().int(), graph:z.unknown(), providerBindings:z.record(z.string(),z.string()).optional() }).parse(req.body);

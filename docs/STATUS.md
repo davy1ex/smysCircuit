@@ -1,5 +1,24 @@
 # Status
 
+## C002.3 — Workflow Workspace
+
+**TECHNICALLY VERIFIED / OWNER REVIEW PENDING.** Node 24.24.0 on macOS, with isolated SQLite and deterministic loopback fixtures.
+
+| Command | Actual result |
+|---|---|
+| npm ci | PASS, 308 packages installed, zero reported vulnerabilities. npm warned about install scripts for esbuild and fsevents. |
+| npm run check | PASS, lint, typecheck and 32 unit, integration and architecture tests |
+| npm run build | PASS, existing Vite chunk-size warning for the approximately 733 kB main JS bundle |
+| CAPTURE_C0023=1 npm run test:e2e | PASS, 14 production Chrome tests at 1280×800 |
+
+The initial sandbox integration run encountered loopback listen EPERM. The full suite passed with permission for local listeners. Browser regression runs exposed clipped example buttons, selection issues and test races during tab switching. These were corrected before the final pass. No live inference was performed.
+
+[Workspace](images/c0023-workspace.png) · [Background run](images/c0023-background.png) · [Run after returning](images/c0023-running.png) · [Connected group pasted](images/c0023-clipboard.png)
+
+WS-01 through WS-09 have deterministic automated coverage. Both new demonstration circuits also ran through the registry against the loopback fixture. Physical trackpad review and owner product acceptance remain pending. No completion tag, push or publication has been made. C003 remains outside this checkpoint.
+
+---
+
 ## Workspace and console refinement
 
 `npm run check` passed with 22 tests. `npm run build` passed with the existing

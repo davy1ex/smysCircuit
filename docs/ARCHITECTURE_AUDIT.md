@@ -128,3 +128,7 @@ Rename can update the existing definition revision. Duplication can reuse create
 The architecture test checks selected static dependency directions and rejects deliberate violations. It uses import matching and source assertions, so a passing result does not prove a fully acyclic module graph. Unit tests cover exact type compatibility, context hashing, ordering and serialization, graph rejection and run-view state. Integration tests exercise actual loopback HTTP and SQLite with deterministic responses. Browser tests run the production build and cover pointer and keyboard interactions, autosave conflicts, stream cancellation, context isolation and portability. See [Status](STATUS.md) for the audit run results.
 
 The tests do not establish physical trackpad behavior, long-running storage pressure, exhaustive race freedom, live provider compatibility or a security audit of arbitrary trusted extensions. No destructive tests or external provider requests were performed.
+
+## C002.3 implementation follow-up
+
+The audit above describes the historical f611a62 baseline. C002.3 implements its recommended workspace sequence. The workspace retains one editor and save coordinator per open ID, with a global active-run indicator and a shared validated clipboard. Lifecycle uses revisioned definitions and explicit transactional deletion. The scheduler and portable format remain unchanged. See [State ownership](STATE_MANAGEMENT.md) and [Persistence](PERSISTENCE.md) for current behavior.

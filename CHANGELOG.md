@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### C002.3
+
+- Added independent workflow tabs, revisioned autosave, workspace recovery and lifecycle controls.
+- Added cross-workflow node clipboard, explicit provider rebinding and background run ownership.
+- Added Internet Argument Machine and Broken Telephone templates and workspace acceptance tests.
+
 - Audited the C002.2 architecture, runtime contracts, persistence and security.
 - Synchronized implementation references, added extension and testing guides, and recorded C002.3 readiness and technical debt.
 

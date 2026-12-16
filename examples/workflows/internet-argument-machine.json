@@ -1,0 +1,197 @@
+{
+  "formatVersion": 1,
+  "name": "Internet Argument Machine",
+  "nodes": [
+    {
+      "id": "topic",
+      "type": "core.text",
+      "version": "1.0.0",
+      "label": "Fictional debate",
+      "position": {
+        "x": 0,
+        "y": 160
+      },
+      "config": {
+        "text": "Should the fictional city of Aster replace its public clocks with a shared bell tower?"
+      }
+    },
+    {
+      "id": "pro",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Argument for",
+      "position": {
+        "x": 330,
+        "y": 0
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": "Make a fictional argument in favor of the proposal. Label it FOR and state assumptions."
+      }
+    },
+    {
+      "id": "con",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Argument against",
+      "position": {
+        "x": 330,
+        "y": 330
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": "Make a fictional argument against the proposal. Label it AGAINST and state assumptions."
+      }
+    },
+    {
+      "id": "join",
+      "type": "core.join-text",
+      "version": "1.0.0",
+      "label": "Collect arguments",
+      "position": {
+        "x": 660,
+        "y": 160
+      },
+      "config": {}
+    },
+    {
+      "id": "evaluate",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Compare reasoning",
+      "position": {
+        "x": 990,
+        "y": 160
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": "Compare the two fictional arguments. Identify their strongest reasoning, assumptions and unresolved questions."
+      }
+    },
+    {
+      "id": "result",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Evaluation",
+      "position": {
+        "x": 1320,
+        "y": 160
+      },
+      "config": {}
+    },
+    {
+      "id": "provider",
+      "type": "core.provider",
+      "version": "1.0.0",
+      "label": "Shared model",
+      "position": {
+        "x": 0,
+        "y": 500
+      },
+      "config": {
+        "profileAlias": "demo-model"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "topic-pro",
+      "source": "topic",
+      "sourcePort": "text",
+      "target": "pro",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "topic-con",
+      "source": "topic",
+      "sourcePort": "text",
+      "target": "con",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "pro-join",
+      "source": "pro",
+      "sourcePort": "response",
+      "target": "join",
+      "targetPort": "items",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "con-join",
+      "source": "con",
+      "sourcePort": "response",
+      "target": "join",
+      "targetPort": "items",
+      "enabled": true,
+      "order": 1
+    },
+    {
+      "id": "join-eval",
+      "source": "join",
+      "sourcePort": "text",
+      "target": "evaluate",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "view-result",
+      "source": "evaluate",
+      "sourcePort": "response",
+      "target": "result",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "model-pro",
+      "source": "provider",
+      "sourcePort": "model",
+      "target": "pro",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "model-con",
+      "source": "provider",
+      "sourcePort": "model",
+      "target": "con",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "model-evaluate",
+      "source": "provider",
+      "sourcePort": "model",
+      "target": "evaluate",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    }
+  ],
+  "viewport": {
+    "x": 45,
+    "y": 75,
+    "zoom": 0.85
+  },
+  "bindings": [
+    {
+      "alias": "demo-model",
+      "kind": "provider",
+      "label": "Choose an approved local model"
+    }
+  ]
+}

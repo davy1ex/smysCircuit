@@ -16,8 +16,8 @@ test('Context Laboratory edits documents, orders sources, isolates and exports',
     await settings.getByRole('button',{name:'Close settings'}).click();
     await page.getByRole('button',{name:'New',exact:true}).click();
     await page.getByRole('button',{name:'Context Laboratory example'}).click();
-    await expect(page.getByLabel('Workflow',{exact:true}).locator('option:checked')).toHaveText('Context Laboratory');
-    const card=(label:string)=>page.locator('.react-flow__node').filter({has:page.locator('.node-header strong',{hasText:label})});
+    await expect(page.getByRole('tab',{selected:true})).toHaveText('Context Laboratory');
+    const card=(label:string)=>page.locator('.document-editor.visible .react-flow__node').filter({has:page.locator('.node-header strong',{hasText:label})});
     await card('Shared model').getByRole('combobox').selectOption({label:'context-fixture · fixture-model'});
     await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
     const dismiss=page.getByRole('button',{name:'Dismiss message'});
@@ -47,29 +47,29 @@ test('Context Laboratory edits documents, orders sources, isolates and exports',
     await merge.getByRole('button',{name:'Move Memo context / context up'}).click();
     await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
     await page.getByRole('button',{name:'Run',exact:true}).click();
-    await expect(page.locator('.run-state')).toContainText('succeeded');
+    await expect(page.locator('.document-editor.visible .run-state')).toContainText('succeeded');
     expect(f.requests).toHaveLength(2);
     expect(f.requests.filter(r=>JSON.stringify(r.body).includes('Weather station'))).toHaveLength(1);
     await card('With context').locator('.node-header').click();
     await page.getByRole('button',{name:'Inspect',exact:true}).first().click();
-    await page.locator('.inspector').getByRole('button',{name:'Raw',exact:true}).click();
-    await expect(page.locator('.inspector-content')).toContainText('Weather station');
+    await page.locator('.document-editor.visible .inspector').getByRole('button',{name:'Raw',exact:true}).click();
+    await expect(page.locator('.document-editor.visible .inspector-content')).toContainText('Weather station');
     await card('Combined context').locator('.node-header').click();
     await page.getByRole('button',{name:'Pin Output'}).click();
     await expect(page.getByRole('button',{name:'Unpin'})).toBeVisible();
     await page.getByRole('button',{name:'Unpin'}).click();
-    const wire=page.locator('.react-flow__edge[data-id="toggle-context"] .wire-core');
+    const wire=page.locator('.document-editor.visible .react-flow__edge[data-id="toggle-context"] .wire-core');
     const point=await wire.evaluate((el:SVGPathElement)=>{
       const p=el.getPointAtLength(el.getTotalLength()*0.32);
       const q=p.matrixTransform(el.getScreenCTM()!);return {x:q.x,y:q.y};
     });
     await page.mouse.click(point.x,point.y);
-    await expect(page.locator('.react-flow__edge.selected')).toHaveAttribute('data-id','toggle-context');
+    await expect(page.locator('.document-editor.visible .react-flow__edge.selected')).toHaveAttribute('data-id','toggle-context');
     await page.getByRole('button',{name:'Disable wire'}).click();
     await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
     await card('With context').locator('.node-header').click();
     await page.getByRole('button',{name:'Run Node',exact:true}).click();
-    await expect(page.locator('.run-state')).toContainText('succeeded');
+    await expect(page.locator('.document-editor.visible .run-state')).toContainText('succeeded');
     await expect.poll(()=>f.requests.length).toBe(3);
     expect(JSON.stringify(f.requests[2]!.body)).not.toContain('Weather station');
     const downloadPromise=page.waitForEvent('download');
@@ -79,8 +79,8 @@ test('Context Laboratory edits documents, orders sources, isolates and exports',
     const path=await (await downloadPromise).path();
     if(!path) throw new Error('Missing download');
     const graph=JSON.parse(readFileSync(path,'utf8'));
-    await page.locator('input[type=file]').setInputFiles({name:'lab.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(graph))});
-    await expect(page.getByLabel('Workflow',{exact:true}).locator('option:checked')).toHaveText('Context Laboratory');
+    await page.locator('.document-editor.visible input[type=file]').setInputFiles({name:'lab.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(graph))});
+    await expect(page.getByRole('tab',{selected:true})).toHaveText('Context Laboratory');
     expect(f.requests).toHaveLength(3);
   } finally {await f.close();}
 });

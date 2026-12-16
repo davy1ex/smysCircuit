@@ -58,3 +58,19 @@ Verify type registration and rejection, legacy migration, document edits and ord
 See [fixture requests](images/c0022-isolation.json), [workflow](images/c0022-workflow.png), [editor](images/c0022-context-editor.png) and [STATUS](STATUS.md). Manual owner and physical trackpad acceptance remain pending.
 
 Custom type execution evidence is recorded in [the extension fixture](images/c0022-extension.json).
+
+## C002.3 workspace acceptance
+
+| ID | Evidence |
+|---|---|
+| WS-01 | Three independent documents, repeated switching and edits in workspace.spec |
+| WS-02 | Delayed PUT while switching and editing other documents in workspace.spec |
+| WS-03 | Loopback streaming run, switch away and return, scoped Stop and partial output in workspace.spec |
+| WS-04 | Shift-select connected nodes, copy and paste across tabs, fresh IDs and internal wire in workspace.spec and graph-clipboard.test |
+| WS-05 | Duplicate then edit independently in workspace.spec and circuit.test |
+| WS-06 | Reload active tab, graph and zoom in workspace.spec |
+| WS-07 | Export/import new identity and no local bindings or history in workspace.spec |
+| WS-08 | Create, rename, close, reopen, duplicate and delete in workspace.spec; active deletion rejection in circuit.test |
+| WS-09 | Independent example creation in workspace.spec and inert validation in circuit.test |
+
+Physical trackpad behavior and owner acceptance remain pending. See [Status](STATUS.md).

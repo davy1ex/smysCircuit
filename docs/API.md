@@ -5,11 +5,14 @@ All routes are served by app/server.ts under /api. Browser mutations require an 
 | Method and path | Behavior |
 |---|---|
 | GET /health | Status and busy flag |
+| GET /execution/active | Active run identity, workflow ID and status or null, plus provider probe status |
 | GET /components, /data-types | Registry manifests and type descriptors |
-| GET /examples/controlled-amnesia, /examples/context-laboratory | Inert example definitions |
+| GET /examples/:id | Inert Controlled Amnesia, Context Laboratory, Internet Argument Machine or Broken Telephone definition |
 | GET /workflows | List records |
 | POST /workflows | Create from {graph}, including import |
 | GET /workflows/:id | Read record |
+| POST /workflows/:id/duplicate | {revision, name}, create independent copy with local provider mappings |
+| DELETE /workflows/:id | {revision}, remove workflow and its local history and pins unless running |
 | PUT /workflows/:id | {revision, graph, providerBindings?}, reject stale revision |
 | GET /workflows/:id/provider-bindings | Local alias to provider ID map |
 | PUT /workflows/:id/provider-bindings/:alias | {providerId}, advance revision on change |
@@ -31,6 +34,6 @@ All routes are served by app/server.ts under /api. Browser mutations require an 
 | GET /runs/:id/events?afterSeq=N | SSE with id and JSON data, honors Last-Event-ID |
 | GET /artifacts/:id | Committed artifact |
 
-Scope modes are workflow, node, upstream and replay with nodeId, optional runId and usePins. The legacy authorization form with sensitivity instead of configured mode remains accepted. Prefer configured mode. Plan and start must use matching scope and call count. No API exists for workflow deletion, renaming as a dedicated operation, provider deletion, export, file access or human decisions. Export is generated in the browser.
+Scope modes are workflow, node, upstream and replay with nodeId, optional runId and usePins. The legacy authorization form with sensitivity instead of configured mode remains accepted. Prefer configured mode. Plan and start must use matching scope and call count. Rename uses the revisioned workflow PUT. No API exists for provider deletion, file access or human decisions. Export is generated in the browser.
 
 Provider input requires alias, endpoint, model and stream. Credentials are write-only. External endpoint changes require trust. Prompt builtins cannot be edited or deleted. See [Execution](EXECUTION.md) and [Security](SECURITY.md).

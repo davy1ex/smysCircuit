@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Workflow, WorkflowRecord } from '@circuits/contracts';
 import { api, ApiError, message } from '../../shared/api.ts';
 
-type SaveState = 'saved' | 'pending' | 'saving' | 'failed' | 'conflict';
+export type SaveState = 'saved' | 'pending' | 'saving' | 'failed' | 'conflict';
 
 export function useWorkflowPersistence(onSaved: (r: WorkflowRecord) => void) {
   const [record,setRecord]=useState<WorkflowRecord>();

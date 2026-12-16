@@ -111,3 +111,9 @@ selected run and event history.
 ## C002.2 context controls
 
 Context nodes show an ordered document list with expandable title, text and sensitivity controls. Add Text creates a document. Arrow controls reorder, and Remove deletes it. Inspect resolved context previews the hashed value. Merge Context exposes source order and disabled inputs. The existing output disclosure and inspector show committed artifacts. Export reports embedded private documents. The shell, wire animation and node visual language remain unchanged.
+
+## C002.3 workspace
+
+The compact tab strip supports horizontal scrolling, close and keyboard navigation. Workflows opens the library for rename, duplicate and confirmed deletion. New opens blank or example circuits. Pending and failed saves appear on their tabs. A background-run control opens the owning workflow. Shift-click or Cmd/Ctrl-click selects multiple nodes. Copy and paste preserve internal wiring. Cross-workflow provider references need local selection.
+
+[Workspace](images/c0023-workspace.png) · [Background run](images/c0023-background.png) · [Running after switching back](images/c0023-running.png) · [Pasted group](images/c0023-clipboard.png)

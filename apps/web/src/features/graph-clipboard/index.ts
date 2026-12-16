@@ -1,0 +1,79 @@
+import { z } from 'zod';
+import { nodeSchema, edgeSchema, compatibleTypes } from '@circuits/contracts';
+import type { CircuitEdge, CircuitNode, DataTypeDescriptor, Manifest, Workflow } from '@circuits/contracts';
+
+const prefix='thinking-circuits-fragment:';
+const fragmentSchema=z.object({
+  version:z.literal(1), nodes:z.array(nodeSchema).min(1).max(100), edges:z.array(edgeSchema).max(250)
+}).strict();
+type Fragment=z.infer<typeof fragmentSchema>;
+export type ClipboardEntry={text:string;workflowId:string};
+export type GraphClipboard={current:ClipboardEntry | undefined};
+
+export function copyFragment(graph:Workflow, selected:readonly string[]):string {
+  const ids=new Set(selected);
+  return prefix+JSON.stringify({version:1,nodes:graph.nodes.filter(n=>ids.has(n.id)),
+    edges:graph.edges.filter(e=>ids.has(e.source) && ids.has(e.target))});
+}
+function containsCredentialField(value:unknown):boolean {
+  if(Array.isArray(value)) return value.some(containsCredentialField);
+  return !!value && typeof value==='object' && Object.entries(value).some(([k,v])=>
+    /^(api[_-]?key|authorization|password|secret|credentials|access[_-]?token|bearer[_-]?token)$/i.test(k) || containsCredentialField(v));
+}
+export function parseFragment(text:string, catalog:Manifest[], types:DataTypeDescriptor[]):Fragment {
+  if(!text.startsWith(prefix) || text.length>1048576) throw new Error('Clipboard does not contain a valid circuit fragment.');
+  const f=fragmentSchema.parse(JSON.parse(text.slice(prefix.length)));
+  const nodes=new Map(f.nodes.map(n=>[n.id,n]));
+  const manifest=(n:CircuitNode)=>catalog.find(m=>m.typeId===n.type && m.version===n.version);
+  if(nodes.size!==f.nodes.length || new Set(f.edges.map(e=>e.id)).size!==f.edges.length ||
+    f.nodes.some(n=>!manifest(n) || containsCredentialField(n.config))) throw new Error('Unsupported or invalid clipboard nodes.');
+  const pairs=new Set<string>(), occupied=new Set<string>();
+  for(const e of f.edges) {
+    const s=nodes.get(e.source), t=nodes.get(e.target);
+    const out=s && manifest(s)?.outputs.find(p=>p.id===e.sourcePort);
+    const input=t && manifest(t)?.inputs.find(p=>p.id===e.targetPort);
+    const pair=JSON.stringify([e.source,e.sourcePort,e.target,e.targetPort]), port=JSON.stringify([e.target,e.targetPort]);
+    if(!out || !input || !compatibleTypes(types.find(t=>t.wireId===out.type),types.find(t=>t.wireId===input.type)) ||
+      pairs.has(pair) || (e.enabled && !input.multiple && occupied.has(port))) throw new Error('Invalid clipboard connection.');
+    pairs.add(pair);if(e.enabled) occupied.add(port);
+  }
+  const visiting=new Set<string>(), visited=new Set<string>();
+  const visit=(id:string):boolean=>{
+    if(visiting.has(id)) return false;
+    if(visited.has(id)) return true;
+    visiting.add(id);
+    for(const edge of f.edges) if(edge.enabled && edge.source===id && !visit(edge.target)) return false;
+    visiting.delete(id);visited.add(id);return true;
+  };
+  if(f.nodes.some(n=>!visit(n.id))) throw new Error('Clipboard connections contain a cycle.');
+  return f;
+}
+export function pasteFragment(fragment:Fragment, graph:Workflow, catalog:Manifest[], sameWorkflow:boolean,
+  offset:{x:number;y:number}, makeId:()=>string):{nodes:CircuitNode[];edges:CircuitEdge[];bindings:Workflow['bindings'];unbound:boolean} {
+  const ids=new Map(fragment.nodes.map(n=>[n.id,makeId()]));
+  const bindings:Workflow['bindings']=[];
+  const aliases=new Map<string,string>();
+  let unbound=false;
+  const nodes=fragment.nodes.map(original=>{
+    const n=structuredClone(original);
+    n.id=ids.get(n.id)!;n.position={x:n.position.x+offset.x,y:n.position.y+offset.y};
+    const m=catalog.find(m=>m.typeId===n.type && m.version===n.version)!;
+    for(const field of m.fields.filter(f=>f.kind==='provider')) {
+      const alias=String(n.config[field.key] ?? '');
+      if(!alias) continue;
+      const declared=graph.bindings.find(b=>b.alias===alias && b.kind==='provider');
+      if(sameWorkflow && declared) continue;
+      let next=aliases.get(alias);
+      if(!next) {
+        next='copy-'+makeId();aliases.set(alias,next);
+        bindings.push({alias:next,kind:'provider',label:'Choose an approved local model'});unbound=true;
+      }
+      n.config[field.key]=next;
+    }
+    if(n.type==='core.context' && Array.isArray(n.config.documents))
+      n.config.documents=n.config.documents.map(d=>({...d,sourceId:makeId()}));
+    return n;
+  });
+  const edges=fragment.edges.map(e=>({...e,id:makeId(),source:ids.get(e.source)!,target:ids.get(e.target)!}));
+  return {nodes,edges,bindings,unbound};
+}
