@@ -8,7 +8,7 @@ export function SurfaceDialog({title,children,onClose}:{title:string;children:Re
     dialog.showModal();
     return ()=>{dialog.close();previous?.focus();};
   },[]);
-  return <dialog ref={ref} className="surface-dialog" aria-label={title} onCancel={e=>{e.preventDefault();onClose();}}>
+  return <dialog ref={ref} role="dialog" className="surface-dialog" aria-label={title} onCancel={e=>{e.preventDefault();onClose();}}>
     <header><h2>{title}</h2><button aria-label="Close expanded view" onClick={onClose}>×</button></header>
     {children}
   </dialog>;

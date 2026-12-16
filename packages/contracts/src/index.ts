@@ -5,9 +5,13 @@ export const valueType = z.enum(['text', 'json', 'task', 'context', 'messages', 
 export type ValueType = z.infer<typeof valueType>;
 const id = z.string().min(1).max(200);
 export const positionSchema = z.object({ x: z.number().finite(), y: z.number().finite() }).strict();
+export const operatorExposureSchema = z.object({
+  controlId:id, label:id, order:z.number().int().min(0).max(9999)
+}).strict();
 export const nodeSchema = z.object({
   id, type: id, version: z.string().regex(/^\d+\.\d+\.\d+$/), label: id,
-  position: positionSchema, size: z.object({width:z.number().min(230).max(1000),height:z.number().min(150).max(1000)}).strict().optional(), config: z.record(z.string(), z.unknown())
+  position: positionSchema, size: z.object({width:z.number().min(230).max(1000),height:z.number().min(150).max(1000)}).strict().optional(), config: z.record(z.string(), z.unknown()),
+  operator:z.array(operatorExposureSchema).max(20).optional()
 }).strict();
 export const edgeSchema = z.object({
   id, source: id, sourcePort: id, target: id, targetPort: id,
@@ -25,6 +29,10 @@ export type CircuitEdge = z.infer<typeof edgeSchema>;
 export type WorkflowRecord = { id: string; revision: number; definition: Workflow };
 export type Port = { id: string; type: string; required?: boolean; multiple?: boolean };
 export type Field = { key: string; label: string; kind: 'text' | 'provider' | 'mode' | 'json' | 'documents' | 'sensitivity'; multiline?: boolean; overriddenBy?: string; options?:string[] };
+export type OperatorControl =
+  | {id:string;kind:'input';field:string;editor?:'text'|'documents'|'messages'}
+  | {id:string;kind:'result';port:string;direction:'input'|'output'}
+  | {id:string;kind:'human'|'status'};
 export { explicitMessagesSchema as messagesSchema } from './data.ts';
 import { explicitMessagesSchema as messagesSchema } from './data.ts';
 export type ExplicitMessage = z.infer<typeof messagesSchema>[number];
@@ -38,6 +46,7 @@ export type Manifest = {
   typeId: string; version: string; label: string; category: string; description: string;
   inputs: Port[]; outputs: Port[]; defaults: Record<string, unknown>; fields: Field[];
   renderer?: 'markdown'; promptField?:string; orderedInputs?:boolean; capabilities: ('llm')[]; behavior: 'pure' | 'inference' | 'sink' | 'human'; configSchema: Record<string, unknown>;
+  operator?:OperatorControl[];
 };
 export type Provider = { id: string; alias: string; endpoint: string; model: string; hasKey: boolean; revision: number; stream: boolean; trusted: boolean; managed?: boolean };
 export const providerInputSchema = z.object({

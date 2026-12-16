@@ -13,14 +13,15 @@ export type EditorProps={
   onSaved:(r:WorkflowRecord)=>void; onOpen:(r:WorkflowRecord)=>void; onNew:()=>void;
   onRunStarted:(r:Run)=>void; onRunFinished:(r:Run)=>void; tabBar:React.ReactNode;
   onStatus:(id:string,state:SaveState)=>void; clipboard:GraphClipboard; editorRef:(handle:EditorHandle|null)=>void;
+  mode:'editor'|'operator';onMode:(id:string,mode:'editor'|'operator')=>void;
 };
 const storageKey='thinking-circuits.workspace.v1';
-type Preferences={tabs:string[];active?:string};
+type Preferences={tabs:string[];active?:string;modes?:Record<string,'editor'|'operator'>};
 function readPreferences():Preferences|undefined {
   try {
     const raw=JSON.parse(localStorage.getItem(storageKey) ?? 'null') as Preferences|null;
     if(raw && Array.isArray(raw.tabs) && raw.tabs.every(id=>typeof id==='string'))
-      return {tabs:[...new Set(raw.tabs)],active:raw.active};
+      return {tabs:[...new Set(raw.tabs)],active:raw.active,modes:raw.modes};
   } catch { /* Storage may be unavailable. */ }
 }
 const blank=(name:string):Workflow=>({formatVersion:1,name,nodes:[],edges:[],bindings:[],viewport:{x:0,y:0,zoom:1}});
@@ -39,6 +40,8 @@ export function Workspace() {
   const [records,setRecords]=useState<WorkflowRecord[]>([]);
   const [tabs,setTabs]=useState<string[]>([]);
   const [active,setActive]=useState<string>();
+  const [modes,setModes]=useState<Record<string,'editor'|'operator'>>(()=>readPreferences()?.modes ?? {});
+  const setMode=useCallback((id:string,mode:'editor'|'operator')=>setModes(old=>({...old,[id]:mode})),[]);
   const [ready,setReady]=useState(false);
   const [activeRun,setActiveRun]=useState<ActiveRun|null>(null);
   const [probing,setProbing]=useState(false);
@@ -67,8 +70,8 @@ export function Workspace() {
     return ()=>{alive=false;};
   },[]);
   useEffect(()=>{
-    if(ready) try {localStorage.setItem(storageKey,JSON.stringify({tabs,active}));} catch { /* Optional browser storage. */ }
-  },[tabs,active,ready]);
+    if(ready) try {localStorage.setItem(storageKey,JSON.stringify({tabs,active,modes}));} catch { /* Optional browser storage. */ }
+  },[tabs,active,modes,ready]);
   useEffect(()=>{
     if(!ready) return;
     let alive=true, timer:ReturnType<typeof setTimeout>;
@@ -188,7 +191,7 @@ export function Workspace() {
     {tabs.map(id=>{
       const r=records.find(x=>x.id===id);if(!r) return null;
       return <div key={id} className={'document-editor '+(active===id?'visible':'hidden')} inert={active!==id} aria-hidden={active!==id ? true : undefined}>
-        <ReactFlowProvider><Bench initial={r} active={active===id} activeRun={activeRun} probing={probing}
+        <ReactFlowProvider><Bench initial={r} active={active===id} activeRun={activeRun} probing={probing} mode={modes[id]==='operator'?'operator':'editor'} onMode={setMode}
           onSaved={saved} onOpen={opened} onNew={openNew} onRunStarted={started} onRunFinished={finished}
           tabBar={tabBar} onStatus={statusChanged} clipboard={clipboard} editorRef={handle=>{if(handle) editors.current.set(id,handle);else editors.current.delete(id);}}/>
         </ReactFlowProvider>

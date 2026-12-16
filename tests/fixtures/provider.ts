@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
 export type FixtureMode = 'stream' | 'json' | 'malformed' | 'truncated' | 'error' | 'slow' | 'length';
-export async function fixture(initial: FixtureMode = 'stream', responses?:string[]) {
+export async function fixture(initial: FixtureMode = 'stream', responses?:string[], delayMs=35) {
   let mode = initial;
   const requests: { body: Record<string,unknown>; authorization?: string; path?: string }[] = [];
   let closed = 0;
@@ -30,7 +30,7 @@ export async function fixture(initial: FixtureMode = 'stream', responses?:string
         res.write(frame({choices:[{delta:{},finish_reason:mode==='length'?'length':'stop'}],usage:{total_tokens:7}}));
         if(mode!=='truncated') res.write('data: [DONE]\r\n\r\n');
         res.end();
-      }, mode==='slow' ? 10000 : 35);
+      }, mode==='slow' ? 10000 : delayMs);
       res.on('close',()=>clearTimeout(timer));
     });
   });
