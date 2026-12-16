@@ -5,7 +5,7 @@ test('production canvas configures, runs and inspects a real fixture stream',asy
   const f=await fixture('stream');
   try {
     await page.goto('/');
-    await expect(page.getByRole('tab',{selected:true})).toHaveText('Hello Intelligence');
+    await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toHaveText('Hello Intelligence');
     await expect(page.locator('.document-editor.visible .react-flow__node')).toHaveCount(3);
     await expect(page.locator('.document-editor.visible .react-flow__edge')).toHaveCount(2);
     await page.getByRole('button',{name:'Providers',exact:true}).click();
@@ -193,7 +193,7 @@ test('save failure and revision conflict preserve edits and offer recovery',asyn
   await page.getByRole('button',{name:'Retry save'}).click();
   await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
   const workflows=await (await page.request.get('/api/workflows')).json();
-  const selected=await page.getByRole('tab',{selected:true}).getAttribute('data-workflow-id').then(v=>v!);
+  const selected=await page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true}).getAttribute('data-workflow-id').then(v=>v!);
   const remote=workflows.find((w:{id:string})=>w.id===selected);
   remote.definition.nodes[0].config.text='Other editor';
   const response=await page.request.put('/api/workflows/'+selected,{

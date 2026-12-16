@@ -1,46 +1,84 @@
-import {useEffect,useRef} from 'react';
-import type {Attempt,CircuitNode,HumanAction,Interaction,Manifest,OperatorControl,Run,Workflow} from '@circuits/contracts';
-export type DockPreference={open:boolean;width:number;maximized:boolean;mode:'follow'|'selected'};
+import {useEffect,useId,useState} from 'react';
+import type {ArtifactValue,Attempt,CircuitNode,HumanAction,Interaction,Manifest,Provider,Run,Workflow} from '@circuits/contracts';
 import {HumanInteraction} from '../../entities/human-interaction/index.tsx';
 import {Markdown,MarkdownViewer} from '../../entities/markdown/index.tsx';
 import {TextAreaField} from '../../shared/text-editor/index.tsx';
 import {DocumentsEditor,MessagesEditor} from '../../shared/config-editors/index.tsx';
 
+export type DockPreference={open:boolean;width:number;maximized:boolean;mode:'operate'|'results'|'node';followRun?:boolean;resultNodeId?:string};
 type Props={
-  graph:Workflow; catalog:Manifest[]; run?:Run; pending?:Interaction; stale:boolean; historical:boolean;
+  graph:Workflow; catalog:Manifest[]; run?:Run; runs:Run[]; pending?:Interaction; stale:boolean; historical:boolean;
   selected?:string; dock:DockPreference; change:(patch:Partial<DockPreference>)=>void;
   update:(id:string,config:Record<string,unknown>)=>void;
+  providers:Provider[];bindings:Record<string,string>;selectProvider:(id:string,field:string,providerId:string)=>void;
   respond:(interaction:Interaction,action:HumanAction)=>Promise<void>;
-  locate:(id:string)=>void; evidence:(id:string)=>void;
+  locate:(id:string)=>void; evidence:(id:string)=>void;selectRun:(id:string)=>void;
+  start:()=>void;stop:()=>void;canRun:boolean;canStop:boolean;probing:boolean;
 };
-type Entry={node:CircuitNode;manifest:Manifest;control:OperatorControl;label:string;order:number;collapsed?:boolean};
-const readable=(value:unknown)=>typeof value==='string'?value:JSON.stringify(value,null,2) ?? '';
-export function OperatorDock({graph,catalog,run,pending,stale,historical,selected,dock,change,update,respond,locate,evidence}:Props) {
-  const scroll=useRef<HTMLDivElement>(null);
-  useEffect(()=>{
-    if(pending?.id && scroll.current) scroll.current.scrollTop=0;
-  },[pending?.id]);
+const readable=(v:unknown)=>typeof v==='string'?v:JSON.stringify(v,null,2) ?? '';
+const statusLabel=(a:Attempt)=>a.pinnedFrom?'Reused':a.status==='succeeded'?'Completed':
+  a.status==='running' && a.partial!==undefined?'Streaming':a.status.replaceAll('_',' ');
+const labelFor=(a:Attempt,g:Workflow)=>a.label ?? g.nodes.find(n=>n.id===a.nodeId)?.label ?? a.nodeId;
+const resultState=(historical:boolean,stale:boolean)=>historical || stale
+  ? [historical?'Historical':'',stale?'stale':'','committed'].filter(Boolean).join(' · ') : 'Committed artifact';
+function Values({values,state,label}:{values:Record<string,ArtifactValue[]>;state:string;label:string}) {
+  const entries=Object.entries(values);
+  if(!entries.length) return <p className="result-state">No recorded values.</p>;
+  return <div className="dock-values">{entries.map(([port,items])=><div key={port} className="dock-value">
+    <h3>{port}</h3>{items.map((v,i)=>v.metadata?.sensitivity==='private' ?
+      <details key={i}><summary>Private {v.type} · reveal</summary><pre>{readable(v.value)}</pre></details> :
+      v.type==='text' && typeof v.value==='string' ? <MarkdownViewer key={i} text={v.value} label={label+' '+port} state={state}/> :
+      <details key={i}><summary>{v.type} value · {state}</summary><pre>{readable(v.value)}</pre></details>)}</div>)}
+  </div>;
+}
+function Output({attempt,state,label}:{attempt?:Attempt;state:string;label:string}) {
+  if(!attempt) return <p className="result-state">No execution recorded for this component.</p>;
+  const committed:[string,ArtifactValue[]][]=Object.entries(attempt.outputs ?? {}).map(([k,v])=>[k,[v]]);
+  // Sinks display their recorded inputs, including Markdown Viewer.
+  const values=committed.length ? Object.fromEntries(committed) :
+    attempt.status==='succeeded' ? attempt.inputs : {};
+  return <>
+    {attempt.partial!==undefined && <MarkdownViewer text={attempt.partial} label={label} state={attempt.status==='running'?'Streaming · uncommitted':attempt.status+' · uncommitted'}/>}
+    {Object.keys(values).length>0 && <Values values={values} state={state} label={label}/>}
+    {!Object.keys(values).length && attempt.partial===undefined && <p className="result-state">No committed output · {statusLabel(attempt)}</p>}
+    {attempt.error && <p className="status-error">{attempt.error}</p>}
+    {attempt.diagnostic && <details><summary>Failure diagnostics</summary><pre>{readable(attempt.diagnostic)}</pre></details>}
+  </>;
+}
+
+export function OperatorDock({graph,catalog,run,runs,pending,stale,historical,selected,dock,change,update,respond,locate,evidence,
+  selectRun,start,stop,canRun,canStop,probing,providers,bindings,selectProvider}:Props) {
+  const tabPrefix=useId();
+  const [filter,setFilter]=useState<'all'|'inference'>('all');
   const manifestFor=(n:CircuitNode)=>catalog.find(m=>m.typeId===n.type && m.version===n.version);
   const legacy=graph.nodes.every(n=>n.operator===undefined);
-  const entries:Entry[]=graph.nodes.flatMap(node=>{
-    const manifest=manifestFor(node);
-    if(!manifest) return [];
+  const entries=graph.nodes.flatMap(node=>{
+    const manifest=manifestFor(node);if(!manifest) return [];
     const exposures=node.operator ?? (legacy ? (manifest.operator ?? []).filter(c=>
       (c.kind==='input' || c.kind==='result') && c.defaultExposure).map((c,i)=>({controlId:c.id,label:node.label,order:i*10})) : []);
     return exposures.flatMap(e=>{
       const control=manifest.operator?.find(c=>c.id===e.controlId);
-      return control ? [{node,manifest,control,label:e.label,order:e.order,collapsed:'collapsed' in e && typeof e.collapsed==='boolean'?e.collapsed:undefined}] : [];
+      return control ? [{node,manifest,control,label:e.label,order:e.order,collapsed:'collapsed' in e && e.collapsed===true}] : [];
     });
   }).sort((a,b)=>a.order-b.order || a.node.id.localeCompare(b.node.id));
-  const attemptFor=(n:CircuitNode)=>run?.attempts.find(a=>a.nodeId===n.id && a.component?.type===n.type && a.component?.version===n.version);
-  const failure=run?.attempts.find(a=>a.status==='failed');
-  const current=run?.attempts.find(a=>a.status==='running' || a.status==='waiting_for_human')
-    ?? failure ?? run?.attempts.filter(a=>a.status==='succeeded').sort((a,b)=>(b.endedAt ?? '').localeCompare(a.endedAt ?? ''))[0];
-  const focus=dock.mode==='selected' ? graph.nodes.find(n=>n.id===selected) : graph.nodes.find(n=>n.id===current?.nodeId);
-  const focusAttempt=focus && attemptFor(focus);
+  const attempts=run?.attempts ?? [];
+  const isInference=(a:Attempt)=>catalog.some(m=>m.typeId===a.component?.type && m.version===a.component?.version && m.capabilities.includes('llm'));
+  const candidates=attempts.filter(a=>filter==='all' || isInference(a));
+  const active=candidates.find(a=>a.status==='running' || a.status==='waiting_for_human');
+  const failure=attempts.find(a=>a.status==='failed');
+  const latest=[...candidates].filter(a=>a.status==='succeeded' || a.pinnedFrom).sort((a,b)=>(b.endedAt ?? '').localeCompare(a.endedAt ?? ''))[0];
+  const fallback=active ?? candidates.find(a=>a.status==='failed') ?? latest ?? candidates[0];
+  const chosen=dock.followRun ? fallback : candidates.find(a=>a.nodeId===dock.resultNodeId) ?? fallback;
+  useEffect(()=>{
+    if(run && chosen && !dock.followRun && !attempts.some(a=>a.nodeId===dock.resultNodeId))
+      change({resultNodeId:chosen.nodeId});
+  },[run?.id,chosen?.nodeId,dock.resultNodeId,dock.followRun,change,attempts]);
+  const focus=graph.nodes.find(n=>n.id===selected);
   const focusManifest=focus && manifestFor(focus);
-  const selectedControls=focusManifest?.operator ?? [];
-  function input({node,manifest,control,label}:Entry) {
+  const focusAttempt=focus && attempts.find(a=>a.nodeId===focus.id && a.component?.type===focus.type && a.component?.version===focus.version);
+  const state=resultState(historical,stale);
+  function input(entry:typeof entries[number]) {
+    const {node,manifest,control,label}=entry;
     if(control.kind!=='input') return null;
     const field=manifest.fields.find(f=>f.key===control.field);
     const connected=field?.overriddenBy && graph.edges.some(e=>e.enabled && e.target===node.id && e.targetPort===field.overriddenBy);
@@ -49,96 +87,111 @@ export function OperatorDock({graph,catalog,run,pending,stale,historical,selecte
       control.editor==='messages' ? <MessagesEditor value={node.config[control.field]} onChange={value=>update(node.id,{[control.field]:value})}/> :
       <TextAreaField label={label} maxLength={field?.maxLength} value={String(node.config[control.field] ?? '')}
         onChange={value=>update(node.id,{[control.field]:value})} rows={5}/>;
-    const sensitive=control.editor==='documents' || control.editor==='messages' || field?.overriddenBy==='system' || control.field==='text' && node.type==='core.prompt';
+    const sensitive=control.editor==='documents' || control.editor==='messages' || field?.overriddenBy==='system' || node.type==='core.prompt';
     return <section className="operator-section" key={node.id+control.id}><h2>{label}</h2>
       {sensitive ? <details><summary>Show {field?.label ?? label}</summary>{editor}</details> : editor}</section>;
   }
-  function result({node,control,label}:Entry) {
-    if(control.kind!=='result') return null;
-    const a=attemptFor(node);
-    const edge=control.direction==='input' ? graph.edges.find(e=>e.enabled && e.target===node.id && e.targetPort===control.port) : undefined;
-    const upstream=edge && run?.attempts.find(x=>x.nodeId===edge.source);
-    const artifact=a?.status==='succeeded' ? (control.direction==='output'?a.outputs?.[control.port]:a.inputs[control.port]?.[0]) : undefined;
-    const preview=a?.partial!==undefined ? a : !stale ? upstream : undefined;
-    const partial=preview && ['running','failed','cancelled','interrupted'].includes(preview.status) ? preview.partial : undefined;
-    const value=typeof artifact?.value==='string' && artifact.metadata?.sensitivity!=='private' ? artifact.value : partial;
-    const state=partial!==undefined && !artifact ? (preview?.status==='running'?'Streaming · uncommitted':preview?.status+' · uncommitted') :
-      artifact ? historical?(stale?'Historical · stale · committed':'Historical · committed'):stale?'Stale · committed':'Committed artifact' : 'No committed result';
-    return <section className="operator-section" key={node.id+control.id}><h2>{label}</h2>
-      {value!==undefined ? <MarkdownViewer text={value} label={label} state={state}/> : <p className="result-state">{state}</p>}</section>;
+  const finals=entries.filter(e=>e.control.kind==='result' && !graph.edges.some(edge=>edge.enabled && edge.source===e.node.id));
+  function finalResult(entry:typeof entries[number]) {
+    const {node,control,label}=entry;if(control.kind!=='result') return null;
+    const a=attempts.find(x=>x.nodeId===node.id && x.component?.type===node.type && x.component?.version===node.version);
+    const v=a?.status==='succeeded' ? (control.direction==='output'?a.outputs?.[control.port]:a.inputs[control.port]?.[0]) : undefined;
+    const body=v?.type==='text' && typeof v.value==='string' && v.metadata?.sensitivity!=='private' ?
+      <MarkdownViewer text={v.value} label={label} state={state}/> : <p className="result-state">No committed result</p>;
+    return <section className="operator-section" key={node.id+control.id}>
+      {entry.collapsed ? <details><summary>{label}</summary>{body}</details> : <><h2>{label}</h2>{body}</>}</section>;
   }
-  function runtimeInputs(a:Attempt) {
-    return Object.entries(a.inputs).map(([port,values])=><div key={port}>
-      {['input','text'].includes(port) && values.every(v=>v.type==='text' && v.metadata?.sensitivity!=='private') ?
-        <section className="operator-section"><h3>Input · {port}</h3>{values.map((v,i)=><div className="operator-readable" key={i}>{readable(v.value)}</div>)}</section> :
-        <details><summary>Inspect {port} input</summary><pre>{readable(values.map(v=>v.value))}</pre></details>}
-    </div>);
+  function configField(n:CircuitNode,m:Manifest,f:Manifest['fields'][number]) {
+    if(f.overriddenBy && graph.edges.some(e=>e.enabled && e.target===n.id && e.targetPort===f.overriddenBy))
+      return <p key={f.key} className="result-state">{f.label} · connected on canvas</p>;
+    if(f.kind==='provider') return <label key={f.key}>{f.label}
+      <select aria-label={f.label} value={bindings[String(n.config[f.key] ?? '')] ?? ''} onChange={e=>selectProvider(n.id,f.key,e.target.value)}>
+        <option value="">Select provider</option>{providers.map(p=><option key={p.id} value={p.id}>{p.alias} · {p.model}</option>)}</select></label>;
+    if(f.kind==='documents') return <DocumentsEditor key={f.key} value={n.config[f.key]} onChange={v=>update(n.id,{[f.key]:v})}/>;
+    if(f.kind==='json') return <MessagesEditor key={f.key} value={n.config[f.key]} onChange={v=>update(n.id,{[f.key]:v})}/>;
+    if(f.kind==='mode' || f.kind==='sensitivity') return <label key={f.key}>{f.label}
+      <select value={String(n.config[f.key] ?? '')} onChange={e=>update(n.id,{[f.key]:e.target.value})}>
+        {(f.options ?? ['normal','private']).map(v=><option key={v}>{v}</option>)}</select></label>;
+    const connected=f.overriddenBy && graph.edges.some(e=>e.enabled && e.target===n.id && e.targetPort===f.overriddenBy);
+    return <div key={f.key}>{connected ? <p>{f.label} · connected</p> :
+      <TextAreaField label={f.label} maxLength={f.maxLength} value={String(n.config[f.key] ?? '')} onChange={v=>update(n.id,{[f.key]:v})}/>}</div>;
   }
-  function runtime(a:Attempt,n:CircuitNode) {
-    return <section className="operator-section runtime-section" aria-label="Runtime component">
-      <div className="operator-row"><span className="eyebrow">{dock.mode==='follow'?'Runtime component':'Selected component'}</span>
-        <button onClick={()=>locate(n.id)}>Locate on canvas</button></div>
-      <h2>{n.label}</h2><p className="result-state">{a.status.replaceAll('_',' ')}</p>
-      {runtimeInputs(a)}
-      {a.partial!==undefined && <MarkdownViewer text={a.partial} label={n.label} state={a.status==='running'?'Streaming · uncommitted':a.status+' · uncommitted'}/>}
-      {a.status==='succeeded' && Object.entries(a.outputs ?? {}).filter(([,v])=>v.type==='text' && v.metadata?.sensitivity!=='private').map(([port,v])=>
-        <div key={port}><h3>Result · {port}</h3><MarkdownViewer text={readable(v.value)} label={n.label} state={stale?'Stale · committed':'Committed artifact'}/></div>)}
-      {a.status==='failed' && <p className="status-error">{a.error ?? 'Component failed'}</p>}
-      <button onClick={()=>evidence(n.id)}>Inspect execution evidence</button>
-    </section>;
-  }
-  const results=entries.filter(e=>e.control.kind==='result');
-  const final=run?.status==='succeeded' ? graph.nodes.filter(n=>!graph.edges.some(e=>e.enabled && e.source===n.id))
-    .flatMap(n=>{
-      const a=attemptFor(n);
-      const manifest=manifestFor(n);
-      const visibleResults=(manifest?.operator ?? []).filter(c=>c.kind==='result' &&
-        (c.defaultExposure || c.direction==='input' || entries.some(e=>e.node.id===n.id && e.control.id===c.id)));
-      const values: [string,import('@circuits/contracts').ArtifactValue[]][] = [];
-      for(const c of visibleResults) if(c.kind==='result') {
-        const value=c.direction==='output' ? a?.outputs?.[c.port] : undefined;
-        if(value) values.push([c.port,[value]]);
-        else if(c.direction==='input' && a?.inputs[c.port]) values.push([c.port,a.inputs[c.port]!]);
-      }
-      return a?.status==='succeeded' ? values.flatMap(([port,vs])=>vs.filter(v=>v.type==='text' && v.metadata?.sensitivity!=='private').map(v=>({n,port,value:readable(v.value)}))) : [];
-    }) : [];
-  return <aside className={'operator-dock'+(dock.maximized?' operator-maximized':'')} aria-label="Operator dock">
+  return <aside className="operator-dock" aria-label="Operator dock">
     <header className="operator-heading"><div><span className="eyebrow">Operator dock</span><strong>{graph.name}</strong></div>
       <div className="operator-row"><button onClick={()=>change({maximized:!dock.maximized})}>{dock.maximized?'Restore':'Maximize'}</button>
         <button aria-label="Close operator dock" onClick={()=>change({open:false,maximized:false})}>×</button></div></header>
-    <div className="operator-modes" role="group" aria-label="Operator dock mode">
-      <button aria-pressed={dock.mode==='follow'} onClick={()=>change({mode:'follow'})}>Follow Run</button>
-      <button aria-pressed={dock.mode==='selected'} onClick={()=>change({mode:'selected'})}>Selected Node</button>
+    <div className="operator-modes" role="tablist" aria-label="Operator dock tabs" onKeyDown={e=>{
+      const modes=['operate','results','node'] as const;
+      const i=modes.indexOf(dock.mode);
+      const next=e.key==='ArrowRight' ? (i+1)%3 : e.key==='ArrowLeft' ? (i+2)%3 : e.key==='Home' ? 0 : e.key==='End' ? 2 : -1;
+      if(next<0) return;
+      e.preventDefault();const mode=modes[next]!;change({mode});
+      document.getElementById(tabPrefix+'-tab-'+mode)?.focus();
+    }}>
+      {(['operate','results','node'] as const).map(mode=><button key={mode} role="tab" id={tabPrefix+'-tab-'+mode}
+        tabIndex={dock.mode===mode?0:-1} aria-controls={tabPrefix+'-panel-'+mode} aria-selected={dock.mode===mode} onClick={()=>change({mode})}>
+        {mode[0]!.toUpperCase()+mode.slice(1)}</button>)}
     </div>
-    {pending && <button className="operator-pending-bar" onClick={()=>{if(scroll.current) scroll.current.scrollTop=0;}}>Action required · Show pending action</button>}
-    <div className="operator-scroll" ref={scroll}><div className="operator-content">
-      <p className="operator-status" role="status">{run ? run.status.replaceAll('_',' ')+' · '+run.calls+' model calls' : 'Ready to run'}</p>
-      {pending && <section className="operator-pending"><h2>Action required</h2>
-        <div className="operator-row"><span>{graph.nodes.find(n=>n.id===pending.nodeId)?.label ?? 'Saved execution snapshot'}</span>
-          <button onClick={()=>{change({mode:'selected'});locate(pending.nodeId);}}>Go to waiting node</button></div>
-        <HumanInteraction renderOriginal={text=><Markdown text={text}/>} key={pending.id} interaction={pending} onAction={a=>respond(pending,a)}/></section>}
-      {failure && <section className="operator-failure" role="alert"><h2>Execution failed</h2>
-        <strong>{graph.nodes.find(n=>n.id===failure.nodeId)?.label ?? failure.nodeId}</strong>
-        <p>{failure.error ?? run?.error ?? 'Component failed'}</p>
-        {failure.diagnostic?.timeoutMs!==undefined && <p>Limit {failure.diagnostic.timeoutMs/1000}s · {failure.diagnostic.phase?.replaceAll('-',' ') ?? failure.diagnostic.stage}{failure.diagnostic.elapsedMs!==undefined ? ' · elapsed '+(failure.diagnostic.elapsedMs/1000).toFixed(1)+'s' : ''}</p>}
-        {failure.diagnostic && <details><summary>Sanitized error details</summary><pre>{readable(failure.diagnostic)}</pre></details>}
-        <div className="operator-row"><button onClick={()=>locate(failure.nodeId)}>Locate failed node</button>
-          <button onClick={()=>evidence(failure.nodeId)}>Provider evidence</button></div>
-        {failure.partial!==undefined && <MarkdownViewer text={failure.partial} label="Failed output" state="Failed · uncommitted"/>}
-        {run?.attempts.some(a=>a.status==='skipped') && <p>Downstream nodes were skipped.</p>}</section>}
-      {dock.mode==='follow' && entries.filter(e=>e.control.kind==='input').map(input)}
-      {focus && focusAttempt && (dock.mode==='selected' || !['succeeded','waiting_for_human'].includes(focusAttempt.status)) && runtime(focusAttempt,focus)}
-      {dock.mode==='selected' && (focus && focusManifest ? selectedControls.filter(c=>c.kind==='input' || c.kind==='result').map((control,i)=>{
-        const field=control.kind==='input' ? focusManifest.fields.find(f=>f.key===control.field) : undefined;
-        const entry={node:focus,manifest:focusManifest,control,label:field?.label ?? control.id,order:i};
-        return control.kind==='input'?input(entry):!focusAttempt?result(entry):null;
-      }) : <p>Select a component on the canvas.</p>)}
-      {dock.mode==='follow' && run?.status==='succeeded' && final.length>0 ? final.map(({n,port,value})=>
-        <section className="operator-section" key={n.id+port}><h2>{n.label}</h2><MarkdownViewer text={value} label={n.label} state={historical?(stale?'Historical · stale · committed':'Historical · committed'):stale?'Stale · committed':'Committed artifact'}/></section>) :
-        dock.mode==='follow' && results.filter(e=>!e.collapsed && !(focus && e.node.id===focus.id && focusAttempt?.status==='running')).map(result)}
-      {dock.mode==='follow' && results.some(e=>e.collapsed) && <details className="operator-section"><summary>Additional results</summary>{results.filter(e=>e.collapsed).map(result)}</details>}
-      {dock.mode==='follow' && !entries.length && !run && <p>Select a node to inspect its data.</p>}
-    </div></div>
+    {pending && <section className="operator-pending"><h2>Action required</h2>
+      <div className="operator-row"><span>{graph.nodes.find(n=>n.id===pending.nodeId)?.label ?? 'Saved execution snapshot'}</span>
+        <button onClick={()=>{change({mode:'node'});locate(pending.nodeId);}}>Go to waiting node</button></div>
+      <HumanInteraction renderOriginal={text=><Markdown text={text}/>} key={pending.id} interaction={pending} onAction={a=>respond(pending,a)}/></section>}
+    <div className="operator-scroll" role="tabpanel" id={tabPrefix+'-panel-'+dock.mode} aria-labelledby={tabPrefix+'-tab-'+dock.mode} key={dock.mode}>
+      <div className="operator-content">
+      {dock.mode==='operate' && <>
+        <div className="operator-row"><p className="operator-status" role="status">{run ? run.status.replaceAll('_',' ')+' · '+run.calls+' model calls' : 'Ready to run'}</p>
+          <div className="operator-row"><button className="primary" disabled={!canRun} onClick={start}>Run workflow</button>
+            <button disabled={!canStop} onClick={stop}>Stop</button></div></div>
+        {probing && <p className="result-state">Provider probe in progress.</p>}
+        {failure && <section className="operator-failure" role="alert">
+          <h2>Execution failed</h2><strong>{labelFor(failure,graph)}</strong><p>{failure.error ?? run?.error ?? 'Component failed'}</p>
+          {failure.diagnostic && <details><summary>Failure diagnostics</summary><pre>{readable(failure.diagnostic)}</pre></details>}
+          {failure.partial!==undefined && <MarkdownViewer text={failure.partial} label="Failed output" state="Failed · uncommitted"/>}
+          <button onClick={()=>evidence(failure.nodeId)}>Provider evidence</button>
+          {attempts.some(a=>a.status==='skipped') && <p>Downstream nodes were skipped.</p>}
+        </section>}
+        {entries.filter(e=>e.control.kind==='input').map(input)}
+        {finals.map(finalResult)}
+        {!entries.length && <p>No operator controls exposed. Configure them in Inspector Settings.</p>}
+      </>}
+      {dock.mode==='results' && <>
+        <label className="dock-label">Execution
+          <select aria-label="Dock run history" value={run?.id ?? ''} onChange={e=>selectRun(e.target.value)}>
+            <option value="" disabled>No execution selected</option>
+            {runs.map((r,i)=><option key={r.id} value={r.id}>{i===0?'Latest · ':''}{new Date(r.startedAt).toLocaleString()} · {r.status.replaceAll('_',' ')}</option>)}
+          </select></label>
+        {run && <>
+          <div className="operator-row"><span className="operator-status">{historical?'Historical · ':''}{run.status.replaceAll('_',' ')} · {attempts.length} components</span>
+            <label className="dock-follow"><input type="checkbox" checked={!!dock.followRun} onChange={e=>change({followRun:e.target.checked,resultNodeId:chosen?.nodeId})}/> Follow Run</label></div>
+          <label className="dock-label">Components
+            <select aria-label="Component filter" value={filter} onChange={e=>{
+              const next=e.target.value as 'all'|'inference';setFilter(next);
+              if(next==='inference' && chosen && !isInference(chosen)) change({followRun:false,resultNodeId:attempts.find(isInference)?.nodeId});
+            }}><option value="all">All components</option><option value="inference">Model inference</option></select></label>
+          <div className="dock-result-list" aria-label="Execution components">
+            {candidates.map(a=><button key={a.nodeId} aria-pressed={chosen?.nodeId===a.nodeId}
+              onClick={()=>change({resultNodeId:a.nodeId,followRun:false})}>
+              <span>{labelFor(a,graph)}</span><small className={'attempt-status '+a.status}>{statusLabel(a)}</small></button>)}
+          </div>
+          {chosen && <section className="operator-section" aria-label="Selected result">
+            <h2>{labelFor(chosen,graph)}</h2><Output attempt={chosen} state={state} label={labelFor(chosen,graph)}/>
+            <button onClick={()=>evidence(chosen.nodeId)}>Inspect execution evidence</button></section>}
+        </>}
+        {!run && <p>Run the workflow to browse component results.</p>}
+      </>}
+      {dock.mode==='node' && (focus && focusManifest ? <>
+        <div className="operator-row"><h2>{focus.label}</h2><button onClick={()=>locate(focus.id)}>Locate on canvas</button></div>
+        <section className="operator-section"><h2>Output</h2><Output attempt={focusAttempt} state={state} label={focus.label}/></section>
+        <section className="operator-section"><h2>Configuration · current workflow</h2>
+          {focusManifest.fields.map(f=>configField(focus,focusManifest,f))}
+          {!focusManifest.fields.length && <p>No editable fields.</p>}</section>
+        <section className="operator-section"><h2>Recorded inputs</h2>
+          {focusAttempt ? <Values values={focusAttempt.inputs} state={state} label={focus.label+' input'}/> : <p>No recorded inputs.</p>}</section>
+        {focusAttempt?.request && <details><summary>Actual provider request</summary><pre>{readable(focusAttempt.request)}</pre></details>}
+        {focusAttempt && <button onClick={()=>evidence(focus.id)}>Inspect execution evidence</button>}
+      </> : <p>Select a component on the canvas to inspect its configuration and output.</p>)}
+      </div>
+    </div>
   </aside>;
 }
 

@@ -1,5 +1,11 @@
 # Workflow authoring
 
+## Operator Dock views
+
+Configure the prepared inputs and final outputs through Inspector → Settings → Operator controls. Labels, ordering and collapsed results are saved in the portable workflow. Operate shows the exposed inputs and terminal results. Results browses recorded components independently of exposure, including deterministic components. Node opens from canvas selection and shows the current configuration alongside the selected run's recorded inputs and outputs. A connected field is supplied by its wire.
+
+Follow Run is optional and turns off when a result is selected manually. Browsing history or changing tabs makes no model calls. Human requests remain available across all three views.
+
 Build circuits from registered components and explicit wires. The canvas layout does not determine input or execution order. Use the [node catalog](NODE_CATALOG.md) for ports and capabilities, [workflow format](WORKFLOW_FORMAT.md) for portable data, and [operator guide](OPERATOR_GUIDE.md) for presentation controls.
 
 Open an example through **Workflows → Examples**, or import a linked JSON file. Select a trusted local provider on the model source or inference node. Importing never runs the graph or binds a provider. Set system instructions and text in the editor. Select nodes and configure **Inspector → Settings → Operator controls** for a prepared dock. Exposure changes are saved in the definition. Opening the dock alone makes no calls.

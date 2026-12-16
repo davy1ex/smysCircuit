@@ -17,7 +17,7 @@ export type EditorProps={
 };
 const storageKey='thinking-circuits.workspace.v1';
 import type {DockPreference} from '../../features/operator-workspace/index.tsx';
-export const defaultDock:DockPreference={open:false,width:420,maximized:false,mode:'follow'};
+export const defaultDock:DockPreference={open:false,width:420,maximized:false,mode:'operate'};
 type Preferences={tabs:string[];active?:string;modes?:Record<string,'editor'|'operator'>;docks?:Record<string,Partial<DockPreference>>};
 function readPreferences():Preferences|undefined {
   try {
@@ -46,7 +46,10 @@ export function Workspace() {
   const [docks,setDocks]=useState<Record<string,Partial<DockPreference>>>(()=>{
     const pref=readPreferences();
     const migrated=Object.fromEntries(Object.entries(pref?.modes ?? {}).filter(([,mode])=>mode==='operator').map(([id])=>[id,{open:true}]));
-    return {...migrated,...pref?.docks};
+    const saved=Object.fromEntries(Object.entries(pref?.docks ?? {}).map(([id,d])=>[id,{
+      ...d,mode: (d.mode as string)==='follow' ? 'operate' : (d.mode as string)==='selected' ? 'node' : d.mode
+    }]));
+    return {...migrated,...saved};
   });
   const setDock=useCallback((id:string,patch:Partial<DockPreference>)=>setDocks(old=>({...old,[id]:{...old[id],...patch}})),[]);
   const [ready,setReady]=useState(false);
@@ -93,7 +96,7 @@ export function Workspace() {
     void poll();return ()=>{alive=false;clearTimeout(timer);};
   },[ready]);
   useEffect(()=>{
-    const el=shell.current?.querySelector<HTMLElement>('.document-editor.visible [aria-selected="true"]');
+    const el=shell.current?.querySelector<HTMLElement>('.workspace-tab-strip [aria-selected="true"]');
     el?.scrollIntoView({block:'nearest',inline:'nearest'});
   },[active,tabs]);
   const saved=useCallback((r:WorkflowRecord)=>setRecords(old=>old.map(x=>x.id===r.id ? r : x)),[]);

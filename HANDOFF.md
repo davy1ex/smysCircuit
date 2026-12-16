@@ -271,3 +271,9 @@ The foundation checkpoint is `15a4fa7` and workspace/runtime checkpoint is `9e20
 [Status](docs/STATUS.md) records the verification gates. [Group browser tests](tests/e2e/group-frames.spec.ts) verify cross-workflow copying and export/import preservation. [Department integration tests](tests/integration/circuit.test.ts) verify identical request bodies with frames removed and confirm independent request isolation. [Sanitized fixture bodies](docs/images/c0036-fixture-requests.json) contain fictional inputs and no headers. Review [the copy capture](docs/images/c0036-group-copy.png) alongside the department screenshots.
 
 Owner review remains pending. Physical trackpad testing and live model quality remain unverified. No push, publication or tag was made.
+
+## C003.6 Operator Dock refinement
+
+Open Intellectual Department and the Operator Dock. Use Operate for the task and run controls, Results for stable intermediate and historical browsing, and Node for the selected component's configuration and recorded evidence. Follow Run is optional. Pending human actions remain visible on every dock tab.
+
+Review [manual acceptance](docs/ACCEPTANCE.md#c0036-operator-dock-refinement) and the [fixture screenshots](docs/WORKFLOW_DEMOS.md#c0036-operator-dock-refinement). Run with Node 24 using `npm ci`, `npm run build` and `npm start`. Verification results are in [Status](docs/STATUS.md). Owner acceptance and physical trackpad review remain pending. No live inference or provider probe was performed. C004 remains outside this checkpoint.

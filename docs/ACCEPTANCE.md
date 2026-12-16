@@ -159,3 +159,15 @@ Live inference and any connection probe require owner authorization. The [settin
 - GF-05 — Exercise box selection, canvas pan and zoom, text selection and resizing on a physical macOS trackpad. Verify reduced-motion behavior and human waiting in Brain Gym.
 
 Automated fixture evidence is listed in [Status](STATUS.md). Physical trackpad and live provider review remain owner checks.
+
+## C003.6 Operator Dock refinement
+
+1. Open Intellectual Department, bind an authorized provider or use the local fixture test below. Open the dock and select Operate. Review the exposed task and run controls.
+2. During execution, open Results. Select the completed Advocate, then Independent Analyst while it streams. Return to Advocate and verify the selection stays there as execution advances. Check the execution ID remains selected and the run completes once. Select Director and expand or copy the final response.
+3. Enable Follow Run during a new authorized run and verify it tracks the active component. Select a row to stop following. Browse an older execution with the execution selector and verify its historical label.
+4. Select a canvas component with a completed output. Node opens with its recorded output, current configuration, inputs and provider request where applicable. Verify Inspector and Console remain available.
+5. In Brain Gym, wait for the human request, switch between all three tabs and submit an answer. Repeat while viewing an older run. Switch workflows and check dock dimensions, selected result and unsent drafts remain independent. Resize, maximize, restore and use Fit View with the dock open.
+
+Run the local automated demonstration with `npm run build` followed by `npm run test:e2e -- tests/e2e/dock-refinement.spec.ts`. Set `CAPTURE_DOCK_REFINEMENT=1` to refresh the three screenshots. The fixture uses loopback HTTP and makes no live model calls. Live review requires owner authorization.
+
+[Operate](images/c0036-dock-operate.png) · [Results](images/c0036-dock-results.png) · [Node](images/c0036-dock-node.png)

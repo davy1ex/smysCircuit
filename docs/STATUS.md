@@ -348,3 +348,20 @@ The initial sandbox run denied loopback listeners. Tests passed with local liste
 [Browser evidence](../tests/e2e/group-frames.spec.ts) covers group creation, movement, resizing, membership, copying, reload and export/import. [Integration evidence](../tests/integration/circuit.test.ts) compares grouped and ungrouped request bodies and verifies independent context isolation, duplication and import. The six-call fixture demonstrates wiring. Physical trackpad behavior, live model quality and owner acceptance remain open. See [manual acceptance](ACCEPTANCE.md).
 
 The implementation used `aca0a62` as the C003.5.3 baseline. The new owner request was treated as authorization to proceed with C003.6. The baseline status still recorded owner review as pending, and separate evidence of that review was unavailable.
+
+## C003.6 Operator Dock refinement
+
+**IMPLEMENTED / OWNER REVIEW PENDING.** Verified on macOS with Node 24.24.0 using local fixture providers. No live inference or provider probe was performed.
+
+| Gate | Actual result |
+|---|---|
+| `npm ci --offline` | PASS, 327 packages, zero reported vulnerabilities. npm warned about esbuild and fsevents install scripts. |
+| `npm run check` | PASS, lint, typecheck and 56 unit, integration and architecture tests. |
+| `npm run build` | PASS, existing Vite chunk-size warning remains. |
+| `CAPTURE_DOCK_REFINEMENT=1 npm run test:e2e -- --max-failures=1` | PASS, 33 production Chrome tests. |
+
+The fixture demonstration runs six Intellectual Department inference calls over loopback. Browser checks cover reading Advocate while Independent Analyst streams, returning to Advocate, inspecting Director, and preserving the selected run. Brain Gym checks include historical browsing during a new human wait and closing the dock during that wait. Existing workspace tests cover independent dock preferences, resizing, maximization and Fit View.
+
+[Operate](images/c0036-dock-operate.png) · [Results](images/c0036-dock-results.png) · [Node](images/c0036-dock-node.png) · [Browser tests](../tests/e2e/dock-refinement.spec.ts)
+
+Earlier browser runs exposed selector ambiguities, fixture workflow collisions and a covered resize handle. These were corrected before the final passing run. Physical trackpad behavior and owner acceptance remain pending.

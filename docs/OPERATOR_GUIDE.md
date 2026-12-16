@@ -16,21 +16,22 @@ The dock uses the same graph, run and human action handler as the editor. It doe
 ## Open and navigate
 
 1. Toggle **Operator dock** on the left workspace rail. Drag the divider to resize or focus it and use the left and right arrow keys.
-2. Use **Maximize** for long reading and **Restore** to return to the split view. Close with the dock's × or the rail toggle.
-3. **Follow Run** shows the current observed component, readable input, streaming text and committed results. **Locate on canvas** moves the canvas only when requested.
-4. **Selected Node** follows canvas selection. It shows declared field editors and results for that component, even when they are not exposed in the prepared interface. Open the disclosures for system instructions, documents and messages. Unsupported fields remain in the editor.
+2. Use **Maximize** for long reading and **Restore** to return to the split view. The canvas remains visible. Close with the dock's × or the rail toggle.
+3. **Operate** contains exposed inputs, run controls and final outputs. Pending human actions remain visible on every tab.
+4. **Results** lists components in the selected execution. Select a row to read its output, or use the execution selector to browse history. Selection stays put as execution advances. Enable **Follow Run** to track the active component. The component filter can show model inference only.
+5. **Node** opens when you select a canvas component. It shows its recorded output and inputs, current workflow configuration and the actual provider request when available. Use **Locate on canvas** to move the viewport on request.
 
 Width, visibility and mode are stored per workflow in browser storage. Canvas selection and viewport belong to the editor. Unsent human drafts survive selection and open-tab switching while the editor remains mounted. Reloading or closing the workflow tab discards drafts.
 
 ## Read and edit
 
-Edit exposed text in the dock or select its source in the editor. Expand opens a larger text editor. **Save text** updates the local configuration through autosave. For system prompts, select the System Prompt node or the LLM's system field in Selected Node. A connected system port overrides the inline fallback. Prompt Library loads a copy of text into a supported field.
+Edit exposed text in Operate or select its source on the canvas. Expand opens a larger text editor. **Save text** updates the local configuration through autosave. For system prompts, select the System Prompt node or the LLM's system field in Node. A connected system port overrides the inline fallback. Prompt Library loads a copy of text into a supported field.
 
 During a run, streaming text is labeled **uncommitted**. A completed result is labeled committed. Expand a Markdown result to read tables, code or math and switch to source view. Copy and download are explicit actions. Historical and stale labels identify results from an earlier run or definition revision. Inspect the node's Inputs and Raw tabs for the actual recorded data. Opening a disclosure may reveal private context, so check the screen before sharing it.
 
 ## Human actions
 
-A new pending request opens the dock and shows an **Action required** banner. It stays available in either mode. Use **Go to waiting node** to locate the node. Read the full proposal or question before acting.
+A new pending request opens the dock and shows an **Action required** banner. It stays available on every tab, including while browsing historical results. Use **Go to waiting node** to locate the node. Read the full proposal or question before acting.
 
 - Approval offers **Approve original** or **Reject**.
 - Review & Edit also offers **Approve edited** after editing the task.
@@ -42,7 +43,7 @@ Typing does not submit. The server validates each action once against the pendin
 
 Select a node, open **Inspector → Settings → Operator controls**, and choose declared controls. Set labels, order and optional collapsed results. These settings are saved with the workflow. See [component contract](COMPONENT_CONTRACT.md) for supported control kinds. An empty exposure list hides prepared controls for that node. Legacy workflows with no exposure settings anywhere receive safe defaults for ordinary text input and model responses.
 
-If controls are missing, check the selected mode and the node's manifest controls. Selected Node can inspect supported presentations without prepared exposure. A provider selector and interaction mode remain editor fields. Human requests appear while waiting regardless of exposure.
+If controls are missing, check the selected tab and the node's manifest controls. Node can inspect supported fields without prepared exposure. Provider selection and interaction mode remain workflow configuration. Human requests appear while waiting regardless of exposure.
 
 If execution fails, read the dock's failed component and primary error. **Provider evidence** opens Raw in the inspector. Partial output is uncommitted and downstream skipped nodes are consequences. A total deadline can occur while a stream is still producing text. An inactivity timeout indicates no generation progress within the configured interval. Review the [runtime diagnosis](C003_5_1_DIAGNOSIS.md). A new Run makes new calls, so inspect the cause and budget before starting again.
 
@@ -79,4 +80,4 @@ For an environment-managed profile, set the optional runtime limit environment v
 
 ## Working with grouped circuits
 
-The Operator Dock continues to show the authored task and result while frames organize the canvas. Follow Run and Selected Node retain their existing behavior. Select a frame header to inspect its summary or edit its settings. Select a member node to inspect its controls and evidence. See [Group Frames](GROUP_FRAMES.md) for creation, movement and clipboard instructions.
+The Operator Dock continues to show the authored task and result while frames organize the canvas. Use Results to browse recorded member outputs. Select a frame header to inspect its summary or edit its settings. Select a member node to inspect its controls and evidence. See [Group Frames](GROUP_FRAMES.md) for creation, movement and clipboard instructions.

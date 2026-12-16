@@ -158,6 +158,7 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 var(--mono) }
 .sized-node.display .viewer-scroll,.sized-node.display .viewer-placeholder { flex:1; min-height:0; max-height:none }
 .react-flow__resize-control.line { border:0 }
 .react-flow__resize-control.handle { width:6px; height:6px; border:1px solid var(--node); border-radius:2px; background:var(--signal-cyan) }
+.react-flow__node-circuit .react-flow__resize-control.handle { z-index:6 }
 .signal-wire .wire-halo { fill:none; stroke:#54e4f6; stroke-width:7; opacity:.10; pointer-events:none }
 .react-flow__edge .wire-core { fill:none; stroke:var(--signal-cyan); stroke-width:2.2; opacity:.92 }
 .signal-wire.selected-signal .wire-core { stroke:#e3fcff; stroke-width:3 }
@@ -385,3 +386,24 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 var(--mono) }
 .group-frame.running .group-header small { color:var(--text) }
 .group-frame.waiting_for_human .group-header small { color:var(--signal-amber) }
 .group-frame.failed .group-header small { color:var(--error) }
+
+/* Maximizing the dock retains a usable canvas beside it. */
+.operator-panel.panel-maximized { position:relative; inset:auto; width:65% !important; max-width:65%; z-index:7 }
+.dock-label,.dock-label select { display:block; width:100% }
+.dock-label,.dock-follow { font-size:12px; color:var(--muted) }
+.dock-label select { margin-top:5px }
+.dock-follow { display:flex; align-items:center; gap:5px }
+.dock-result-list { display:flex; flex-direction:column; gap:5px; max-height:220px; overflow:auto; padding:2px }
+.dock-result-list button { display:flex; justify-content:space-between; align-items:center; text-align:left; gap:8px; padding:8px }
+.dock-result-list button[aria-pressed=true] { border-color:var(--signal-cyan); background:#25343e }
+.attempt-status { color:var(--muted); font:11px var(--mono); white-space:nowrap; text-transform:capitalize }
+.attempt-status.succeeded { color:var(--success) }
+.attempt-status.running { color:var(--signal-violet) }
+.attempt-status.waiting_for_human { color:var(--signal-amber) }
+.attempt-status.failed { color:var(--error) }
+.dock-values,.dock-value { display:flex; flex-direction:column; gap:8px; min-width:0 }
+.dock-value h3 { text-transform:capitalize }
+.viewer-actions { display:flex; align-items:center; flex-wrap:wrap; gap:5px; margin-top:5px }
+.viewer-actions button { font-size:12px }
+.operator-pending { flex:none; margin:8px 14px; max-height:42%; overflow:auto }
+.operator-modes button[aria-selected=true] { color:var(--signal-cyan); border-color:#38616b; background:#1b3037 }

@@ -16,7 +16,7 @@ test('Context Laboratory edits documents, orders sources, isolates and exports',
     await settings.getByRole('button',{name:'Close settings'}).click();
     await page.getByRole('button',{name:'New',exact:true}).click();
     await page.getByRole('button',{name:'Context Laboratory example'}).click();
-    await expect(page.getByRole('tab',{selected:true})).toHaveText('Context Laboratory');
+    await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toHaveText('Context Laboratory');
     const card=(label:string)=>page.locator('.document-editor.visible .react-flow__node').filter({has:page.locator('.node-header strong',{hasText:label})});
     await card('Shared model').getByRole('combobox').selectOption({label:'context-fixture · fixture-model'});
     await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
@@ -80,7 +80,7 @@ test('Context Laboratory edits documents, orders sources, isolates and exports',
     if(!path) throw new Error('Missing download');
     const graph=JSON.parse(readFileSync(path,'utf8'));
     await page.locator('.document-editor.visible input[type=file]').setInputFiles({name:'lab.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(graph))});
-    await expect(page.getByRole('tab',{selected:true})).toHaveText('Context Laboratory');
+    await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toHaveText('Context Laboratory');
     expect(f.requests).toHaveLength(3);
   } finally {await f.close();}
 });

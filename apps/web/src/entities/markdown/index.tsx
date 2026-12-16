@@ -30,7 +30,9 @@ export function MarkdownViewer({text,label,state,expanded=false}:{text:string;la
   }
   return <div className="markdown-viewer">
     {!expanded && <><div className="result-state">{state}</div><Markdown text={text}/></>}
-    <button onClick={()=>{setOpen(true);setSource(false);setNotice('');}}>Expand {label}</button>
+    <div className="viewer-actions"><button onClick={()=>{setOpen(true);setSource(false);setNotice('');}}>Expand {label}</button>
+      <button aria-label={'Copy '+label} onClick={()=>void copy(true)}>Copy</button>
+      {notice && !open && <span role="status">{notice}</span>}</div>
     {open && <SurfaceDialog title={label} onClose={()=>setOpen(false)}>
       <div className="viewer-toolbar"><span className="result-state">{state}</span>
         <button onClick={()=>setSource(!source)}>{source?'Rendered view':'Source view'}</button>
