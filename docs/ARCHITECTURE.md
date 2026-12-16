@@ -37,3 +37,9 @@ Versioned SQLite tables for workflow definitions/revisions, viewport, local bind
 
 ## Trust model
 Single local operator, not multi-tenant. Loopback is necessary but not sufficient: Host/Origin checks, CSRF defenses, CSP, no remote page access. Imported JSON is untrusted. Source-installed code is trusted as the OS account, not sandboxed. See SECURITY.
+
+## C002.1 presentation state
+
+The browser's shared execution view consumes the existing run event stream and tracks node status and resolved artifact deliveries by run identity. React Flow selection and viewport state remain editor concerns. Node and wire renderers receive derived presentation data without mutating workflow definitions. Snapshot refreshes are guarded by run ID.
+
+The previous canvas click could produce a move-end event without a viewport change. Its unconditional save advanced the workflow revision, and wire animation was gated on a matching revision and clean editor. The fix compares move-start and move-end coordinates before saving and removes revision and selection from activity decisions.

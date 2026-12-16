@@ -15,3 +15,9 @@
 - Added C001 Live Wire, including the spatial editor, component registry, provider profiles and vault.
 - Added sequential execution, cancellation, persisted artifacts and events, and the node inspector.
 - Added deterministic HTTP fixtures, architecture checks and production browser tests.
+
+## C002.1
+
+- Separated run-scoped execution visualization from editor state.
+- Replaced continuous wire particles with finite committed-delivery highlights and active-node glow.
+- Fixed redundant viewport saves on canvas clicks and added fixture-backed regressions.

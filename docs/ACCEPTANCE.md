@@ -42,3 +42,7 @@ NOT STARTED; IN PROGRESS; TECHNICALLY VERIFIED / OWNER REVIEW PENDING; LIVE VERI
 ## C002 evidence
 
 A09–A13 and A20 are covered by deterministic component, integration and production browser tests. Controlled Amnesia demonstrates same-provider branches, disabled context, node-only execution, pinning, copied prompts and portable roundtrip. See [actual fixture request bodies](images/c002-request-isolation.json) and [STATUS](STATUS.md). Live model and physical trackpad acceptance remain pending.
+
+## C002.1 regression checks
+
+The execution-view unit tests cover independent synthetic active nodes, terminal transitions, old-run and duplicate events, committed deliveries and disabled edges. Production browser tests cover deselection, other selection, panels, zoom, edits during inference, finite delivery and cancellation. The scheduler remains sequential. See [STATUS](STATUS.md) for results.

@@ -1,13 +1,25 @@
 import { BaseEdge, getBezierPath } from '@xyflow/react';
+import { useEffect, useState } from 'react';
 import type { Edge, EdgeProps } from '@xyflow/react';
 import type { ValueType } from '@circuits/contracts';
-export type SignalEdge = Edge<{active:boolean; signalType?:ValueType},'signal'>;
+import type { Delivery } from '../../shared/execution-view/index.ts';
+import { recentDelivery } from '../../shared/execution-view/index.ts';
+export type SignalEdge = Edge<{delivery?:Delivery; signalType?:ValueType},'signal'>;
 export function SignalWire(props:EdgeProps<SignalEdge>) {
   const [path]=getBezierPath(props);
-  const active=!!props.data?.active;
-  return <g className={'signal-wire type-'+(props.data?.signalType ?? 'text')+' '+(active?'active-signal ':'')+(props.selected?'selected-signal':'')}>
+  const delivery=props.data?.delivery;
+  const age=recentDelivery(delivery,Date.now());
+  const [,tick]=useState(0);
+  useEffect(()=>{
+    if(!delivery) return;
+    const remaining=600-(Date.now()-Date.parse(delivery.at));
+    if(remaining<=0 || !Number.isFinite(remaining)) return;
+    const timer=setTimeout(()=>tick(n=>n+1),remaining);
+    return ()=>clearTimeout(timer);
+  },[delivery?.seq,delivery?.at]);
+  return <g className={'signal-wire type-'+(props.data?.signalType ?? 'text')+' '+(props.selected?'selected-signal':'')}>
     <path d={path} className="wire-halo" />
     <BaseEdge id={props.id} path={path} className="wire-core" interactionWidth={22}/>
-    {active && <path d={path} className="wire-pulse" />}
+    {delivery && age!==undefined && <path key={delivery.seq} d={path} className="wire-delivery" style={{animationDelay:'-'+age+'ms'}} />}
   </g>;
 }

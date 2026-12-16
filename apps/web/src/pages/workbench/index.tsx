@@ -10,6 +10,8 @@ import { ProvidersDialog } from '../../features/providers/index.tsx';
 import { api, ApiError, message } from '../../shared/api.ts';
 import { Markdown } from '../../entities/markdown/index.tsx';
 import { Icon } from '../../shared/icons.tsx';
+import { applyExecutionEvent, deliveryForEdge, executionView } from '../../shared/execution-view/index.ts';
+import type { ExecutionView } from '../../shared/execution-view/index.ts';
 import { SignalWire } from '../../features/signal-wire/index.tsx';
 import type { SignalEdge } from '../../features/signal-wire/index.tsx';
 
@@ -41,6 +43,8 @@ function Bench() {
   const [run,setRun] = useState<Run>();
   const [runs,setRuns] = useState<Run[]>([]);
   const [events,setEvents] = useState<RunEvent[]>([]);
+  const [execution,setExecution] = useState<ExecutionView>();
+  const moveStart=useRef<{x:number;y:number;zoom:number} | undefined>(undefined);
   const [notice,setNotice] = useState('');
   const [busy,setBusy] = useState(false);
   const [newDialog,setNewDialog] = useState(false);
@@ -78,8 +82,9 @@ function Bench() {
     // Initial workspace load.
   },[]);
   useEffect(()=>{
-    if (!run?.id) return;
+    if (!run?.id) {setExecution(undefined);return;}
     const runId = run.id;
+    setExecution(executionView(run));
     let last = 0, alive = true, timer: ReturnType<typeof setTimeout> | undefined;
     setEvents([]);
     const stream = new EventSource('/api/runs/'+runId+'/events');
@@ -87,13 +92,18 @@ function Bench() {
       if (timer) return;
       timer = setTimeout(()=>{
         timer = undefined;
-        void api<Run>('/runs/'+runId).then(r=>{if(alive) {setRun(r);setRuns(old=>[r,...old.filter(x=>x.id!==r.id)]);}}).catch(e=>{if(alive) setNotice(message(e));});
+        void api<Run>('/runs/'+runId).then(r=>{if(alive) {
+          setRun(current=>current?.id===runId ? r : current);
+          setRuns(old=>[r,...old.filter(x=>x.id!==r.id)]);
+        }}).catch(e=>{if(alive) setNotice(message(e));});
       },60);
     };
     stream.onmessage = e => {
+      if(!alive) return;
       const ev = JSON.parse(e.data) as RunEvent;
       if (ev.seq <= last) return;
       last = ev.seq; setEvents(old=>[...old,ev].slice(-2000));
+      setExecution(current=>current ? applyExecutionEvent(current,runId,ev) : current);
       if (ev.type === 'run.terminal') { stream.close(); refresh(); }
       else if (!terminal(run)) refresh();
     };
@@ -136,15 +146,16 @@ function Bench() {
     return [{id:n.id,type:'circuit' as const,position:n.position,selected:selected===n.id,dragHandle:'.node-header',
       style:{width:n.size?.width ?? defaultNodeWidth(m), ...(n.size ? {height:n.size.height} : {})},
       data:{node:n,manifest:m,attempt:a,pinned:!!pins[n.id],earlier,
+        executionStatus:execution?.runId===run?.id ? execution?.nodes[n.id] : currentAttempt?.status,
+        stale:!!currentAttempt && (dirty || run?.revision!==record?.revision),
         connected:Object.fromEntries(graph.edges.filter(e=>e.enabled && e.target===n.id).map(e=>[e.targetPort,(graph.nodes.find(s=>s.id===e.source)?.label ?? e.source)+' / '+e.sourcePort])),
         preview:upstream?.status==='running' ? upstream.partial : undefined}}];
-  }) ?? [],[graph,manifest,run,selected,pins,runs]);
+  }) ?? [],[graph,manifest,run,selected,pins,runs,execution,dirty,record?.revision]);
   const edges: SignalEdge[] = useMemo(()=>graph?.edges.map(e=>({id:e.id,source:e.source,target:e.target,sourceHandle:e.sourcePort,targetHandle:e.targetPort,
     selected:edgeSelected===e.id, type:'signal' as const,
     data:{signalType:(()=>{const n=graph.nodes.find(n=>n.id===e.source);return n && manifest(n.type,n.version)?.outputs.find(p=>p.id===e.sourcePort)?.type;})(),
-      active:!dirty && e.enabled && run?.status==='running' && run.revision===record?.revision &&
-      !!run.attempts.some(a=>(a.nodeId===e.source || a.nodeId===e.target) && a.status==='running')},
-    className:e.enabled ? 'wire' : 'wire disabled'})) ?? [],[graph,edgeSelected,run,record?.revision,dirty,manifest]);
+      delivery:deliveryForEdge(execution,run?.id,e)},
+    className:e.enabled ? 'wire' : 'wire disabled'})) ?? [],[graph,edgeSelected,run,execution,manifest]);
   function onNodesChange(changes: NodeChange<CircuitFlowNode>[]) {
     for (const c of changes) {
       if(c.type==='select' && c.selected) {setSelected(c.id);setEdgeSelected(undefined);}
@@ -366,7 +377,13 @@ function Bench() {
             onConnect={connect} isValidConnection={valid} onPaneClick={()=>{setSelected(undefined);setEdgeSelected(undefined);}}
             onNodeClick={(_,n)=>{setSelected(n.id);setEdgeSelected(undefined);}} onEdgeClick={(_,e)=>{setEdgeSelected(e.id);setSelected(undefined);}}
             onNodeDoubleClick={(_,n)=>inspect(n.id)}
-            onMoveEnd={(event,v)=>{if(event) {viewport.current=v;changed();}}}
+            onMoveStart={(event,v)=>{moveStart.current=event ? v : undefined;}}
+            onMoveEnd={(event,v)=>{
+              const start=moveStart.current;moveStart.current=undefined;
+              if(event && start && (Math.abs(v.x-start.x)>0.01 || Math.abs(v.y-start.y)>0.01 || Math.abs(v.zoom-start.zoom)>0.0001)) {
+                viewport.current=v;changed();
+              }
+            }}
             defaultViewport={graph.viewport} fitView={graph.viewport.x===0 && graph.viewport.y===0 && graph.nodes.length>0}
             fitViewOptions={{padding:0.15,maxZoom:1.15}} minZoom={0.2} maxZoom={2} deleteKeyCode={null}
             onDoubleClick={e=>{if((e.target as HTMLElement).classList.contains('react-flow__pane')) {

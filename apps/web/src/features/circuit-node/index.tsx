@@ -1,11 +1,11 @@
 import { createContext, useContext } from 'react';
 import { Handle, Position, NodeResizer } from '@xyflow/react';
 import type { NodeProps, Node } from '@xyflow/react';
-import type { Attempt, CircuitNode, Manifest, Provider } from '@circuits/contracts';
+import type { Attempt, CircuitNode, Manifest, NodeStatus, Provider } from '@circuits/contracts';
 import { messagesSchema } from '@circuits/contracts';
 import { Markdown, downloadText } from '../../entities/markdown/index.tsx';
 
-export type CircuitFlowNode = Node<{node:CircuitNode; manifest:Manifest; attempt?:Attempt; preview?:string; connected?:Record<string,string>; pinned?:boolean; earlier?:boolean}, 'circuit'>;
+export type CircuitFlowNode = Node<{node:CircuitNode; manifest:Manifest; attempt?:Attempt; preview?:string; connected?:Record<string,string>; pinned?:boolean; earlier?:boolean; executionStatus?:NodeStatus; stale?:boolean}, 'circuit'>;
 export const NodeControls = createContext<{
   update:(id:string, config:Record<string,unknown>)=>void; resize:(id:string,size:{width:number;height:number})=>void;
   inspect:(id:string)=>void; providers:Provider[]; bindings:Record<string,string>;
@@ -20,7 +20,7 @@ export function defaultNodeWidth(manifest:Manifest) {
 }
 
 export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
-  const {node,manifest,attempt,preview,connected,pinned,earlier} = data;
+  const {node,manifest,attempt,preview,connected,pinned,earlier,executionStatus,stale} = data;
   const {update,resize,inspect,providers,configs,bindings,selectProvider,portAction,promptLibrary} = useContext(NodeControls);
   const config = configs[node.id] ?? node.config;
   const isViewer = manifest.renderer === 'markdown';
@@ -30,7 +30,7 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
     ? (isViewer ? attempt.inputs.text?.[0]?.value : Object.values(attempt.outputs ?? {})[0]?.value)
     : undefined;
   const outputText = typeof output === 'string' ? output : undefined;
-  const status=attempt?.status ?? 'idle';
+  const status=executionStatus ?? attempt?.status ?? 'idle';
   const elapsed=attempt?.startedAt && attempt.endedAt
     ? ((Date.parse(attempt.endedAt)-Date.parse(attempt.startedAt))/1000).toFixed(2)+'s' : undefined;
   const tokens=attempt?.usage?.total_tokens;
@@ -63,6 +63,11 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
       </div>}
       <div className="node-fields nodrag nowheel">
         {earlier && <div className="partial-label">Earlier run · not executed in this scope</div>}
+        {stale && <div className="stale-label">Earlier workflow revision</div>}
+        {status==='running' && attempt?.partial && <div className="live-output">
+          <small className="partial-label">Streaming · uncommitted</small>
+          <div className="monitor-text"><Markdown text={attempt.partial}/></div>
+        </div>}
         {attempt?.pinnedFrom && <div className="connected-source">Reused · {attempt.pinnedFrom.runId.slice(0,8)}</div>}
         {manifest.category==='Unresolved' && <div className="status-error">Unsupported {node.type} @ {node.version}</div>}
         {provider && <div className="connected-source">{provider.model} · {provider.endpoint}</div>}

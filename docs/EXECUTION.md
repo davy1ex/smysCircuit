@@ -39,3 +39,9 @@ Whole workflow execution follows enabled edges from terminal nodes. Run Upstream
 Fingerprints include configuration, enabled incoming edges, upstream fingerprints and bound provider revisions. Pins identify the original committed artifact and remain local to the workflow. Only successful single-output pure or inference nodes can be pinned. Reused outputs retain their original identity. Disabled wires contribute no inputs or dependencies. Results from partial scopes are never automatically selected as input.
 
 System and model ports override inline fallbacks. Explicit Messages supports ordered user and assistant messages. The provider body contains the selected system instruction, then explicit messages, then each context item as a labeled user message, then the user input. Context items and Join Text inputs follow edge order followed by edge ID. Join Text separates items with a blank line. The inspector records the exact body supplied to the HTTP adapter.
+
+## C002.1 presentation
+
+The browser maintains a run-scoped execution view keyed by node ID. Existing sequenced node events update each node independently. Events from another run or an already applied sequence are ignored. Terminal events stop active presentation. Resolved inputs carry committed artifact identities and trigger a finite wire indication. Response deltas remain partial until commit.
+
+Selection, viewport, dirty state and workflow revisions do not determine whether an attempt is running. A real editor change may mark a result stale while its frozen run continues. Selecting a historical run initializes a separate view without replaying delivery animations. Scheduling remains sequential.

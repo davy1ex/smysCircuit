@@ -111,14 +111,14 @@ test('stop aborts a visible partial stream without committing the viewer',async(
     await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
     await page.getByRole('button',{name:'Run'}).click();
     await expect(page.locator('.partial-label').first()).toBeVisible();
-    await expect(page.locator('.wire-pulse').first()).toBeAttached();
+    await expect(page.locator('.circuit-card.running')).toHaveCount(1);
     await page.getByRole('button',{name:'Toggle execution console'}).click();
     await page.screenshot({path:testInfo.outputPath('active-wire.png')});
     await page.emulateMedia({reducedMotion:'reduce'});
-    await expect(page.locator('.wire-pulse').first()).toHaveCSS('animation-name','none');
+    await expect.poll(()=>page.locator('.circuit-card.running').evaluate(el=>getComputedStyle(el,'::after').animationName)).toBe('none');
     await page.getByRole('button',{name:'Stop'}).click();
     await expect(page.locator('.run-state')).toContainText('cancelled');
-    await expect(page.locator('.wire-pulse')).toHaveCount(0);
+    await expect(page.locator('.circuit-card.running')).toHaveCount(0);
     await expect(page.getByText('No output yet')).toBeVisible();
     await expect.poll(()=>f.closed).toBe(1);
     expect(f.requests).toHaveLength(1);
