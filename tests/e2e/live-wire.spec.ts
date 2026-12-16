@@ -26,6 +26,13 @@ test('production canvas configures, runs and inspects a real fixture stream',asy
     await expect(page.locator('.run-state')).toContainText('succeeded');
     await expect(page.locator('.viewer-scroll')).toContainText('Exact text.');
     expect(f.requests).toHaveLength(1);
+    const modelNode=page.locator('.react-flow__node').filter({has:page.locator('.node-header strong',{hasText:'LLM Inference'})});
+    await modelNode.locator('.output-disclosure summary').click();
+    await expect(modelNode.locator('.monitor-text')).toContainText('Exact text.');
+    await modelNode.locator('.status-disclosure summary').click();
+    await expect(modelNode.locator('.status-details')).toContainText('Total tokens');
+    await modelNode.locator('.status-disclosure summary').click();
+    await modelNode.locator('.output-disclosure summary').click();
     await page.getByRole('button',{name:'Inspect LLM Inference'}).click();
     await page.getByRole('button',{name:'Raw',exact:true}).click();
     await expect(page.locator('.inspector-content')).toContainText('fixture-model');
@@ -52,6 +59,16 @@ test('editing and dragging do not execute, and blank circuits can be assembled',
   await page.mouse.move(box.x+30,box.y+15);await page.mouse.down();
   await page.mouse.move(box.x+70,box.y+55,{steps:10});await page.mouse.up();
   await page.getByRole('button',{name:'Save •'}).click();
+  await header.click();
+  const resize=page.locator('.react-flow__resize-control.handle.bottom.right');
+  await resize.hover();
+  const corner=await resize.boundingBox();
+  if(!corner) throw new Error('Resize handle missing');
+  await page.mouse.move(corner.x+corner.width/2,corner.y+corner.height/2);await page.mouse.down();
+  await page.mouse.move(corner.x+corner.width/2+45,corner.y+corner.height/2+35,{steps:10});await page.mouse.up();
+  await page.getByRole('button',{name:'Save •'}).click();
+  const saved=await (await page.request.get('/api/workflows')).json();
+  expect(saved[0].definition.nodes.find((n:{id:string})=>n.id==='input').size.width).toBeGreaterThan(260);
   await page.getByRole('button',{name:'New'}).click();
   await page.getByRole('dialog',{name:'New circuit'}).getByLabel('Name').fill('Blank assembly');
   await page.getByRole('button',{name:'Create',exact:true}).click();
@@ -109,7 +126,7 @@ test('stop aborts a visible partial stream without committing the viewer',async(
     await page.getByRole('button',{name:'Stop'}).click();
     await expect(page.locator('.run-state')).toContainText('cancelled');
     await expect(page.locator('.wire-pulse')).toHaveCount(0);
-    await expect(page.getByText('Waiting for committed text')).toBeVisible();
+    await expect(page.getByText('No output yet')).toBeVisible();
     await expect.poll(()=>f.closed).toBe(1);
     expect(f.requests).toHaveLength(1);
   } finally {await f.close();}

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ReactFlow, ReactFlowProvider, Background, BackgroundVariant, Controls, useReactFlow, useViewport } from '@xyflow/react';
 import type { Connection, Edge, NodeChange, EdgeChange, NodeTypes } from '@xyflow/react';
 import type { Manifest, Provider, Workflow, WorkflowRecord, Run, RunPlan, RunEvent } from '@circuits/contracts';
-import { CircuitCard, NodeControls } from '../../features/circuit-node/index.tsx';
+import { CircuitCard, NodeControls, defaultNodeWidth } from '../../features/circuit-node/index.tsx';
 import type { CircuitFlowNode } from '../../features/circuit-node/index.tsx';
 import { ProvidersDialog } from '../../features/providers/index.tsx';
 import { api, message } from '../../shared/api.ts';
@@ -127,7 +127,7 @@ function Bench() {
     const incoming=graph.edges.find(e=>e.enabled && e.target===n.id && e.targetPort==='text');
     const upstream=incoming ? run?.attempts.find(a=>a.nodeId===incoming.source) : undefined;
     return [{id:n.id,type:'circuit' as const,position:n.position,selected:selected===n.id,dragHandle:'.node-header',
-      style:n.size ? {width:n.size.width,height:n.size.height} : undefined,
+      style:{width:n.size?.width ?? defaultNodeWidth(m), ...(n.size ? {height:n.size.height} : {})},
       data:{node:n,manifest:m,attempt:a,preview:upstream?.status==='running' ? upstream.partial : undefined}}];
   }) ?? [],[graph,manifest,run,selected]);
   const edges: SignalEdge[] = useMemo(()=>graph?.edges.map(e=>({id:e.id,source:e.source,target:e.target,sourceHandle:e.sourcePort,targetHandle:e.targetPort,
