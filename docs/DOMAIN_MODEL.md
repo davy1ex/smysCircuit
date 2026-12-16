@@ -20,3 +20,7 @@ Graph validation rejects duplicate IDs, duplicate endpoint pairs, incompatible p
 There is no human profile, file binding implementation or separate attempt table. The reserved task data type accepts a JSON-valued object and has no task-specific schema.
 
 C003 adds Interaction with a request ID, workflow/run/node identity, mode, original typed value, timestamps and optional accepted action. The interactions table retains the request and continuation. A waiting attempt has no committed output.
+
+## Group Frame
+
+A Group Frame has an ID, title, optional description, position, size, palette color, fill opacity and explicit member node IDs. A node belongs to at most one frame. Frame IDs are distinct from node IDs. Frames have no execution identity or artifacts. Run records retain the frame metadata captured at start.

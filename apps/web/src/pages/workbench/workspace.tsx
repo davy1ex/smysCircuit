@@ -34,7 +34,8 @@ const examples=[
   ['internet-argument-machine','Internet Argument Machine'],
   ['broken-telephone','Broken Telephone'],
   ['human-interlock',"I Didn't Ask You To"],
-  ['brain-gym','Brain Gym']
+  ['brain-gym','Brain Gym'],
+  ['intellectual-department','Intellectual Department']
 ] as const;
 const diagnostic=['context-laboratory','Context Laboratory'] as const;
 

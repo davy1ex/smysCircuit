@@ -82,3 +82,7 @@ Every future component or feature must include user-facing usage, its contract, 
 ## C003.5.3 provider runtime limits
 
 Each provider call has a hard deadline and streaming inactivity monitoring. Preserve legacy 60-second defaults and record effective limits with execution evidence. Reasoning deltas may reset inactivity without being stored. Keep human waiting outside provider timers. Use deterministic fixtures for verification and obtain owner approval before live inference. Stop for owner review before C003.6 or C004.
+
+## C003.6 group frames
+
+C003.6 implements presentation-only Group Frames and Intellectual Department. Read [Group Frames](docs/GROUP_FRAMES.md) before editing frame metadata. Membership is explicit and exclusive. Frame movement preserves node layout. Run summaries use membership captured at run start. The existing scheduler and Operator Dock remain authoritative. Stop for owner acceptance before C003.7 or C004.

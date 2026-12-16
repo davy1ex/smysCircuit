@@ -73,3 +73,7 @@ A component can request an interaction through its registered contract. The engi
 A call starts its timers before DNS resolution. The total deadline never resets. For streaming, inactivity starts at call initiation and resets on nonempty content or reasoning generation deltas. Role-only chunks, usage, SSE comments and keepalives do not reset it. Reasoning deltas count as progress and are never stored or shown as output. Nonstream calls use the total deadline alone. The adapter requires a normal finish and [DONE] for streaming success.
 
 Timeout or Stop aborts the matching HTTP request. Buffered text is retained as uncommitted partial evidence. No artifact is committed for the failed attempt and downstream attempts are skipped. The terminal event includes the safe diagnostic and error. The request event and attempt retain effective profile limits. No retry is performed.
+
+## C003.6 frame summaries
+
+At run creation the server copies frame metadata into the run record. The canvas derives summaries from that membership and the displayed run's attempts. A partial run counts only scheduled attempts. Subsequent edits do not change the recorded membership. Frames add no scheduler work, dependencies or model calls.

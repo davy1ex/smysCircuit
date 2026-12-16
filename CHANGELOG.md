@@ -74,3 +74,7 @@
 
 - Added per-profile request deadlines, stream inactivity limits and optional output token limits.
 - Recorded effective limits and distinct timeout diagnostics with uncommitted partial output.
+
+## C003.6
+
+Added persistent visual Group Frames, explicit membership, group clipboard operations, snapshot-based runtime summaries and the Intellectual Department example.

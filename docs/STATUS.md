@@ -329,3 +329,22 @@ Documentation and one portable example changed. No application behavior changed.
 | Two-stage interview fixture run | Passed with two human waits, two loopback fixture calls, ordered answers and question context |
 
 The first fixture harness used a revision from before provider binding and received a stale revision error. The corrected run used the current revision. The production browser and build gates were not rerun for this documentation-only checkpoint. See the [C003.5.1 evidence](#c00351--operator-dock-correction) for the preceding application verification. No live inference or probe was performed.
+
+## C003.6 — Group Frames and Intellectual Department
+
+**IMPLEMENTED / OWNER REVIEW PENDING.** Verified on macOS with Node 24.24.0. No live inference or provider probe was performed.
+
+| Gate | Actual result |
+|---|---|
+| `npm ci --offline` | PASS, 327 packages, zero reported vulnerabilities. npm warned about esbuild and fsevents install scripts. |
+| `npm run check` | PASS, lint, typecheck and 56 unit, integration and architecture tests. |
+| `npm run build` | PASS, existing Vite main chunk size warning remains. |
+| `npm run test:e2e -- --max-failures=1` | PASS, 31 production Chrome tests. |
+
+The initial sandbox run denied loopback listeners. Tests passed with local listener permission. An initial browser run exposed overlapping selection controls and a library overlay during frame editing. The controls and test synchronization were corrected before the final run.
+
+[Fit view](images/c0036-department-fit.png) · [Running frame](images/c0036-department-running.png) · [Operator Dock](images/c0036-department-dock.png) · [Cross-workflow copy](images/c0036-group-copy.png) · [Actual fixture request bodies](images/c0036-fixture-requests.json)
+
+[Browser evidence](../tests/e2e/group-frames.spec.ts) covers group creation, movement, resizing, membership, copying, reload and export/import. [Integration evidence](../tests/integration/circuit.test.ts) compares grouped and ungrouped request bodies and verifies independent context isolation, duplication and import. The six-call fixture demonstrates wiring. Physical trackpad behavior, live model quality and owner acceptance remain open. See [manual acceptance](ACCEPTANCE.md).
+
+The implementation used `aca0a62` as the C003.5.3 baseline. The new owner request was treated as authorization to proceed with C003.6. The baseline status still recorded owner review as pending, and separate evidence of that review was unavailable.

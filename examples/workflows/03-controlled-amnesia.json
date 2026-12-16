@@ -29,7 +29,7 @@
       "label": "Fictional opinion",
       "position": {
         "x": 0,
-        "y": 510
+        "y": 1000
       },
       "config": {
         "text": "I love standing desks. I think replacing every meeting room with one is a brilliant idea."
@@ -41,8 +41,8 @@
       "version": "1.0.0",
       "label": "Context adapter",
       "position": {
-        "x": 350,
-        "y": 510
+        "x": 380,
+        "y": 0
       },
       "config": {
         "label": "Fictional opinion",
@@ -56,7 +56,7 @@
       "label": "Shared critic instructions",
       "position": {
         "x": 0,
-        "y": 260
+        "y": 500
       },
       "config": {
         "text": "Evaluate strengths, weaknesses and missing evidence. Do not assume the user is correct."
@@ -69,7 +69,7 @@
       "label": "Shared model",
       "position": {
         "x": 0,
-        "y": 780
+        "y": 1500
       },
       "config": {
         "profileAlias": "demo-model"
@@ -81,7 +81,7 @@
       "version": "1.0.0",
       "label": "Blind critic",
       "position": {
-        "x": 720,
+        "x": 860,
         "y": 0
       },
       "config": {
@@ -104,8 +104,8 @@
       "version": "1.0.0",
       "label": "Opinion-aware critic",
       "position": {
-        "x": 720,
-        "y": 440
+        "x": 860,
+        "y": 500
       },
       "config": {
         "modelMode": "inline",
@@ -127,7 +127,7 @@
       "version": "1.0.0",
       "label": "Blind output",
       "position": {
-        "x": 1100,
+        "x": 1240,
         "y": 0
       },
       "config": {}
@@ -138,8 +138,8 @@
       "version": "1.0.0",
       "label": "Opinion-aware output",
       "position": {
-        "x": 1100,
-        "y": 440
+        "x": 1240,
+        "y": 500
       },
       "config": {}
     }
@@ -246,6 +246,49 @@
       "alias": "demo-model",
       "kind": "provider",
       "label": "Choose a configured model"
+    }
+  ],
+  "groups": [
+    {
+      "id": "frame-sources",
+      "title": "Sources",
+      "color": "cyan",
+      "opacity": 0.06,
+      "position": {
+        "x": -36,
+        "y": -72
+      },
+      "size": {
+        "width": 752,
+        "height": 2048
+      },
+      "members": [
+        "input",
+        "prompt",
+        "opinion",
+        "provider",
+        "context"
+      ]
+    },
+    {
+      "id": "frame-critics",
+      "title": "Comparison",
+      "color": "violet",
+      "opacity": 0.06,
+      "position": {
+        "x": 824,
+        "y": -72
+      },
+      "size": {
+        "width": 752,
+        "height": 1048
+      },
+      "members": [
+        "blind",
+        "aware",
+        "view-a",
+        "view-b"
+      ]
     }
   ]
 }

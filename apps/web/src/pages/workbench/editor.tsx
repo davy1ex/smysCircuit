@@ -391,7 +391,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
     if(selectedIds.some(id=>g.groups?.some(f=>f.members.includes(id)))) {
       setNotice('Remove selected nodes from their current groups before creating a group.');return;
     }
-    const f=createFrame(g,selectedIds,id());
+    const f=createFrame(g,selectedIds,id(),undefined,measured);
     edit(g=>({...g,groups:[...(g.groups ?? []),f]}));
     setSelectedIds([]);setSelected(undefined);setSelectedGroups([f.id]);setGroupEditor(true);
   }
@@ -401,7 +401,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
     const g=graphRef.current;if(!g) return;
     const f=createFrame(g,[],id(),p);
     edit(g=>({...g,groups:[...(g.groups ?? []),f]}));
-    setPalette(undefined);setSelected(undefined);setSelectedIds([]);setSelectedGroups([f.id]);setGroupEditor(true);
+    setPalette(undefined);setLibrary(false);setSelected(undefined);setSelectedIds([]);setSelectedGroups([f.id]);setGroupEditor(true);
   }
   function ungroup() {
     edit(g=>({...g,groups:g.groups?.filter(f=>!selectedGroups.includes(f.id))}));
@@ -561,8 +561,13 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
           if(!['Enter',' '].includes(e.key) || !target.classList.contains('react-flow__node')) return;
           const nodeId=target.getAttribute('data-id');if(!nodeId) return;
           e.preventDefault();e.stopPropagation();
+          if(graph.groups?.some(f=>f.id===nodeId)) {
+            setSelectedGroups(old=>e.shiftKey ? old.includes(nodeId) ? old.filter(id=>id!==nodeId) : [...old,nodeId] : [nodeId]);
+            if(!e.shiftKey) {setSelectedIds([]);setSelected(undefined);}
+            setEdgeSelected(undefined);return;
+          }
           const next=e.shiftKey ? selectedIds.includes(nodeId) ? selectedIds.filter(id=>id!==nodeId) : [...selectedIds,nodeId] : [nodeId];
-          setSelectedIds(next);setSelected(next.at(-1));setEdgeSelected(undefined);
+          setSelectedIds(next);setSelected(next.at(-1));setEdgeSelected(undefined);if(!e.shiftKey) setSelectedGroups([]);
         }}>
 
         {pending && !dock.open && !graph.nodes.some(n=>n.id===pending.nodeId && run?.attempts.find(a=>a.nodeId===n.id)?.component?.type===n.type &&
@@ -641,7 +646,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
             const text=copyFragment(graph,[],[selectedFrame.id]);
             clipboard.current={text,workflowId:initial.id};pasteCount.current=0;pasteSelection(text);
           }}>Duplicate group</button>
-          <button onClick={()=>updateFrame(selectedFrame.id,fitFrame(graph.nodes.filter(n=>selectedFrame.members.includes(n.id)),selectedFrame.position))}>Fit to Contents</button>
+          <button onClick={()=>updateFrame(selectedFrame.id,fitFrame(graph.nodes.filter(n=>selectedFrame.members.includes(n.id)),selectedFrame.position,measured))}>Fit to Contents</button>
           <button onClick={ungroup}>Ungroup</button>
           {groupEditor && <div className="frame-settings">
             <label>Title<input maxLength={200} value={selectedFrame.title} onChange={e=>updateFrame(selectedFrame.id,{title:e.target.value || 'Group Frame'})}/></label>

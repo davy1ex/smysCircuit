@@ -39,3 +39,7 @@ The existing workspace localStorage entry stores mode preferences keyed by workf
 ## C003.5.1 dock preferences
 
 Workspace localStorage stores dock visibility, width, maximization and interaction mode by workflow ID. Existing Operator Mode preferences migrate to an open split dock. Selection and viewport remain owned by the mounted editor. Human drafts stay in the shared Bench draft provider across selection and mode changes. Reload and tab closure discard unsent drafts. Exposure edits still use revisioned workflow persistence.
+
+## C003.6 frames
+
+Frame edits use the same revisioned autosave path as node edits. The mounted editor owns selection, temporary drag positions and measured bounds. The workflow document owns frame metadata and membership. Run records retain the starting membership independently of subsequent edits. Clipboard fragments are transient and remap identities on paste.

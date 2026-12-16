@@ -72,10 +72,10 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     'hello-intelligence':'01-hello-intelligence', 'chatgpt-disassembled':'02-chatgpt-disassembled',
     'controlled-amnesia':'03-controlled-amnesia', 'internet-argument-machine':'04-internet-argument-machine',
     'broken-telephone':'05-broken-telephone', 'human-interlock':'06-human-interlock',
-    'brain-gym':'07-brain-gym', 'context-laboratory':'08-context-laboratory'
+    'brain-gym':'07-brain-gym', 'context-laboratory':'08-context-laboratory', 'intellectual-department':'09-intellectual-department'
   } as const;
   app.get('/api/examples/:id', async req => {
-    const {id}=z.object({id:z.enum(['hello-intelligence','chatgpt-disassembled','controlled-amnesia','internet-argument-machine','broken-telephone','human-interlock','brain-gym','context-laboratory'])}).parse(req.params);
+    const {id}=z.object({id:z.enum(['hello-intelligence','chatgpt-disassembled','controlled-amnesia','internet-argument-machine','broken-telephone','human-interlock','brain-gym','context-laboratory','intellectual-department'])}).parse(req.params);
     return JSON.parse(readFileSync(resolve('examples/workflows/'+examples[id]+'.json'),'utf8'));
   });
   app.get('/api/workflows', async () => (store.db.prepare('SELECT id FROM workflows ORDER BY rowid').all() as {id:string}[]).map(r => workflow(r.id)));

@@ -135,3 +135,7 @@ Operator interaction supplements the circuit editor. The canvas remains visible 
 Follow Run displays the observed runtime component, readable inputs and streaming or committed results. Locate on canvas moves the viewport only on request. Selected Node shows the selected component's declared presentations. System instructions, documents and messages require opening their disclosure in this view. Pending human actions remain at the top in either mode and open the dock when a new request arrives. The operator must explicitly submit or approve.
 
 The dock retains per-workflow dimensions, visibility and mode. Opening and closing it preserves the canvas viewport and selection. Existing workflows with no exposure settings receive safe presentation defaults. Explicit exposure settings remain authoritative.
+
+## C003.6 frames
+
+Frames sit behind nodes and wires. Their thin palette-colored borders and translucent fills preserve port colors. Header text uses bounded zoom-aware sizing. Only the header captures dragging. Selected frames expose resize handles. Running frames receive a restrained border highlight, while waiting and failure use distinct colors. There is no continuous frame animation.

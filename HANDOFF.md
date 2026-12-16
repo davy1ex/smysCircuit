@@ -259,3 +259,15 @@ JS
 All nine definitions passed. An isolated SQLite run of the two-stage example with the deterministic loopback fixture reached both human waits, made two fixture calls, preserved ordered answers and question context, and committed the summary. The first harness attempt used the revision from before provider binding and correctly received a stale revision error. Reading the current revision resolved it. No live inference was performed.
 
 For manual review, launch with `npm ci && npm run build && npm start`, then open [the workbench](http://127.0.0.1:4317). Follow [acceptance](docs/ACCEPTANCE.md). Import the two-stage JSON and inspect its wiring before any separately authorized live run.
+
+## C003.6 review
+
+Launch with Node 24 using `npm ci && npm run build && npm start`. Open [the workbench](http://127.0.0.1:4317), choose Intellectual Department from New, and follow [manual acceptance](docs/ACCEPTANCE.md). The [frame guide](docs/GROUP_FRAMES.md) documents serialization and editing. [Fixture screenshots and request evidence](docs/WORKFLOW_DEMOS.md) are available for recording review. No live inference was authorized or performed. C003.7 and C004 remain outside this checkpoint.
+
+### C003.6 evidence and decisions
+
+The foundation checkpoint is `15a4fa7` and workspace/runtime checkpoint is `9e209e6`. The final checkpoint adds the department, example updates and documentation. The optional version 1 groups field preserves legacy definitions. Frame membership is exclusive and movement uses explicit references. The UI permits resizing beyond content bounds and provides Fit to Contents. Clipboard copies omit membership for individually selected nodes. Group summaries use the run's captured membership and scheduled attempts.
+
+[Status](docs/STATUS.md) records the verification gates. [Group browser tests](tests/e2e/group-frames.spec.ts) verify cross-workflow copying and export/import preservation. [Department integration tests](tests/integration/circuit.test.ts) verify identical request bodies with frames removed and confirm independent request isolation. [Sanitized fixture bodies](docs/images/c0036-fixture-requests.json) contain fictional inputs and no headers. Review [the copy capture](docs/images/c0036-group-copy.png) alongside the department screenshots.
+
+Owner review remains pending. Physical trackpad testing and live model quality remain unverified. No push, publication or tag was made.

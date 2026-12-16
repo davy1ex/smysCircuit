@@ -53,3 +53,7 @@ See [Audit](ARCHITECTURE_AUDIT.md) and [Testing](TESTING.md) for verification sc
 | Per-profile deadlines and output limit | Implemented | provider-runtime.test, provider-limits.spec | OpenAI-compatible Chat Completions only |
 | Streaming inactivity and hard deadline | Implemented | provider-runtime.test, circuit.test | Generation deltas reset inactivity |
 | Failure evidence | Implemented | circuit.test, operator.spec | Historical attempts may lack structured diagnostics |
+
+## C003.6
+
+Visual frames support explicit membership, movement, resizing, fit, clipboard reuse and derived run summaries. Intellectual Department uses six ordinary inference components. Nested frames and executable subworkflows remain outside scope. See [Group Frames](GROUP_FRAMES.md).

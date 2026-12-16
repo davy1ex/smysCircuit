@@ -1,16 +1,16 @@
 import type { CircuitNode, GroupFrame, NodeStatus, Run, Workflow } from '@circuits/contracts';
 
-export function fitFrame(nodes:CircuitNode[], fallback={x:0,y:0}):Pick<GroupFrame,'position'|'size'> {
+export function fitFrame(nodes:CircuitNode[], fallback={x:0,y:0}, measured:Record<string,{width:number;height:number}>={}):Pick<GroupFrame,'position'|'size'> {
   if(!nodes.length) return {position:fallback,size:{width:420,height:240}};
   const x=Math.min(...nodes.map(n=>n.position.x))-36, y=Math.min(...nodes.map(n=>n.position.y))-72;
   return {position:{x,y},size:{
-    width:Math.max(...nodes.map(n=>n.position.x+(n.size?.width ?? 300)))+36-x,
-    height:Math.max(...nodes.map(n=>n.position.y+(n.size?.height ?? 360)))+36-y
+    width:Math.max(...nodes.map(n=>n.position.x+(n.size?.width ?? measured[n.id]?.width ?? 300)))+36-x,
+    height:Math.max(...nodes.map(n=>n.position.y+(n.size?.height ?? measured[n.id]?.height ?? 360)))+36-y
   }};
 }
-export function createFrame(graph:Workflow, members:string[], id:string, position={x:0,y:0}):GroupFrame {
+export function createFrame(graph:Workflow, members:string[], id:string, position={x:0,y:0}, measured:Record<string,{width:number;height:number}>={}):GroupFrame {
   const available=members.filter(id=>!graph.groups?.some(g=>g.members.includes(id)));
-  return {id,title:'Group Frame',...fitFrame(graph.nodes.filter(n=>available.includes(n.id)),position),
+  return {id,title:'Group Frame',...fitFrame(graph.nodes.filter(n=>available.includes(n.id)),position,measured),
     color:'cyan',opacity:0.06,members:available};
 }
 export function setMembers(groups:GroupFrame[], groupId:string, members:string[]):GroupFrame[] {
