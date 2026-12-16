@@ -127,7 +127,7 @@ The owner should authorize the destination, model and maximum number of requests
 
 ## C003.5 operator review
 
-Choose Operator after opening any of the first seven examples. Their portable definitions include labels and presentation order. ChatGPT Disassembled exposes its independent request sources. Controlled Amnesia exposes both critics and leaves context rewiring in Editor. Broken Telephone keeps relay results under Additional results. I Didn't Ask You To and Brain Gym always show the active human request. Context Laboratory remains a technical diagnostic.
+Open the Operator Dock after opening any of the first seven examples. Their portable definitions include labels and presentation order. ChatGPT Disassembled exposes its independent request sources. Controlled Amnesia leaves context rewiring on the canvas. Results lists the relay outputs in Broken Telephone. I Didn't Ask You To and Brain Gym always show the active human request. Context Laboratory remains a technical diagnostic.
 
 [Brain Gym before submission](images/c0035-brain-before.png) · [Evaluation](images/c0035-brain-after.png) · [Markdown viewer](images/c0035-markdown.png) · [Expanded text](images/c0035-text-editor.png) · [Human review](images/c0035-human-review.png) · [Edited draft](images/c0035-human-edit.png)
 
@@ -135,7 +135,7 @@ These screenshots show deterministic local fixture output from the production bu
 
 ## C003.5.1 split-view recording
 
-All existing portable examples remain usable. Open the dock from the workspace rail. Brain Gym also works when its saved definition predates exposure settings. Follow Run shows the exercise and the required answer while the canvas stays visible. Selected Node exposes declared presentations and preserves unsent drafts.
+All existing portable examples remain usable. Open the dock from the workspace rail. Brain Gym also works when its saved definition predates exposure settings. The required answer stays visible on every dock tab while the canvas remains visible. Node exposes configuration and recorded data and preserves unsent drafts.
 
 The production-browser screenshots use deterministic local fixture responses and a legacy Brain Gym definition. They demonstrate presentation and execution flow, with model quality left for live owner review.
 
@@ -146,5 +146,11 @@ The production-browser screenshots use deterministic local fixture responses and
 Choose **New → Intellectual Department example**. Select a configured local provider on Shared model. The five colored sections show input, prompt engineering, independent expertise, quality control and the director. The fictional task separates circumstances from interpretation and preference. Run only after authorizing the provider. Inspect Raw on Independent Analyst and Independent Reviewer to confirm the opinion is absent. Disable the opinion context wire into Advocate and run again to compare requests.
 
 [Fit to canvas](images/c0036-department-fit.png) · [Running frame](images/c0036-department-running.png) · [Operator Dock](images/c0036-department-dock.png) · [Sanitized fixture requests](images/c0036-fixture-requests.json)
+
+## C003.6 Operator Dock refinement
+
+Intellectual Department demonstrates stable intermediate-result browsing while another component streams. The local browser fixture also exercises historical browsing during a Brain Gym human wait. Follow [manual acceptance](ACCEPTANCE.md#c0036-operator-dock-refinement) for the review steps.
+
+[Operate](images/c0036-dock-operate.png) · [Results](images/c0036-dock-results.png) · [Node](images/c0036-dock-node.png)
 
 The screenshots and request bodies come from a deterministic loopback fixture. They establish wiring and interface behavior. Model quality and live provider behavior require separate owner review.

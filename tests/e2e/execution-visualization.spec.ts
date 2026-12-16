@@ -17,7 +17,7 @@ test('execution survives deselection, other selection, panels and editor changes
     await settings.getByRole('button',{name:'Close settings'}).click();
     await page.locator('.document-editor.visible').getByLabel('LLM Inference provider').selectOption({label:'visual-fixture · fixture-model'});
     await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
-    const workflowId=await page.getByRole('tab',{selected:true}).getAttribute('data-workflow-id').then(v=>v!);
+    const workflowId=await page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true}).getAttribute('data-workflow-id').then(v=>v!);
     const revision=async()=> (await (await page.request.get('/api/workflows/'+workflowId)).json()).revision as number;
     const initial=await revision();
     await page.getByRole('button',{name:'Run',exact:true}).click();

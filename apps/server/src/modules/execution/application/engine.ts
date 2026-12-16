@@ -228,7 +228,7 @@ export class Engine {
         : m.behavior!=='inference' || m.capabilities.length!==1 || m.capabilities[0]!=='llm';
     })) throw new SafeError('CONSENT','This component requires separate authorization',403);
     const run: Run = { id: randomUUID(), workflowId: workflow.id, revision: workflow.revision, status: 'queued',
-      attempts: order.map(n => ({ nodeId: n.id, status: 'queued', inputs: {} })), calls: 0, startedAt: now() };
+      attempts: order.map(n => ({ nodeId:n.id, label:n.label, component:{type:n.type,version:n.version}, status:'queued', inputs:{} })), calls: 0, startedAt: now() };
     if(workflow.definition.groups) run.groups=structuredClone(workflow.definition.groups);
     if (scope) run.scope=scope;
     const snapshot: Snapshot = { workflow:structuredClone(workflow), providers: plan.destinations, bindings, plan, authorization:auth };

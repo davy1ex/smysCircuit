@@ -139,3 +139,9 @@ The dock retains per-workflow dimensions, visibility and mode. Opening and closi
 ## C003.6 frames
 
 Frames sit behind nodes and wires. Their thin palette-colored borders and translucent fills preserve port colors. Header text uses bounded zoom-aware sizing. Only the header captures dragging. Selected frames expose resize handles. Running frames receive a restrained border highlight, while waiting and failure use distinct colors. There is no continuous frame animation.
+
+## C003.6 Operator Dock refinement
+
+The canvas stays visible beside the resizable dock, including in its maximized reading state. Fit View uses the canvas container's available dimensions. Operate contains prepared inputs, run controls and final outputs. Results provides a selectable list of all execution components, with an optional model filter and Follow Run. Node shows the selected canvas component's output, configuration and recorded inputs. Pending human actions remain visible above the tabs.
+
+Result selection remains stable during execution. Markdown can be expanded or copied. Streaming text is marked uncommitted, and historical or stale artifacts are labeled. Tab navigation supports arrow keys, Home and End. The Inspector and Console remain available for technical evidence.

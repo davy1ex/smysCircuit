@@ -18,7 +18,7 @@ A manifest may declare an `operator` list. Input controls reference a field with
 
 ## C003.5.1 default presentations
 
-A manifest input or result may set `defaultExposure` for legacy workflows whose nodes have no exposure configuration. The built-in defaults cover ordinary text input and model response. System instructions, context and messages have no default exposure. Explicit node settings, including an empty list, remain authoritative. Selected Node can inspect declared presentations independently of exposure, with sensitive editors behind a disclosure. Human actions are always available while waiting.
+A manifest input or result may set `defaultExposure` for legacy workflows whose nodes have no exposure configuration. The built-in defaults cover ordinary text input and model response. System instructions, context and messages have no default exposure. Explicit node settings, including an empty list, remain authoritative. Node can inspect declared presentations independently of exposure, with sensitive editors behind a disclosure. Human actions are always available while waiting.
 
 ## Current operator presentation boundary
 
@@ -33,7 +33,11 @@ The source of truth for the interface is `OperatorControl` and `Manifest` in [co
 
 Input and result controls can carry `defaultExposure`. The dock uses these defaults only when every node lacks the `operator` property. Explicit arrays, including empty arrays, take precedence. Workflow authors store `controlId`, `label`, `order` and optional result `collapsed` on each node. Settings are portable and revisioned. Dock size and visibility are browser preferences.
 
-[OperatorDock and ExposureEditor](../apps/web/src/features/operator-workspace/index.tsx) consume the catalog, graph, selected node, run and action callbacks from [Bench](../apps/web/src/pages/workbench/editor.tsx). Follow Run uses observed attempts. Selected Node uses the selected component's declared controls and recorded data. Text outputs can be rendered as Markdown. Context, messages and system editors use disclosures. Other input values can be inspected through disclosures or the Inspector. The dock's built-in sensitivity handling recognizes documents, messages, the system override and `core.prompt`. Custom text fields do not have a general sensitivity annotation. Review defaults before exposing them.
+[OperatorDock and ExposureEditor](../apps/web/src/features/operator-workspace/index.tsx) consume the catalog, graph, selected node, run and action callbacks from [Bench](../apps/web/src/pages/workbench/editor.tsx). Follow Run uses observed attempts. Node uses the selected component's manifest fields and recorded data. Text outputs can be rendered as Markdown. Context, messages and system editors use disclosures in Operate. Other input values can be inspected through disclosures or the Inspector. The dock's built-in sensitivity handling recognizes documents, messages, the system override and `core.prompt`. Custom text fields do not have a general sensitivity annotation. Review defaults before exposing them.
+
+## C003.6 result inspection
+
+Results reads scheduled attempts and their recorded outputs for every component type. Sinks can display their recorded inputs. The optional model filter uses the registry's `llm` capability. Attempt labels and component identities are captured at run creation for historical browsing. Older records fall back to the current node label or ID. Node shows current manifest fields separately from run evidence, including the recorded provider request where present. Private artifact values require an explicit disclosure. No additional component contract or execution path is required.
 
 The [execution engine](../apps/server/src/modules/execution/application/engine.ts) resolves committed artifacts into `Attempt.inputs`. Provider deltas are buffered into `Attempt.partial` and events. Successful validation commits `Attempt.outputs` and clears the partial. Failed or cancelled partial text remains uncommitted. Historical runs are read from local snapshots, and stale labels reflect the current definition revision. Raw request evidence may contain sensitive text. The Inspector provides deliberate access to it.
 

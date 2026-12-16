@@ -20,7 +20,7 @@ test('recording examples open independently with one local model selection and n
     expect(profile.ok()).toBeTruthy();
     if(process.env.CAPTURE_C0034) await page.setViewportSize({width:1920,height:1080});
     await page.goto('/');
-    await expect(page.getByRole('tab',{selected:true})).toBeVisible();
+    await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toBeVisible();
     for(const [id,name] of examples) {
       const template=await (await request.get('/api/examples/'+id)).json() as Workflow;
       await page.getByRole('button',{name:'New',exact:true}).click();

@@ -88,7 +88,7 @@ export type FailureDiagnostic = {
   code:string; stage?:'connecting'|'reading'|'streaming'; timeoutMs?:number; elapsedMs?:number; phase?:'first-response'|'streaming'|'reading'; httpStatus?:number
 };
 export type Attempt = {
-  nodeId: string; status: NodeStatus; inputs: Record<string, ArtifactValue[]>;
+  nodeId: string; label?:string; status: NodeStatus; inputs: Record<string, ArtifactValue[]>;
   request?: Record<string, unknown>; outputs?: Record<string, ArtifactValue>;
   error?: string; diagnostic?: FailureDiagnostic; partial?: string; firstContentAt?: string; usage?: Record<string, number>; startedAt?: string; endedAt?: string;
   interaction?: Interaction; fingerprint?: string; pinnedFrom?: {runId:string; artifactId:string};

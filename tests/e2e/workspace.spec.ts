@@ -165,8 +165,8 @@ test('export and import open a new unbound document without history',async({page
   await editor(page).locator('input[type=file]').setInputFiles({
     name:'portable.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(exported))
   });
-  await expect.poll(()=>page.getByRole('tab',{selected:true}).getAttribute('data-workflow-id')).not.toBe(source.id);
-  const id=await page.getByRole('tab',{selected:true}).getAttribute('data-workflow-id');
+  await expect.poll(()=>page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true}).getAttribute('data-workflow-id')).not.toBe(source.id);
+  const id=await page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true}).getAttribute('data-workflow-id');
   const imported=await (await request.get('/api/workflows/'+id)).json() as WorkflowRecord;
   expect(imported.definition).toEqual(source.definition);
   expect(await (await request.get('/api/workflows/'+id+'/provider-bindings')).json()).toEqual({});

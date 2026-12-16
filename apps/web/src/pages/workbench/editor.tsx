@@ -27,6 +27,8 @@ type BenchFlowNode=CircuitFlowNode|FrameFlowNode;
 const nodeTypes: NodeTypes = { circuit:CircuitCard, frame:FrameCard };
 const edgeTypes = { signal:SignalWire };
 const terminal = (r?: Run) => !!r && !['queued','running','waiting_for_human'].includes(r.status);
+const reconcileRun = (runs:Run[],run:Run) => runs.some(r=>r.id===run.id)
+  ? runs.map(r=>r.id===run.id ? run : r) : [run,...runs];
 const id = () => crypto.randomUUID();
 
 export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onRunStarted,onRunFinished,onStatus,tabBar,clipboard,editorRef,dock,onDock}:EditorProps) {
@@ -58,6 +60,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
   const [plan,setPlan] = useState<RunPlan>();
   const [planRevision,setPlanRevision] = useState<number>();
   const [run,setRun] = useState<Run>();
+  const [activeWaiting,setActiveWaiting]=useState<Interaction>();
+  const lastActive=useRef<string|undefined>(undefined);
   const [runs,setRuns] = useState<Run[]>([]);
   const [events,setEvents] = useState<RunEvent[]>([]);
   const [execution,setExecution] = useState<ExecutionView>();
@@ -128,7 +132,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
         void api<Run>('/runs/'+runId).then(r=>{if(alive) {
           if(terminal(r)) onRunFinished(r);
           setRun(current=>current?.id===runId ? r : current);
-          setRuns(old=>[r,...old.filter(x=>x.id!==r.id)]);
+          setRuns(old=>reconcileRun(old,r));
         }}).catch(e=>{if(alive) setNotice(message(e));});
       },60);
     };
@@ -148,7 +152,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
   const update = useCallback((nodeId:string,config:Record<string,unknown>)=>{
     edit(g=>({...g,nodes:g.nodes.map(n=>n.id===nodeId ? {...n,config:{...n.config,...config}}:n)}));
   },[edit]);
-  const inspect = useCallback((nodeId:string)=>{setSelected(nodeId);setSelectedIds([nodeId]);setEdgeSelected(undefined);setInspector(true);},[]);
+  const inspect = useCallback((nodeId:string)=>{setSelected(nodeId);setSelectedIds([nodeId]);setEdgeSelected(undefined);setInspector(true);
+    if(dock.open) onDock(initial.id,{mode:'node'});},[dock.open,onDock,initial.id]);
   const resize = useCallback((nodeId:string,size:{width:number;height:number})=>{
     edit(g=>({...g,nodes:g.nodes.map(n=>n.id===nodeId ? {...n,size}:n)}));
   },[edit]);
@@ -185,16 +190,34 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
     submitting.current.add(interaction.id);
     try {
       const r=await api<Run>('/workflows/'+initial.id+'/runs/'+interaction.runId+'/interactions/'+interaction.id,'POST',action);
-      setRun(r);setRuns(old=>[r,...old.filter(x=>x.id!==r.id)]);
+      setActiveWaiting(undefined);
+      setRun(current=>current?.id===r.id ? r : current);setRuns(old=>reconcileRun(old,r));
       if(terminal(r)) onRunFinished(r); else onRunStarted(r);
     } finally {submitting.current.delete(interaction.id);}
   },[initial.id,onRunFinished,onRunStarted]);
   useEffect(()=>{
     if(activeRun?.workflowId===initial.id && run?.id!==activeRun.id)
       void api<Run>('/runs/'+activeRun.id).then(setRun).catch(e=>setNotice(message(e)));
-  },[activeRun?.id,activeRun?.workflowId,initial.id,run?.id]);
-  const pending=run?.status==='waiting_for_human' && activeRun?.id===run.id
-    ? run.attempts.find(a=>a.status==='waiting_for_human')?.interaction : undefined;
+    // Select a newly active run once. Browsing history must remain stable.
+  },[activeRun?.id,activeRun?.workflowId,initial.id]);
+  useEffect(()=>{
+    if(activeRun?.workflowId===initial.id) lastActive.current=activeRun.id;
+    else if(lastActive.current) {
+      lastActive.current=undefined;
+      void loadRuns(initial.id).catch(e=>setNotice(message(e)));
+    }
+  },[activeRun?.id,activeRun?.workflowId,initial.id,loadRuns]);
+  useEffect(()=>{
+    let alive=true;
+    if(activeRun?.workflowId===initial.id && activeRun.status==='waiting_for_human') {
+      void api<Run>('/runs/'+activeRun.id).then(r=>{
+        if(alive) setActiveWaiting(r.attempts.find(a=>a.status==='waiting_for_human')?.interaction);
+      }).catch(e=>{if(alive) setNotice(message(e));});
+    } else setActiveWaiting(undefined);
+    return ()=>{alive=false;};
+  },[activeRun?.id,activeRun?.status,activeRun?.workflowId,initial.id]);
+  const pending=(run?.status==='waiting_for_human' && activeRun?.id===run.id
+    ? run.attempts.find(a=>a.status==='waiting_for_human')?.interaction : undefined) ?? activeWaiting;
   const lastPending=useRef<string|undefined>(undefined);
   useEffect(()=>{
     if(pending && lastPending.current!==pending.id) {lastPending.current=pending.id;onDock(initial.id,{open:true,maximized:false});}
@@ -218,7 +241,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
     const upstream=incoming ? run?.attempts.find(a=>a.nodeId===incoming.source) : undefined;
     return [{id:n.id,type:'circuit' as const,position:n.position,selected:selectedIds.includes(n.id),dragHandle:'.node-header',
       style:{width:n.size?.width ?? defaultNodeWidth(m), ...(n.size ? {height:n.size.height} : {})},
-      data:{node:n,manifest:m,attempt:a,canRespond:!dock.open && !!pending && pending.nodeId===n.id && a?.component?.type===n.type && a?.component?.version===n.version,pinned:!!pins[n.id],earlier,
+      data:{node:n,manifest:m,attempt:a,canRespond:!dock.open && !!pending && pending.nodeId===n.id && a?.interaction?.id===pending.id && a?.component?.type===n.type && a?.component?.version===n.version,pinned:!!pins[n.id],earlier,
         executionStatus:execution?.runId===run?.id ? execution?.nodes[n.id] : currentAttempt?.status,
         stale:!!currentAttempt && (dirty || run?.revision!==record?.revision),
         connected:Object.fromEntries(graph.edges.filter(e=>e.enabled && e.target===n.id).map(e=>[e.targetPort,(graph.nodes.find(s=>s.id===e.source)?.label ?? e.source)+' / '+e.sourcePort])),
@@ -568,10 +591,11 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
           }
           const next=e.shiftKey ? selectedIds.includes(nodeId) ? selectedIds.filter(id=>id!==nodeId) : [...selectedIds,nodeId] : [nodeId];
           setSelectedIds(next);setSelected(next.at(-1));setEdgeSelected(undefined);if(!e.shiftKey) setSelectedGroups([]);
+          if(dock.open && next.length===1) onDock(initial.id,{mode:'node'});
         }}>
 
-        {pending && !dock.open && !graph.nodes.some(n=>n.id===pending.nodeId && run?.attempts.find(a=>a.nodeId===n.id)?.component?.type===n.type &&
-          run?.attempts.find(a=>a.nodeId===n.id)?.component?.version===n.version) &&
+        {pending && !dock.open && !graph.nodes.some(n=>n.id===pending.nodeId && run?.attempts.some(a=>a.nodeId===n.id &&
+          a.interaction?.id===pending.id && a.component?.type===n.type && a.component?.version===n.version)) &&
           <div className="pending-fallback"><p>Waiting in the saved execution snapshot</p>
             <HumanInteraction key={pending.id} interaction={pending} onAction={a=>respond(pending,a)}/></div>}
         <NodeControls.Provider value={controls}>
@@ -601,6 +625,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
                 : [n.id];
               setSelectedIds(next);setSelected(next.at(-1));
               if(!(e.shiftKey || e.metaKey || e.ctrlKey)) setSelectedGroups([]);
+              if(next.length===1 && (dock.open || run?.attempts.some(a=>a.nodeId===n.id && (a.outputs || a.partial!==undefined || a.status==='succeeded'))))
+                onDock(initial.id,{open:true,mode:'node'});
               setEdgeSelected(undefined);
             }} onEdgeClick={(_,e)=>{setEdgeSelected(e.id);setSelected(undefined);setSelectedIds([]);setSelectedGroups([]);}}
             onNodeDoubleClick={(_,n)=>{if(n.type==='frame') setGroupEditor(true);else inspect(n.id);}}
@@ -685,8 +711,12 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
           onPointerUp={e=>{dockResize.current=undefined;e.currentTarget.releasePointerCapture(e.pointerId);}}
           onPointerCancel={()=>{dockResize.current=undefined;}}
           onKeyDown={e=>{if(e.key==='ArrowLeft' || e.key==='ArrowRight') {e.preventDefault();onDock(initial.id,{width:clampDock(dock.width+(e.key==='ArrowLeft'?30:-30))});}}}/>}
-        <OperatorDock graph={graph} catalog={catalog} run={run} pending={pending} selected={selected}
+        <OperatorDock graph={graph} catalog={catalog} run={run} runs={runs} pending={pending} selected={selected}
           dock={dock} change={patch=>onDock(initial.id,patch)} stale={stale} historical={!!run && run.id!==runs[0]?.id}
+          providers={providers} bindings={bindings} selectProvider={selectProvider}
+          start={()=>void start()} stop={()=>void stop()} canRun={!busy && !activeRun && !probing && (!run || terminal(run))}
+          canStop={activeRun?.workflowId===initial.id} probing={probing}
+          selectRun={id=>{const r=runs.find(r=>r.id===id);if(r) setRun(r);}}
           update={update} respond={respond} locate={focusEventNode}
           evidence={nodeId=>{focusEventNode(nodeId);setInspector(true);setTab('Raw');}}/>
       </div>}
@@ -698,7 +728,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
       {activeRun?.workflowId===initial.id && activeRun.status==='waiting_for_human' && run?.id!==activeRun.id &&
         <button onClick={()=>void api<Run>('/runs/'+activeRun.id).then(setRun).catch(e=>setNotice(message(e)))}>Return to waiting run</button>}
       <span className="run-state">{run ? run.status + ' · ' + run.calls + ' calls' : 'No execution yet'}</span>
-      <select aria-label="Run history" disabled={activeRun?.workflowId===initial.id} value={run?.id ?? ''} onChange={e=>{const r=runs.find(r=>r.id===e.target.value);if(r) setRun(r);}}>
+      <select aria-label="Run history" value={run?.id ?? ''} onChange={e=>{const r=runs.find(r=>r.id===e.target.value);if(r) setRun(r);}}>
         <option value="" disabled>Run history</option>{run && !runs.some(r=>r.id===run.id) && <option value={run.id}>{run.id.slice(0,8)}</option>}
         {runs.map(r=><option key={r.id} value={r.id}>{new Date(r.startedAt).toLocaleTimeString()} · {r.status}</option>)}
       </select>

@@ -43,3 +43,7 @@ Workspace localStorage stores dock visibility, width, maximization and interacti
 ## C003.6 frames
 
 Frame edits use the same revisioned autosave path as node edits. The mounted editor owns selection, temporary drag positions and measured bounds. The workflow document owns frame metadata and membership. Run records retain the starting membership independently of subsequent edits. Clipboard fragments are transient and remap identities on paste.
+
+## C003.6 dock result selection
+
+Dock visibility, width, maximization, tab, Follow Run and selected result ID are workspace preferences keyed by workflow ID. Run selection belongs to each mounted editor. Browsing an older run subscribes to its read-only evidence and leaves the active execution untouched. Active human requests are observed independently of the selected history. Run updates preserve history order. Current configuration remains in revisioned workflow persistence, and run evidence remains in the server's snapshots and artifacts.

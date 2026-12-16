@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### C003.6 Operator Dock refinement
+
+- Separate operation, result browsing and node inspection into dock tabs.
+- Preserve result selection during execution and expose optional Follow Run and historical browsing.
+
 ### C003.5
 
 - Added expanded text and Markdown surfaces with safe math rendering.

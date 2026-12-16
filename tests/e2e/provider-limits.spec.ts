@@ -46,7 +46,7 @@ test('inactivity is visible in the dock, inspector and events',async({page,reque
     await page.goto('/');
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
     await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+'] .workflow-open').click();
-    await expect(page.getByRole('tab',{selected:true})).toHaveAttribute('data-workflow-id',w.id);
+    await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toHaveAttribute('data-workflow-id',w.id);
     const editor=page.locator('.document-editor.visible');
     await page.getByRole('button',{name:'Toggle operator dock'}).click();
     await page.getByRole('button',{name:'Run',exact:true}).click();

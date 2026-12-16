@@ -17,7 +17,7 @@ test('Controlled Amnesia isolates context and supports prompt reuse and portabil
     await settings.getByRole('button',{name:'Close settings'}).click();
     await page.getByRole('button',{name:'New',exact:false}).first().click();
     await page.getByRole('button',{name:'Controlled Amnesia example'}).click();
-    await expect(page.getByRole('tab',{selected:true})).toHaveText('Controlled Amnesia');
+    await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toHaveText('Controlled Amnesia');
     const card=(label:string)=>page.locator('.document-editor.visible .react-flow__node').filter({has:page.locator('.node-header strong',{hasText:label})});
     await card('Shared model').getByRole('combobox').selectOption({label:'amnesia-fixture · fixture-model'});
     await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
@@ -40,7 +40,7 @@ test('Controlled Amnesia isolates context and supports prompt reuse and portabil
     await expect(page.locator('.document-editor.visible .react-flow__edge.selected')).toHaveAttribute('data-id','toggle-me');
     await page.getByRole('button',{name:'Disable wire'}).click();
     await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
-    const selected=await page.getByRole('tab',{selected:true}).getAttribute('data-workflow-id').then(v=>v!);
+    const selected=await page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true}).getAttribute('data-workflow-id').then(v=>v!);
     const saved=await (await page.request.get('/api/workflows/'+selected)).json();
     expect(saved.definition.edges.find((e:{id:string})=>e.id==='toggle-me').enabled).toBe(false);
     await card('Opinion-aware critic').locator('.node-header').click();
@@ -80,7 +80,7 @@ test('Controlled Amnesia isolates context and supports prompt reuse and portabil
     expect(exported.edges.find((e:{id:string})=>e.id==='toggle-me').enabled).toBe(false);
     expect(exported).not.toHaveProperty('attempts');
     await page.locator('.document-editor.visible input[type=file]').setInputFiles({name:'roundtrip.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(exported))});
-    await expect(page.getByRole('tab',{selected:true})).toHaveText('Controlled Amnesia');
+    await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toHaveText('Controlled Amnesia');
     expect(f.requests).toHaveLength(3);
   } finally {await f.close();}
 });

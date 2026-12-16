@@ -59,7 +59,7 @@ test('group summaries distinguish human waiting, cancellation and failure',async
     const editor=page.locator('.document-editor.visible');
     await page.getByRole('button',{name:'Run',exact:true}).click();
     await expect(editor.locator('.group-frame.waiting_for_human')).toHaveCount(1);
-    await page.getByRole('button',{name:'Stop',exact:true}).click();
+    await editor.getByRole('complementary',{name:'Operator dock'}).getByRole('button',{name:'Stop',exact:true}).click();
     await expect(editor.locator('.run-state')).toContainText('cancelled');
     f.setMode('error');
     await page.getByRole('button',{name:'Run',exact:true}).click();
