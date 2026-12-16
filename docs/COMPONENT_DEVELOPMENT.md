@@ -99,3 +99,7 @@ Use the existing run evidence for results. Streaming is available through the in
 Run `npm run check`, `npm run build` and `npm run test:e2e` for a user-facing contribution. Use isolated deterministic fixtures. Follow [acceptance](ACCEPTANCE.md) and [operator guide](OPERATOR_GUIDE.md). Live inference and probes require owner approval.
 
 For state ownership, follow [the presentation contract](COMPONENT_CONTRACT.md#state-ownership). The existing `update` callback writes configuration through autosave. Human actions use the separate validated response callback. New controls must preserve workflow isolation and the explicit submission boundary.
+
+## Working inside frames
+
+A registered component requires no changes to appear in a frame. Authors can add its node ID to a frame's members after validating the workflow. Do not use membership to pass data or schedule work. See [Group Frames](GROUP_FRAMES.md).

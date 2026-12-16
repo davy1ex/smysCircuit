@@ -149,3 +149,13 @@ For approval, open I Didn't Ask You To and test original approval and edited app
 5. For Human Interlock, open Human Interlock or Brain Gym and authorize its planned calls. Wait at the human request, then respond. Verify the wait does not consume the next call's deadline.
 
 Live inference and any connection probe require owner authorization. The [settings screenshot](images/c003-5-3-provider-limits.png) and [deterministic stream evidence](images/c003-5-3-stream-evidence.json) use local fixtures.
+
+## C003.6 manual acceptance
+
+- GF-01 — Select two nodes, group them, edit title, color, opacity and dimensions. Create an empty frame from Components.
+- GF-02 — Move nodes between frames using Move to group. Drag a node across a border and verify membership is unchanged. Drag a frame header, resize it, then use Fit to Contents. Ungroup and verify nodes and wires remain.
+- GF-03 — Copy a frame into another workflow. Verify new identities, internal wires and unbound provider selection. Save, reload, duplicate, export and import. Verify membership survives.
+- GF-04 — Open Intellectual Department and fit the canvas. Open the dock, inspect the task and result, and select a member node. With separate live approval, run and inspect the active frame, independent requests and final Markdown.
+- GF-05 — Exercise box selection, canvas pan and zoom, text selection and resizing on a physical macOS trackpad. Verify reduced-motion behavior and human waiting in Brain Gym.
+
+Automated fixture evidence is listed in [Status](STATUS.md). Physical trackpad and live provider review remain owner checks.

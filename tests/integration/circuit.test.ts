@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, readFileSync, statSync } from 'node:fs';
+import { mkdtempSync, rmSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { RegistryPort } from '@circuits/component-sdk';
@@ -708,5 +708,46 @@ test('configured inactivity preserves partial evidence and skips downstream work
     assert.deepEqual(list.find(e=>e.type==='request.sent')?.data.runtimeLimits,limits);
     assert.equal((list.find(e=>e.type==='node.terminal' && e.nodeId==='llm')?.data.diagnostic as {code:string}).code,'STREAM_INACTIVITY');
     assert.ok(!list.some(e=>e.type==='artifact.committed' && e.nodeId==='llm'));
+  } finally {await s.close();await f.close();}
+});
+
+test('Intellectual Department isolates independent requests and grouping leaves execution unchanged',async()=>{
+  const f=await fixture('json');const s=await setup();
+  try {
+    const p=(await s.req<Provider>('/providers','POST',{alias:'department-fixture',endpoint:f.endpoint,model:'fixture-model',stream:false})).data;
+    const graph=(await s.req<import('@circuits/contracts').Workflow>('/examples/intellectual-department')).data;
+    const created=await s.req<WorkflowRecord>('/workflows','POST',{graph});
+    assert.equal(created.status,201);
+    const w=created.data;
+    assert.equal((await s.req('/workflows/'+w.id+'/provider-bindings/demo-model','PUT',{providerId:p.id})).status,200);
+    const r=await s.wait((await start(s,w)).id);
+    assert.equal(r.status,'succeeded');assert.equal(r.calls,6);assert.equal(f.requests.length,6);
+    assert.deepEqual(r.groups,graph.groups);
+    const requests=f.requests.map(r=>r.body);
+    const find=(phrase:string)=>requests.find(b=>JSON.stringify(b).includes(phrase))!;
+    const independent=find('Analyze the situation independently'), review=find('Review the independent analysis');
+    const advocate=find('Construct the strongest reasonable argument');
+    assert.ok(independent && review && advocate);
+    for(const body of [independent,review]) {
+      assert.doesNotMatch(JSON.stringify(body),/taken for granted|firm start time/);
+    }
+    assert.match(JSON.stringify(advocate),/taken for granted/);
+    assert.match(JSON.stringify(advocate),/firm start time/);
+    if(process.env.CAPTURE_C0036_REQUESTS) writeFileSync('docs/images/c0036-fixture-requests.json',JSON.stringify({
+      description:'Actual loopback fixture request bodies. No credentials or headers are included.',
+      requests
+    },null,2)+'\n');
+    const ungrouped=structuredClone(graph);delete ungrouped.groups;
+    const plain=(await s.req<WorkflowRecord>('/workflows','POST',{graph:ungrouped})).data;
+    await s.req('/workflows/'+plain.id+'/provider-bindings/demo-model','PUT',{providerId:p.id});
+    const second=await s.wait((await start(s,plain)).id);
+    assert.equal(second.status,'succeeded');
+    assert.deepEqual(f.requests.slice(6).map(r=>r.body),requests);
+    const latest=(await s.req<WorkflowRecord>('/workflows/'+w.id)).data;
+    const dup=await s.req<WorkflowRecord>('/workflows/'+w.id+'/duplicate','POST',{revision:latest.revision,name:'Department copy'});
+    assert.equal(dup.status,201);
+    assert.deepEqual(dup.data.definition.groups,graph.groups);
+    const imported=await s.req<WorkflowRecord>('/workflows','POST',{graph:JSON.parse(JSON.stringify(w.definition))});
+    assert.deepEqual(imported.data.definition,graph);
   } finally {await s.close();await f.close();}
 });

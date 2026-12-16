@@ -114,3 +114,7 @@ The existing Bench composes the editor and OperatorWorkspace from the same graph
 ## C003.5.1 split workspace
 
 Operator interaction supplements the circuit editor. OperatorDock consumes the existing graph, manifest catalog, run snapshot and human action handler. The editor owns selection and explicit canvas navigation. The workspace owns per-workflow display preferences. No dock execution state or scheduler is introduced. Manifest default-exposure metadata supplies a read-only presentation fallback for legacy definitions.
+
+## C003.6 presentation frames
+
+The workflow document optionally stores Group Frames alongside nodes and edges. The canvas renders frames as presentation nodes without ports. The server validates membership and captures it in run evidence. Scheduling and dependency validation operate on computational nodes and edges only. See [Group Frames](GROUP_FRAMES.md).

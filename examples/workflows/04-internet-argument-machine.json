@@ -28,7 +28,7 @@
       "version": "1.0.0",
       "label": "Argument for",
       "position": {
-        "x": 360,
+        "x": 480,
         "y": 0
       },
       "config": {
@@ -51,8 +51,8 @@
       "version": "1.0.0",
       "label": "Argument against",
       "position": {
-        "x": 360,
-        "y": 410
+        "x": 480,
+        "y": 500
       },
       "config": {
         "modelMode": "inline",
@@ -74,8 +74,8 @@
       "version": "1.0.0",
       "label": "Collect arguments",
       "position": {
-        "x": 760,
-        "y": 160
+        "x": 1340,
+        "y": 0
       },
       "config": {}
     },
@@ -85,8 +85,8 @@
       "version": "1.0.0",
       "label": "Compare reasoning",
       "position": {
-        "x": 1100,
-        "y": 160
+        "x": 1340,
+        "y": 500
       },
       "config": {
         "modelMode": "inline",
@@ -108,8 +108,8 @@
       "version": "1.0.0",
       "label": "Evaluation",
       "position": {
-        "x": 1460,
-        "y": 160
+        "x": 1720,
+        "y": 0
       },
       "config": {}
     },
@@ -120,7 +120,7 @@
       "label": "Shared model",
       "position": {
         "x": 0,
-        "y": 300
+        "y": 500
       },
       "config": {
         "profileAlias": "demo-model"
@@ -132,8 +132,8 @@
       "version": "1.0.0",
       "label": "Argument for",
       "position": {
-        "x": 760,
-        "y": -210
+        "x": 860,
+        "y": 0
       },
       "config": {}
     },
@@ -143,8 +143,8 @@
       "version": "1.0.0",
       "label": "Argument against",
       "position": {
-        "x": 760,
-        "y": 530
+        "x": 860,
+        "y": 500
       },
       "config": {}
     }
@@ -260,6 +260,65 @@
       "alias": "demo-model",
       "kind": "provider",
       "label": "Choose a configured model"
+    }
+  ],
+  "groups": [
+    {
+      "id": "frame-sources",
+      "title": "Debate sources",
+      "color": "cyan",
+      "opacity": 0.06,
+      "position": {
+        "x": -36,
+        "y": -72
+      },
+      "size": {
+        "width": 372,
+        "height": 1048
+      },
+      "members": [
+        "topic",
+        "provider"
+      ]
+    },
+    {
+      "id": "frame-arguments",
+      "title": "Arguments",
+      "color": "violet",
+      "opacity": 0.06,
+      "position": {
+        "x": 444,
+        "y": -72
+      },
+      "size": {
+        "width": 752,
+        "height": 1048
+      },
+      "members": [
+        "pro",
+        "con",
+        "view-pro",
+        "view-con"
+      ]
+    },
+    {
+      "id": "frame-evaluation",
+      "title": "Evaluation",
+      "color": "green",
+      "opacity": 0.06,
+      "position": {
+        "x": 1304,
+        "y": -72
+      },
+      "size": {
+        "width": 752,
+        "height": 1048
+      },
+      "members": [
+        "join",
+        "evaluate",
+        "result"
+      ]
     }
   ]
 }

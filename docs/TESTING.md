@@ -34,3 +34,7 @@ The operator unit tests validate manifest references and portable examples. Inte
 Run the standard clean install, lint, typecheck, test, build and browser commands. The provider runtime integration test uses real loopback HTTP with a manually advanced clock. It verifies successful generation at 180 seconds of virtual time, progress and reasoning deltas, hard and idle deadlines, keepalives, cancellation and timer cleanup. A separate integration test checks persisted limits, partial evidence and skipped downstream work. Migration tests open a legacy SQLite profile. Existing interlock, workspace and operator browser tests remain in the full suite.
 
 Set `CAPTURE_C00353=1` for `npm test` and `npm run test:e2e -- tests/e2e/provider-limits.spec.ts` to regenerate the [stream evidence](images/c003-5-3-stream-evidence.json) and [settings screenshot](images/c003-5-3-provider-limits.png). The evidence uses virtual elapsed time and local HTTP.
+
+## C003.6 verification
+
+Group contract, movement, clipboard remapping and snapshot summaries have unit coverage in [group-frames.test.ts](../tests/unit/group-frames.test.ts). The department integration test compares real fixture request bodies with and without frames. Production Chrome tests exercise group editing, cross-workflow paste, runtime states and the dock. Run `npm run check`, `npm run build` and `npm run test:e2e` with local listener permission.

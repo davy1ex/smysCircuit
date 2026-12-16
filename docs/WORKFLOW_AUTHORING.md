@@ -98,3 +98,17 @@ Import the JSON, bind Shared model and inspect the two response-mode interlocks.
 ## Validation
 
 The files above are complete portable definitions. Validate all five with the [local validation procedure](../HANDOFF.md#c00352-documentation-review). Graph validation checks registered types, configuration, connections and required inputs. A successful validation does not bind a provider or prove model quality. For manual acceptance follow the [operator guide](OPERATOR_GUIDE.md) and [acceptance checklist](ACCEPTANCE.md).
+
+## Authoring grouped workflows
+
+Use optional `groups` with unique IDs, valid node references and at most one membership per node. The [department JSON](../examples/workflows/09-intellectual-department.json) and [generator](../scripts/generate-intellectual-department.mjs) show the complete contract. Validate from the repository root with Node 24 and `node --import tsx`.
+
+```ts
+import {readFileSync} from 'node:fs';
+import {createRegistry} from './packages/components/src/index.ts';
+import {validateGraph} from './apps/server/src/modules/workflows/domain/graph.ts';
+const graph=JSON.parse(readFileSync('examples/workflows/09-intellectual-department.json','utf8'));
+validateGraph(graph,createRegistry(),true);
+```
+
+The independent branch receives only the task and circumstances, then the independent analysis. Keep interpretation and preference separate when editing the task. Isolation cannot guarantee objectivity. See [Group Frames](GROUP_FRAMES.md) for clipboard and runtime behavior.

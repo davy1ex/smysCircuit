@@ -36,3 +36,7 @@ Open the example in Editor, switch to Operator and show the same workflow withou
 ## C003.5.1 recording
 
 Open Brain Gym and toggle the Operator Dock. Fit the canvas explicitly if needed. Record the topic, observed Exercise Generator streaming, the waiting Human Response node and the complete question. Enter and submit an answer, then record evaluator streaming and committed feedback. Inspect the provider request in Raw. Use a dedicated test database for any separately authorized live review. The linked [fixture screenshots](WORKFLOW_DEMOS.md) provide a reproducible reference.
+
+## C003.6 department reveal
+
+Open Intellectual Department and use Fit View. Capture the five Russian section titles at desktop resolution. Zoom into the Advocate, then reveal the full circuit. Open the Operator Dock to show the task and final result. During an authorized run, show the active frame and node. Inspect the independent request, then disconnect the opinion wire and rerun. The [fixture captures](WORKFLOW_DEMOS.md) provide a reproducible layout reference. Live inference requires separate owner approval.

@@ -6,7 +6,7 @@ const examples=[
   ['hello-intelligence','Hello Intelligence'],['chatgpt-disassembled','ChatGPT Disassembled'],
   ['controlled-amnesia','Controlled Amnesia'],['internet-argument-machine','Internet Argument Machine'],
   ['broken-telephone','Broken Telephone'],['human-interlock',"I Didn't Ask You To"],
-  ['brain-gym','Brain Gym'],['context-laboratory','Context Laboratory']
+  ['brain-gym','Brain Gym'],['context-laboratory','Context Laboratory'],['intellectual-department','Intellectual Department']
 ] as const;
 
 test('recording examples open independently with one local model selection and no inference',async({page,request})=>{
@@ -30,7 +30,7 @@ test('recording examples open independently with one local model selection and n
       const selected=page.getByRole('tab',{name,selected:true,exact:true});
       const workflowId=await selected.getAttribute('data-workflow-id');
       const editor=page.locator('.document-editor.visible');
-      await expect(editor.locator('.react-flow__node')).toHaveCount(template.nodes.length);
+      await expect(editor.locator('.react-flow__node-circuit')).toHaveCount(template.nodes.length);
       await expect(editor.locator('.react-flow__edge')).toHaveCount(template.edges.length);
       const providerLabel=id==='hello-intelligence'?'LLM Inference provider':'Shared model provider';
       await editor.getByRole('combobox',{name:providerLabel,exact:true}).selectOption({label:'layout-preview · fixture'});
@@ -38,7 +38,7 @@ test('recording examples open independently with one local model selection and n
       const bindings=await (await request.get('/api/workflows/'+workflowId+'/provider-bindings')).json();
       expect(bindings['demo-model']).toBeTruthy();
       expect(await (await request.get('/api/workflows/'+workflowId+'/runs')).json()).toEqual([]);
-      const boxes=await editor.locator('.react-flow__node').evaluateAll(nodes=>nodes.map(node=>{
+      const boxes=await editor.locator('.react-flow__node-circuit').evaluateAll(nodes=>nodes.map(node=>{
         const r=node.getBoundingClientRect();
         return {name:node.getAttribute('data-id'),left:r.left,right:r.right,top:r.top,bottom:r.bottom};
       }));

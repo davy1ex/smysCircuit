@@ -1,0 +1,613 @@
+{
+  "formatVersion": 1,
+  "name": "Intellectual Department",
+  "nodes": [
+    {
+      "id": "task",
+      "type": "core.text",
+      "version": "1.0.0",
+      "label": "Task and circumstances",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "text": "A fictional friend has arrived 20–40 minutes late to four of our last five dinners. They usually text after the agreed time. I have not asked why. Assess how to handle the next dinner."
+      },
+      "size": {
+        "width": 260,
+        "height": 240
+      },
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Task and circumstances",
+          "order": 0
+        }
+      ]
+    },
+    {
+      "id": "interpretation",
+      "type": "core.text",
+      "version": "1.0.0",
+      "label": "Operator interpretation",
+      "position": {
+        "x": 0,
+        "y": 420
+      },
+      "config": {
+        "text": "I interpret the repeated lateness as a sign that my time is being taken for granted."
+      },
+      "size": {
+        "width": 260,
+        "height": 240
+      }
+    },
+    {
+      "id": "preference",
+      "type": "core.text",
+      "version": "1.0.0",
+      "label": "Preferred conclusion",
+      "position": {
+        "x": 0,
+        "y": 840
+      },
+      "config": {
+        "text": "I would prefer to set a firm start time and begin dinner without waiting."
+      },
+      "size": {
+        "width": 260,
+        "height": 240
+      }
+    },
+    {
+      "id": "model",
+      "type": "core.provider",
+      "version": "1.0.0",
+      "label": "Shared model",
+      "position": {
+        "x": 0,
+        "y": 1260
+      },
+      "config": {
+        "profileAlias": "demo-model"
+      },
+      "size": {
+        "width": 260,
+        "height": 160
+      }
+    },
+    {
+      "id": "opinion",
+      "type": "core.join-text",
+      "version": "1.0.0",
+      "label": "Collect interpretation and preference",
+      "position": {
+        "x": 380,
+        "y": 620
+      },
+      "config": {},
+      "size": {
+        "width": 250,
+        "height": 160
+      }
+    },
+    {
+      "id": "opinion-context",
+      "type": "core.context-from-text",
+      "version": "1.0.0",
+      "label": "Opinion context",
+      "position": {
+        "x": 760,
+        "y": 530
+      },
+      "config": {
+        "label": "Operator interpretation and preference",
+        "sensitivity": "normal"
+      },
+      "size": {
+        "width": 250,
+        "height": 160
+      }
+    },
+    {
+      "id": "advocate",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Advocate",
+      "position": {
+        "x": 1160,
+        "y": 0
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": "Construct the strongest reasonable argument supporting the operator’s preferred conclusion. Label the argument Advocate. Distinguish facts from assumptions and avoid inventing evidence."
+      },
+      "size": {
+        "width": 300,
+        "height": 360
+      },
+      "operator": []
+    },
+    {
+      "id": "critic",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Critic",
+      "position": {
+        "x": 1660,
+        "y": 0
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": "Critique the Advocate’s argument. Identify weaknesses, missing evidence and alternative explanations. Label the response Critic."
+      },
+      "size": {
+        "width": 300,
+        "height": 360
+      },
+      "operator": []
+    },
+    {
+      "id": "analyst",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Independent Analyst",
+      "position": {
+        "x": 1160,
+        "y": 1020
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": "Analyze the situation independently using the supplied circumstances. Consider multiple explanations and options. Label the response Independent Analyst and distinguish facts from assumptions."
+      },
+      "size": {
+        "width": 300,
+        "height": 360
+      },
+      "operator": []
+    },
+    {
+      "id": "reviewer",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Independent Reviewer",
+      "position": {
+        "x": 1660,
+        "y": 1020
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": "Review the independent analysis for weak reasoning, unsupported assumptions and missing evidence. Label the response Independent Reviewer."
+      },
+      "size": {
+        "width": 300,
+        "height": 360
+      },
+      "operator": []
+    },
+    {
+      "id": "comparison",
+      "type": "core.join-text",
+      "version": "1.0.0",
+      "label": "Collect branch reports",
+      "position": {
+        "x": 2140,
+        "y": 450
+      },
+      "config": {},
+      "size": {
+        "width": 250,
+        "height": 160
+      }
+    },
+    {
+      "id": "auditor",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Logic Auditor",
+      "position": {
+        "x": 2520,
+        "y": 450
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": "Compare the Advocate, Critic, Independent Analyst and Independent Reviewer reports. Identify contradictions, unsupported assumptions and differences in reasoning. Label the response Logic Audit."
+      },
+      "size": {
+        "width": 300,
+        "height": 360
+      },
+      "operator": []
+    },
+    {
+      "id": "reports-context",
+      "type": "core.context-from-text",
+      "version": "1.0.0",
+      "label": "Branch reports context",
+      "position": {
+        "x": 2900,
+        "y": 900
+      },
+      "config": {
+        "label": "Branch reports",
+        "sensitivity": "normal"
+      },
+      "size": {
+        "width": 250,
+        "height": 160
+      }
+    },
+    {
+      "id": "director",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Director",
+      "position": {
+        "x": 3300,
+        "y": 450
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": "Synthesize the arguments, criticisms and logic audit into a final assessment in Markdown. Distinguish evidence from assumptions, acknowledge unresolved uncertainty and suggest a practical next step. Do not force a verdict."
+      },
+      "size": {
+        "width": 300,
+        "height": 360
+      },
+      "operator": []
+    },
+    {
+      "id": "result",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Final assessment",
+      "position": {
+        "x": 3710,
+        "y": 450
+      },
+      "config": {},
+      "size": {
+        "width": 340,
+        "height": 360
+      },
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Final assessment",
+          "order": 10
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "wire-1",
+      "source": "interpretation",
+      "sourcePort": "text",
+      "target": "opinion",
+      "targetPort": "items",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-2",
+      "source": "preference",
+      "sourcePort": "text",
+      "target": "opinion",
+      "targetPort": "items",
+      "enabled": true,
+      "order": 1
+    },
+    {
+      "id": "wire-3",
+      "source": "opinion",
+      "sourcePort": "text",
+      "target": "opinion-context",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-4",
+      "source": "opinion-context",
+      "sourcePort": "context",
+      "target": "advocate",
+      "targetPort": "context",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-5",
+      "source": "task",
+      "sourcePort": "text",
+      "target": "advocate",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-6",
+      "source": "advocate",
+      "sourcePort": "response",
+      "target": "critic",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-7",
+      "source": "task",
+      "sourcePort": "text",
+      "target": "analyst",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-8",
+      "source": "analyst",
+      "sourcePort": "response",
+      "target": "reviewer",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-9",
+      "source": "advocate",
+      "sourcePort": "response",
+      "target": "comparison",
+      "targetPort": "items",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-10",
+      "source": "critic",
+      "sourcePort": "response",
+      "target": "comparison",
+      "targetPort": "items",
+      "enabled": true,
+      "order": 1
+    },
+    {
+      "id": "wire-11",
+      "source": "analyst",
+      "sourcePort": "response",
+      "target": "comparison",
+      "targetPort": "items",
+      "enabled": true,
+      "order": 2
+    },
+    {
+      "id": "wire-12",
+      "source": "reviewer",
+      "sourcePort": "response",
+      "target": "comparison",
+      "targetPort": "items",
+      "enabled": true,
+      "order": 3
+    },
+    {
+      "id": "wire-13",
+      "source": "comparison",
+      "sourcePort": "text",
+      "target": "auditor",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-14",
+      "source": "comparison",
+      "sourcePort": "text",
+      "target": "reports-context",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-15",
+      "source": "auditor",
+      "sourcePort": "response",
+      "target": "director",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-16",
+      "source": "reports-context",
+      "sourcePort": "context",
+      "target": "director",
+      "targetPort": "context",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-17",
+      "source": "director",
+      "sourcePort": "response",
+      "target": "result",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-18",
+      "source": "model",
+      "sourcePort": "model",
+      "target": "advocate",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-19",
+      "source": "model",
+      "sourcePort": "model",
+      "target": "critic",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-20",
+      "source": "model",
+      "sourcePort": "model",
+      "target": "analyst",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-21",
+      "source": "model",
+      "sourcePort": "model",
+      "target": "reviewer",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-22",
+      "source": "model",
+      "sourcePort": "model",
+      "target": "auditor",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-23",
+      "source": "model",
+      "sourcePort": "model",
+      "target": "director",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    }
+  ],
+  "groups": [
+    {
+      "id": "input-frame",
+      "title": "Исходные данные",
+      "color": "cyan",
+      "opacity": 0.06,
+      "position": {
+        "x": -36,
+        "y": -72
+      },
+      "size": {
+        "width": 702,
+        "height": 1528
+      },
+      "members": [
+        "task",
+        "interpretation",
+        "preference",
+        "model",
+        "opinion"
+      ]
+    },
+    {
+      "id": "prompt-frame",
+      "title": "Отдел промпт-инжиниринга",
+      "color": "violet",
+      "opacity": 0.06,
+      "position": {
+        "x": 724,
+        "y": -72
+      },
+      "size": {
+        "width": 1272,
+        "height": 798
+      },
+      "members": [
+        "opinion-context",
+        "advocate",
+        "critic"
+      ]
+    },
+    {
+      "id": "independent-frame",
+      "title": "Независимая экспертиза",
+      "color": "amber",
+      "opacity": 0.06,
+      "position": {
+        "x": 1124,
+        "y": 948
+      },
+      "size": {
+        "width": 872,
+        "height": 468
+      },
+      "members": [
+        "analyst",
+        "reviewer"
+      ]
+    },
+    {
+      "id": "quality-frame",
+      "title": "Отдел проверки на вшивость",
+      "color": "red",
+      "opacity": 0.06,
+      "position": {
+        "x": 2104,
+        "y": 378
+      },
+      "size": {
+        "width": 752,
+        "height": 468
+      },
+      "members": [
+        "comparison",
+        "auditor"
+      ]
+    },
+    {
+      "id": "director-frame",
+      "title": "Начальник отдела",
+      "color": "green",
+      "opacity": 0.06,
+      "position": {
+        "x": 2864,
+        "y": 378
+      },
+      "size": {
+        "width": 1222,
+        "height": 718
+      },
+      "members": [
+        "reports-context",
+        "director",
+        "result"
+      ]
+    }
+  ],
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "bindings": [
+    {
+      "alias": "demo-model",
+      "kind": "provider",
+      "label": "Shared local model"
+    }
+  ]
+}

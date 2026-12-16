@@ -1,0 +1,89 @@
+{
+  "description": "Actual loopback fixture request bodies. No credentials or headers are included.",
+  "requests": [
+    {
+      "model": "fixture-model",
+      "stream": false,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Construct the strongest reasonable argument supporting the operator’s preferred conclusion. Label the argument Advocate. Distinguish facts from assumptions and avoid inventing evidence."
+        },
+        {
+          "role": "user",
+          "content": "Context protocol v1\n{\"request\":\"A fictional friend has arrived 20–40 minutes late to four of our last five dinners. They usually text after the agreed time. I have not asked why. Assess how to handle the next dinner.\",\"additionalContext\":[{\"sourceId\":\"text:opinion\",\"label\":\"Operator interpretation and preference\",\"text\":\"I interpret the repeated lateness as a sign that my time is being taken for granted.\\n\\nI would prefer to set a firm start time and begin dinner without waiting.\",\"sensitivity\":\"normal\",\"contentHash\":\"60e021125ddddcc7cfeef5d184152a6c1271b12e5f7ec29f3a452ba3f16e1fad\"}]}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": false,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Analyze the situation independently using the supplied circumstances. Consider multiple explanations and options. Label the response Independent Analyst and distinguish facts from assumptions."
+        },
+        {
+          "role": "user",
+          "content": "A fictional friend has arrived 20–40 minutes late to four of our last five dinners. They usually text after the agreed time. I have not asked why. Assess how to handle the next dinner."
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": false,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Critique the Advocate’s argument. Identify weaknesses, missing evidence and alternative explanations. Label the response Critic."
+        },
+        {
+          "role": "user",
+          "content": "# Result\n\nExact text."
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": false,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Review the independent analysis for weak reasoning, unsupported assumptions and missing evidence. Label the response Independent Reviewer."
+        },
+        {
+          "role": "user",
+          "content": "# Result\n\nExact text."
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": false,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Compare the Advocate, Critic, Independent Analyst and Independent Reviewer reports. Identify contradictions, unsupported assumptions and differences in reasoning. Label the response Logic Audit."
+        },
+        {
+          "role": "user",
+          "content": "# Result\n\nExact text.\n\n# Result\n\nExact text.\n\n# Result\n\nExact text.\n\n# Result\n\nExact text."
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": false,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Synthesize the arguments, criticisms and logic audit into a final assessment in Markdown. Distinguish evidence from assumptions, acknowledge unresolved uncertainty and suggest a practical next step. Do not force a verdict."
+        },
+        {
+          "role": "user",
+          "content": "Context protocol v1\n{\"request\":\"# Result\\n\\nExact text.\",\"additionalContext\":[{\"sourceId\":\"text:comparison\",\"label\":\"Branch reports\",\"text\":\"# Result\\n\\nExact text.\\n\\n# Result\\n\\nExact text.\\n\\n# Result\\n\\nExact text.\\n\\n# Result\\n\\nExact text.\",\"sensitivity\":\"normal\",\"contentHash\":\"bcae9ca5bf138da1221bcb6f2192a6c16ad8f7754d6964f0b653d6769c408a3e\"}]}"
+        }
+      ]
+    }
+  ]
+}

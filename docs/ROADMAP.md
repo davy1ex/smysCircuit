@@ -1,6 +1,6 @@
 # Current product sequence
 
-C003.5 is technically verified and awaits owner acceptance. C003.6 requires separate approval.
+C003.6 is implemented and awaits owner acceptance. C003.7 and C004 require separate approval.
 
 | Slice | Outcome |
 |---|---|
@@ -57,3 +57,7 @@ C003.5.1 corrects the operator presentation and adds runtime failure diagnostics
 ## C003.5.3 runtime reliability
 
 Per-profile runtime limits and timeout diagnostics are implemented for owner review. Monitor Mode, Genesis Machine and C004 remain outside this checkpoint and require separate approval.
+
+## C003.6 — Group Frames and Intellectual Department
+
+C003.6 adds presentation-only frames and the six-call department example. Owner acceptance remains pending. C003.7 Monitor Mode and Genesis Machine is the next planned slice and requires separate approval. C004 also requires separate approval.

@@ -28,8 +28,8 @@
       "version": "1.0.0",
       "label": "Original input",
       "position": {
-        "x": 360,
-        "y": -250
+        "x": 380,
+        "y": 0
       },
       "config": {}
     },
@@ -39,8 +39,8 @@
       "version": "1.0.0",
       "label": "Relay 1",
       "position": {
-        "x": 360,
-        "y": 80
+        "x": 860,
+        "y": 0
       },
       "config": {
         "modelMode": "inline",
@@ -63,8 +63,8 @@
       "version": "1.0.0",
       "label": "Relay 2",
       "position": {
-        "x": 720,
-        "y": 80
+        "x": 1240,
+        "y": 0
       },
       "config": {
         "modelMode": "inline",
@@ -87,8 +87,8 @@
       "version": "1.0.0",
       "label": "Relay 3",
       "position": {
-        "x": 1080,
-        "y": 80
+        "x": 1620,
+        "y": 0
       },
       "config": {
         "modelMode": "inline",
@@ -112,7 +112,7 @@
       "label": "Shared model",
       "position": {
         "x": 0,
-        "y": 340
+        "y": 500
       },
       "config": {
         "profileAlias": "demo-model"
@@ -124,8 +124,8 @@
       "version": "1.0.0",
       "label": "Relay 4",
       "position": {
-        "x": 1440,
-        "y": 80
+        "x": 2000,
+        "y": 0
       },
       "config": {
         "modelMode": "inline",
@@ -148,8 +148,8 @@
       "version": "1.0.0",
       "label": "Relay 5",
       "position": {
-        "x": 1800,
-        "y": 80
+        "x": 2380,
+        "y": 0
       },
       "config": {
         "modelMode": "inline",
@@ -171,8 +171,8 @@
       "version": "1.0.0",
       "label": "Final interpretation",
       "position": {
-        "x": 2160,
-        "y": 80
+        "x": 2860,
+        "y": 0
       },
       "config": {}
     }
@@ -297,6 +297,48 @@
       "alias": "demo-model",
       "kind": "provider",
       "label": "Choose a configured model"
+    }
+  ],
+  "groups": [
+    {
+      "id": "frame-source",
+      "title": "Original message",
+      "color": "cyan",
+      "opacity": 0.06,
+      "position": {
+        "x": -36,
+        "y": -72
+      },
+      "size": {
+        "width": 752,
+        "height": 1048
+      },
+      "members": [
+        "original",
+        "provider",
+        "original-view"
+      ]
+    },
+    {
+      "id": "frame-relay",
+      "title": "Relay chain",
+      "color": "violet",
+      "opacity": 0.06,
+      "position": {
+        "x": 824,
+        "y": -72
+      },
+      "size": {
+        "width": 1892,
+        "height": 548
+      },
+      "members": [
+        "relay-1",
+        "relay-2",
+        "relay-3",
+        "relay-4",
+        "relay-5"
+      ]
     }
   ]
 }

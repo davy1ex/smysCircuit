@@ -45,3 +45,7 @@ TC-14 records the historical state. Human Interlock is now implemented and its p
 | TC-21 | Execution limitation | The scheduler is sequential and rejects cycles. A multi-stage interview can use fixed interlocks and explicit wires. | Seek separate approval for conditional or repeated execution semantics. |
 
 These findings describe the current implementation. No runtime changes were made in C003.5.2.
+
+## C003.6 limits
+
+Frames are flat and can overlap. Resizing can leave members outside the frame until Fit to Contents. Very low zoom can truncate titles. Historical runs without frame metadata have no frame summaries. Collapsing, nesting, reusable subgraphs and subworkflow contracts require a future design. Physical trackpad and live provider acceptance remain pending.

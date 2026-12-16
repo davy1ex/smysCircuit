@@ -1,6 +1,6 @@
 # Workflow demos
 
-This collection covers the implemented workbench through C003.5. Open a template to create an independent, editable workflow. The portable definitions live in [examples/workflows](../examples/workflows). Context Laboratory is under Diagnostics. Copium Detector is planned material and is unavailable for execution.
+This collection covers the implemented workbench through C003.6. Open a template to create an independent, editable workflow. The portable definitions live in [examples/workflows](../examples/workflows). Context Laboratory is under Diagnostics. Copium Detector is planned material and is unavailable for execution.
 
 ## Launch and configure
 
@@ -140,3 +140,11 @@ All existing portable examples remain usable. Open the dock from the workspace r
 The production-browser screenshots use deterministic local fixture responses and a legacy Brain Gym definition. They demonstrate presentation and execution flow, with model quality left for live owner review.
 
 [Generation](images/c00351-generation.png) · [Human response](images/c00351-human.png) · [Evaluation](images/c00351-evaluation.png) · [Completion](images/c00351-completion.png)
+
+## Intellectual Department
+
+Choose **New → Intellectual Department example**. Select a configured local provider on Shared model. The five colored sections show input, prompt engineering, independent expertise, quality control and the director. The fictional task separates circumstances from interpretation and preference. Run only after authorizing the provider. Inspect Raw on Independent Analyst and Independent Reviewer to confirm the opinion is absent. Disable the opinion context wire into Advocate and run again to compare requests.
+
+[Fit to canvas](images/c0036-department-fit.png) · [Running frame](images/c0036-department-running.png) · [Operator Dock](images/c0036-department-dock.png) · [Sanitized fixture requests](images/c0036-fixture-requests.json)
+
+The screenshots and request bodies come from a deterministic loopback fixture. They establish wiring and interface behavior. Model quality and live provider behavior require separate owner review.

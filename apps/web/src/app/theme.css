@@ -380,3 +380,8 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 var(--mono) }
 
 .group-selection-tools { bottom:58px }
 .frame-tools { bottom:14px; left:65px }
+.group-header small { font-size:var(--group-status-size,12px); overflow:hidden; text-overflow:ellipsis }
+.group-frame.running { border-width:3px; box-shadow:0 0 12px color-mix(in srgb,var(--frame) 45%,transparent) }
+.group-frame.running .group-header small { color:var(--text) }
+.group-frame.waiting_for_human .group-header small { color:var(--signal-amber) }
+.group-frame.failed .group-header small { color:var(--error) }

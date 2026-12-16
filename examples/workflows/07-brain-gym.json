@@ -28,7 +28,7 @@
       "version": "1.0.0",
       "label": "Exercise Generator",
       "position": {
-        "x": 360,
+        "x": 380,
         "y": 0
       },
       "config": {
@@ -44,7 +44,7 @@
       "version": "1.0.0",
       "label": "Human Response",
       "position": {
-        "x": 740,
+        "x": 860,
         "y": 0
       },
       "config": {
@@ -57,8 +57,8 @@
       "version": "1.0.0",
       "label": "Exercise Context",
       "position": {
-        "x": 740,
-        "y": 620
+        "x": 860,
+        "y": 500
       },
       "config": {
         "label": "Original exercise",
@@ -71,7 +71,7 @@
       "version": "1.0.0",
       "label": "Answer Evaluator",
       "position": {
-        "x": 1140,
+        "x": 1340,
         "y": 0
       },
       "config": {
@@ -94,7 +94,7 @@
       "version": "1.0.0",
       "label": "Feedback",
       "position": {
-        "x": 1500,
+        "x": 1720,
         "y": 0
       },
       "config": {}
@@ -106,7 +106,7 @@
       "label": "Shared model",
       "position": {
         "x": 0,
-        "y": 300
+        "y": 500
       },
       "config": {
         "profileAlias": "demo-model"
@@ -197,6 +197,63 @@
       "alias": "demo-model",
       "kind": "provider",
       "label": "Choose a configured model"
+    }
+  ],
+  "groups": [
+    {
+      "id": "frame-exercise",
+      "title": "Exercise preparation",
+      "color": "cyan",
+      "opacity": 0.06,
+      "position": {
+        "x": -36,
+        "y": -72
+      },
+      "size": {
+        "width": 752,
+        "height": 1048
+      },
+      "members": [
+        "topic",
+        "provider",
+        "exercise"
+      ]
+    },
+    {
+      "id": "frame-response",
+      "title": "Human response",
+      "color": "amber",
+      "opacity": 0.06,
+      "position": {
+        "x": 824,
+        "y": -72
+      },
+      "size": {
+        "width": 372,
+        "height": 1048
+      },
+      "members": [
+        "human",
+        "context"
+      ]
+    },
+    {
+      "id": "frame-feedback",
+      "title": "Evaluation",
+      "color": "green",
+      "opacity": 0.06,
+      "position": {
+        "x": 1304,
+        "y": -72
+      },
+      "size": {
+        "width": 752,
+        "height": 548
+      },
+      "members": [
+        "evaluate",
+        "viewer"
+      ]
     }
   ]
 }

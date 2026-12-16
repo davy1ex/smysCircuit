@@ -76,3 +76,7 @@ For a local LM Studio model, a starting point is a 300-second request deadline, 
 See [manual acceptance](ACCEPTANCE.md) for the owner-authorized LM Studio procedure.
 
 For an environment-managed profile, set the optional runtime limit environment variables before starting the server. The dialog displays the effective values. See [API](API.md) for variable names and ranges.
+
+## Working with grouped circuits
+
+The Operator Dock continues to show the authored task and result while frames organize the canvas. Follow Run and Selected Node retain their existing behavior. Select a frame header to inspect its summary or edit its settings. Select a member node to inspect its controls and evidence. See [Group Frames](GROUP_FRAMES.md) for creation, movement and clipboard instructions.

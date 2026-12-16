@@ -1,6 +1,6 @@
 # Thinking Circuits
 
-A local visual workbench for wiring, running and inspecting explicit LLM workflows. The workspace supports typed connections, ordered context, reusable prompts, scoped execution, pins, streaming inspection and portable definitions. Eight editable examples cover basic inference, explicit inputs, controlled comparisons and durable human interaction. Context Laboratory is available under Diagnostics. Copium Detector remains planned.
+A local visual workbench for wiring, running and inspecting explicit LLM workflows. The workspace supports typed connections, ordered context, reusable prompts, scoped execution, pins, streaming inspection, visual Group Frames and portable definitions. Nine editable examples cover inference, explicit inputs, controlled comparisons, human interaction and Intellectual Department. Context Laboratory is available under Diagnostics. Copium Detector remains planned.
 
 ## Launch
 
@@ -54,3 +54,7 @@ Source extensions require manual review and registration and run with local OS p
 Toggle **Operator dock** on the workspace rail to read and edit beside the canvas. Follow Run tracks execution, and Selected Node shows declared presentations for the current selection. Configure exposure in **Inspector → Settings → Operator controls**. Pending human actions open the dock and require an explicit submission.
 
 See the [operator guide](docs/OPERATOR_GUIDE.md) for screenshots, troubleshooting and examples. Workflow authors can use the [authoring guide](docs/WORKFLOW_AUTHORING.md). Coding agents should start with [AGENTS.md](AGENTS.md).
+
+## Group Frames
+
+Select nodes and choose **Group Selection** to organize the canvas. Frames move their explicit members and support copying across workflows. Open **Intellectual Department** from New for the five-section recording example. See [Group Frames](docs/GROUP_FRAMES.md) for editing, serialization and limits.

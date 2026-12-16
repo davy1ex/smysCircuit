@@ -44,3 +44,7 @@ There is no plugin renderer registry or arbitrary component JSX in manifests. Ne
 ## State ownership
 
 The `update` callback in `Bench` applies field edits through the workflow persistence hook. `ExposureEditor` updates the node's portable exposure array through the same revisioned path. The workspace stores dock preferences by workflow ID in browser storage. `HumanDraftProvider` keeps unsent answers by interaction ID while the Bench is mounted. A custom field editor would need to call the existing update path and respect connected overrides. It must not maintain a second graph or submit a human action on edit.
+
+## Presentation frames
+
+Group Frames are document metadata outside the component registry. They declare no manifest, ports, capabilities, operator controls or execution handler. Components retain their existing contracts inside frames.
