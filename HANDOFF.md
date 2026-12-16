@@ -1,3 +1,21 @@
+# C003.5.3 provider runtime limits handoff
+
+The provider settings dialog exposes per-profile runtime limits. Each call owns a hard deadline and streaming inactivity timer. The workflow retains its existing sequential execution and durable human interactions.
+
+## Review
+
+Use Node 24 on macOS. Run `npm ci && npm run build && npm start` and open [the workbench](http://127.0.0.1:4317). Follow the [manual acceptance procedure](docs/ACCEPTANCE.md) with the existing LM Studio profile. Live calls require owner authorization.
+
+## Decisions and evidence
+
+Legacy profiles retain a 60-second total deadline. Streaming inactivity defaults to 60 seconds. Both accept whole seconds from 1 to 3600. The optional output limit accepts 1 to 131072 tokens and sends max_tokens only when configured. Migration 6 adds a nullable profile column and preserves existing identities and revisions. The managed environment profile remains read-only in the dialog and accepts limits through environment variables.
+
+The previous workflow-wide ten-minute timer was removed so per-call deadlines and human waiting remain independent. Existing call-count, payload and response size limits still apply. The adapter recognizes content and reasoning deltas as generation progress and discards reasoning text.
+
+[Status](docs/STATUS.md) records verification and limitations. Review the [profile](docs/images/c003-5-3-provider-profile.png), [advanced settings](docs/images/c003-5-3-provider-limits.png) and [virtual-time stream evidence](docs/images/c003-5-3-stream-evidence.json). Live provider compatibility, physical trackpad behavior and owner acceptance remain pending. No C003.6 or C004 work is included.
+
+---
+
 # C003.5 operator experience handoff
 
 The workbench now supports Editor and Operator presentations of the same workflow. The operator uses exposed inputs, durable human interactions and result viewers. The editor retains the graph and inspection controls. Switching modes leaves the execution and viewport intact.

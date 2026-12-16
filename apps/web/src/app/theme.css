@@ -206,6 +206,9 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 var(--mono) }
 .provider-body aside button { width:100%; text-align:left; justify-content:flex-start; margin-bottom:4px; white-space:normal; flex-direction:column; align-items:flex-start }
 .provider-body aside small { display:block; font-size:11px }
 .provider-body form { flex:1; min-width:0 }
+.runtime-limits { border:1px solid var(--border); border-radius:6px; padding:8px 10px; margin:8px 0 }
+.runtime-limits summary { cursor:pointer; color:var(--signal-cyan); font-size:12px }
+.runtime-limits label:first-of-type { margin-top:10px }
 .consent,.plan-list { border:1px solid var(--border); padding:10px; border-radius:6px; margin:8px 0 }
 .plan-list small { display:block }
 .plan-dialog details { max-height:190px; overflow:auto; margin:12px 0; font-size:12px }

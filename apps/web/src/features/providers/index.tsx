@@ -18,6 +18,9 @@ export function ProvidersDialog({ providers, onClose, onChange }: { providers:Pr
   const [key,setKey] = useState('');
   const [removeKey,setRemoveKey] = useState(false);
   const [stream,setStream] = useState(true);
+  const [deadline,setDeadline]=useState('60');
+  const [inactivity,setInactivity]=useState('60');
+  const [tokens,setTokens]=useState('');
   const [notice,setNotice] = useState('');
   const [trust,setTrust]=useState(false);
   const [confirmProbe,setConfirmProbe] = useState(false);
@@ -25,12 +28,15 @@ export function ProvidersDialog({ providers, onClose, onChange }: { providers:Pr
   function select(p: Provider | null) {
     setSelected(p); setAlias(p?.alias ?? ''); setEndpoint(p?.endpoint ?? ''); setModel(p?.model ?? '');
     setStream(p?.stream ?? true); setKey(''); setRemoveKey(false); setNotice(''); setConfirmProbe(false);setTrust(false);
+    setDeadline(String(p?.runtimeLimits.requestDeadlineSeconds ?? 60));
+    setInactivity(String(p?.runtimeLimits.streamInactivitySeconds ?? 60));
+    setTokens(p?.runtimeLimits.maxOutputTokens?.toString() ?? '');
   }
   async function save(e: FormEvent) {
     e.preventDefault(); setBusy(true); setNotice('');
     try {
       const p = await api<Provider>(selected ? '/providers/' + selected.id : '/providers', selected ? 'PUT' : 'POST',
-        { alias, endpoint, model, stream, ...(trust ? {trustEndpoint:true} : {}), ...(key ? {key} : {}), ...(removeKey ? {removeKey:true} : {}) });
+        { alias, endpoint, model, stream, runtimeLimits:{requestDeadlineSeconds:Number(deadline),streamInactivitySeconds:Number(inactivity),...(tokens?{maxOutputTokens:Number(tokens)}:{})}, ...(trust ? {trustEndpoint:true} : {}), ...(key ? {key} : {}), ...(removeKey ? {removeKey:true} : {}) });
       await onChange(); select(p); setNotice('Provider saved.');
     } catch (e) { setNotice(message(e)); } finally { setBusy(false); }
   }
@@ -58,6 +64,7 @@ export function ProvidersDialog({ providers, onClose, onChange }: { providers:Pr
       {providers.map(p=><button key={p.id} className={selected?.id === p.id ? 'active' : ''} onClick={()=>select(p)}>{p.alias}<small>{p.model}</small></button>)}</aside>
       {selected?.managed ? <div className="managed-profile"><strong>Environment profile</strong>
         <p>{selected.endpoint} · {selected.model}</p><p>Managed through process environment variables.</p>
+        <p>Request deadline {selected.runtimeLimits.requestDeadlineSeconds}s · Stream inactivity {selected.runtimeLimits.streamInactivitySeconds}s · Output limit {selected.runtimeLimits.maxOutputTokens ?? 'provider default'}</p>
         {!selected.trusted && <div className="consent"><label className="check"><input type="checkbox" checked={trust} onChange={e=>setTrust(e.target.checked)}/> Trust {selected.endpoint} for inference</label>
           <button disabled={busy || !trust} onClick={()=>void trustManaged()}>Trust destination</button></div>}
         <button disabled={busy || !selected.trusted} onClick={()=>setConfirmProbe(true)}>Test connection</button>
@@ -72,6 +79,12 @@ export function ProvidersDialog({ providers, onClose, onChange }: { providers:Pr
         <label>Bearer key {selected?.hasKey && <small>Stored securely</small>}<input type="password" autoComplete="new-password" value={key} onChange={e=>{setKey(e.target.value); setRemoveKey(false);}} placeholder="Optional, write-only" /></label>
         {selected?.hasKey && <label className="check"><input type="checkbox" checked={removeKey} onChange={e=>{setRemoveKey(e.target.checked);setKey('');}} /> Remove stored key</label>}
         <label className="check"><input type="checkbox" checked={stream} onChange={e=>setStream(e.target.checked)} /> Stream responses</label>
+        <details className="runtime-limits"><summary>Advanced · Runtime limits</summary>
+          <label>Request deadline (seconds)<input type="number" required min="1" max="3600" step="1" value={deadline} onChange={e=>setDeadline(e.target.value)}/></label>
+          <label>Stream inactivity (seconds)<input type="number" required min="1" max="3600" step="1" value={inactivity} onChange={e=>setInactivity(e.target.value)}/></label>
+          <label>Maximum output tokens<input type="number" min="1" max="131072" step="1" placeholder="Provider default" value={tokens} onChange={e=>setTokens(e.target.value)}/></label>
+          <small>Local models can start at 300 seconds per request and 120 seconds of inactivity.</small>
+        </details>
         <div className="actions"><button className="primary" disabled={busy || (needsTrust && !trust)}>Save profile</button>{selected && <button type="button" disabled={busy || !selected.trusted} onClick={()=>setConfirmProbe(true)}>Test connection</button>}</div>
         {confirmProbe && selected && <div className="consent"><strong>Authorize one request?</strong><p>{selected.endpoint} · {selected.model}</p><p>Input: “Reply with OK.” Non-sensitive. Maximum 1 call.</p><div className="actions"><button type="button" onClick={()=>setConfirmProbe(false)}>Cancel</button><button type="button" className="primary" disabled={busy} onClick={()=>void probe()}>Authorize test</button></div></div>}
         {notice && <p role="status">{notice}</p>}

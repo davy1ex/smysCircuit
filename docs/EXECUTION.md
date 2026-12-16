@@ -56,9 +56,9 @@ stateDiagram-v2
   running --> interrupted: restart
 ```
 
-A failure stops the sequence. Remaining queued attempts become skipped. Previously committed artifacts remain. Cancellation aborts the active request and prevents later scheduling. A timed-out run fails. Restart marks unfinished runs interrupted without replay. A single model call is bounded to 60 seconds after DNS resolution, and the run signal has a ten-minute timeout. Request and output values are limited to 256 KiB, provider response bytes to 1 MiB, and the run-size check to 10 MiB before each commit. Maximum planned calls is 20. These are implementation bounds, not monetary limits.
+A failure stops the sequence. Remaining queued attempts become skipped. Previously committed artifacts remain. Cancellation aborts the active request and prevents later scheduling. A timed-out run fails. Restart marks unfinished runs interrupted without replay. Each provider call has its own hard request deadline and, for streaming, an inactivity timer. The deadline includes waiting for DNS and the response. Generation progress resets only inactivity. No provider timer is active during Human Interlock waiting. The run signal carries operator cancellation. Request and output values are limited to 256 KiB, provider response bytes to 1 MiB, and the run-size check to 10 MiB before each commit. Maximum planned calls is 20. These are implementation bounds, not monetary limits.
 
-The scheduler is sequential and has no branch activation, loops or durable human wait. A future parallel executor needs atomic attempt transitions, concurrent event ordering, call reservations and cancellation fan-out. Conditional joins need explicit skipped semantics. Loops need bounded iteration identities and lineage. Human Interlock needs persisted single-use decisions and restart-safe resume. None are implemented.
+The scheduler is sequential and has no branch activation or loops. Human Interlock uses durable waiting as described below. A future parallel executor needs atomic attempt transitions, concurrent event ordering, call reservations and cancellation fan-out. Conditional joins need explicit skipped semantics. Loops need bounded iteration identities and lineage. Human Interlock needs persisted single-use decisions and restart-safe resume. None are implemented.
 
 ## Workspace ownership
 
@@ -67,3 +67,9 @@ Switching or closing tabs never cancels a server run. The workspace reports the 
 ## C003 durable waiting
 
 A component can request an interaction through its registered contract. The engine persists the request and continuation, then returns without an active provider request. A validated operator action commits one output and resumes the frozen snapshot. Active work interrupted by a restart is never automatically retried. See [Human interaction](HUMAN_INTERACTION.md).
+
+## Provider runtime limits
+
+A call starts its timers before DNS resolution. The total deadline never resets. For streaming, inactivity starts at call initiation and resets on nonempty content or reasoning generation deltas. Role-only chunks, usage, SSE comments and keepalives do not reset it. Reasoning deltas count as progress and are never stored or shown as output. Nonstream calls use the total deadline alone. The adapter requires a normal finish and [DONE] for streaming success.
+
+Timeout or Stop aborts the matching HTTP request. Buffered text is retained as uncommitted partial evidence. No artifact is committed for the failed attempt and downstream attempts are skipped. The terminal event includes the safe diagnostic and error. The request event and attempt retain effective profile limits. No retry is performed.

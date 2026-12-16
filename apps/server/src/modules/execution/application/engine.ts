@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { ArtifactValue, Attempt, Provider, Run, RunPlan, Authorization, WorkflowRecord, Workflow, RunScope, CircuitNode, Interaction } from '@circuits/contracts';
 import type { RegistryPort } from '@circuits/component-sdk';
-import { contextSchema, makeContextDocument, humanActionSchema } from '@circuits/contracts';
+import { contextSchema, makeContextDocument, humanActionSchema, runtimeLimitsSchema } from '@circuits/contracts';
 import type { RunRepository } from '../domain/repository.ts';
 import { SafeError, safeMessage } from '../../../shared/errors.ts';
 import type { ProviderGateway } from '../../providers/application/port.ts';
@@ -355,7 +355,7 @@ export class Engine {
     this.repo.event(run.id,'node.terminal',attempt.nodeId,{status:'succeeded'});
   }
   private async execute(run: Run, snap: Snapshot, controller: AbortController, prepared:ReturnType<Engine['prepare']>,startIndex=0) {
-    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(600000)]);
+    const signal = controller.signal;
     const graph = snap.workflow.definition;
     const {order,reused,replay,fingerprints}=prepared;
     const outputs = new Map<string,Record<string,ArtifactValue>>();
@@ -401,10 +401,13 @@ export class Engine {
         let inferenceCount = 0;
         const services = def.manifest.capabilities.includes('llm') ? { infer: async (req: import('@circuits/component-sdk').InferenceRequest) => {
           if (++inferenceCount > 1 || run.calls >= snap.plan.calls) throw new SafeError('LIMIT','Model call limit exceeded');
-          const profile = snap.bindings[req.profileAlias];
-          if (!profile) throw new SafeError('PROVIDER','Provider not approved');
+          const recordedProfile = snap.bindings[req.profileAlias];
+          if (!recordedProfile) throw new SafeError('PROVIDER','Provider not approved');
+          const profile={...recordedProfile,runtimeLimits:recordedProfile.runtimeLimits ?? runtimeLimitsSchema.parse({})};
           if(remoteEndpoint(profile.endpoint) && Object.values(attempt.inputs).flat().some(privateValue) && !snap.authorization.privateTransferApproved)
             throw new SafeError('CONSENT','Private data transfer requires separate authorization',403);
+          attempt.provider=profile;
+          this.repo.save(run);
           let buffered = '', last = Date.now(), eventCount = 0;
           let timer: ReturnType<typeof setTimeout> | undefined;
           const flush = () => {
@@ -417,6 +420,7 @@ export class Engine {
           try {
             return await this.providers.infer(profile,req.system,req.input,signal,
               s => {
+                if (attempt.status!=='running' || run.status!=='running') return;
                 if (!attempt.firstContentAt) { attempt.firstContentAt=now(); this.repo.event(run.id,'response.first-content',n.id,{}); }
                 buffered += s;
                 if (eventCount < 4000) {
@@ -424,11 +428,11 @@ export class Engine {
                   else if (!timer) timer=setTimeout(flush,40);
                 }
               },
-              u => { attempt.usage = u; this.repo.event(run.id,'usage.reported',n.id,{ usage:u }); },
+              u => { if (attempt.status!=='running' || run.status!=='running') return; attempt.usage = u; this.repo.event(run.id,'usage.reported',n.id,{ usage:u }); },
               payload => {
                 if (signal.aborted) throw new SafeError('CANCELLED','Cancelled');
                 run.calls++; attempt.request = payload; attempt.provider=profile; this.repo.save(run);
-                this.repo.event(run.id,'request.sent',n.id,{ payload });
+                this.repo.event(run.id,'request.sent',n.id,{ payload, runtimeLimits:profile.runtimeLimits });
               }, {context:req.context,memory:req.memory});
           } finally { flush(); }
         }} : {};
@@ -462,9 +466,10 @@ export class Engine {
     } catch (e) {
       const cancelled = controller.signal.aborted;
       run.status = cancelled ? 'cancelled' : 'failed';
-      run.error = cancelled ? 'Cancelled by operator' : signal.aborted ? 'Execution timed out' : safeMessage(e);
+      run.error = cancelled ? 'Cancelled by operator' : safeMessage(e);
       if (current) { current.status = cancelled ? 'cancelled' : 'failed'; current.error = run.error;
-        if (!cancelled && !signal.aborted && e instanceof SafeError) current.diagnostic={code:e.code,...e.diagnostic};
+        if (cancelled) current.diagnostic={...(e instanceof SafeError ? e.diagnostic : {}),code:'CANCELLED'};
+        else if (e instanceof SafeError) current.diagnostic={code:e.code,...e.diagnostic};
         current.endedAt = now(); this.repo.event(run.id,'node.terminal',current.nodeId,{ status:current.status, error:run.error, diagnostic:current.diagnostic }); }
       for (const a of run.attempts) if (a.status === 'queued') { a.status = 'skipped'; a.error = 'Execution stopped before this node'; }
     } finally {

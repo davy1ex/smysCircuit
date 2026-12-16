@@ -69,3 +69,8 @@
 
 - Document the Operator Dock, built-in component capabilities and actual presentation extension limits.
 - Add workflow authoring patterns, a portable two-stage interview and agent navigation guidance.
+
+### C003.5.3
+
+- Added per-profile request deadlines, stream inactivity limits and optional output token limits.
+- Recorded effective limits and distinct timeout diagnostics with uncommitted partial output.

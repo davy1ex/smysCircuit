@@ -271,7 +271,7 @@ test('external trust is explicit, endpoint-bound and enforced before network acc
 test('untrusted existing profiles cannot plan or probe until explicitly trusted',async()=>{
   const s=await setup();
   try {
-    s.store.db.prepare('INSERT INTO providers VALUES (?,?,?,?,?,?,?)')
+    s.store.db.prepare('INSERT INTO providers (id,alias,endpoint,model,stream,revision,secret) VALUES (?,?,?,?,?,?,?)')
       .run('legacy','legacy','https://example.com/v1','legacy-model',0,1,null);
     const w=(await s.req<WorkflowRecord[]>('/workflows')).data[0]!;
     await s.req('/workflows/'+w.id+'/provider-bindings/demo-model','PUT',{providerId:'legacy'});
@@ -655,8 +655,12 @@ test('a stream that remains open reaches the absolute deadline with uncommitted 
     const failed=result.attempts.find(a=>a.nodeId==='llm')!;
     assert.equal(result.status,'failed');
     assert.equal(failed.status,'failed');
-    assert.equal(failed.error,'Provider timed out');
-    assert.deepEqual(failed.diagnostic,{code:'TIMEOUT',stage:'streaming',timeoutMs:250});
+    assert.equal(failed.error,'Inference exceeded the configured 0.25-second request deadline.');
+    assert.equal(failed.diagnostic?.code,'REQUEST_DEADLINE');
+    assert.equal(failed.diagnostic?.stage,'streaming');
+    assert.equal(failed.diagnostic?.timeoutMs,250);
+    assert.equal(failed.diagnostic?.phase,'streaming');
+    assert.ok((failed.diagnostic?.elapsedMs ?? 0) >= 240);
     assert.ok(failed.partial?.length);
     assert.equal(failed.outputs,undefined);
     assert.equal(result.attempts.find(a=>a.nodeId==='viewer')?.status,'skipped');
@@ -671,7 +675,7 @@ test('provider failures expose safe classifications without response bodies',asy
   try {
     await configure(s,f.endpoint);
     const w=(await s.req<WorkflowRecord[]>('/workflows')).data[0]!;
-    for(const [mode,code] of [['malformed','INVALID_RESPONSE'],['error','PROVIDER_STATUS'],['truncated','STREAM'],['length','TRUNCATED']] as const) {
+    for(const [mode,code] of [['malformed','INVALID_STREAM'],['error','PROVIDER_RESPONSE'],['truncated','INVALID_STREAM'],['length','INVALID_STREAM']] as const) {
       f.setMode(mode);
       const result=await s.wait((await start(s,w)).id);
       const diagnostic=result.attempts.find(a=>a.nodeId==='llm')?.diagnostic;
@@ -681,5 +685,28 @@ test('provider failures expose safe classifications without response bodies',asy
       assert.ok(!JSON.stringify(result).includes('secret provider error'));
     }
     assert.equal(f.requests.length,4);
+  } finally {await s.close();await f.close();}
+});
+
+test('configured inactivity preserves partial evidence and skips downstream work',async()=>{
+  const f=await fixture('slow');const s=await setup();
+  try {
+    const p=await configure(s,f.endpoint);
+    const limits={requestDeadlineSeconds:300,streamInactivitySeconds:1,maxOutputTokens:512};
+    const updated=await s.req<Provider>('/providers/'+p.id,'PUT',{alias:p.alias,endpoint:p.endpoint,model:p.model,stream:true,runtimeLimits:limits});
+    assert.equal(updated.status,200);
+    const w=(await s.req<WorkflowRecord[]>('/workflows')).data[0]!;
+    const run=await s.wait((await start(s,w)).id);
+    const attempt=run.attempts.find(a=>a.nodeId==='llm')!;
+    assert.equal(run.status,'failed');assert.equal(attempt.diagnostic?.code,'STREAM_INACTIVITY');
+    assert.equal(attempt.diagnostic?.timeoutMs,1000);assert.ok(attempt.partial);
+    assert.equal(attempt.outputs,undefined);assert.equal(run.attempts.find(a=>a.nodeId==='viewer')?.status,'skipped');
+    assert.deepEqual(attempt.provider?.runtimeLimits,limits);assert.equal(attempt.request?.max_tokens,512);
+    assert.equal(f.requests.length,1);
+    const events=(await fetch(s.base+'/api/runs/'+run.id+'/events')).text();
+    const list=(await events).split('\n').filter(l=>l.startsWith('data: ')).map(l=>JSON.parse(l.slice(6)) as RunEvent);
+    assert.deepEqual(list.find(e=>e.type==='request.sent')?.data.runtimeLimits,limits);
+    assert.equal((list.find(e=>e.type==='node.terminal' && e.nodeId==='llm')?.data.diagnostic as {code:string}).code,'STREAM_INACTIVITY');
+    assert.ok(!list.some(e=>e.type==='artifact.committed' && e.nodeId==='llm'));
   } finally {await s.close();await f.close();}
 });

@@ -45,3 +45,11 @@ See [Audit](ARCHITECTURE_AUDIT.md) and [Testing](TESTING.md) for verification sc
 | Operator Dock | Implemented | operator.spec | Desktop split view, per-workflow browser preferences |
 | Legacy presentation defaults | Implemented | operator.spec | No saved definition rewrite |
 | Sanitized failure diagnostics | Implemented | circuit.test, operator.spec | Historical runs may lack diagnostic codes |
+
+## C003.5.3 provider runtime limits
+
+| Capability | Status | Evidence | Limits |
+|---|---|---|---|
+| Per-profile deadlines and output limit | Implemented | provider-runtime.test, provider-limits.spec | OpenAI-compatible Chat Completions only |
+| Streaming inactivity and hard deadline | Implemented | provider-runtime.test, circuit.test | Generation deltas reset inactivity |
+| Failure evidence | Implemented | circuit.test, operator.spec | Historical attempts may lack structured diagnostics |

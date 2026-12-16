@@ -1,0 +1,25 @@
+{
+  "fixture": "Loopback HTTP with a manually advanced clock",
+  "elapsedVirtualMs": 180000,
+  "runtimeLimits": {
+    "requestDeadlineSeconds": 300,
+    "streamInactivitySeconds": 120,
+    "maxOutputTokens": 2048
+  },
+  "request": {
+    "model": "fixture",
+    "stream": true,
+    "max_tokens": 2048,
+    "messages": [
+      {
+        "role": "user",
+        "content": "question"
+      }
+    ]
+  },
+  "result": "Answer",
+  "deltas": [
+    "Answer"
+  ],
+  "timersRemaining": 0
+}

@@ -139,3 +139,13 @@ For approval, open I Didn't Ask You To and test original approval and edited app
 2. Follow the [authoring guide](WORKFLOW_AUTHORING.md). Import the two-stage interview JSON and inspect the two interlocks, ordered answers and question context. Import alone makes no calls.
 3. For an owner-authorized live review, bind a trusted provider, run the interview, submit both answers and inspect the summary request. Use a dedicated test database. Live review requires separate approval.
 4. Run the graph validation command in [Handoff](../HANDOFF.md#c00352-documentation-review). Automated fixture verification of the two-stage flow is recorded in the handoff.
+
+## C003.5.3 manual owner review
+
+1. Start the workbench with Node 24 using `npm run build && npm start`. Open [the workbench](http://127.0.0.1:4317).
+2. In Providers, select the existing LM Studio profile. Expand Advanced · Runtime limits. Review the endpoint and model. For a starting configuration set 300 seconds, 120 seconds and leave maximum output tokens empty. Save.
+3. Open Hello Intelligence and bind the profile. Opening and saving make no inference call. When ready, explicitly authorize the single model call with Run. Observe streaming and the committed result, or inspect the diagnostic and uncommitted partial output if it fails.
+4. For a separately authorized cancellation check, run again and press Stop while streaming. Verify downstream nodes do not receive partial output. Review the Operator Dock, Inspector and execution events.
+5. For Human Interlock, open Human Interlock or Brain Gym and authorize its planned calls. Wait at the human request, then respond. Verify the wait does not consume the next call's deadline.
+
+Live inference and any connection probe require owner authorization. The [settings screenshot](images/c003-5-3-provider-limits.png) and [deterministic stream evidence](images/c003-5-3-stream-evidence.json) use local fixtures.

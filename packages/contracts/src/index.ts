@@ -48,11 +48,17 @@ export type Manifest = {
   renderer?: 'markdown'; promptField?:string; orderedInputs?:boolean; capabilities: ('llm')[]; behavior: 'pure' | 'inference' | 'sink' | 'human'; configSchema: Record<string, unknown>;
   operator?:OperatorControl[];
 };
-export type Provider = { id: string; alias: string; endpoint: string; model: string; hasKey: boolean; revision: number; stream: boolean; trusted: boolean; managed?: boolean };
+export const runtimeLimitsSchema = z.object({
+  requestDeadlineSeconds:z.number().int().min(1).max(3600).default(60),
+  streamInactivitySeconds:z.number().int().min(1).max(3600).default(60),
+  maxOutputTokens:z.number().int().min(1).max(131072).optional()
+}).strict();
+export type RuntimeLimits = z.infer<typeof runtimeLimitsSchema>;
+export type Provider = { id: string; alias: string; endpoint: string; model: string; hasKey: boolean; revision: number; stream: boolean; trusted: boolean; runtimeLimits:RuntimeLimits; managed?: boolean };
 export const providerInputSchema = z.object({
   alias: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/), endpoint: z.string().url().max(2048),
   model: z.string().min(1).max(200), stream: z.boolean(),
-  key: z.string().min(1).max(4096).optional(), removeKey: z.boolean().optional(), trustEndpoint: z.boolean().optional()
+  runtimeLimits:runtimeLimitsSchema.optional(), key: z.string().min(1).max(4096).optional(), removeKey: z.boolean().optional(), trustEndpoint: z.boolean().optional()
 }).strict().refine(v => !(v.key && v.removeKey), 'Choose replacement or removal');
 export type ProviderInput = z.infer<typeof providerInputSchema>;
 export type ArtifactValue = { type: string; value: unknown; id?: string; source?: { nodeId: string; port: string; runId: string }; metadata?: { sensitivity:'normal'|'private'; derivedFrom:string[] } };
@@ -72,7 +78,7 @@ export type RunStatus = 'queued' | 'running' | 'waiting_for_human' | 'succeeded'
 export type NodeStatus = RunStatus | 'skipped';
 export type RunEvent = { seq: number; at: string; type: string; nodeId?: string; data: Record<string, unknown> };
 export type FailureDiagnostic = {
-  code:string; stage?:'connecting'|'reading'|'streaming'; timeoutMs?:number; httpStatus?:number
+  code:string; stage?:'connecting'|'reading'|'streaming'; timeoutMs?:number; elapsedMs?:number; phase?:'first-response'|'streaming'|'reading'; httpStatus?:number
 };
 export type Attempt = {
   nodeId: string; status: NodeStatus; inputs: Record<string, ArtifactValue[]>;

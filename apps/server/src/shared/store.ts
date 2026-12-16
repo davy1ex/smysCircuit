@@ -55,6 +55,11 @@ export class Store {
           CREATE UNIQUE INDEX IF NOT EXISTS one_pending_interaction ON interactions(run_id) WHERE state='pending';
           INSERT INTO migrations VALUES (4);`));
       }
+      if (!this.db.prepare('SELECT version FROM migrations WHERE version=6').get()) {
+        this.transaction(()=>this.db.exec(`
+          ALTER TABLE providers ADD COLUMN runtime_limits TEXT;
+          INSERT INTO migrations VALUES (6);`));
+      }
     } catch (e) { unlinkSync(this.lock); throw e; }
   }
   encrypt(secret: string, id: string, endpoint: string) {

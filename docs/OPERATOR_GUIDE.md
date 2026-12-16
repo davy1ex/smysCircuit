@@ -44,7 +44,7 @@ Select a node, open **Inspector → Settings → Operator controls**, and choose
 
 If controls are missing, check the selected mode and the node's manifest controls. Selected Node can inspect supported presentations without prepared exposure. A provider selector and interaction mode remain editor fields. Human requests appear while waiting regardless of exposure.
 
-If execution fails, read the dock's failed component and primary error. **Provider evidence** opens Raw in the inspector. Partial output is uncommitted and downstream skipped nodes are consequences. A timeout can occur while a stream is still producing text. Review the [runtime diagnosis](C003_5_1_DIAGNOSIS.md). A new Run makes new calls, so inspect the cause and budget before starting again.
+If execution fails, read the dock's failed component and primary error. **Provider evidence** opens Raw in the inspector. Partial output is uncommitted and downstream skipped nodes are consequences. A total deadline can occur while a stream is still producing text. An inactivity timeout indicates no generation progress within the configured interval. Review the [runtime diagnosis](C003_5_1_DIAGNOSIS.md). A new Run makes new calls, so inspect the cause and budget before starting again.
 
 ## Practice workflows
 
@@ -61,3 +61,18 @@ Select a provider on each example's Shared model node when present. Live calls r
 ![Brain Gym completion](images/c00351-completion.png)
 
 See [acceptance](ACCEPTANCE.md) for manual review and [workflow authoring](WORKFLOW_AUTHORING.md) to build circuits.
+
+## Provider runtime limits and troubleshooting
+
+Open **Providers**, select a profile and expand **Advanced · Runtime limits**. Time values are whole seconds from 1 to 3600. The optional maximum output tokens value is a whole number from 1 to 131072. Leave it empty for the provider default. New and legacy profiles default to 60 seconds for both timers.
+
+For a local LM Studio model, a starting point is a 300-second request deadline, 120-second stream inactivity timeout and provider-default output limit. Adjust these for the model and machine. A longer deadline can allow more resource use.
+
+1. Read the failure in the Operator Dock. Open **Provider evidence** and inspect the error code, elapsed time, limit and partial output. The console records the terminal error.
+2. For REQUEST_DEADLINE, inspect total duration and consider a longer deadline or shorter generation. For STREAM_INACTIVITY, check model loading and generation activity in LM Studio. Role and keepalive messages do not reset inactivity.
+3. For PROVIDER_CONNECTION, check the endpoint and whether LM Studio is listening. For PROVIDER_RESPONSE, check the provider status and supported parameters. For INVALID_STREAM, inspect the provider's streaming compatibility and finish behavior. Stop produces CANCELLED.
+4. Save any intended profile changes and review the call count before running again. A new run makes new requests. There is no automatic retry.
+
+See [manual acceptance](ACCEPTANCE.md) for the owner-authorized LM Studio procedure.
+
+For an environment-managed profile, set the optional runtime limit environment variables before starting the server. The dialog displays the effective values. See [API](API.md) for variable names and ranges.

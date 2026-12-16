@@ -1,5 +1,24 @@
 # Status
 
+## C003.5.3 — Provider Runtime Limits
+
+**IMPLEMENTED / OWNER REVIEW PENDING.** Node 24.24.0 on macOS. No live inference or provider probe was performed.
+
+Scope covers per-call limits, profile persistence, cancellation, diagnostics and the provider settings interface. Verification uses isolated SQLite, loopback HTTP, a controllable clock and production browser tests. Live LM Studio compatibility and owner acceptance remain open.
+
+| Command | Actual result |
+|---|---|
+| `npm ci --offline` | PASS, zero reported vulnerabilities. npm warned about esbuild and fsevents install scripts. |
+| `npm run lint` | PASS |
+| `npm run typecheck` | PASS |
+| `CAPTURE_C00353=1 npm test` | PASS, 51 unit, integration and architecture tests |
+| `npm run build` | PASS, Vite reports a main bundle size warning |
+| `npm run test:e2e` | PASS, 27 production browser tests |
+
+The sandbox initially denied loopback listeners. The suite passed with local listener permission. An initial full browser run exposed a workspace selector race in the new test. The selector and tab synchronization were corrected before the final run.
+
+[Stream evidence](images/c003-5-3-stream-evidence.json) records a successful loopback response after 180 seconds of virtual time with a 300-second deadline. [Profile settings](images/c003-5-3-provider-profile.png) and [advanced limits](images/c003-5-3-provider-limits.png) show the production UI. See [manual acceptance](ACCEPTANCE.md) for owner review.
+
 ## C003.5 — Operator Experience
 
 **TECHNICALLY VERIFIED / OWNER REVIEW PENDING.** Node 24.24.0 on macOS. No live inference was performed.

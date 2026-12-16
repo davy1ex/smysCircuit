@@ -4,13 +4,18 @@ import { BlockList, isIP } from 'node:net';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { z } from 'zod';
-import type { Provider, ProviderInput, ExplicitMessage, Context } from '@circuits/contracts';
-import { providerInputSchema, buildChatPayload } from '@circuits/contracts';
+import type { Provider, ProviderInput, ExplicitMessage, Context, RuntimeLimits, FailureDiagnostic } from '@circuits/contracts';
+import { providerInputSchema, buildChatPayload, runtimeLimitsSchema } from '@circuits/contracts';
+import { abortable, CallLimits } from './runtime-limits.ts';
+import type { RuntimeClock } from './runtime-limits.ts';
 import type { ProviderGateway } from '../application/port.ts';
 import type { Store } from '../../../shared/store.ts';
 import { SafeError } from '../../../shared/errors.ts';
 
-type Row = { id: string; alias: string; endpoint: string; model: string; stream: number; revision: number; secret: string | null };
+type Row = { id: string; alias: string; endpoint: string; model: string; stream: number; revision: number; secret: string | null; runtime_limits:string|null };
+function limitsFor(row:Row):RuntimeLimits {
+  return runtimeLimitsSchema.parse(row.runtime_limits ? JSON.parse(row.runtime_limits) : {});
+}
 const denied = new BlockList();
 for (const [ip, bits] of [['0.0.0.0',8],['10.0.0.0',8],['100.64.0.0',10],['127.0.0.0',8],['169.254.0.0',16],['172.16.0.0',12],['192.0.0.0',24],['192.0.2.0',24],['192.168.0.0',16],['198.18.0.0',15],['198.51.100.0',24],['203.0.113.0',24],['224.0.0.0',4],['240.0.0.0',4]] as const) denied.addSubnet(ip, bits, 'ipv4');
 function fail(message: string): never { throw new SafeError('PROVIDER', message, 422); }
@@ -28,22 +33,31 @@ export function isLoopbackEndpoint(endpoint: string) {
   return host === 'localhost' || host === '127.0.0.1';
 }
 function dto(row: Row, trusted: boolean, envKey?:string): Provider {
-  return { id: row.id, alias: row.alias, endpoint: row.endpoint, model: row.model, stream: !!row.stream, revision: row.revision, trusted, hasKey: !!row.secret || (row.id==='environment' && !!envKey), ...(row.id==='environment' ? {managed:true} : {}) };
+  return { id: row.id, alias: row.alias, endpoint: row.endpoint, model: row.model, stream: !!row.stream, runtimeLimits:limitsFor(row), revision: row.revision, trusted, hasKey: !!row.secret || (row.id==='environment' && !!envKey), ...(row.id==='environment' ? {managed:true} : {}) };
 }
 export class Providers implements ProviderGateway {
   private envEnabled=false;
   private envKey?:string;
-  constructor(private store: Store, private readonly timeoutMs=60_000) {
+  constructor(private store: Store, private readonly timeoutMs?:number, private readonly clock?:RuntimeClock) {
     const endpoint=process.env.CIRCUITS_PROVIDER_ENDPOINT, model=process.env.CIRCUITS_PROVIDER_MODEL;
     this.envKey=process.env.CIRCUITS_PROVIDER_KEY;
-    if (endpoint || model || this.envKey) {
+    const deadline=process.env.CIRCUITS_PROVIDER_REQUEST_DEADLINE_SECONDS;
+    const inactivity=process.env.CIRCUITS_PROVIDER_STREAM_INACTIVITY_SECONDS;
+    const tokens=process.env.CIRCUITS_PROVIDER_MAX_OUTPUT_TOKENS;
+    if (endpoint || model || this.envKey || deadline!==undefined || inactivity!==undefined || tokens!==undefined) {
       if (!endpoint || !model) throw new SafeError('PROVIDER','Environment provider requires endpoint and model',500);
+      const limits=runtimeLimitsSchema.safeParse({
+        ...(deadline!==undefined ? {requestDeadlineSeconds:Number(deadline)} : {}),
+        ...(inactivity!==undefined ? {streamInactivitySeconds:Number(inactivity)} : {}),
+        ...(tokens!==undefined ? {maxOutputTokens:Number(tokens)} : {})
+      });
+      if (!limits.success) throw new SafeError('PROVIDER','Invalid environment provider runtime limits',500);
       const normalized=normalizeEndpoint(endpoint);
       const collision=this.store.db.prepare('SELECT id FROM providers WHERE alias=? AND id<>?').get('environment','environment');
       if(collision) throw new SafeError('PROVIDER','Environment alias is already in use',500);
       this.store.db.prepare('DELETE FROM provider_trust WHERE provider_id=? AND endpoint<>?').run('environment',normalized);
-      this.store.db.prepare(`INSERT INTO providers VALUES (?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET endpoint=excluded.endpoint, model=excluded.model, stream=excluded.stream, revision=providers.revision+1, secret=NULL`)
-        .run('environment','environment',normalized,model,1,1,null);
+      this.store.db.prepare(`INSERT INTO providers (id,alias,endpoint,model,stream,revision,secret,runtime_limits) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET endpoint=excluded.endpoint, model=excluded.model, stream=excluded.stream, revision=providers.revision+1, secret=NULL, runtime_limits=excluded.runtime_limits`)
+        .run('environment','environment',normalized,model,1,1,null,JSON.stringify(limits.data));
       this.envEnabled=true;
     }
   }
@@ -105,8 +119,8 @@ export class Providers implements ProviderGateway {
     const duplicate = this.store.db.prepare('SELECT id FROM providers WHERE alias=?').get(input.alias) as { id: string } | undefined;
     if (duplicate && duplicate.id !== keyId) throw new SafeError('CONFLICT', 'Provider alias already exists', 409);
     this.store.transaction(()=>{
-      this.store.db.prepare(`INSERT INTO providers VALUES (?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET alias=excluded.alias, endpoint=excluded.endpoint, model=excluded.model, stream=excluded.stream, revision=excluded.revision, secret=excluded.secret`)
-        .run(keyId,input.alias,endpoint,input.model,Number(input.stream),(old?.revision ?? 0)+1,secret);
+      this.store.db.prepare(`INSERT INTO providers (id,alias,endpoint,model,stream,revision,secret,runtime_limits) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET alias=excluded.alias, endpoint=excluded.endpoint, model=excluded.model, stream=excluded.stream, revision=excluded.revision, secret=excluded.secret, runtime_limits=excluded.runtime_limits`)
+        .run(keyId,input.alias,endpoint,input.model,Number(input.stream),(old?.revision ?? 0)+1,secret,JSON.stringify(input.runtimeLimits ?? (old ? limitsFor(old) : runtimeLimitsSchema.parse({}))));
       if (old?.endpoint!==endpoint) this.store.db.prepare('DELETE FROM provider_trust WHERE provider_id=?').run(keyId);
       if (!isLoopbackEndpoint(endpoint) && input.trustEndpoint)
         this.store.db.prepare('INSERT INTO provider_trust VALUES (?,?) ON CONFLICT(provider_id) DO UPDATE SET endpoint=excluded.endpoint').run(keyId,endpoint);
@@ -118,40 +132,48 @@ export class Providers implements ProviderGateway {
     const row = this.row(profile.id);
     this.requireTrust(this.dto(row));
     if (row.revision !== profile.revision) throw new SafeError('STALE', 'Provider changed since approval', 409);
-    const payload = buildChatPayload({model:row.model,stream:!!row.stream,system,input,context:extra?.context,memory:extra?.memory});
+    const limits=limitsFor(row);
+    const payload = buildChatPayload({model:row.model,stream:!!row.stream,system,input,context:extra?.context,memory:extra?.memory,maxOutputTokens:limits.maxOutputTokens});
     const body = JSON.stringify(payload);
     if (Buffer.byteLength(body) > 262144) throw new SafeError('LIMIT', 'Request exceeds 256 KiB', 422);
     const url = new URL(row.endpoint + '/chat/completions');
     const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
-    let address = '127.0.0.1';
-    if (!local) {
-      let addresses: { address: string; family: number }[];
-      try { addresses = await lookup(url.hostname, { all: true, family: 4 }); } catch { throw new SafeError('NETWORK', 'Provider DNS lookup failed', 502); }
-      if (!addresses.length || addresses.some(a => a.family !== 4 || denied.check(a.address, 'ipv4'))) return fail('Provider resolves to a private or reserved address');
-      address = addresses[0]!.address;
-    }
-    const key = row.id==='environment' ? this.envKey : row.secret ? this.store.decrypt(row.secret, row.id, row.endpoint) : undefined;
-    if (signal.aborted) throw new SafeError('CANCELLED', 'Cancelled');
-    const combined = AbortSignal.any([signal, AbortSignal.timeout(this.timeoutMs)]);
-    onSend(payload);
+    const timing=new CallLimits(limits,!!row.stream,this.clock,this.timeoutMs);
+    const combined=AbortSignal.any([signal,timing.signal]);
     let stage: 'connecting'|'reading'|'streaming' = 'connecting';
+    let response:import('node:http').IncomingMessage|undefined;
+    let request:import('node:http').ClientRequest|undefined;
+    const diagnostic=():Omit<FailureDiagnostic,'code'>=>({stage,elapsedMs:timing.elapsedMs,
+      phase:stage==='reading'?'reading':timing.phase});
     try {
-      const response = await new Promise<import('node:http').IncomingMessage>((resolve, reject) => {
-        const req = (url.protocol === 'https:' ? httpsRequest : httpRequest)(url, {
+      if (combined.aborted) throw new Error('Aborted');
+      let address = '127.0.0.1';
+      if (!local) {
+        const addresses=await abortable(lookup(url.hostname,{all:true,family:4}),combined);
+        if (!addresses.length || addresses.some(a => a.family !== 4 || denied.check(a.address, 'ipv4'))) return fail('Provider resolves to a private or reserved address');
+        address = addresses[0]!.address;
+      }
+      const key = row.id==='environment' ? this.envKey : row.secret ? this.store.decrypt(row.secret, row.id, row.endpoint) : undefined;
+      timing.check();
+      if (combined.aborted) throw new Error('Aborted');
+      onSend(payload);
+      response = await new Promise<import('node:http').IncomingMessage>((resolve, reject) => {
+        request = (url.protocol === 'https:' ? httpsRequest : httpRequest)(url, {
           method: 'POST', signal: combined,
           headers: { 'content-type': 'application/json', ...(key ? { authorization: 'Bearer ' + key } : {}) },
           lookup: (_host, _options, callback) => callback(null, address, 4)
         }, resolve);
-        req.on('error', reject); req.end(body);
+        request.on('error', reject); request.end(body);
       });
       if (response.statusCode !== 200) {
         const httpStatus=response.statusCode;
-        response.destroy();
-        throw new SafeError('PROVIDER_STATUS', 'Provider returned HTTP ' + httpStatus, 502, {stage, httpStatus});
+        throw new SafeError('PROVIDER_RESPONSE', 'Provider returned HTTP ' + httpStatus, 502, {...diagnostic(),httpStatus});
       }
       stage = row.stream ? 'streaming' : 'reading';
       let total = 0, output = '';
       const add = (s: string) => {
+        timing.check();
+        if (combined.aborted) throw new Error('Aborted');
         output += s;
         if (Buffer.byteLength(output) > 262144) throw new SafeError('LIMIT', 'Output exceeds 256 KiB', 422);
         if (s) onDelta(s);
@@ -166,8 +188,10 @@ export class Providers implements ProviderGateway {
       if (!row.stream) {
         const chunks: Buffer[] = [];
         for await (const chunk of response) { const b = Buffer.from(chunk); total += b.length; if (total > 1048576) throw new SafeError('LIMIT', 'Response too large'); chunks.push(b); }
-        const data = z.object({ choices: z.array(z.object({ message: z.object({ content: z.string() }), finish_reason: z.string() })).min(1), usage: z.unknown().optional() }).parse(JSON.parse(Buffer.concat(chunks).toString('utf8')));
-        if (data.choices[0]!.finish_reason !== 'stop') throw new SafeError('TRUNCATED', 'Provider did not finish normally', 502);
+        const parsed:unknown=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        if (parsed && typeof parsed==='object' && 'error' in parsed) throw new SafeError('PROVIDER_RESPONSE','Provider reported a response error',502);
+        const data = z.object({ choices: z.array(z.object({ message: z.object({ content: z.string() }), finish_reason: z.string() })).min(1), usage: z.unknown().optional() }).parse(parsed);
+        if (data.choices[0]!.finish_reason !== 'stop') throw new SafeError('INVALID_RESPONSE', 'Provider did not finish normally', 502);
         add(data.choices[0]!.message.content); usage(data.usage);
       } else {
         const decoder = new TextDecoder();
@@ -175,13 +199,25 @@ export class Providers implements ProviderGateway {
         const consume = (frame: string) => {
           const data = frame.split('\n').filter(l => l.startsWith('data:')).map(l => l.slice(5).replace(/^ /, '')).join('\n');
           if (!data) return;
-          if (done) throw new SafeError('STREAM', 'Unexpected data after stream end', 502);
+          if (done) throw new SafeError('INVALID_STREAM', 'Unexpected data after stream end', 502);
           if (data === '[DONE]') { done = true; return; }
-          const chunk = z.object({ choices: z.array(z.object({ delta: z.object({ content: z.string().nullable().optional() }).optional(), finish_reason: z.string().nullable().optional() })), usage: z.unknown().optional() }).parse(JSON.parse(data));
+          const parsed:unknown=JSON.parse(data);
+          if (parsed && typeof parsed==='object' && 'error' in parsed) throw new SafeError('PROVIDER_RESPONSE','Provider reported a stream error',502);
+          const chunk = z.object({ choices: z.array(z.object({ delta: z.object({
+            content: z.string().nullable().optional(), reasoning_content:z.string().nullable().optional(),
+            reasoning:z.string().nullable().optional()
+          }).optional(), finish_reason: z.string().nullable().optional() })), usage: z.unknown().optional() }).parse(parsed);
           const choice = chunk.choices[0];
-          if (choice?.delta?.content) { if (finish) throw new SafeError('STREAM', 'Unexpected content after finish', 502); add(choice.delta.content); }
+          const delta=choice?.delta;
+          // Reasoning deltas count as generation progress but are never exposed or stored.
+          if (delta && (delta.content?.length || delta.reasoning_content?.length || delta.reasoning?.length)) {
+            if (finish) throw new SafeError('INVALID_STREAM','Unexpected content after finish',502);
+            timing.progress();
+            if (combined.aborted) throw new Error('Aborted');
+            if (delta.content) add(delta.content);
+          }
           if (choice?.finish_reason) {
-            if (choice.finish_reason !== 'stop') throw new SafeError('TRUNCATED', 'Provider did not finish normally', 502);
+            if (choice.finish_reason !== 'stop') throw new SafeError('INVALID_STREAM', 'Provider did not finish normally', 502);
             finish = true;
           }
           usage(chunk.usage);
@@ -195,20 +231,33 @@ export class Providers implements ProviderGateway {
           while ((split = pending.indexOf('\n\n')) >= 0) { const frame = pending.slice(0, split); pending = pending.slice(split + 2); consume(frame); }
         }
         pending += decoder.decode();
-        if (pending.trim() || !done || !finish) throw new SafeError('STREAM', 'Incomplete provider stream', 502);
+        if (pending.trim() || !done || !finish) throw new SafeError('INVALID_STREAM', 'Incomplete provider stream', 502);
       }
-      if (!output.trim()) throw new SafeError('EMPTY', 'Provider returned empty text', 502);
+      if (!output.trim()) throw new SafeError('INVALID_RESPONSE', 'Provider returned empty text', 502);
+      timing.check();
+      if (combined.aborted) throw new Error('Aborted');
       return output;
     } catch (e) {
+      if (signal.aborted) throw new SafeError('CANCELLED', 'Cancelled by operator', 400, diagnostic());
+      if (timing.reason) {
+        const total=timing.reason==='REQUEST_DEADLINE';
+        const ms=total ? (this.timeoutMs ?? limits.requestDeadlineSeconds*1000) : limits.streamInactivitySeconds*1000;
+        const message=total ? `Inference exceeded the configured ${ms/1000}-second request deadline.` :
+          `Inference exceeded the configured ${ms/1000}-second stream inactivity timeout.`;
+        throw new SafeError(timing.reason,message,504,{...diagnostic(),timeoutMs:ms});
+      }
       if (e instanceof SafeError) {
-        if (!e.diagnostic) e.diagnostic={stage};
+        if (!e.diagnostic) e.diagnostic=diagnostic();
         throw e;
       }
-      if (signal.aborted) throw new SafeError('CANCELLED', 'Cancelled', 400, {stage});
-      if (combined.aborted) throw new SafeError('TIMEOUT', 'Provider timed out', 504, {stage, timeoutMs:this.timeoutMs});
       if (e instanceof SyntaxError || e instanceof z.ZodError)
-        throw new SafeError('INVALID_RESPONSE', 'Provider returned an invalid response', 502, {stage});
-      throw new SafeError('NETWORK', 'Provider response or connection failed', 502, {stage});
+        throw new SafeError(stage==='streaming'?'INVALID_STREAM':'INVALID_RESPONSE','Provider returned an invalid response',502,diagnostic());
+      if (stage==='streaming') throw new SafeError('INVALID_STREAM','Provider stream ended unexpectedly',502,diagnostic());
+      throw new SafeError('PROVIDER_CONNECTION', 'Provider connection failed', 502, diagnostic());
+    } finally {
+      timing.dispose();
+      response?.destroy();
+      request?.destroy();
     }
   }
 }
