@@ -36,3 +36,20 @@ test('runtime summaries use snapshot membership and only scheduled attempts',()=
   assert.equal(groupSummary(f,{...run,attempts:[{nodeId:f.members[0]!,status:'cancelled',inputs:{}}]}).status,'cancelled');
   assert.equal(groupSummary(f,{...run,groups:undefined}).status,'idle');
 });
+
+import { copyFragment, parseFragment, pasteFragment } from '../../apps/web/src/features/graph-clipboard/index.ts';
+test('group clipboard includes members and remaps identities across workflows',()=>{
+  const g=graph(), r=createRegistry();
+  const f=createFrame(g,g.nodes.slice(0,2).map(n=>n.id),'frame');
+  g.groups=[f];g.edges[0]!.enabled=false;
+  const text=copyFragment(g,[],[f.id]);
+  const fragment=parseFragment(text,r.catalog(),r.types.catalog());
+  let counter=0;
+  const pasted=pasteFragment(fragment,g,r.catalog(),false,{x:20,y:30},()=>String(++counter));
+  assert.equal(pasted.groups.length,1);
+  assert.notEqual(pasted.groups[0]!.id,f.id);
+  assert.deepEqual(pasted.groups[0]!.members,pasted.nodes.map(n=>n.id));
+  assert.equal(pasted.edges[0]!.enabled,false);
+  assert.equal(parseFragment(copyFragment(g,[f.members[0]!]),r.catalog(),r.types.catalog()).groups,undefined);
+  assert.throws(()=>parseFragment(text.replace('"members":[','"members":["missing",'),r.catalog(),r.types.catalog()));
+});

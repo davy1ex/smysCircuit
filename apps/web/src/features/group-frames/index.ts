@@ -34,10 +34,11 @@ export function groupSummary(group:GroupFrame, run?:Run):{status:NodeStatus|'idl
   const snapshot=run?.groups?.find(g=>g.id===group.id);
   if(!run || !snapshot) return {status:'idle',completed:0,total:0};
   const attempts=run.attempts.filter(a=>snapshot.members.includes(a.nodeId));
-  const status=(['failed','waiting_for_human','running','interrupted','cancelled','queued','succeeded','skipped'] as NodeStatus[])
+  const status=(['failed','waiting_for_human','running','interrupted','cancelled','queued','skipped','succeeded'] as NodeStatus[])
     .find(s=>attempts.some(a=>a.status===s)) ?? 'idle';
   const active=attempts.find(a=>a.status==='running' || a.status==='waiting_for_human' || a.status==='failed');
-  return {status,completed:attempts.filter(a=>a.status==='succeeded').length,total:attempts.length,active:active?.nodeId};
+  const terminalStatus=(status==='skipped' || status==='queued') && (run.status==='cancelled' || run.status==='interrupted') ? run.status : status;
+  return {status:terminalStatus,completed:attempts.filter(a=>a.status==='succeeded').length,total:attempts.length,active:active?.nodeId};
 }
 
 export { FrameCard } from './frame.tsx';

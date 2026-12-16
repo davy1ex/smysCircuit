@@ -1,4 +1,4 @@
-import { NodeResizer } from '@xyflow/react';
+import { NodeResizer, useViewport } from '@xyflow/react';
 import type { Node, NodeProps } from '@xyflow/react';
 import type { GroupFrame, NodeStatus } from '@circuits/contracts';
 
@@ -6,8 +6,9 @@ export type FrameFlowNode=Node<{frame:GroupFrame;summary:{status:NodeStatus|'idl
   resize:(id:string,position:{x:number;y:number},size:{width:number;height:number})=>void},'frame'>;
 export function FrameCard({data,selected}:NodeProps<FrameFlowNode>) {
   const {frame,summary,resize}=data;
+  const {zoom}=useViewport();
   return <div className={'group-frame '+frame.color+' '+summary.status+(selected?' frame-selected':'')}
-    style={{'--frame-opacity':frame.opacity} as React.CSSProperties}>
+    style={{'--frame-opacity':frame.opacity,'--group-title-size':Math.min(40,Math.max(20,12/zoom))+'px'} as React.CSSProperties}>
     <NodeResizer isVisible={selected} minWidth={160} minHeight={100} maxWidth={20000} maxHeight={20000}
       onResizeEnd={(_,p)=>resize(frame.id,{x:p.x,y:p.y},{width:p.width,height:p.height})}/>
     <header className="group-header"><strong>{frame.title}</strong>
