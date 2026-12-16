@@ -1,6 +1,6 @@
 # Thinking Circuits
 
-A local visual workbench for wiring, running and inspecting explicit LLM workflows. The C002.3 workspace supports typed connections, ordered context, reusable prompts, scoped execution, pins, streaming inspection and portable definitions. Controlled Amnesia, Internet Argument Machine, Broken Telephone and the diagnostic Context Laboratory are available as editable examples with a configured provider. Human Interlock and Brain Gym provide durable operator interaction. Copium Detector remains planned.
+A local visual workbench for wiring, running and inspecting explicit LLM workflows. The workspace supports typed connections, ordered context, reusable prompts, scoped execution, pins, streaming inspection and portable definitions. Eight editable examples cover basic inference, explicit inputs, controlled comparisons and durable human interaction. Context Laboratory is available under Diagnostics. Copium Detector remains planned.
 
 ## Launch
 
@@ -18,7 +18,7 @@ Data defaults to ~/.thinking-circuits. CIRCUITS_DATA_DIR selects a dedicated own
 
 ## Workbench
 
-Use New to create a circuit or open an example. Drag node headers, connect handles or use the keyboard-accessible port buttons. Double-click empty canvas to add a component, or press / to search the library. Select a wire to toggle it, including with T. Cmd/Ctrl+S flushes saves and Cmd/Ctrl+Enter runs. Select a node for inspection, scoped runs, replay and eligible pins. The inspector shows inputs, outputs, execution details and the raw logical request. The console displays recorded events.
+Use New to create a circuit or open an example. See the [workflow demos](docs/WORKFLOW_DEMOS.md) for the full inventory, provider setup and manual acceptance checklist. Drag node headers, connect handles or use the keyboard-accessible port buttons. Double-click empty canvas to add a component, or press / to search the library. Select a wire to toggle it, including with T. Cmd/Ctrl+S flushes saves and Cmd/Ctrl+Enter runs. Select a node for inspection, scoped runs, replay and eligible pins. The inspector shows inputs, outputs, execution details and the raw logical request. The console displays recorded events.
 
 Human Interlock pauses inside the node for approval, editing or rejection. Brain Gym requires a human answer. A waiting run occupies the single execution slot and survives server restart. Stop cancels only the owning workflow’s run.
 
@@ -41,7 +41,7 @@ Development serves the UI on 127.0.0.1:5173 and API on port 4317. Tests use isol
 - [Domain model](docs/DOMAIN_MODEL.md), [execution](docs/EXECUTION.md), [state](docs/STATE_MANAGEMENT.md), [data protocol](docs/DATA_PROTOCOL.md)
 - [Component contract](docs/COMPONENT_CONTRACT.md), [development guide](docs/COMPONENT_DEVELOPMENT.md), [catalog](docs/NODE_CATALOG.md)
 - [Persistence](docs/PERSISTENCE.md), [API](docs/API.md), [security](docs/SECURITY.md), [workflow format](docs/WORKFLOW_FORMAT.md)
-- [Human interaction](docs/HUMAN_INTERACTION.md), [recording plan](docs/RECORDING_PLAN.md)
+- [Human interaction](docs/HUMAN_INTERACTION.md), [workflow demos](docs/WORKFLOW_DEMOS.md), [recording plan](docs/RECORDING_PLAN.md)
 - [Feature matrix](docs/FEATURE_MATRIX.md), [testing](docs/TESTING.md), [status](docs/STATUS.md), [handoff](HANDOFF.md)
 - [Roadmap](docs/ROADMAP.md), [PRD](docs/PRD.md), [design](docs/DESIGN.md), [UX](docs/UX.md), [video scenarios](docs/VIDEO_MVP.md)
 - [Agent contract](AGENTS.md), [contributing](CONTRIBUTING.md), [decisions](docs/DECISIONS.md), [acceptance](docs/ACCEPTANCE.md), [changelog](CHANGELOG.md)

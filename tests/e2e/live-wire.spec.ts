@@ -5,7 +5,7 @@ test('production canvas configures, runs and inspects a real fixture stream',asy
   const f=await fixture('stream');
   try {
     await page.goto('/');
-    await expect(page.getByRole('tab',{selected:true})).toHaveText('Live wire');
+    await expect(page.getByRole('tab',{selected:true})).toHaveText('Hello Intelligence');
     await expect(page.locator('.document-editor.visible .react-flow__node')).toHaveCount(3);
     await expect(page.locator('.document-editor.visible .react-flow__edge')).toHaveCount(2);
     await page.getByRole('button',{name:'Providers',exact:true}).click();
@@ -34,7 +34,7 @@ test('production canvas configures, runs and inspects a real fixture stream',asy
     await page.getByRole('button',{name:'Raw',exact:true}).click();
     await expect(page.locator('.document-editor.visible .inspector-content')).toContainText('fixture-model');
     await page.getByRole('button',{name:'Inputs',exact:true}).click();
-    await expect(page.locator('.document-editor.visible .inspector-content')).toContainText('explicit input');
+    await expect(page.locator('.document-editor.visible .inspector-content')).toContainText('Moon');
     await page.reload();
     await expect(page.locator('.document-editor.visible .viewer-scroll')).toContainText('Exact text.');
     await expect(page.locator('.document-editor.visible').getByLabel('LLM Inference provider').locator('option:checked')).toHaveText('demo-model · fixture-model');
@@ -45,7 +45,7 @@ test('production canvas configures, runs and inspects a real fixture stream',asy
 });
 test('editing and dragging do not execute, and blank circuits can be assembled',async({page})=>{
   await page.goto('/');
-  await expect(page.getByRole('textbox',{name:'Task Text',exact:true})).toHaveValue(/explicit input|Edited task/);
+  await expect(page.getByRole('textbox',{name:'Task Text',exact:true})).toHaveValue(/Moon|Edited task/);
   await page.getByRole('textbox',{name:'Task Text',exact:true}).fill('Edited task');
   await expect(page.getByRole('textbox',{name:'Task Text',exact:true})).toHaveValue('Edited task');
   await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();

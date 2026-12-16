@@ -25,11 +25,13 @@ function readPreferences():Preferences|undefined {
 }
 const blank=(name:string):Workflow=>({formatVersion:1,name,nodes:[],edges:[],bindings:[],viewport:{x:0,y:0,zoom:1}});
 const examples=[
-  ['human-interlock',"Human Interlock — I Didn't Ask You To"],
-  ['brain-gym','Brain Gym — Think Before Asking AI'],
+  ['hello-intelligence','Hello Intelligence'],
+  ['chatgpt-disassembled','ChatGPT Disassembled'],
   ['controlled-amnesia','Controlled Amnesia'],
   ['internet-argument-machine','Internet Argument Machine'],
-  ['broken-telephone','Broken Telephone']
+  ['broken-telephone','Broken Telephone'],
+  ['human-interlock',"I Didn't Ask You To"],
+  ['brain-gym','Brain Gym']
 ] as const;
 const diagnostic=['context-laboratory','Context Laboratory'] as const;
 
@@ -104,12 +106,11 @@ export function Workspace() {
   }
   async function create(example?:string) {
     if(working) return;
-    setWorking(true);
+    setWorking(true);setNotice('');
     try {
       const graph=example ? await api<Workflow>('/examples/'+example) : blank(name.trim() || 'Untitled circuit');
       const r=await api<WorkflowRecord>('/workflows','POST',{graph});
       opened(r);setNewDialog(false);
-      if(example) setNotice('Example opened as an independent workflow. Select a local provider before running.');
     } catch(e) {setNotice(message(e));} finally {setWorking(false);}
   }
   async function getCurrent(id:string) {

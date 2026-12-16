@@ -82,7 +82,7 @@ Physical trackpad behavior, actual provider compatibility and owner acceptance r
 
 ## Inventory exceptions
 
-The prompts/role-seeds.md text and PromptLibrary templates are separate copies. Runtime builtins come from library.ts, so editing the seed file does not update them. examples/profile files are sample material without a profile reader. The Human Interlock and Copium Detector JSON files are design fixtures. Historical capture scripts and slice plans remain as evidence and are not runtime entry points. No application module was removed.
+The prompts/role-seeds.md text and PromptLibrary templates are separate copies. Runtime builtins come from library.ts, so editing the seed file does not update them. examples/profile files are sample material without a profile reader. At the audited checkpoint, Human Interlock and Copium Detector JSON files were design fixtures. Human Interlock is now implemented, and the planned Copium Detector is kept in examples/planned. Historical capture scripts and slice plans remain as evidence and are not runtime entry points. No application module was removed.
 
 The old C001 plan and historical handoff describe earlier scope. The current catalog and API references supersede their implementation claims. The prior design documents describe targets such as separate attempt storage, gate persistence and file access that do not exist in the current schema.
 

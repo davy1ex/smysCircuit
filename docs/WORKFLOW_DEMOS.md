@@ -1,0 +1,126 @@
+# Workflow demos
+
+This collection covers the implemented workbench through C003. Open a template to create an independent, editable workflow. The portable definitions live in [examples/workflows](../examples/workflows). Context Laboratory is under Diagnostics. Copium Detector is planned material and is unavailable for execution.
+
+## Launch and configure
+
+1. Use Node 24. From the repository root run `npm ci`, `npm run build` and `npm start`. Open [the workbench](http://127.0.0.1:4317).
+2. Under **Providers**, choose an existing OpenAI-compatible profile or configure one with its base URL and exact model ID. For LM Studio, use the base URL and model identifier displayed by its local server. An example base URL is `http://localhost:1234/v1`. The adapter appends `/chat/completions`. Trust an external destination explicitly when configuring it. Keep credentials out of screenshots and exported text.
+3. Choose **New** and the named example, or open **Workflows** and choose it under Examples or Diagnostics. Opening creates a new workflow and starts no inference. Select the profile on **LLM Inference** in Hello Intelligence, or on **Shared model** in the other examples. An unbound model is shown as missing configuration. The portable alias is a local reference, not a provider or credential.
+4. Review the inputs and call count, then choose **Run** when ready to authorize inference. A configured trusted provider receives the connected inputs. Private external transfers require separate authorization. Opening, editing, exporting and importing do not call the model. The provider connection test is a separate live request.
+5. Edit node controls on the canvas. Select a node and open the inspector for resolved inputs, output and the logical request. Select a wire and toggle it with T where appropriate. Use Fit View or zoom to inspect larger graphs. Runs use the latest editor state and autosave preserves revisions.
+
+Use **Workflows** to duplicate or reopen a circuit. Multiple tabs retain independent edits and viewports. **Export** produces portable JSON, and **Import** opens a new workflow. Review embedded text before sharing. Local provider bindings, pins and run history stay local. Select a provider again after importing.
+
+The application guarantees the connections, input boundaries and lifecycle described below. Model wording, quality, adherence and agreement can vary. Recording moments are suggestions for observed behavior. Show actual results and failures, and never describe fixture output as live inference.
+
+## 01 — Hello Intelligence
+
+[Portable definition](../examples/workflows/01-hello-intelligence.json) · [Layout](images/c0034-hello-intelligence.png)
+
+- **Purpose and structure** — A minimal Text Input → LLM Inference → Markdown Viewer circuit.
+- **Provider** — Select a profile on LLM Inference. One model call is planned.
+- **Run and change** — Run the Moon question, then replace it with a short question of your own and run again.
+- **Inspect** — Compare the input and system instruction with the rendered response and the recorded request.
+- **Invariant** — The viewer receives the inference response. No hidden conversation is added.
+- **Recording** — Start on the whole circuit, run it, then open the request and output.
+- **Limit** — The answer and formatting depend on the model.
+
+## 02 — ChatGPT Disassembled
+
+[Portable definition](../examples/workflows/02-chatgpt-disassembled.json) · [Layout](images/c0034-chatgpt-disassembled.png)
+
+- **Purpose and structure** — Independent user question, system instructions, reference context, explicit messages and shared model feed one inference and its viewer.
+- **Provider** — Select a profile on Shared model. One call is planned.
+- **Run and change** — Run the library question. Edit staffing notes or explicit messages independently, then run again. Disable an optional input wire to compare.
+- **Inspect** — Open each source and the inference request. System instructions, ordered context and explicit messages occupy distinct inputs.
+- **Invariant** — Only connected sources enter the request. No global chat history is included.
+- **Recording** — Reveal each source in turn, then inspect the assembled request.
+- **Limit** — This illustrates explicit request assembly, not the internal implementation of any hosted chat product.
+
+## 03 — Controlled Amnesia
+
+[Portable definition](../examples/workflows/03-controlled-amnesia.json) · [Layout](images/c0034-controlled-amnesia.png)
+
+- **Purpose and structure** — Two independent critics share a neutral question, critic instructions and model. Only the opinion-aware branch receives the fictional standing-desk opinion through a context adapter. Each has a viewer.
+- **Provider** — Select Shared model. Two calls are planned for a full run.
+- **Run and change** — Run both branches. Edit the opinion or toggle the context wire into Opinion-aware critic and run again. Reconnect it to repeat.
+- **Inspect** — Compare the two requests and the separate outputs. Verify that the disabled context is absent.
+- **Invariant** — The blind branch never receives the opinion through this graph. Both branches share the same question and instructions.
+- **Recording** — Cut the context wire and show the request before and after.
+- **Limit** — The critics may agree or disagree. A difference alone does not establish bias or improvement.
+
+## 04 — Internet Argument Machine
+
+[Portable definition](../examples/workflows/04-internet-argument-machine.json) · [Layout](images/c0034-internet-argument-machine.png)
+
+- **Purpose and structure** — Independent for and against arguments about a fictional bell tower feed a text collector and a separate reasoning evaluator. Three viewers display both arguments and the evaluation.
+- **Provider** — Select Shared model. Three calls are planned.
+- **Run and change** — Run the debate, then change the fictional proposal or the role instructions and repeat.
+- **Inspect** — Open the argument viewers and the evaluator request. The collector supplies the arguments in order.
+- **Invariant** — The evaluator receives the two argument texts and its own instructions. No operator preference is supplied.
+- **Recording** — Show the two arguments beside the evaluator’s assessment.
+- **Limit** — The model may make weak arguments or infer a preference. Evaluator neutrality is a prompt goal, not a quality guarantee.
+
+## 05 — Broken Telephone
+
+[Portable definition](../examples/workflows/05-broken-telephone.json) · [Layout](images/c0034-broken-telephone.png)
+
+- **Purpose and structure** — Five serial LLM relays reinterpret the preceding text. Original input and final interpretation have separate viewers.
+- **Provider** — Select Shared model. Five calls are planned.
+- **Run and change** — Run the museum announcement. Change the requirements to another short task with checkable constraints and repeat.
+- **Inspect** — Expand each relay’s output and check whether the final instruction still asks for three lines, free Friday entry, the blue entrance and no exclamation marks.
+- **Invariant** — Each relay receives the preceding response. The original task is not separately fed to later relays.
+- **Recording** — Follow one requirement across the relays and check the final viewer.
+- **Limit** — The relays rewrite the task without performing it. Drift is possible but not guaranteed. They can omit or misread instructions.
+
+## 06 — I Didn't Ask You To
+
+[Portable definition](../examples/workflows/06-human-interlock.json) · [Layout](images/c0034-human-interlock.png)
+
+- **Purpose and structure** — User Input → Task Decoder → Human Interlock → Executor → Markdown Viewer. The shared model feeds both inference nodes.
+- **Provider** — Select Shared model. A full approved run plans two calls. Rejection stops after the decoder.
+- **Run and change** — Run the discussion request. Review the proposal, edit it and approve. Repeat with original approval and rejection. While waiting, switch tabs or restart the server with the same data directory.
+- **Inspect** — Check the pending request, queued executor and exact approved text in the executor input. Stop cancels the owning run.
+- **Invariant** — The executor cannot run before approval. An edited approval supplies the exact reviewed text. A rejection makes no executor call. Waiting persists across restart.
+- **Recording** — Show the pause, edit, approval and downstream request, then demonstrate rejection.
+- **Limit** — The decoder can misunderstand the task. The executor produces text and has no external action tools. Waiting occupies the single execution slot.
+
+## 07 — Brain Gym
+
+[Portable definition](../examples/workflows/07-brain-gym.json) · [Layout](images/c0034-brain-gym.png)
+
+- **Purpose and structure** — Exercise Generator → Human Response → Answer Evaluator → Feedback, with a topic source, shared model and original-exercise context adapter.
+- **Provider** — Select Shared model. Two calls are planned when the answer is submitted.
+- **Run and change** — Run the exercise, solve the equation and submit your reasoning. Repeat with a different answer. If changing the topic, update the generator instructions to keep the answer independently checkable.
+- **Inspect** — Check the generated question, human response and evaluator request. For the requested equation `3x + 5 = 20`, the answer is `x = 5`.
+- **Invariant** — Evaluation waits for the actual response. The evaluator receives the original generated exercise as context and the submitted answer as input. The generator is instructed to hide the solution.
+- **Recording** — Pause on the question, enter reasoning and reveal feedback.
+- **Limit** — A model can reveal a solution early or evaluate incorrectly. Check the generated question before using the expected answer. No educational benefit is established by the demo.
+
+## 08 — Context Laboratory
+
+[Portable definition](../examples/workflows/08-context-laboratory.json) · [Layout](images/c0034-context-laboratory.png)
+
+- **Purpose and structure** — Diagnostic example with ordered field notes, a text-to-context adapter, a context merge and two inference branches with shared question, instructions and model.
+- **Provider** — Select Shared model. Two calls are planned for a full run.
+- **Run and change** — Run from Diagnostics. Reorder the merged sources, edit a note or toggle the context connection and rerun.
+- **Inspect** — Compare ordered documents, provenance, sensitivity and hashes in the resolved context and inspect both serialized requests. Check the context-free branch.
+- **Invariant** — Context is ordered resolved text with application-computed hashes. The disconnected branch has no context from the merge. Source sensitivity is preserved.
+- **Recording** — Use for a technical close-up of ordering and request isolation.
+- **Limit** — This is a diagnostic workflow. Private context sent to an external provider requires separate plan-bound authorization.
+
+## Manual live-model acceptance
+
+The owner should authorize the destination, model and maximum number of requests before live review. A full pass through all eight examples plans 18 calls before repeats or connection tests. Record actual calls, errors, duration and usage only when reported.
+
+- [ ] Launch with a dedicated data directory. Open each example without a provider call and select the intended profile.
+- [ ] Verify readable layout, keyboard navigation, mouse connections and physical trackpad pan and zoom. Open multiple copies, edit independently and export/import.
+- [ ] Run 01–02 and inspect each resolved input and response.
+- [ ] Run 03 with and without context. Compare actual requests and outputs.
+- [ ] Run 04 and inspect both arguments and the evaluator request.
+- [ ] Run 05 and check each explicit requirement against the final text.
+- [ ] Run 06 with edited approval, original approval and rejection. Restart while waiting and verify exact downstream input after approval.
+- [ ] Run 07, check the question independently and submit a response. Inspect the exercise context and answer.
+- [ ] Run 08 if diagnostic review is needed. Verify ordering, provenance and isolation.
+- [ ] Capture actual outcomes and limitations without credentials or personal information. Record owner acceptance separately from automated checks.

@@ -42,3 +42,7 @@ The current architecture references describe C002.2 at f611a62. Consult docs/ARC
 ## C003 checkpoint
 
 C003 is owner-approved for implementation and awaits owner acceptance. Human interaction uses the registered component contract, durable SQLite continuation and single-use actions. Keep the global sequential slot occupied while waiting. Partial runs and pins cannot reuse an interlock or its descendants to authorize new work. See docs/HUMAN_INTERACTION.md. C004 requires separate owner approval.
+
+## User-facing acceptance and recording
+
+Every future user-facing feature slice must include automated verification, an accessible demonstration workflow where applicable, manual acceptance instructions, portable example files and recording notes when relevant. A test fixture alone is insufficient as a user-facing demonstration. Keep the example inventory and acceptance guide current in docs/WORKFLOW_DEMOS.md and docs/ACCEPTANCE.md. Use configured providers without automatic inference. Obtain owner approval before live calls. C003.4 ends at recording preparation. C004 requires separate approval.

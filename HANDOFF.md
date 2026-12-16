@@ -1,3 +1,36 @@
+# C003.4 acceptance and recording handoff
+
+The [workflow demos guide](docs/WORKFLOW_DEMOS.md) contains the complete inventory, portable files, layout screenshots, per-example review steps and the manual live-model checklist. Seven examples appear under Examples and Context Laboratory appears under Diagnostics.
+
+## Launch and review
+
+Use Node 24 on macOS. Run `npm ci && npm run build && npm start` from the repository root, then open [the workbench](http://127.0.0.1:4317). Configure or select an approved OpenAI-compatible profile under Providers. Open an example from New or Workflows. Select the profile on LLM Inference for Hello Intelligence and on Shared model for the other examples. Opening a template creates an independent workflow and makes no inference call.
+
+Review the inputs and authorize the planned requests by clicking Run. Use the guide to inspect inputs, compare outputs and test human approval, editing and rejection. Export and import to check portability. Live calls require the owner's approval of the destination, model and request budget. The guide includes an 18-call full-pass estimate before repeats.
+
+## Inventory and layouts
+
+| Example | Planned calls | Layout |
+|---|---:|---|
+| Hello Intelligence | 1 | [Screenshot](docs/images/c0034-hello-intelligence.png) |
+| ChatGPT Disassembled | 1 | [Screenshot](docs/images/c0034-chatgpt-disassembled.png) |
+| Controlled Amnesia | 2 | [Screenshot](docs/images/c0034-controlled-amnesia.png) |
+| Internet Argument Machine | 3 | [Screenshot](docs/images/c0034-internet-argument-machine.png) |
+| Broken Telephone | 5 | [Screenshot](docs/images/c0034-broken-telephone.png) |
+| I Didn't Ask You To | 2 on approval | [Screenshot](docs/images/c0034-human-interlock.png) |
+| Brain Gym | 2 after response | [Screenshot](docs/images/c0034-brain-gym.png) |
+| Context Laboratory | 2 | [Screenshot](docs/images/c0034-context-laboratory.png) |
+
+Screenshots show production layouts with a local fixture profile selected and no inference. Context Laboratory is diagnostic. Copium Detector remains planned in examples/planned.
+
+## Evidence and limits
+
+[Status](docs/STATUS.md) records the clean offline install, lint, typecheck, 37 automated tests, build and 17 production browser tests. The browser test checks node bounds and example creation without provider calls. The build retains the Vite chunk-size warning.
+
+No live inference was performed. Model quality, adherence and compatibility with the owner's live endpoint remain unverified. Physical trackpad testing and owner acceptance remain pending. The collection uses a shared model source where possible, with an inline model selector in the minimal first example. The example-open success notice was removed because it obstructed canvas controls. No C004 work, push, publication or tag is included.
+
+---
+
 # C003 review handoff
 
 Human Interlock and Brain Gym are implemented. The runtime persists pending requests and frozen continuation state, accepts a single validated action, and resumes the original snapshot. Waiting occupies the global slot. Active work interrupted by a crash is not retried. Human decisions are local execution evidence and stay out of portable definitions.

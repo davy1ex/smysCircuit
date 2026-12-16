@@ -7,7 +7,7 @@ import { validateGraph } from '../../apps/server/src/modules/workflows/domain/gr
 import { normalizeEndpoint } from '../../apps/server/src/modules/providers/infrastructure/provider.ts';
 import type { Workflow } from '@circuits/contracts';
 
-const example = () => JSON.parse(readFileSync('examples/workflows/00-live-wire.json','utf8')) as Workflow;
+const example = () => JSON.parse(readFileSync('examples/workflows/01-hello-intelligence.json','utf8')) as Workflow;
 test('registry rejects duplicate identities and validates configurations',()=>{
   const r = new ComponentRegistry().register(textComponent);
   assert.throws(()=>r.register(textComponent),/Duplicate/);

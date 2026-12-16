@@ -87,3 +87,16 @@ Physical trackpad behavior and owner acceptance remain pending. See [Status](STA
 | HI-06 | Historical pin and replay rejection after rewiring in interlock-restart.test |
 
 Owner review, physical trackpad testing and live model verification remain pending. See [Status](STATUS.md).
+
+## C003.4 — Recording collection
+
+| ID | Evidence |
+|---|---|
+| RC-01 | All eight templates validate and instantiate independently in circuit.test. |
+| RC-02 | Provider binding, planned call counts and dependency execution are checked against the local fixture. |
+| RC-03 | Human waiting and exact approved input are covered by the collection and existing interlock tests. |
+| RC-04 | Export/import, unchanged templates and independent copies are checked in circuit.test and workspace.spec. |
+| RC-05 | The production browser opens every example and selects the shared provider without inference in recording-collection.spec. |
+| RC-06 | The [manual guide](WORKFLOW_DEMOS.md) covers each example, recording moments and live review. Owner review remains pending. |
+
+Every future user-facing feature slice must include automated verification, an accessible demonstration workflow where applicable, manual acceptance instructions, portable example files and recording notes when relevant. A test fixture alone does not satisfy the demonstration requirement.

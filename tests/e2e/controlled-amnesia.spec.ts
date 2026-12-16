@@ -24,7 +24,7 @@ test('Controlled Amnesia isolates context and supports prompt reuse and portabil
     await page.getByRole('button',{name:'Run',exact:true}).click();
     await expect(page.locator('.document-editor.visible .run-state')).toContainText('succeeded');
     expect(f.requests).toHaveLength(2);
-    const opinion='I think this idea is absolutely brilliant';
+    const opinion='I love standing desks';
     const bodies=f.requests.map(r=>JSON.stringify(r.body));
     expect(bodies.filter(b=>b.includes(opinion))).toHaveLength(1);
     await expect(page.locator('.document-editor.visible .viewer-scroll')).toHaveCount(2);

@@ -1,5 +1,23 @@
 # Status
 
+## C003.4 — User acceptance and recording collection
+
+**TECHNICALLY VERIFIED / OWNER REVIEW PENDING.** Node 24.24.0 on macOS. No live inference was performed.
+
+| Command | Actual result |
+|---|---|
+| `npm ci --offline` | PASS, 308 packages, zero reported vulnerabilities. npm warned about esbuild and fsevents install scripts. |
+| `npm run check` | PASS, lint, typecheck and 37 unit, integration and architecture tests. |
+| `npm run build` | PASS, existing Vite chunk-size warning for the 740 kB main bundle. |
+| `CAPTURE_C0034=1 npm run test:e2e` | PASS, 17 production browser tests. Eight layouts captured at 1920×1080 with a local fixture profile and no inference. |
+
+The collection tests verify all eight templates, independent copies, explicit provider binding, planned call counts, execution, human waiting and exact input, portable roundtrip and template immutability. The production browser checks example access, binding and non-overlapping node bounds. An initial capture exposed a success notice obstructing canvas controls. The notice was removed and the browser test passed. A layout overlap was corrected before the final captures.
+
+See [Workflow demos](WORKFLOW_DEMOS.md) for the inventory, screenshots and manual live-model checklist. Physical trackpad testing, live model verification and owner product acceptance remain pending. No push, publication, tag or C004 work was performed.
+
+---
+
+
 ## C003 — Human Interlock & Human-in-the-Loop
 
 **TECHNICALLY VERIFIED / OWNER REVIEW PENDING.** Node 24.24.0 on macOS. No live inference was performed.

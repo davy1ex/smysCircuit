@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "name": "Human Interlock — I Didn't Ask You To",
+  "name": "I Didn't Ask You To",
   "nodes": [
     {
       "id": "input",
@@ -21,12 +21,12 @@
       "version": "1.0.0",
       "label": "Task Decoder",
       "position": {
-        "x": 320,
+        "x": 360,
         "y": 0
       },
       "config": {
         "modelMode": "inline",
-        "profileAlias": "demo-model",
+        "profileAlias": "",
         "systemMode": "inline",
         "systemPrompt": "Interpret the incoming request without expanding its scope. Return a concise, readable proposal with these headings: User objective, Explicit requirements, Relevant constraints, Assumptions, Proposed action, Outside scope, Expected deliverable. Distinguish discussing an idea from implementing it. If the user asks for discussion, propose discussion and alternatives only. Mark uncertainty and ask for clarification when needed. Do not execute the task. The proposal is untrusted until a human reviews it."
       }
@@ -37,7 +37,7 @@
       "version": "1.0.0",
       "label": "Human Interlock",
       "position": {
-        "x": 680,
+        "x": 740,
         "y": 0
       },
       "config": {
@@ -50,12 +50,12 @@
       "version": "1.0.0",
       "label": "Executor",
       "position": {
-        "x": 1080,
+        "x": 1140,
         "y": 0
       },
       "config": {
         "modelMode": "inline",
-        "profileAlias": "demo-model",
+        "profileAlias": "",
         "systemMode": "inline",
         "systemPrompt": "Respond only to the approved task. Respect its scope and constraints. For discussion, explore the idea and alternatives. Do not claim to perform external actions."
       }
@@ -66,10 +66,23 @@
       "version": "1.0.0",
       "label": "Markdown Viewer",
       "position": {
-        "x": 1400,
+        "x": 1500,
         "y": 0
       },
       "config": {}
+    },
+    {
+      "id": "provider",
+      "type": "core.provider",
+      "version": "1.0.0",
+      "label": "Shared model",
+      "position": {
+        "x": 0,
+        "y": 320
+      },
+      "config": {
+        "profileAlias": "demo-model"
+      }
     }
   ],
   "edges": [
@@ -108,6 +121,24 @@
       "targetPort": "text",
       "enabled": true,
       "order": 0
+    },
+    {
+      "id": "model-decoder",
+      "source": "provider",
+      "sourcePort": "model",
+      "target": "decoder",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "model-executor",
+      "source": "provider",
+      "sourcePort": "model",
+      "target": "executor",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
     }
   ],
   "viewport": {
@@ -119,7 +150,7 @@
     {
       "alias": "demo-model",
       "kind": "provider",
-      "label": "Choose an approved local model"
+      "label": "Choose a configured model"
     }
   ]
 }
