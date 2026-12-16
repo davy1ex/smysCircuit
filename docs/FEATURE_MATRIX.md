@@ -1,6 +1,6 @@
 # Feature inventory
 
-Status refers to C002.3. Evidence names point to tests, not owner acceptance.
+Status refers to C003. Evidence names point to tests, not owner acceptance.
 
 | Capability | Status | Behavior and implementation | Evidence | Limits |
 |---|---|---|---|---|
@@ -23,8 +23,9 @@ Status refers to C002.3. Evidence names point to tests, not owner acceptance.
 | Run history | Implemented | Latest 50 per workflow, independent selection | workspace.spec, circuit.test | No individual retention UI |
 | JSON portability | Implemented | Import creates a new tab, export definition | workspace.spec, circuit.test | Local mappings excluded |
 | Community extensibility | Partial | Trusted source registry example | custom type integration test | Manual registration, no custom renderer plug-in |
-| Human Interlock | Planned | Example is a design fixture | examples/workflows/02-human-interlock.json | No durable gate |
+| Human Interlock | Implemented | Durable approval, review and response | interlock tests | One global execution slot |
+| Brain Gym | Implemented | Single exercise, human answer and explicit context | human-interlock.spec | No curriculum or learning benefit claim |
 | Copium Detector | Planned | Example is a design fixture | examples/workflows/03-copium-detector.json | No profile/file or role engines |
-| Example library | Implemented | Three user demonstrations and Context Laboratory diagnostics | workspace.spec, circuit.test | Human Interlock and Copium Detector remain design fixtures |
+| Example library | Implemented | Human Interlock, Brain Gym and existing examples | human-interlock.spec, workspace.spec | Copium Detector remains planned |
 
 See [Audit](ARCHITECTURE_AUDIT.md) and [Testing](TESTING.md) for verification scope.

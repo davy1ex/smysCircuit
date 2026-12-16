@@ -1,0 +1,157 @@
+{
+  "formatVersion": 1,
+  "name": "Brain Gym — Think Before Asking AI",
+  "nodes": [
+    {
+      "id": "topic",
+      "type": "core.text",
+      "version": "1.0.0",
+      "label": "Learning Topic",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "text": "Practice solving a linear equation with one unknown."
+      }
+    },
+    {
+      "id": "exercise",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Exercise Generator",
+      "position": {
+        "x": 320,
+        "y": 0
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "demo-model",
+        "systemMode": "inline",
+        "systemPrompt": "Generate one short exercise for the supplied topic. Use the equation 3x + 5 = 20. Ask the learner to solve for x and explain their reasoning. Present only the question. Do not reveal the solution or hints."
+      }
+    },
+    {
+      "id": "human",
+      "type": "core.human-interlock",
+      "version": "1.0.0",
+      "label": "Human Response",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "mode": "response"
+      }
+    },
+    {
+      "id": "context",
+      "type": "core.context-from-text",
+      "version": "1.0.0",
+      "label": "Exercise Context",
+      "position": {
+        "x": 680,
+        "y": 650
+      },
+      "config": {
+        "label": "Original exercise",
+        "sensitivity": "normal"
+      }
+    },
+    {
+      "id": "evaluate",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Answer Evaluator",
+      "position": {
+        "x": 1080,
+        "y": 0
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "demo-model",
+        "systemMode": "inline",
+        "systemPrompt": "Evaluate the user answer against the original exercise in context. Independently solve the exercise. Identify correct reasoning, mistakes and missing concepts. Give constructive feedback. Clearly distinguish the exercise from the actual human answer."
+      }
+    },
+    {
+      "id": "viewer",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Feedback",
+      "position": {
+        "x": 1400,
+        "y": 0
+      },
+      "config": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "topic",
+      "sourcePort": "text",
+      "target": "exercise",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "e2",
+      "source": "exercise",
+      "sourcePort": "response",
+      "target": "human",
+      "targetPort": "proposal",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "e3",
+      "source": "exercise",
+      "sourcePort": "response",
+      "target": "context",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "e4",
+      "source": "human",
+      "sourcePort": "approved",
+      "target": "evaluate",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "e5",
+      "source": "context",
+      "sourcePort": "context",
+      "target": "evaluate",
+      "targetPort": "context",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "e6",
+      "source": "evaluate",
+      "sourcePort": "response",
+      "target": "viewer",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    }
+  ],
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "bindings": [
+    {
+      "alias": "demo-model",
+      "kind": "provider",
+      "label": "Choose an approved local model"
+    }
+  ]
+}

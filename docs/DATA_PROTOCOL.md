@@ -38,3 +38,7 @@ The Context Laboratory request includes the following resolved document within a
   "contentHash": "1200aabd40e0d7521fb3463ce48d0e27ccbcca63355d7b447026232e4192df06"
 }
 ```
+
+## C003 TEXT interaction
+
+Human Interlock uses existing TEXT ports. Its output preserves the exact approved or submitted text and inherits input sensitivity. Brain Gym converts the original exercise to an explicit context document and sends the human answer as the evaluator request. No TASK schema or hidden conversation is required.

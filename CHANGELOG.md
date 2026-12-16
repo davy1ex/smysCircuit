@@ -41,3 +41,7 @@
 ## C003 in progress
 
 - Add durable, single-use human interaction requests and frozen execution continuation.
+
+- Add the Human Interlock component, operator controls and workspace waiting indicators.
+- Add editable Task Decoder instructions and Human Interlock and Brain Gym examples.
+- Preserve waiting runs across graceful shutdown and restart.

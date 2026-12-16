@@ -48,10 +48,13 @@ export class Store {
         CREATE TABLE IF NOT EXISTS events (run_id TEXT NOT NULL REFERENCES runs(id), seq INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY(run_id,seq));
         UPDATE provider_probes SET status='interrupted' WHERE status='running';
         INSERT OR IGNORE INTO migrations VALUES (1);
-        INSERT OR IGNORE INTO migrations VALUES (2);
-        CREATE TABLE IF NOT EXISTS interactions (id TEXT PRIMARY KEY, run_id TEXT NOT NULL REFERENCES runs(id), workflow_id TEXT NOT NULL, node_id TEXT NOT NULL, state TEXT NOT NULL, body TEXT NOT NULL, continuation TEXT NOT NULL);
-        CREATE UNIQUE INDEX IF NOT EXISTS one_pending_interaction ON interactions(run_id) WHERE state='pending';
-        INSERT OR IGNORE INTO migrations VALUES (4);`);
+        INSERT OR IGNORE INTO migrations VALUES (2);`);
+      if (!this.db.prepare('SELECT version FROM migrations WHERE version=4').get()) {
+        this.transaction(()=>this.db.exec(`
+          CREATE TABLE IF NOT EXISTS interactions (id TEXT PRIMARY KEY, run_id TEXT NOT NULL REFERENCES runs(id), workflow_id TEXT NOT NULL, node_id TEXT NOT NULL, state TEXT NOT NULL, body TEXT NOT NULL, continuation TEXT NOT NULL);
+          CREATE UNIQUE INDEX IF NOT EXISTS one_pending_interaction ON interactions(run_id) WHERE state='pending';
+          INSERT INTO migrations VALUES (4);`));
+      }
     } catch (e) { unlinkSync(this.lock); throw e; }
   }
   encrypt(secret: string, id: string, endpoint: string) {

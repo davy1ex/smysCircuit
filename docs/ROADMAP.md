@@ -9,7 +9,7 @@ C003 is owner-approved for implementation. C002.3 owner acceptance remains pendi
 | C002.1 — Execution visualization | Observed node and wire activity |
 | C002.2 — Data Protocol & Context | Typed, ordered context |
 | C002.3 — Workflow Workspace | Independent workflow tabs and editing |
-| C003 — Human Interlock & Human-in-the-Loop | Durable operator decisions and Brain Gym |
+| C003 — Human Interlock & Human-in-the-Loop | Durable operator decisions and Brain Gym, implemented with owner review pending |
 | C004 — Human Profile & File Context | Explicit local sources |
 | C005 — Component Workshop & Community Extensions | Reviewed source contributions |
 | C006 — Recording preparation and public release | Owner-approved release evidence |

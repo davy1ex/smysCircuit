@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import type { ArtifactValue, Attempt, Provider, Run, RunPlan, Authorization, WorkflowRecord, RunScope, CircuitNode, Interaction } from '@circuits/contracts';
+import type { ArtifactValue, Attempt, Provider, Run, RunPlan, Authorization, WorkflowRecord, Workflow, RunScope, CircuitNode, Interaction } from '@circuits/contracts';
 import type { RegistryPort } from '@circuits/component-sdk';
 import { contextSchema, makeContextDocument, humanActionSchema } from '@circuits/contracts';
 import type { RunRepository } from '../domain/repository.ts';
@@ -25,6 +25,13 @@ function remoteEndpoint(endpoint:string) {
 const now = () => new Date().toISOString();
 type Continuation = {order:CircuitNode[]; reused:[string,Attempt][]; replay?:Record<string,ArtifactValue[]>; fingerprints:Record<string,string>; index:number};
 type Snapshot = { workflow: WorkflowRecord; providers: Provider[]; bindings: Record<string,Provider>; plan: RunPlan; authorization: Authorization };
+function hasHumanBoundary(graph:Workflow,registry:RegistryPort,id:string,seen=new Set<string>()):boolean {
+  if(seen.has(id)) return false;
+  seen.add(id);
+  const node=graph.nodes.find(n=>n.id===id);
+  return !!node && (registry.get(node.type,node.version)?.manifest.behavior==='human' ||
+    graph.edges.filter(e=>e.target===id).some(e=>hasHumanBoundary(graph,registry,e.source,seen)));
+}
 export class Engine {
   private active?: { id: string; controller: AbortController; waiting?:string };
   constructor(private repo: RunRepository, private registry: RegistryPort, private providers: ProviderGateway) {
@@ -55,7 +62,9 @@ export class Engine {
     const def=node && this.registry.get(node.type,node.version);
     const run=this.repo.get(runId);
     const attempt=run.attempts.find(a=>a.nodeId===nodeId);
-    if (!def || def.manifest.behavior==='human' || def.manifest.behavior==='sink' || def.manifest.outputs.length!==1 ||
+    if (!def || hasHumanBoundary(workflow.definition,this.registry,nodeId) ||
+      hasHumanBoundary((this.repo.snapshot(runId) as Snapshot).workflow.definition,this.registry,nodeId) ||
+      def.manifest.behavior==='sink' || def.manifest.outputs.length!==1 ||
       run.workflowId!==workflow.id || attempt?.status!=='succeeded' || !attempt.fingerprint ||
       attempt.component?.type!==node?.type || attempt.component?.version!==node?.version ||
       !def.manifest.outputs.every(p=>attempt.outputs?.[p.id]?.type===p.type))
@@ -71,17 +80,12 @@ export class Engine {
     const reused=new Map<string,Attempt>();
     const selected=new Set<string>();
     const incoming=(id:string)=>graph.edges.filter(e=>e.enabled && e.target===id).sort((a,b)=>a.order-b.order || a.id.localeCompare(b.id));
-    const hasHumanAncestor=(id:string,seen=new Set<string>()):boolean=>{
-      if (seen.has(id)) return false;
-      seen.add(id);
-      const n=nodes.get(id);
-      return !!n && (this.registry.get(n.type,n.version)?.manifest.behavior==='human' ||
-        incoming(id).some(e=>hasHumanAncestor(e.source,seen)));
-    };
+    const hasHumanAncestor=(id:string)=>hasHumanBoundary(graph,this.registry,id);
     const pinned=(id:string)=>{
       const runId=pins[id];
       if (!runId) return false;
-      if (hasHumanAncestor(id)) throw new SafeError('INPUT','Pins beyond a human interaction cannot authorize a new run',422);
+      if (hasHumanAncestor(id) || hasHumanBoundary((this.repo.snapshot(runId) as Snapshot).workflow.definition,this.registry,id))
+        throw new SafeError('INPUT','Pins beyond a human interaction cannot authorize a new run',422);
       const a=this.repo.get(runId).attempts.find(a=>a.nodeId===id);
       const n=nodes.get(id), def=n && this.registry.get(n.type,n.version);
       if (!a || a.status!=='succeeded' || !def || a.component?.type!==n?.type || a.component?.version!==n?.version || !def.manifest.outputs.every(p=>a.outputs?.[p.id]?.type===p.type))
@@ -123,6 +127,8 @@ export class Engine {
     if ((scope.mode==='node' || scope.mode==='replay') && hasHumanAncestor(scope.nodeId!))
       throw new SafeError('SCOPE','Run Upstream to obtain a new human decision for this node',422);
     if (scope.mode==='replay') {
+      if(sourceRun && hasHumanBoundary((this.repo.snapshot(sourceRun.id) as Snapshot).workflow.definition,this.registry,scope.nodeId!))
+        throw new SafeError('SCOPE','Run Upstream to obtain a new human decision for this node',422);
       const a=sourceRun?.attempts.find(a=>a.nodeId===scope.nodeId);
       const target=nodes.get(scope.nodeId!);
       if (!a || a.status!=='succeeded' || (a.component
@@ -132,6 +138,8 @@ export class Engine {
     }
     if (scope.mode==='node') for (const e of incoming(scope.nodeId!)) {
       if (reused.has(e.source)) continue;
+      if(sourceRun && hasHumanBoundary((this.repo.snapshot(sourceRun.id) as Snapshot).workflow.definition,this.registry,e.source))
+        throw new SafeError('INPUT','Run Upstream to obtain a new human decision',422);
       const a=sourceRun?.attempts.find(a=>a.nodeId===e.source);
       if (!a || a.status!=='succeeded' || a.fingerprint!==fingerprint(nodes.get(e.source)!))
         throw new SafeError('INPUT','Missing or stale upstream input for '+e.targetPort+'. Run Upstream or pin an output.',422);
@@ -299,7 +307,8 @@ export class Engine {
       const attempt=run.attempts.find(a=>a.nodeId===i.nodeId)!;
       const result=await def.resume({nodeId:n.id,config:n.config,inputs:attempt.inputs,signal:active.controller.signal,services:{}},i.request,action);
       if(active.controller.signal.aborted) throw new SafeError('CANCELLED','Cancelled',409);
-      const committed=this.commitValues(run,n,attempt,def.manifest.outputs,result);
+      const committed=await this.commitValues(run,n,attempt,def.manifest.outputs,result);
+      if(active.controller.signal.aborted) throw new SafeError('CANCELLED','Cancelled',409);
       i.action=action; i.actedAt=now(); attempt.interaction=i;
       this.repo.transaction(()=>{
         this.repo.resolve(i,'accepted');
@@ -320,7 +329,7 @@ export class Engine {
       throw e;
     }
   }
-  private commitValues(run:Run,n:CircuitNode,attempt:Attempt,ports:import('@circuits/contracts').Port[],result:Record<string,ArtifactValue>) {
+  private async commitValues(run:Run,n:CircuitNode,attempt:Attempt,ports:import('@circuits/contracts').Port[],result:Record<string,ArtifactValue>) {
     if(Object.keys(result).length!==ports.length) throw new SafeError('OUTPUT','Invalid component output');
     const committed:Record<string,ArtifactValue>={};
     for(const p of ports) {
@@ -328,8 +337,8 @@ export class Engine {
       if(!value || value.type!==p.type || !this.registry.types.validate(p.type,value.value)) throw new SafeError('OUTPUT','Invalid component output type');
       if(Buffer.byteLength(JSON.stringify(value.value) ?? '')>262144) throw new SafeError('LIMIT','Component output exceeds 256 KiB');
       if(p.type==='context') for(const doc of contextSchema.parse(value.value)) {
-        // Context hashes are verified by the ordinary execution path.
-        if(!doc.contentHash) throw new SafeError('OUTPUT','Invalid context content hash');
+        if((await makeContextDocument({sourceId:doc.sourceId,label:doc.label,text:doc.text,sensitivity:doc.sensitivity})).contentHash!==doc.contentHash)
+          throw new SafeError('OUTPUT','Invalid context content hash');
       }
       const inputs=Object.values(attempt.inputs).flat();
       const isPrivate=inputs.some(privateValue) || (p.type==='context' && contextSchema.parse(value.value).some(d=>d.sensitivity==='private'));
@@ -443,7 +452,8 @@ export class Engine {
         }
         const result=await def.execute(ctx);
         if (signal.aborted) throw new SafeError('CANCELLED','Cancelled');
-        const committed=this.commitValues(run,n,attempt,def.manifest.outputs,result);
+        const committed=await this.commitValues(run,n,attempt,def.manifest.outputs,result);
+        if(signal.aborted) throw new SafeError('CANCELLED','Cancelled');
         if(Buffer.byteLength(JSON.stringify(run))>10485760) throw new SafeError('LIMIT','Run exceeds 10 MiB');
         this.repo.transaction(()=>this.persistCommit(run,attempt,committed));
         outputs.set(n.id,committed); current = undefined;

@@ -30,3 +30,7 @@ TC-16 describes a confirmed storage property and privacy exposure, not a credent
 TC-01, TC-02 and TC-03 are addressed by workflow-keyed mounted editors, lifecycle routes and independent active-run ownership. The per-editor save loop and delayed-switch browser test address TC-15 for normal tab switching. Cross-window edits still require revision conflict recovery.
 
 The workspace keeps open editors mounted, so memory and SSE subscriptions grow with tab count. Drafts are not crash durable. Clipboard validation checks shape, registered ports, credential fields and cycles, with server validation on save. Cross-workflow provider references are deliberately left unbound. Deleting a workflow removes its local run history and pins after confirmation.
+
+## C003 follow-up
+
+TC-14 is resolved for Human Interlock. Copium Detector remains future work. Active execution interrupted by process failure is never replayed automatically. Local interaction evidence is plaintext and shares the existing run retention limitations. The single global slot remains occupied while waiting. Physical trackpad review and owner acceptance remain pending.

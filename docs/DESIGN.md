@@ -45,3 +45,7 @@ The visible library should feel rich; shared mechanisms should remain small. A s
 
 ## Release boundaries
 See PRD and ROADMAP. Old application foundations are references only. No compatibility or migration from Idea Generator/Thinking Workbench is promised. The codebase is greenfield; reuse individual verified techniques rather than importing a mismatched domain.
+
+## C003 human boundary
+
+The Human Interlock is a registered TEXT component. A pending interaction is stored with the execution snapshot and resumes through an explicit operator action. The component has no inference capability. See [Human interaction](HUMAN_INTERACTION.md) for the sequence and recovery rules.

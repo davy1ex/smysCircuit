@@ -74,3 +74,16 @@ Custom type execution evidence is recorded in [the extension fixture](images/c00
 | WS-09 | Independent example creation in workspace.spec and inert validation in circuit.test |
 
 Physical trackpad behavior and owner acceptance remain pending. See [Status](STATUS.md).
+
+## C003 acceptance
+
+| ID | Evidence |
+|---|---|
+| HI-01 | Waiting, exact original and edited approval, rejection, answer and cancellation in human-interlock.spec and human-interlock.test |
+| HI-02 | No downstream provider call before action; exact edited input and explicit exercise context in browser fixture requests |
+| HI-03 | Actual process shutdown and restart, same request and no repeated inference in interlock-restart.test |
+| HI-04 | Duplicate and wrong-workflow actions, immutable revision and upstream reuse in interlock.test |
+| HI-05 | Tab switching, close/reopen, reload and scoped Stop in human-interlock.spec |
+| HI-06 | Historical pin and replay rejection after rewiring in interlock-restart.test |
+
+Owner review, physical trackpad testing and live model verification remain pending. See [Status](STATUS.md).

@@ -40,3 +40,7 @@ All three demo circuits can be assembled from reusable nodes, actually execute, 
 ## C002 delivered scope
 
 P01, P02, P04, P05, P08 and P09 gain explicit typed context and memory, prompt and provider sources, scoped execution, pins, request inspection and portable JSON. P07 gains the basic persistent prompt library and nine reusable instruction templates. Specialized structured role engines, human gates and personal file sources remain later work.
+
+## C003 delivered scope
+
+P06 uses a readable TEXT Task Decoder proposal and the registered Human Interlock component. Approval, review and editing, and human response share one durable interaction lifecycle. Brain Gym demonstrates a single exercise with explicit exercise context and an independent human answer. Profile and file sources remain outside C003.

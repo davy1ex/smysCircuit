@@ -20,3 +20,7 @@ Manual review should cover keyboard and pointer wiring, canvas pan/zoom on actua
 ## Workspace checks
 
 workspace.spec.ts covers WS-01 through WS-09 with isolated workflows and loopback streaming. graph-clipboard.test.ts checks identity remapping, disabled edges and invalid fragments. circuit.test.ts checks deletion, duplicate bindings and history isolation, and example validation. Set CAPTURE_C0023=1 when running the browser suite to refresh the workspace screenshots.
+
+## C003 checks
+
+The interlock unit and integration tests cover action validation, durable continuation and a real local process restart. The production browser tests exercise both examples, workspace switching, reload and scoped Stop. Set `CAPTURE_C003=1` for fixture screenshots and request evidence. All inference uses the loopback fixture.
