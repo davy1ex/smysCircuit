@@ -1,10 +1,10 @@
 # Current product sequence
 
-C002.2 is the current implementation baseline. The next slice is C002.3, subject to owner approval. The mandatory video demonstrations remain Controlled Amnesia, Human Interlock and Copium Detector.
+C002.3 is the current implementation checkpoint, pending owner acceptance. C003 requires separate owner approval. The mandatory video demonstrations remain Controlled Amnesia, Human Interlock and Copium Detector.
 
 | Slice | Outcome | Architectural prerequisites |
 |---|---|---|
-| C002.3 — Workflow Workspace | Tabs, lifecycle, independent editor state, group clipboard, import into new tabs and demo library | Workflow-keyed state and save coordination, execution activity ownership, explicit binding and deletion policy |
+| C002.3 — Workflow Workspace | Implemented, owner review pending | Independent editors, lifecycle, clipboard, portability and examples |
 | C003 — Human Interlock | Task Decoder and durable approve/edit/reject gate | Validated task schema, persisted gate decisions, resumable execution and single-use authorization |
 | C004 — Human Profile & File Context | Explicit profile and authorized file sources | Local source bindings, file access threat model, sensitivity and destination-bound disclosure |
 | C005 — Copium Detector | Reusable audit branches and synthesis | C004 sources, role contracts and fan-in; preserve uncertainty and human judgment |
@@ -39,3 +39,7 @@ C002 includes the basic global Prompt Library and nine built-in templates. C004 
 ## C002.2 — Data Protocol & Context
 
 The C002.2 checkpoint extends C002 with versioned shared data types, ordered context documents, explicit composition, deterministic request serialization and the Context Laboratory example. C003 remains outside this checkpoint. Owner acceptance remains pending.
+
+## Upcoming direction
+
+C003 Human Interlock and C004 Human Profile and File Context remain subject to owner approval. Instrumentation and Component Workshop, Circuit Architect, demonstration workflows and release preparation follow. Copium Detector and AI inspection stations should be assembled from reusable components. Exact slice boundaries remain open.

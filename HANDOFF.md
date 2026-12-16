@@ -1,3 +1,32 @@
+# C002.3 review handoff
+
+The Workflow Workspace is implemented for WS-01 through WS-09. Owner acceptance remains pending. See [Status](docs/STATUS.md) for actual verification and [State ownership](docs/STATE_MANAGEMENT.md) for lifecycle details.
+
+## Launch and review
+
+Use Node 24 on macOS, then run `npm ci && npm run build && npm start`. Open [the workbench](http://127.0.0.1:4317).
+
+1. Create three circuits with New. Add text nodes, edit each, pan or zoom, and switch tabs before autosave. Reload after Saved and verify the active tab and viewports.
+2. Open Workflows. Rename, duplicate and edit a copy. Close and reopen a tab. Delete the copy and review the confirmation.
+3. Open Controlled Amnesia or another example. Select a configured local provider only when ready to authorize inference. Run, switch to another tab, then return. Observe the same run and use Stop only on its owning workflow.
+4. Shift-click two connected nodes, press Cmd/Ctrl+C, switch tabs and press Cmd/Ctrl+V. Check the internal wire, new identities and independent editing. Select a local provider for any unbound copied reference.
+5. Export JSON and import it into a new tab. Confirm no local provider mapping, pins or history were copied. Review private embedded text before sharing.
+6. Instantiate Internet Argument Machine and Broken Telephone. Their prompts and graphs remain editable. Context Laboratory is available under Diagnostics.
+
+## Evidence
+
+[Workspace](docs/images/c0023-workspace.png) · [Background run](docs/images/c0023-background.png) · [Running after return](docs/images/c0023-running.png) · [Cross-workflow paste](docs/images/c0023-clipboard.png)
+
+The screenshots use deterministic loopback fixture responses. No live inference was performed. The browser test captures the running state after switching away and back and verifies the pasted connection and fresh identities.
+
+## Decisions and limits
+
+Each tab retains the existing editor and save hook. Browser storage holds tab IDs, order and active ID. Viewports use revisioned workflow persistence. Duplicate preserves safe local provider mappings and omits history and pins. Confirmed deletion removes the selected workflow and its local history, artifacts, pins and bindings. Shared providers and prompts remain.
+
+Cross-workflow paste creates unbound provider aliases. Pasted groups are placed to the right of existing nodes, preserving their relative positions. The server still permits one active run. Mounted editors consume resources as tabs grow. Unsaved drafts do not survive a crash. Physical trackpad review and owner acceptance remain open. No C003 work, release tag, push or publication is included.
+
+---
+
 # Architecture audit handoff
 
 Review [Architecture audit](docs/ARCHITECTURE_AUDIT.md), [Findings](docs/TECHNICAL_DEBT.md) and [Feature matrix](docs/FEATURE_MATRIX.md). The audit documents the C002.2 implementation and proposes a C002.3 sequence. No runtime changes were made.

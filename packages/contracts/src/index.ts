@@ -58,6 +58,7 @@ export type Attempt = {
   component?: {type:string;version:string}; provider?: Provider;
 };
 export type Run = { id: string; workflowId: string; revision: number; status: RunStatus; attempts: Attempt[]; calls: number; startedAt: string; endedAt?: string; error?: string; scope?:RunScope };
+export type ActiveRun = Pick<Run,'id'|'workflowId'|'status'>;
 const authorizationBase = { privateTransferApproved:z.literal(true).optional(), planHash: z.string().min(1), approved: z.literal(true), maxCalls: z.number().int().min(0).max(20) };
 export const authorizationSchema = z.union([
   z.object({ ...authorizationBase, mode: z.literal('configured'), revision:z.number().int().positive(), scope:scopeSchema.optional() }).strict(),

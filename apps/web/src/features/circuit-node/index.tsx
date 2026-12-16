@@ -88,6 +88,8 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
           </select> : f.multiline ? <textarea aria-label={node.label + ' ' + f.label} rows={isModel?3:4} value={String(config[f.key] ?? '')}
             placeholder={isModel?'Optional system instructions':'Enter text…'} onChange={e=>update(node.id,{[f.key]:e.target.value})} /> :
             <input aria-label={node.label + ' ' + f.label} value={String(config[f.key] ?? '')} onChange={e=>update(node.id,{[f.key]:e.target.value})} />}
+          {f.kind==='provider' && !!config[f.key] && !bindings[String(config[f.key])] &&
+            <small className="status-error">Unresolved · {String(config[f.key])}</small>}
         </label>)}
         {manifest.orderedInputs && <div className="messages-editor">
           <small>Source order</small>

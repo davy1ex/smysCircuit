@@ -1,6 +1,6 @@
 # Thinking Circuits
 
-A local visual workbench for wiring, running and inspecting explicit LLM workflows. The C002.2 baseline supports typed connections, ordered context, reusable prompts, scoped execution, pins, streaming inspection and portable definitions. Controlled Amnesia and Context Laboratory are available as runnable examples with a configured provider. Human Interlock and Copium Detector remain planned.
+A local visual workbench for wiring, running and inspecting explicit LLM workflows. The C002.3 workspace supports typed connections, ordered context, reusable prompts, scoped execution, pins, streaming inspection and portable definitions. Controlled Amnesia, Internet Argument Machine, Broken Telephone and the diagnostic Context Laboratory are available as editable examples with a configured provider. Human Interlock and Copium Detector remain planned.
 
 ## Launch
 
@@ -20,7 +20,7 @@ Data defaults to ~/.thinking-circuits. CIRCUITS_DATA_DIR selects a dedicated own
 
 Use New to create a circuit or open an example. Drag node headers, connect handles or use the keyboard-accessible port buttons. Double-click empty canvas to add a component, or press / to search the library. Select a wire to toggle it, including with T. Cmd/Ctrl+S flushes saves and Cmd/Ctrl+Enter runs. Select a node for inspection, scoped runs, replay and eligible pins. The inspector shows inputs, outputs, execution details and the raw logical request. The console displays recorded events.
 
-The workflow selector switches the single active editor. Workflow tabs, dedicated rename, duplicate and delete controls are planned for C002.3. Export includes embedded text. Review it before sharing.
+Use **Workflows** to open, rename, duplicate or delete stored circuits. Tabs keep independent edits and viewports. Closing a tab preserves its workflow. Use Shift-click or Cmd/Ctrl-click to select nodes, then Cmd/Ctrl+C and Cmd/Ctrl+V to reuse them across tabs. Cross-workflow provider references require local selection. Run remains globally sequential, and background runs continue when switching tabs. Export includes embedded text. Review it before sharing.
 
 ## Develop and verify
 

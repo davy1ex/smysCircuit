@@ -5,9 +5,9 @@ test('production canvas configures, runs and inspects a real fixture stream',asy
   const f=await fixture('stream');
   try {
     await page.goto('/');
-    await expect(page.getByLabel('Workflow',{exact:true}).locator('option:checked')).toHaveText('Live wire');
-    await expect(page.locator('.react-flow__node')).toHaveCount(3);
-    await expect(page.locator('.react-flow__edge')).toHaveCount(2);
+    await expect(page.getByRole('tab',{selected:true})).toHaveText('Live wire');
+    await expect(page.locator('.document-editor.visible .react-flow__node')).toHaveCount(3);
+    await expect(page.locator('.document-editor.visible .react-flow__edge')).toHaveCount(2);
     await page.getByRole('button',{name:'Providers',exact:true}).click();
     const dialog=page.getByRole('dialog',{name:'Provider settings'});
     await dialog.getByLabel('Alias',{exact:true}).fill('demo-model');
@@ -16,14 +16,14 @@ test('production canvas configures, runs and inspects a real fixture stream',asy
     await dialog.getByRole('button',{name:'Save profile'}).click();
     await expect(dialog.getByText('Provider saved.')).toBeVisible();
     await dialog.getByRole('button',{name:'Close settings'}).click();
-    await page.getByLabel('LLM Inference provider').selectOption({label:'demo-model · fixture-model'});
+    await page.locator('.document-editor.visible').getByLabel('LLM Inference provider').selectOption({label:'demo-model · fixture-model'});
     await page.getByRole('button',{name:'Run'}).click();
     await expect.poll(()=>f.requests.length).toBe(1);
     await expect(page.getByRole('dialog',{name:'Review execution'})).toHaveCount(0);
-    await expect(page.locator('.run-state')).toContainText('succeeded');
-    await expect(page.locator('.viewer-scroll')).toContainText('Exact text.');
+    await expect(page.locator('.document-editor.visible .run-state')).toContainText('succeeded');
+    await expect(page.locator('.document-editor.visible .viewer-scroll')).toContainText('Exact text.');
     expect(f.requests).toHaveLength(1);
-    const modelNode=page.locator('.react-flow__node').filter({has:page.locator('.node-header strong',{hasText:'LLM Inference'})});
+    const modelNode=page.locator('.document-editor.visible .react-flow__node').filter({has:page.locator('.node-header strong',{hasText:'LLM Inference'})});
     await modelNode.locator('.output-disclosure summary').click();
     await expect(modelNode.locator('.monitor-text')).toContainText('Exact text.');
     await modelNode.locator('.status-disclosure summary').click();
@@ -32,14 +32,14 @@ test('production canvas configures, runs and inspects a real fixture stream',asy
     await modelNode.locator('.output-disclosure summary').click();
     await page.getByRole('button',{name:'Inspect LLM Inference'}).click();
     await page.getByRole('button',{name:'Raw',exact:true}).click();
-    await expect(page.locator('.inspector-content')).toContainText('fixture-model');
+    await expect(page.locator('.document-editor.visible .inspector-content')).toContainText('fixture-model');
     await page.getByRole('button',{name:'Inputs',exact:true}).click();
-    await expect(page.locator('.inspector-content')).toContainText('explicit input');
+    await expect(page.locator('.document-editor.visible .inspector-content')).toContainText('explicit input');
     await page.reload();
-    await expect(page.locator('.viewer-scroll')).toContainText('Exact text.');
-    await expect(page.getByLabel('LLM Inference provider').locator('option:checked')).toHaveText('demo-model · fixture-model');
+    await expect(page.locator('.document-editor.visible .viewer-scroll')).toContainText('Exact text.');
+    await expect(page.locator('.document-editor.visible').getByLabel('LLM Inference provider').locator('option:checked')).toHaveText('demo-model · fixture-model');
     expect(f.requests).toHaveLength(1);
-    await page.locator('.react-flow__node').filter({has:page.locator('.node-header strong',{hasText:'LLM Inference'})}).locator('.node-header').click();
+    await page.locator('.document-editor.visible .react-flow__node').filter({has:page.locator('.node-header strong',{hasText:'LLM Inference'})}).locator('.node-header').click();
     await page.screenshot({path:testInfo.outputPath('live-wire.png')});
   } finally {await f.close();}
 });
@@ -49,14 +49,14 @@ test('editing and dragging do not execute, and blank circuits can be assembled',
   await page.getByRole('textbox',{name:'Task Text',exact:true}).fill('Edited task');
   await expect(page.getByRole('textbox',{name:'Task Text',exact:true})).toHaveValue('Edited task');
   await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
-  const header=page.locator('.react-flow__node').filter({hasText:'Task'}).locator('.node-header');
+  const header=page.locator('.document-editor.visible .react-flow__node').filter({hasText:'Task'}).locator('.node-header');
   const box=await header.boundingBox();
   if(!box) throw new Error('Node not visible');
   await page.mouse.move(box.x+30,box.y+15);await page.mouse.down();
   await page.mouse.move(box.x+70,box.y+55,{steps:10});await page.mouse.up();
   await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
   await header.click();
-  const resize=page.locator('.react-flow__resize-control.handle.bottom.right');
+  const resize=page.locator('.document-editor.visible .react-flow__resize-control.handle.bottom.right');
   await resize.hover();
   const corner=await resize.boundingBox();
   if(!corner) throw new Error('Resize handle missing');
@@ -68,15 +68,16 @@ test('editing and dragging do not execute, and blank circuits can be assembled',
   await page.getByRole('button',{name:'New'}).click();
   await page.getByRole('dialog',{name:'New circuit'}).getByLabel('Name').fill('Blank assembly');
   await page.getByRole('button',{name:'Create',exact:true}).click();
+  await expect(page.getByRole('tab',{name:'Blank assembly',exact:true})).toHaveAttribute('aria-selected','true');
   await page.getByRole('button',{name:'Components',exact:true}).click();
-  await page.locator('.library-item').filter({hasText:'Text Input'}).click();
-  await page.locator('.library-item').filter({hasText:'LLM Inference'}).click();
-  await page.locator('.library-item').filter({hasText:'Markdown Viewer'}).click();
-  await expect(page.locator('.react-flow__node')).toHaveCount(3);
+  await page.locator('.document-editor.visible .library-item').filter({hasText:'Text Input'}).click();
+  await page.locator('.document-editor.visible .library-item').filter({hasText:'LLM Inference'}).click();
+  await page.locator('.document-editor.visible .library-item').filter({hasText:'Markdown Viewer'}).click();
+  await expect(page.locator('.document-editor.visible .react-flow__node')).toHaveCount(3);
   await page.getByRole('button',{name:'Fit View'}).click();
   async function wire(from:string,to:string) {
-    const source=page.locator('.react-flow__node').filter({has:page.locator('.node-header strong',{hasText:from})}).locator('.react-flow__handle.source');
-    const target=page.locator('.react-flow__node').filter({has:page.locator('.node-header strong',{hasText:to})}).locator('.react-flow__handle.target').first();
+    const source=page.locator('.document-editor.visible .react-flow__node').filter({has:page.locator('.node-header strong',{hasText:from})}).locator('.react-flow__handle.source');
+    const target=page.locator('.document-editor.visible .react-flow__node').filter({has:page.locator('.node-header strong',{hasText:to})}).locator('.react-flow__handle.target').first();
     await source.hover(); await target.hover(); await source.hover();
     const a=await source.boundingBox(),b=await target.boundingBox();
     if(!a || !b) throw new Error('Missing handles');
@@ -84,17 +85,17 @@ test('editing and dragging do not execute, and blank circuits can be assembled',
     await page.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:15});await page.mouse.up();
   }
   await wire('Text Input','LLM Inference');
-  await expect(page.locator('.react-flow__edge')).toHaveCount(1);
+  await expect(page.locator('.document-editor.visible .react-flow__edge')).toHaveCount(1);
   await page.getByRole('button',{name:'Connect output LLM Inference response'}).focus();
   await page.keyboard.press('Enter');
   await page.getByRole('button',{name:'Connect input Markdown Viewer text'}).focus();
   await page.keyboard.press('Enter');
-  await expect(page.locator('.react-flow__edge')).toHaveCount(2);
+  await expect(page.locator('.document-editor.visible .react-flow__edge')).toHaveCount(2);
   await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
   await page.keyboard.press('/');
-  await expect(page.getByLabel('Search components')).toBeFocused();
-  await page.getByLabel('Search components').fill('markdown');
-  await expect(page.locator('.library-item')).toHaveCount(1);
+  await expect(page.locator('.document-editor.visible').getByLabel('Search components')).toBeFocused();
+  await page.locator('.document-editor.visible').getByLabel('Search components').fill('markdown');
+  await expect(page.locator('.document-editor.visible .library-item')).toHaveCount(1);
 });
 test('stop aborts a visible partial stream without committing the viewer',async({page},testInfo)=>{
   const f=await fixture('slow');
@@ -108,18 +109,18 @@ test('stop aborts a visible partial stream without committing the viewer',async(
     await dialog.getByRole('button',{name:'Save profile'}).click();
     await expect(dialog.getByText('Provider saved.')).toBeVisible();
     await dialog.getByRole('button',{name:'Close settings'}).click();
-    await page.getByLabel('LLM Inference provider').selectOption({label:'slow-model · slow-fixture'});
+    await page.locator('.document-editor.visible').getByLabel('LLM Inference provider').selectOption({label:'slow-model · slow-fixture'});
     await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
     await page.getByRole('button',{name:'Run'}).click();
-    await expect(page.locator('.partial-label').first()).toBeVisible();
-    await expect(page.locator('.circuit-card.running')).toHaveCount(1);
+    await expect(page.locator('.document-editor.visible .partial-label').first()).toBeVisible();
+    await expect(page.locator('.document-editor.visible .circuit-card.running')).toHaveCount(1);
     await page.getByRole('button',{name:'Toggle execution console'}).click();
     await page.screenshot({path:testInfo.outputPath('active-wire.png')});
     await page.emulateMedia({reducedMotion:'reduce'});
-    await expect.poll(()=>page.locator('.circuit-card.running').evaluate(el=>getComputedStyle(el,'::after').animationName)).toBe('none');
+    await expect.poll(()=>page.locator('.document-editor.visible .circuit-card.running').evaluate(el=>getComputedStyle(el,'::after').animationName)).toBe('none');
     await page.getByRole('button',{name:'Stop'}).click();
-    await expect(page.locator('.run-state')).toContainText('cancelled');
-    await expect(page.locator('.circuit-card.running')).toHaveCount(0);
+    await expect(page.locator('.document-editor.visible .run-state')).toContainText('cancelled');
+    await expect(page.locator('.document-editor.visible .circuit-card.running')).toHaveCount(0);
     await expect(page.getByText('No output yet')).toBeVisible();
     await expect.poll(()=>f.closed).toBe(1);
     expect(f.requests).toHaveLength(1);
@@ -138,7 +139,7 @@ test('Run uses the latest edit during a delayed autosave and on repeated keyboar
     await dialog.getByRole('button',{name:'Save profile'}).click();
     await expect(dialog.getByText('Provider saved.')).toBeVisible();
     await dialog.getByRole('button',{name:'Close settings'}).click();
-    await page.getByLabel('LLM Inference provider').selectOption({label:'repeat-model · repeat-fixture'});
+    await page.locator('.document-editor.visible').getByLabel('LLM Inference provider').selectOption({label:'repeat-model · repeat-fixture'});
     await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
 
     let release!:()=>void, started!:()=>void;
@@ -160,7 +161,7 @@ test('Run uses the latest edit during a delayed autosave and on repeated keyboar
     await expect(page.getByRole('dialog',{name:'Review execution'})).toHaveCount(0);
     release();
     await expect.poll(()=>f.requests.length).toBe(1);
-    await expect(page.locator('.run-state')).toContainText('succeeded');
+    await expect(page.locator('.document-editor.visible .run-state')).toContainText('succeeded');
     expect((f.requests[0]!.body.messages as {content:string}[]).at(-1)!.content).toBe('Latest edit while saving');
     await page.unroute('**/api/workflows/*');
     for(let i=0;i<2;i++) {
@@ -168,7 +169,7 @@ test('Run uses the latest edit during a delayed autosave and on repeated keyboar
       await input.press('Enter');
       await input.press('Control+Enter');
       await expect.poll(()=>f.requests.length).toBe(i+2);
-      await expect(page.locator('.run-state')).toContainText('succeeded');
+      await expect(page.locator('.document-editor.visible .run-state')).toContainText('succeeded');
       expect((f.requests[i+1]!.body.messages as {content:string}[]).at(-1)!.content).toBe('Keyboard edit '+i+'\n');
     }
     await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
@@ -192,7 +193,7 @@ test('save failure and revision conflict preserve edits and offer recovery',asyn
   await page.getByRole('button',{name:'Retry save'}).click();
   await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
   const workflows=await (await page.request.get('/api/workflows')).json();
-  const selected=await page.getByLabel('Workflow',{exact:true}).inputValue();
+  const selected=await page.getByRole('tab',{selected:true}).getAttribute('data-workflow-id').then(v=>v!);
   const remote=workflows.find((w:{id:string})=>w.id===selected);
   remote.definition.nodes[0].config.text='Other editor';
   const response=await page.request.put('/api/workflows/'+selected,{

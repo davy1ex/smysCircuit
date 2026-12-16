@@ -1,6 +1,6 @@
 # Current architecture
 
-Baseline C002.2, f611a62. This document describes the checked-in implementation. Product targets live in [PRD](PRD.md), [DESIGN](DESIGN.md) and [ROADMAP](ROADMAP.md). See the [audit](ARCHITECTURE_AUDIT.md) for exceptions and evidence.
+Baseline C002.3. The audit of f611a62 remains historical. This document describes the checked-in implementation. Product targets live in [PRD](PRD.md), [DESIGN](DESIGN.md) and [ROADMAP](ROADMAP.md). See the [audit](ARCHITECTURE_AUDIT.md) for exceptions and evidence.
 
 ## System context
 
@@ -46,7 +46,7 @@ flowchart TD
   Dialogs --> Shared
 ```
 
-Workbench owns the active workflow selection, run selection, dialogs and React Flow adapter. The persistence hook owns editable graph and save coordination. React Flow handles gestures and viewport presentation. Domain IDs and edges are stored in the portable graph, independent of React Flow types. The page translates between the two and duplicates some server connection checks for immediate feedback. Server validation is authoritative.
+The workspace owns tab lifecycle, active selection, global activity and the shared clipboard. Each open tab retains a Bench with its own React Flow provider, run selection and persistence hook. The hook owns editable graph and save coordination. The graph clipboard validates fragments and remaps identities. React Flow handles gestures and viewport presentation. Domain IDs and edges are stored in the portable graph, independent of React Flow types. The page translates between the two and duplicates some server connection checks for immediate feedback. Server validation is authoritative.
 
 Imports generally follow FSD layer direction. The page is a large orchestration surface that composes feature entry points. The architecture test checks selected static imports, not all runtime cycles or backend layer rules. No widgets layer is currently needed.
 

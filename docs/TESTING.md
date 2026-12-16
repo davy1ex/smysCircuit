@@ -16,3 +16,7 @@ npm test includes architecture, unit and integration tests. tests/architecture/l
 Tests make no live provider calls. Loopback listeners and browser processes require local permission. The initial sandbox run failed with EPERM on listen. See [STATUS](STATUS.md) for the successful permitted run and environment. Browser tests do not establish physical trackpad behavior, remote provider compatibility or owner acceptance.
 
 Manual review should cover keyboard and pointer wiring, canvas pan/zoom on actual trackpad hardware, side-by-side viewers, private transfer consent, stale results and workflow switching. Live inference requires separate owner approval.
+
+## Workspace checks
+
+workspace.spec.ts covers WS-01 through WS-09 with isolated workflows and loopback streaming. graph-clipboard.test.ts checks identity remapping, disabled edges and invalid fragments. circuit.test.ts checks deletion, duplicate bindings and history isolation, and example validation. Set CAPTURE_C0023=1 when running the browser suite to refresh the workspace screenshots.

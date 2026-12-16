@@ -22,3 +22,9 @@ Browser export includes the current definition, literal text and viewport. Impor
 Legacy context configuration containing only text is migrated on read or validation and written in document form on save. Historical runs are preserved. Review embedded text before sharing. Local credentials and provider mappings are excluded by construction.
 
 The checked-in JSON schema is a shape aid. It omits the runtime limit of 100 bindings and does not enforce unique context source IDs. Server validation also enforces component config, credential-field rejection, port compatibility and topology. See TC-17 in [Technical debt](TECHNICAL_DEBT.md).
+
+## Workspace operations
+
+Import always creates a new workflow ID and leaves provider mappings unresolved. Duplicate copies the definition and safe local provider mappings, with no pins or history. Rename changes the definition through revisioned save.
+
+Clipboard fragments use a separate validated, versioned in-memory/text representation. They include selected nodes and internal edges, including disabled edges. Paste creates fresh identities and preserves relative positions and dimensions. Across workflows, provider aliases are replaced with new unbound declarations. Users select local providers explicitly. The portable workflow format remains version 1.

@@ -59,3 +59,7 @@ stateDiagram-v2
 A failure stops the sequence. Remaining queued attempts become skipped. Previously committed artifacts remain. Cancellation aborts the active request and prevents later scheduling. A timed-out run fails. Restart marks unfinished runs interrupted without replay. A single model call is bounded to 60 seconds after DNS resolution, and the run signal has a ten-minute timeout. Request and output values are limited to 256 KiB, provider response bytes to 1 MiB, and the run-size check to 10 MiB before each commit. Maximum planned calls is 20. These are implementation bounds, not monetary limits.
 
 The scheduler is sequential and has no branch activation, loops or durable human wait. A future parallel executor needs atomic attempt transitions, concurrent event ordering, call reservations and cancellation fan-out. Conditional joins need explicit skipped semantics. Loops need bounded iteration identities and lineage. Human Interlock needs persisted single-use decisions and restart-safe resume. None are implemented.
+
+## Workspace ownership
+
+Switching or closing tabs never cancels a server run. The workspace reports the single global execution slot. Each open editor retains its selected run and receives its own events while hidden. Closing a tab ends its browser subscription, and reopening loads its workflow history. Stop is enabled only for the workflow owning the active run. Deletion rejects a workflow with a queued or running execution.
