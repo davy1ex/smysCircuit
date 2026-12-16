@@ -14,8 +14,33 @@ Human behavior declares no inference capabilities. A registered component suppli
 
 ## C003.5 operator controls
 
-A manifest may declare an `operator` list. Input controls reference a field with a text, documents or messages editor. Result controls reference a single text input or output port. Status controls describe node status. Human controls identify human behavior, and pending interactions are always shown. The registry checks references. Workflow nodes optionally store control IDs, labels, order and result collapse preferences. Provider fields cannot be exposed as input controls.
+A manifest may declare an `operator` list. Input controls reference a field with a text, documents or messages editor. Result controls reference a single text input or output port. Status and human control IDs are validated metadata. The dock displays run status and pending interactions directly. The registry checks references. Workflow nodes optionally store control IDs, labels, order and result collapse preferences. Provider fields cannot be exposed as input controls.
 
 ## C003.5.1 default presentations
 
 A manifest input or result may set `defaultExposure` for legacy workflows whose nodes have no exposure configuration. The built-in defaults cover ordinary text input and model response. System instructions, context and messages have no default exposure. Explicit node settings, including an empty list, remain authoritative. Selected Node can inspect declared presentations independently of exposure, with sensitive editors behind a disclosure. Human actions are always available while waiting.
+
+## Current operator presentation boundary
+
+The source of truth for the interface is `OperatorControl` and `Manifest` in [contracts](../packages/contracts/src/index.ts). [ComponentRegistry.register](../packages/component-sdk/src/index.ts) checks unique control IDs, compatible field references, single text result ports and human behavior for human controls. [Graph validation](../apps/server/src/modules/workflows/domain/graph.ts) checks each node's exposure IDs and permits collapse only on results.
+
+| Declaration | Current behavior |
+|---|---|
+| `{id, kind:'input', field, editor?}` | Edits a declared text field, or documents/messages with the matching editor and field kind. A wired override is shown as connected. |
+| `{id, kind:'result', port, direction}` | Reads a single text port from a succeeded attempt. An upstream stream may be previewed as uncommitted. |
+| `{id, kind:'status'}` | Valid metadata. The dock renders execution status from the run, without a separate status control renderer. |
+| `{id, kind:'human'}` | Valid for human behavior. Pending interactions render independently of exposure through the shared human view. |
+
+Input and result controls can carry `defaultExposure`. The dock uses these defaults only when every node lacks the `operator` property. Explicit arrays, including empty arrays, take precedence. Workflow authors store `controlId`, `label`, `order` and optional result `collapsed` on each node. Settings are portable and revisioned. Dock size and visibility are browser preferences.
+
+[OperatorDock and ExposureEditor](../apps/web/src/features/operator-workspace/index.tsx) consume the catalog, graph, selected node, run and action callbacks from [Bench](../apps/web/src/pages/workbench/editor.tsx). Follow Run uses observed attempts. Selected Node uses the selected component's declared controls and recorded data. Text outputs can be rendered as Markdown. Context, messages and system editors use disclosures. Other input values can be inspected through disclosures or the Inspector. The dock's built-in sensitivity handling recognizes documents, messages, the system override and `core.prompt`. Custom text fields do not have a general sensitivity annotation. Review defaults before exposing them.
+
+The [execution engine](../apps/server/src/modules/execution/application/engine.ts) resolves committed artifacts into `Attempt.inputs`. Provider deltas are buffered into `Attempt.partial` and events. Successful validation commits `Attempt.outputs` and clears the partial. Failed or cancelled partial text remains uncommitted. Historical runs are read from local snapshots, and stale labels reflect the current definition revision. Raw request evidence may contain sensitive text. The Inspector provides deliberate access to it.
+
+Human components return `HumanRequest` with kind `human`, a supported mode and a typed value. `HumanInteraction` renders the request and submits a `HumanAction`. `Engine.act` checks the action schema, workflow/run/request identity, pending state and mode before calling `resume`. SQLite records the action and continuation. Repeated actions fail. See [human interaction](HUMAN_INTERACTION.md).
+
+There is no plugin renderer registry or arbitrary component JSX in manifests. New control kinds, specialized editors, structured result views or new human action modes require reviewed changes to shared contracts and frontend rendering. New action semantics also require server validation and persistence review. The canvas `renderer: 'markdown'` selector does not register a dock renderer.
+
+## State ownership
+
+The `update` callback in `Bench` applies field edits through the workflow persistence hook. `ExposureEditor` updates the node's portable exposure array through the same revisioned path. The workspace stores dock preferences by workflow ID in browser storage. `HumanDraftProvider` keeps unsent answers by interaction ID while the Bench is mounted. A custom field editor would need to call the existing update path and respect connected overrides. It must not maintain a second graph or submit a human action on edit.

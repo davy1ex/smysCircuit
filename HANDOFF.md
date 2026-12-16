@@ -208,3 +208,36 @@ Review [workflow](docs/images/c0022-workflow.png), [editor](docs/images/c0022-co
 ## C003.5.1 review
 
 Use Node 24, then run `npm ci && npm run build && npm start`. Open [the workbench](http://127.0.0.1:4317). Follow the [manual acceptance guide](docs/ACCEPTANCE.md) and review the [Brain Gym screenshots](docs/WORKFLOW_DEMOS.md). Configure and authorize live inference separately. The [runtime diagnosis](docs/C003_5_1_DIAGNOSIS.md) records the read-only findings and limits. Owner acceptance remains pending.
+
+## C003.5.2 documentation review
+
+The existing [UX](docs/UX.md), [acceptance](docs/ACCEPTANCE.md), [workflow demos](docs/WORKFLOW_DEMOS.md), [component contract](docs/COMPONENT_CONTRACT.md) and [human interaction](docs/HUMAN_INTERACTION.md) covered the split dock, execution and examples. The README still described full-screen mode switching, the workflow format omitted legacy defaults, and the node catalog lacked the current capability and extension boundaries.
+
+The new [operator guide](docs/OPERATOR_GUIDE.md) covers daily operation with current screenshots. The [authoring guide](docs/WORKFLOW_AUTHORING.md) covers five compositions and links complete JSON definitions. The [node catalog](docs/NODE_CATALOG.md) is the capability matrix for all 12 built-ins. The [component contract](docs/COMPONENT_CONTRACT.md) and [development guide](docs/COMPONENT_DEVELOPMENT.md) describe the actual manifest and rendering interfaces. [AGENTS.md](AGENTS.md) provides the decision table and standing acceptance requirements. [Technical debt](docs/TECHNICAL_DEBT.md) records remaining limitations.
+
+Custom components can declare existing field editors and single text results. There is no custom dock renderer registry, arbitrary action UI or general progress service. Specialized widgets require reviewed frontend and contract changes.
+
+### Validate the documented workflows
+
+From the repository root with Node 24, run the following. This validates graph structure and required inputs without contacting a provider.
+
+```sh
+node --import tsx --input-type=module <<'JS'
+import {readFileSync,readdirSync} from 'node:fs';
+import {createRegistry} from './packages/components/src/index.ts';
+import {validateGraph} from './apps/server/src/modules/workflows/domain/graph.ts';
+const registry=createRegistry();
+const files=[
+  ...readdirSync('examples/workflows').filter(f=>f.endsWith('.json')).map(f=>'examples/workflows/'+f),
+  'docs/examples/two-stage-interview.json'
+];
+for(const file of files) {
+  const {order}=validateGraph(JSON.parse(readFileSync(file,'utf8')),registry,true);
+  console.log('PASS',file,order.length,'nodes');
+}
+JS
+```
+
+All nine definitions passed. An isolated SQLite run of the two-stage example with the deterministic loopback fixture reached both human waits, made two fixture calls, preserved ordered answers and question context, and committed the summary. The first harness attempt used the revision from before provider binding and correctly received a stale revision error. Reading the current revision resolved it. No live inference was performed.
+
+For manual review, launch with `npm ci && npm run build && npm start`, then open [the workbench](http://127.0.0.1:4317). Follow [acceptance](docs/ACCEPTANCE.md). Import the two-stage JSON and inspect its wiring before any separately authorized live run.

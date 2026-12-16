@@ -1,27 +1,37 @@
 # Node catalog
 
-All built-in components use version 1.0.0. The runtime catalog is GET /api/components and is constructed by createRegistry in packages/components/src/index.ts.
+The runtime catalog is `GET /api/components`, built by `createRegistry` in [built-in components](../packages/components/src/index.ts) and [Human Interlock](../packages/components/src/human-interlock.ts). All built-ins below are version 1.0.0. Port types use the exact wire IDs in [the data registry](../packages/contracts/src/data.ts). The [component contract](COMPONENT_CONTRACT.md) defines presentation and validation.
 
-| Type | Inputs | Outputs | Behavior |
+## Shared behavior and limits
+
+All node configuration and exposure settings are saved in the workflow definition. Completed outputs and inputs are local run evidence. The engine validates and stamps committed artifacts. Only `core.llm` streams provider text and performs inference. Only `core.human-interlock` waits for an operator action. Other built-ins have no external side effects. The Markdown Viewer offers explicit local copy and download in the UI.
+
+The dock's generic presentations cover declared text, document and message editors and single text results. Selected Node can also show recorded inputs and text outputs. Nontext outputs are available in Inspector → Outputs. Provider and mode fields remain in the editor. Status and human control IDs are valid manifest metadata, but the dock renders run status and pending actions directly. No custom renderer registry exists.
+
+## Capabilities
+
+Each row lists purpose, ports, configuration and operator support. All fields are persisted with the definition. Unless specified, execution is deterministic, has no stream or human action, and only writes local run evidence. Example numbers refer to [portable workflows](../examples/workflows/).
+
+| Type | Purpose and ports | Configuration and dock | Examples |
 |---|---|---|---|
-| core.text | — | text | Editable text |
-| core.prompt | — | text | Editable system instructions, optional preset copy |
-| core.provider | — | model | Local symbolic provider alias |
-| core.context | — | context | Ordered editable documents with computed hashes |
-| core.memory | — | messages | Explicit user and assistant messages |
-| core.join-text | items:text, multiple required | text | Join in wire order with blank lines |
-| core.context-from-text | text | context | Wrap text with label and sensitivity |
-| core.merge-context | items:context, multiple | context | Concatenate in wire order, including duplicates |
-| core.context-to-text | context | text | Indented JSON |
-| core.llm | input:text required, system:text, context:context multiple, memory:messages, model:model-ref | response:text | One explicit inference, connected system/model override inline fallbacks |
-| core.markdown | text | — | Display input, copy or download |
+| `core.text` | Editable text source, no input → `text:text` | `text`; text editor and text result, both legacy defaults. Used for tasks and questions. | 01, 03, 07 |
+| `core.prompt` | System instructions source, no input → `text:text` | `text`; declared text editor and result, with Prompt Library copy support. No default exposure. | 02, 03, 08 |
+| `core.provider` | Symbolic local model reference, no input → `model:model-ref` | `profileAlias`; select provider in editor. No dock editor or result control. Does not call the provider. | 02–08 where Shared model is wired |
+| `core.context` | Ordered context documents, no input → `context:context` | `documents` with source ID, label, text and sensitivity; declared document editor. Hashes computed on execution. No default exposure. | 02, 08 |
+| `core.memory` | Explicit user and assistant messages, no input → `messages:messages` | `messages`; declared message editor. No implicit conversation history or default exposure. | 02 |
+| `core.join-text` | Join multiple required `items:text` → `text:text` | No fields or declared dock controls. Selected Node shows recorded text. Wire order determines joining with blank lines. | 04 |
+| `core.context-from-text` | Wrap required `text:text` → `context:context` | `label`, `sensitivity`; edit in canvas. No declared dock editor or nontext result view. Computes document hash. | 03, 07, 08 |
+| `core.merge-context` | Concatenate multiple `items:context` → `context:context` | No fields or declared dock controls. Ordered inputs retain duplicates. Inspect documents in Outputs. | 08 |
+| `core.context-to-text` | Required `context:context` → `text:text` | No fields or declared dock controls. Serializes context as JSON text; selected recorded text is readable. | No built-in workflow |
+| `core.llm` | Required `input:text`, optional `system:text`, multiple `context:context`, `memory:messages`, `model:model-ref` → `response:text` | `modelMode`, `profileAlias`, `systemMode`, `systemPrompt`; declared system editor and default response result. Connected system/model override inline fallbacks. One bounded provider call, streamed when configured. | 01–08 where inference is used |
+| `core.markdown` | Required `text:text` → no output | No fields; declared text input result. Displays committed Markdown and can preview an upstream stream. Local copy/download actions. | 01, 03, 06, 07, 08 |
+| `core.human-interlock` | Required `proposal:text` → `approved:text` after action | `mode` is approval, review or response in the editor. Pending actions appear automatically in the dock. Durable wait and explicit single-use action. No inference. | 06, 07 |
 
-The source-only community example registers community.context-source, community.context-count and community.count-label plus a custom type. It is not in the default catalog. Role prompts are editable presets, not structured role components.
+The `task` and `json` data types exist in the type registry but have no dedicated built-in source or dock editor. No file, tool, Python, profile or parallel execution component is available. The [community example](../packages/components/src/community-example.ts) is trusted source code for manual registration, outside the default catalog.
 
-## Planned
+## Source and verification
 
-Human Interlock and Task Decoder belong to C003. Human Profile, file context and Copium Detector roles belong to C004. Component Workshop is planned for C006. Conditional branches, loops, tools and Python have no runtime implementation. See [Roadmap](ROADMAP.md).
-
-## Human Interlock
-
-Human Interlock accepts a TEXT proposal and emits TEXT after approval, editing or an independent response. Approval, Review & Edit and Human Response are selected in the mode field. Rejection, cancellation and scoped Stop terminate the run. The component performs no inference. Original and accepted values remain in local run evidence.
+- [Component definitions](../packages/components/src/index.ts) and [human component](../packages/components/src/human-interlock.ts) contain schemas, ports and handlers.
+- [Context tests](../tests/unit/context.test.ts), [human tests](../tests/unit/human-interlock.test.ts), [operator tests](../tests/unit/operator.test.ts) and [graph tests](../tests/unit/graph.test.ts) verify contracts.
+- [Integration tests](../tests/integration/circuit.test.ts) cover examples, provider requests and type validation. [Interlock integration](../tests/integration/interlock.test.ts) and [restart test](../tests/integration/interlock-restart.test.ts) cover durable actions.
+- [Operator browser tests](../tests/e2e/operator.spec.ts) cover dock behavior with local fixtures.
