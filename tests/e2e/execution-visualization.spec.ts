@@ -1,0 +1,55 @@
+import { test, expect } from '@playwright/test';
+import { fixture } from '../fixtures/provider.ts';
+
+test('execution survives deselection, other selection, panels and editor changes',async({page})=>{
+  const f=await fixture('slow');
+  try {
+    await page.goto('/');
+    const task=page.getByRole('textbox',{name:'Task Text'});
+    const original=await task.inputValue();
+    await page.getByRole('button',{name:'Providers',exact:true}).click();
+    const settings=page.getByRole('dialog',{name:'Provider settings'});
+    await settings.getByLabel('Alias',{exact:true}).fill('visual-fixture');
+    await settings.getByLabel('Endpoint base URL').fill(f.endpoint);
+    await settings.getByLabel('Model ID').fill('fixture-model');
+    await settings.getByRole('button',{name:'Save profile'}).click();
+    await expect(settings.getByText('Provider saved.')).toBeVisible();
+    await settings.getByRole('button',{name:'Close settings'}).click();
+    await page.getByLabel('LLM Inference provider').selectOption({label:'visual-fixture · fixture-model'});
+    await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
+    const workflowId=await page.getByLabel('Workflow',{exact:true}).inputValue();
+    const revision=async()=> (await (await page.request.get('/api/workflows/'+workflowId)).json()).revision as number;
+    const initial=await revision();
+    await page.getByRole('button',{name:'Run',exact:true}).click();
+    await expect(page.locator('.react-flow__edge[data-id="e1"] .wire-delivery')).toBeAttached();
+    await expect(page.locator('.react-flow__edge[data-id="e2"] .wire-delivery')).toHaveCount(0);
+    const active=page.locator('.circuit-card.inference.running');
+    await expect(active).toHaveCount(1);
+    await expect(active.locator('.live-output')).toBeVisible();
+    await page.locator('.node-header').nth(1).click();
+    await page.mouse.click(1100,420);
+    await expect(active).toHaveCount(1);
+    await expect.poll(()=>active.evaluate(el=>getComputedStyle(el,'::after').animationName)).toBe('execution-glow');
+    await page.waitForTimeout(800);
+    expect(await revision()).toBe(initial);
+    await page.locator('.node-header').first().click();
+    await expect(active).toHaveCount(1);
+    await page.getByRole('button',{name:'Toggle node inspector'}).click();
+    await page.getByRole('button',{name:'Toggle execution console'}).click();
+    await page.getByRole('button',{name:'Toggle node inspector'}).click();
+    await page.getByRole('button',{name:'Toggle execution console'}).click();
+    await page.getByRole('button',{name:'Zoom In'}).click();
+    await expect(active).toHaveCount(1);
+    await page.getByRole('button',{name:'Fit View'}).click();
+    await page.getByRole('textbox',{name:'Task Text'}).fill('Edited during execution');
+    await expect(active).toHaveCount(1);
+    await expect(page.locator('.circuit-card.source.running')).toHaveCount(0);
+    await page.waitForTimeout(700);
+    await expect(page.locator('.wire-delivery')).toHaveCount(0);
+    await page.getByRole('button',{name:'Stop',exact:true}).click();
+    await expect(page.locator('.run-state')).toContainText('cancelled');
+    await expect(page.locator('.circuit-card.running')).toHaveCount(0);
+    await task.fill(original);
+    await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
+  } finally {await f.close();}
+});

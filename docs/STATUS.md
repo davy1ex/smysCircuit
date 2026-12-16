@@ -1,5 +1,38 @@
 # Status
 
+## C002.1 — Execution Visualization & State Tracking
+
+**TECHNICALLY VERIFIED / OWNER REVIEW PENDING.** C002 is preserved at
+8fa7aaf. The baseline regression passed before the separate refinement.
+
+| Command | Result |
+|---|---|
+| Baseline `npm run check && npm run build && npm run test:e2e` | PASS, 20 tests and 8 browser tests |
+| Final `npm run check` | PASS, lint, typecheck and 22 unit, integration and architecture tests |
+| Final `npm run build` | PASS, existing Vite chunk size warning |
+| Final `npm run test:e2e` | PASS, 9 production Chrome tests |
+
+The baseline probe observed one redundant save after clicking empty canvas,
+with wire pulses falling from two to zero while the inference remained running.
+The corrected probe observed zero saves and one running node before and after
+deselection. The root cause was an unconditional viewport save on move-end
+combined with activity gated on the editor revision and dirty flag.
+
+The existing event stream now drives per-run, per-node presentation. Unit tests
+exercise multiple active nodes synthetically, terminal states, old-run events,
+finite committed deliveries and disabled edges. Browser tests exercise deselection,
+selection, panels, zoom, editing and cancellation. The first combined browser
+run exposed test fixture state leaking into later tests. The test restores its
+original text and the full suite passes.
+
+[Before](images/c0021-before.png) · [Before deselection](images/c0021-before-deselected.png) ·
+[After](images/c0021-after.png) · [After deselection](images/c0021-after-deselected.png) ·
+[Recording](images/c0021-after.gif)
+
+All execution used a deterministic loopback fixture. Live inference, physical
+trackpad review and owner acceptance remain pending. No parallel scheduler or
+C003 functionality was introduced.
+
 ## C002 — Controlled Amnesia
 
 **TECHNICALLY VERIFIED / OWNER REVIEW PENDING.** C002 implements explicit context and memory, prompt and provider sources, typed adapters, prompt library, disabled wires, scoped runs, replay, local pins and portable JSON.

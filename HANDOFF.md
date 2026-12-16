@@ -49,3 +49,9 @@ Read [COMPONENT_CONTRACT](docs/COMPONENT_CONTRACT.md). Register a reviewed defin
 ## Limits
 
 C002 and later functionality remain outside this checkpoint. The initial LLM component uses inline instructions and a locally bound provider. The full catalog, portable import/export, partial runs, pins, profile sources and human interlocks remain future work. Remote IPv6 endpoints are unsupported. Provider compatibility and live output await owner authorization. Physical trackpad behavior and product acceptance require owner review. License approval remains pending.
+
+## C002.1 review
+
+Run `npm run build && npm run test:e2e` with Node 24. Start a configured streaming workflow, click empty canvas, select another node and toggle the inspector or console. The running node continues to pulse until its terminal event. Check reduced motion and disabled wires.
+
+Review the [before](docs/images/c0021-before-deselected.png), [after](docs/images/c0021-after-deselected.png) and [short recording](docs/images/c0021-after.gif). Captures use a deterministic local fixture. Live provider and physical trackpad acceptance remain pending.
