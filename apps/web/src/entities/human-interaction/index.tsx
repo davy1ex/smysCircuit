@@ -1,5 +1,6 @@
 import {useState} from 'react';
 import type {HumanAction,Interaction} from '@circuits/contracts';
+import {SurfaceDialog,TextAreaField} from '../../shared/text-editor/index.tsx';
 
 export function HumanInteraction({interaction,onAction}:{interaction:Interaction;onAction:(a:HumanAction)=>Promise<void>}) {
   const {request}=interaction;
@@ -7,6 +8,7 @@ export function HumanInteraction({interaction,onAction}:{interaction:Interaction
   const [value,setValue]=useState(request.mode==='review'?original:'');
   const [sending,setSending]=useState(false);
   const [error,setError]=useState('');
+  const [expanded,setExpanded]=useState(false);
   async function send(action:HumanAction) {
     if(sending) return;
     setSending(true);setError('');
@@ -16,12 +18,17 @@ export function HumanInteraction({interaction,onAction}:{interaction:Interaction
   return <section className="human-interaction nodrag nowheel" aria-label="Human interaction">
     <strong>{request.mode==='response'?'HUMAN RESPONSE':'HUMAN INTERLOCK'}</strong>
     <small>{request.mode==='response'?'WAITING FOR ANSWER':'WAITING FOR OPERATOR'}</small>
-    <label className="field-stack">{request.mode==='response'?'Question':'Proposed task'}
+    <label className="field-stack">{request.mode==='response'?'Question':'Original proposal'}
       <textarea aria-label="Original proposal" readOnly value={original} rows={5}/>
     </label>
-    {request.mode!=='approval' && <label className="field-stack">{request.mode==='response'?'Your answer':'Edited task'}
-      <textarea aria-label={request.mode==='response'?'Your answer':'Edited task'} value={value} maxLength={200000} rows={5} onChange={e=>setValue(e.target.value)}/>
-    </label>}
+    <button onClick={()=>setExpanded(true)}>Expand original</button>
+    {expanded && <SurfaceDialog title="Original proposal" onClose={()=>setExpanded(false)}>
+      <textarea className="expanded-text" aria-label="Original proposal expanded" readOnly value={original}/>
+      <footer><button onClick={()=>setExpanded(false)}>Close view</button></footer>
+    </SurfaceDialog>}
+    {request.mode!=='approval' && <div className="field-stack"><span>{request.mode==='response'?'Your answer':'Edited task'}</span>
+      <TextAreaField label={request.mode==='response'?'Your answer':'Edited task'} value={value} onChange={setValue}/>
+    </div>}
     <div className="human-actions">
       <button disabled={sending} onClick={()=>void send({action:request.mode==='response'?'cancel':'reject'})}>{request.mode==='response'?'Cancel':'Reject'}</button>
       {request.mode!=='response' && <button disabled={sending} onClick={()=>void send({action:'approve'})}>Approve original</button>}

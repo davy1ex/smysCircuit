@@ -4,7 +4,8 @@ import type { NodeProps, Node } from '@xyflow/react';
 import type { Attempt, CircuitNode, Manifest, NodeStatus, Provider, HumanAction, Interaction } from '@circuits/contracts';
 import { messagesSchema, contextConfigSchema, makeContextDocument } from '@circuits/contracts';
 import {HumanInteraction} from '../../entities/human-interaction/index.tsx';
-import { Markdown, downloadText } from '../../entities/markdown/index.tsx';
+import { Markdown, MarkdownViewer, downloadText } from '../../entities/markdown/index.tsx';
+import {TextAreaField} from '../../shared/text-editor/index.tsx';
 
 export type CircuitFlowNode = Node<{node:CircuitNode; manifest:Manifest; attempt?:Attempt; preview?:string; connected?:Record<string,string>; pinned?:boolean; earlier?:boolean; executionStatus?:NodeStatus; stale?:boolean; canRespond?:boolean}, 'circuit'>;
 export const NodeControls = createContext<{
@@ -92,16 +93,16 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
               {f.options?.map(option=><option key={option} value={option}>{option}</option>)}
             </select></label> :
           f.kind==='json' ? <MessagesEditor key={f.key} value={config[f.key]} onChange={value=>update(node.id,{[f.key]:value})}/> :
-          <label key={f.key} className={f.kind==='provider'?'field-row':f.multiline?'field-stack':'field-row'}>
+          <div key={f.key} className={f.kind==='provider'?'field-row':f.multiline?'field-stack':'field-row'}>
           {f.key!=='text' && <span>{f.label}</span>}
           {f.kind === 'provider' ? <select aria-label={node.label + ' provider'} value={bindings[String(config[f.key] ?? '')] ?? ''} onChange={e=>selectProvider(node.id,f.key,e.target.value)}>
             <option value="">Select provider</option>{providers.map(p=><option key={p.id} value={p.id}>{p.alias} · {p.model}</option>)}
-          </select> : f.multiline ? <textarea aria-label={node.label + ' ' + f.label} rows={isModel?3:4} value={String(config[f.key] ?? '')}
-            placeholder={isModel?'Optional system instructions':'Enter text…'} onChange={e=>update(node.id,{[f.key]:e.target.value})} /> :
+          </select> : f.multiline ? <TextAreaField label={node.label + ' ' + f.label} rows={isModel?3:4} value={String(config[f.key] ?? '')}
+            placeholder={isModel?'Optional system instructions':'Enter text…'} onChange={value=>update(node.id,{[f.key]:value})}/> :
             <input aria-label={node.label + ' ' + f.label} value={String(config[f.key] ?? '')} onChange={e=>update(node.id,{[f.key]:e.target.value})} />}
           {f.kind==='provider' && !!config[f.key] && !bindings[String(config[f.key])] &&
             <small className="status-error">Unresolved · {String(config[f.key])}</small>}
-        </label>)}
+        </div>)}
         {manifest.orderedInputs && <div className="messages-editor">
           <small>Source order</small>
           {(ordered[node.id] ?? []).map((e,i,list)=><div key={e.id}>
@@ -115,6 +116,7 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
           {outputText!==undefined ? <div className="viewer-scroll"><Markdown text={outputText} /></div> :
            preview ? <><small className="partial-label">Partial · uncommitted</small><div className="viewer-scroll"><Markdown text={preview}/></div></> :
              <div className="viewer-placeholder">No output yet</div>}
+          {(outputText!==undefined || preview) && <MarkdownViewer expanded text={outputText ?? preview ?? ''} label="Markdown" state={outputText!==undefined?(stale || earlier?'Historical · committed':'Committed artifact'):'Streaming · uncommitted'}/>}
           {outputText!==undefined && <div className="viewer-actions">
             <button onClick={()=>void navigator.clipboard.writeText(outputText)}>Copy</button>
             <button onClick={()=>downloadText(outputText)}>Download</button>
@@ -150,7 +152,7 @@ function MessagesEditor({value,onChange}:{value:unknown;onChange:(v:unknown)=>vo
       <select aria-label={'Message '+(i+1)+' role'} value={m.role} onChange={e=>onChange(items.map((x,j)=>j===i?{...x,role:e.target.value}:x))}>
         <option value="user">User</option><option value="assistant">Assistant</option>
       </select>
-      <textarea aria-label={'Message '+(i+1)+' content'} value={m.content} onChange={e=>onChange(items.map((x,j)=>j===i?{...x,content:e.target.value}:x))}/>
+      <TextAreaField label={'Message '+(i+1)+' content'} value={m.content} onChange={content=>onChange(items.map((x,j)=>j===i?{...x,content}:x))}/>
       <button disabled={!i} onClick={()=>move(i,-1)}>↑</button>
       <button disabled={i===items.length-1} onClick={()=>move(i,1)}>↓</button>
       <button onClick={()=>onChange(items.filter((_,j)=>j!==i))}>Remove</button>
@@ -183,8 +185,8 @@ function DocumentsEditor({value,onChange}:{value:unknown;onChange:(v:unknown)=>v
       {expanded.has(d.sourceId) && <div className="document-fields">
         <label className="field-stack">Title<input aria-label={'Document '+(i+1)+' title'} value={d.label} maxLength={200}
           onChange={e=>change(docs.map((x,j)=>j===i?{...x,label:e.target.value}:x))}/></label>
-        <textarea aria-label={'Document '+(i+1)+' text'} rows={4} value={d.text} maxLength={200000}
-          onChange={e=>change(docs.map((x,j)=>j===i?{...x,text:e.target.value}:x))}/>
+        <TextAreaField label={'Document '+(i+1)+' text'} value={d.text}
+          onChange={text=>change(docs.map((x,j)=>j===i?{...x,text}:x))}/>
         <label className="field-row">Sensitivity<select aria-label={'Document '+(i+1)+' sensitivity'} value={d.sensitivity}
           onChange={e=>change(docs.map((x,j)=>j===i?{...x,sensitivity:e.target.value as 'normal'|'private'}:x))}>
           <option value="normal">Normal</option><option value="private">Private</option>
