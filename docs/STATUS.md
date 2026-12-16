@@ -178,3 +178,21 @@ The existing wire IDs and portable format v1 are retained. Legacy context config
 Private context sent to a remote provider requires separate plan-bound approval. The community example is available for reviewed manual registration and is not enabled by default. The sequential scheduler and existing visual styling remain in place.
 
 Physical trackpad testing, live provider inference and owner product acceptance remain pending. No completion tag or publication has been made. C003 remains outside this checkpoint.
+
+---
+
+## Architecture audit — C002.2 baseline
+
+Documentation-only audit of f611a62. No application behavior or dependencies changed. Owner review remains pending.
+
+| Command | Actual result |
+|---|---|
+| npm run lint | PASS on Node 24.24.0 |
+| npm run typecheck | PASS |
+| npm test | PASS, 27 tests including architecture, unit and integration |
+| npm run build | PASS, Vite warns about the 718 kB main JS chunk |
+| npm run test:e2e | PASS, 10 production browser tests |
+
+The initial default Node 26 sandbox run passed lint and typecheck but failed 15 integration tests with loopback listen EPERM. The suite was rerun on Node 24 with permission for isolated local listeners and passed. No live inference was performed. No clean install was repeated during this audit. Physical trackpad, live provider compatibility and owner acceptance remain unverified.
+
+See [Architecture audit](ARCHITECTURE_AUDIT.md) and [Findings](TECHNICAL_DEBT.md) for limitations and the proposed C002.3 order.

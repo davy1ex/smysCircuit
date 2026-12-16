@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Audited the C002.2 architecture, runtime contracts, persistence and security.
+- Synchronized implementation references, added extension and testing guides, and recorded C002.3 readiness and technical debt.
+
 - Added C002 typed context, prompt and provider sources, explicit messages and text adapters.
 - Added revisioned prompt library, scoped execution, local pins, portable JSON and Controlled Amnesia.
 - Added fixture-backed request isolation and production browser evidence.

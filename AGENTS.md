@@ -34,3 +34,7 @@ Prompt presets load by copying text. Explicit node runs require selected compati
 ## C002.2 implementation notes
 
 Use the shared type registry and exact compatibility rules. Context is ordered resolved text with application-computed hashes and preserved sensitivity. Keep messages and system instructions separate. Private external transfers require separate plan-bound authorization. Preserve legacy definitions and historical artifacts through explicit migration. Stop at C002.2 without a completion tag.
+
+## Architecture audit checkpoint
+
+The current architecture references describe C002.2 at f611a62. Consult docs/ARCHITECTURE_AUDIT.md, docs/TECHNICAL_DEBT.md and docs/STATE_MANAGEMENT.md for verified boundaries and C002.3 readiness. The audit changes documentation only. Do not start C002.3 without owner approval. Source extensions use the existing registry and generic field controls. New capabilities and side effects require separate design and authorization.

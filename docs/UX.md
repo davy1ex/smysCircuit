@@ -1,3 +1,7 @@
+# UX scope
+
+The current implemented controls are described in [Feature matrix](FEATURE_MATRIX.md) and [State management](STATE_MANAGEMENT.md). The design sections below also contain future Human Profile and Human Interlock behavior. Those controls are not implemented. Historical captures remain as review evidence.
+
 # Workspace UX — instrument bench
 
 ## Compact node rules

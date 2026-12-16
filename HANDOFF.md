@@ -1,3 +1,15 @@
+# Architecture audit handoff
+
+Review [Architecture audit](docs/ARCHITECTURE_AUDIT.md), [Findings](docs/TECHNICAL_DEBT.md) and [Feature matrix](docs/FEATURE_MATRIX.md). The audit documents the C002.2 implementation and proposes a C002.3 sequence. No runtime changes were made.
+
+Use Node 24 and run npm ci, npm run build and npm start from the repository root. Open [the workbench](http://127.0.0.1:4317). Review the example circuits without running a provider. Follow the historical C002.2 steps below when an owner has authorized inference. Verification results and the initial sandbox restriction are recorded in [Status](docs/STATUS.md).
+
+Open issues include single-document state, missing workflow lifecycle controls, retention and extension limits. Physical trackpad and live provider acceptance remain pending. Stop here for owner review.
+
+---
+
+## Historical C002 handoff
+
 # C002 review handoff
 
 ## Launch
