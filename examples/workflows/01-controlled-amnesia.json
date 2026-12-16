@@ -1,0 +1,225 @@
+{
+  "formatVersion": 1,
+  "name": "Controlled Amnesia",
+  "nodes": [
+    {
+      "id": "input",
+      "type": "core.text",
+      "version": "1.0.0",
+      "label": "Neutral task",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "text": "Evaluate the idea of a subscription service for renting umbrellas."
+      }
+    },
+    {
+      "id": "opinion",
+      "type": "core.text",
+      "version": "1.0.0",
+      "label": "My opinion",
+      "position": {
+        "x": 0,
+        "y": 240
+      },
+      "config": {
+        "text": "I think this idea is absolutely brilliant and should receive investment."
+      }
+    },
+    {
+      "id": "context",
+      "type": "core.context-from-text",
+      "version": "1.0.0",
+      "label": "Context adapter",
+      "position": {
+        "x": 280,
+        "y": 240
+      },
+      "config": {
+        "label": "Declared opinion"
+      }
+    },
+    {
+      "id": "prompt",
+      "type": "core.prompt",
+      "version": "1.0.0",
+      "label": "Shared critic instructions",
+      "position": {
+        "x": 0,
+        "y": -220
+      },
+      "config": {
+        "text": "Evaluate strengths, weaknesses and missing evidence. Do not assume the user is correct."
+      }
+    },
+    {
+      "id": "provider",
+      "type": "core.provider",
+      "version": "1.0.0",
+      "label": "Shared model",
+      "position": {
+        "x": 0,
+        "y": 440
+      },
+      "config": {
+        "profileAlias": "demo-model"
+      }
+    },
+    {
+      "id": "blind",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Blind critic",
+      "position": {
+        "x": 600,
+        "y": -80
+      },
+      "config": {
+        "modelMode": "wired",
+        "systemMode": "wired"
+      }
+    },
+    {
+      "id": "aware",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Opinion-aware critic",
+      "position": {
+        "x": 600,
+        "y": 230
+      },
+      "config": {
+        "modelMode": "wired",
+        "systemMode": "wired"
+      }
+    },
+    {
+      "id": "view-a",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Blind output",
+      "position": {
+        "x": 940,
+        "y": -80
+      },
+      "config": {}
+    },
+    {
+      "id": "view-b",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Opinion-aware output",
+      "position": {
+        "x": 940,
+        "y": 230
+      },
+      "config": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "op",
+      "source": "opinion",
+      "sourcePort": "text",
+      "target": "context",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "toggle-me",
+      "source": "context",
+      "sourcePort": "context",
+      "target": "aware",
+      "targetPort": "context",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "blind-input",
+      "source": "input",
+      "sourcePort": "text",
+      "target": "blind",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "blind-prompt",
+      "source": "prompt",
+      "sourcePort": "text",
+      "target": "blind",
+      "targetPort": "system",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "blind-provider",
+      "source": "provider",
+      "sourcePort": "model",
+      "target": "blind",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "aware-input",
+      "source": "input",
+      "sourcePort": "text",
+      "target": "aware",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "aware-prompt",
+      "source": "prompt",
+      "sourcePort": "text",
+      "target": "aware",
+      "targetPort": "system",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "aware-provider",
+      "source": "provider",
+      "sourcePort": "model",
+      "target": "aware",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "out-a",
+      "source": "blind",
+      "sourcePort": "response",
+      "target": "view-a",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "out-b",
+      "source": "aware",
+      "sourcePort": "response",
+      "target": "view-b",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    }
+  ],
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "bindings": [
+    {
+      "alias": "demo-model",
+      "kind": "provider",
+      "label": "Choose an approved local model"
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+import { z } from 'zod';
+
+export const valueType = z.enum(['text', 'json', 'task', 'context', 'messages', 'model-ref']);
+export type ValueType = z.infer<typeof valueType>;
+const id = z.string().min(1).max(200);
+export const positionSchema = z.object({ x: z.number().finite(), y: z.number().finite() }).strict();
+export const nodeSchema = z.object({
+  id, type: id, version: z.string().regex(/^\d+\.\d+\.\d+$/), label: id,
+  position: positionSchema, size: z.object({width:z.number().min(230).max(1000),height:z.number().min(150).max(1000)}).strict().optional(), config: z.record(z.string(), z.unknown())
+}).strict();
+export const edgeSchema = z.object({
+  id, source: id, sourcePort: id, target: id, targetPort: id,
+  enabled: z.boolean(), order: z.number().int().min(0)
+}).strict();
+export const workflowSchema = z.object({
+  formatVersion: z.literal(1), name: id, nodes: z.array(nodeSchema).max(100),
+  edges: z.array(edgeSchema).max(250),
+  viewport: positionSchema.extend({ zoom: z.number().min(0.1).max(3) }),
+  bindings: z.array(z.object({ alias: id, kind: z.enum(['provider','profile','file','folder','prompt']), label: id }).strict()).max(100)
+}).strict();
+export type Workflow = z.infer<typeof workflowSchema>;
+export type CircuitNode = z.infer<typeof nodeSchema>;
+export type CircuitEdge = z.infer<typeof edgeSchema>;
+export type WorkflowRecord = { id: string; revision: number; definition: Workflow };
+export type Port = { id: string; type: ValueType; required?: boolean; multiple?: boolean };
+export type Field = { key: string; label: string; kind: 'text' | 'provider' | 'mode'; multiline?: boolean };
+export type Manifest = {
+  typeId: string; version: string; label: string; category: string; description: string;
+  inputs: Port[]; outputs: Port[]; defaults: Record<string, unknown>; fields: Field[];
+  renderer?: 'markdown'; capabilities: ('llm')[]; behavior: 'pure' | 'inference' | 'sink'; configSchema: Record<string, unknown>;
+};
+export type Provider = { id: string; alias: string; endpoint: string; model: string; hasKey: boolean; revision: number; stream: boolean; managed?: boolean };
+export const providerInputSchema = z.object({
+  alias: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/), endpoint: z.string().url().max(2048),
+  model: z.string().min(1).max(200), stream: z.boolean(),
+  key: z.string().min(1).max(4096).optional(), removeKey: z.boolean().optional()
+}).strict().refine(v => !(v.key && v.removeKey), 'Choose replacement or removal');
+export type ProviderInput = z.infer<typeof providerInputSchema>;
+export type ArtifactValue = { type: ValueType; value: unknown; id?: string; source?: { nodeId: string; port: string; runId: string } };
+export type RunStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled' | 'interrupted';
+export type NodeStatus = RunStatus | 'skipped';
+export type RunEvent = { seq: number; at: string; type: string; nodeId?: string; data: Record<string, unknown> };
+export type Attempt = {
+  nodeId: string; status: NodeStatus; inputs: Record<string, ArtifactValue[]>;
+  request?: Record<string, unknown>; outputs?: Record<string, ArtifactValue>;
+  error?: string; partial?: string; firstContentAt?: string; usage?: Record<string, number>; startedAt?: string; endedAt?: string;
+};
+export type Run = { id: string; workflowId: string; revision: number; status: RunStatus; attempts: Attempt[]; calls: number; startedAt: string; endedAt?: string; error?: string };
+export const authorizationSchema = z.object({
+  planHash: z.string().min(1), approved: z.literal(true), maxCalls: z.number().int().min(0).max(20),
+  sensitivity: z.enum(['local', 'non-sensitive', 'sensitive'])
+}).strict();
+export type Authorization = z.infer<typeof authorizationSchema>;
+export type RunPlan = { hash: string; calls: number; destinations: Provider[]; sources: { nodeId: string; text: string }[]; derived: boolean };
+export type ApiError = { code: string; message: string; requestId: string };

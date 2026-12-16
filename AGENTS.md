@@ -1,0 +1,28 @@
+# AGENTS.md — repository operating contract
+
+## Mission
+Build a local, observable, composable LLM circuit workbench. The video is an important acceptance scenario, not a reason to fake execution or hardcode a demo. Core UX and extensibility are product requirements.
+
+## Before editing
+1. Read README, PRD, DESIGN, ROADMAP, STATUS and the relevant normative documents. Check Git status and actual files. Do not assume a prior project exists in this repository.
+2. Identify the owner-approved slice and acceptance IDs. For substantial work write a short plan with scope, constraints, tests and open issues. If a design conflict changes semantics, security, cost or demo requirements, stop for owner decision; minor choices may be documented and made locally.
+3. Implement a coherent vertical slice. No speculative scaffolding for distant features. Do not silently drop a required demonstration to make a test suite pass.
+
+## Boundaries
+- TypeScript, React/FSD frontend, Fastify backend, shared browser-safe contracts, SQLite. Respect dependency rules in ARCHITECTURE.
+- Workflow definitions, execution snapshots, artifacts, and reusable prompts are separate. Never smuggle a global conversation into node input. Never infer context from visual position.
+- Component registry is the dispatch boundary. Do not add a type-specific switch to the scheduler when a component implementation suffices. New component contributions must include manifest, config validation, typed ports, deterministic test, documentation and any capability declaration.
+- Untrusted workflow JSON is data, never executable code or auto-install instructions. Community source is manually reviewed and registered by the owner; do not imply a sandbox.
+- Every model call is explicit and counted. No live provider requests without owner approval of destination, model, input sensitivity and request limit. No implicit retries, external telemetry, uploads or credentials in logs, exported workflows or fixtures.
+- No direct tool calling, arbitrary Python, broad filesystem access or new network capabilities unless explicitly approved in a later slice and threat-modeled.
+- Show observed data. No fabricated token metrics, inner thoughts, successful executions or mock results represented as real.
+
+## UX and product gates
+Follow the dark neon instrument-bench visual direction and shared theme tokens in docs/UX.md from C001. Keep color and animation subordinate to real execution state and legibility. Canvas is the primary UI. Use the existing screenshot as a warning against admin-form UX. Keep ports, node controls, inline inputs, output viewers and observable states central; inspector supplements rather than replaces them. Test keyboard and mouse interaction, manual trackpad behavior on actual hardware, and real demo assembly. Do not require a separate chat screen for core workflows.
+
+## Verification and delivery
+- Use isolated temporary data, local deterministic provider fixtures, fake clocks where useful, negative tests and actual browser tests. Maintain regression suite. No external API required by default tests.
+- Run clean install, lint, typecheck, unit, integration, architecture, build and production browser checks as applicable. Record commands, actual results and failures in docs/STATUS.md. A skipped gate is not a pass.
+- Update affected docs, examples and schemas together; add CHANGELOG.md and HANDOFF.md as implementation begins. Keep docs/code English. Do not erase history.
+- Commit a review checkpoint with clean worktree (or disclose exact blocker); never push, publish or tag a release without owner authorization. Owner product acceptance is separate from automated tests. Stop at the slice boundary. No completion tag before explicit approval. Do not claim cross-platform support without evidence.
+- End with commit, actual test evidence, known limitations, launch/review steps and any decisions made without owner direction.

@@ -1,0 +1,57 @@
+# Status
+
+## C001 — Live Wire
+
+**LIVE VERIFICATION BLOCKED / OWNER REVIEW PENDING.** The deterministic vertical slice is implemented. No live inference, publication, release tag or C002 work has occurred. The review checkpoint is the local commit named `C001 Live Wire review checkpoint`.
+
+### Evidence on macOS, 2026-12-16
+
+Node 24.24.0 and npm 11.21.3 were used.
+
+| Command | Result |
+|---|---|
+| `npm ci` | PASS, clean install, 308 packages added. npm reported unapproved optional install scripts for esbuild and fsevents. |
+| `npm run lint` | PASS |
+| `npm run typecheck` | PASS |
+| `npm test` | PASS, 12 tests including unit, integration and architecture checks |
+| `npm run build` | PASS, production server and Vite assets. Vite warns that the main JS chunk exceeds 500 kB. |
+| `npm run test:e2e` | PASS, 3 production Chrome tests at 1280×800, isolated data and loopback fixtures |
+| `npm run dev` | Loopback Vite page and API health smoke exercised |
+
+Earlier runs exposed sandbox restrictions on local listeners, test locator and fit-animation timing errors, and a cancelled-stream preview remaining in the viewer. Listener tests ran with permission for local loopback; the interaction and preview issues were corrected and the suite rerun.
+
+### Acceptance evidence
+
+| ID | Evidence and remaining work |
+|---|---|
+| A01 | Clean install, build, loopback production boot, isolated database and restart recovery exercised. Manual boot review pending. |
+| A02 | Profile creation/editing, exact model/endpoint, explicit probe, optional environment profile, keyless and bearer fixture tested. |
+| A03 | Production browser edits, drags, saves, reloads, adds and wires nodes with pointer and keyboard. No calls on edits. |
+| A04 | Registry/config/version/port/cardinality/cycle/limit negative tests pass. |
+| A05 | Split SSE, nonstream, malformed, truncated, length and HTTP error fixtures pass. Browser distinguishes partial and committed output. |
+| A06 | Cancellation aborts fixture connection, skips viewer, rejects concurrent runs. Restart marks an injected abandoned run interrupted without replay. |
+| A07 | Browser inspector and integration checks cover resolved inputs, sanitized payload, provenance, usage, events and replay. Unknown usage stays unknown. |
+| A08 | Host/Origin checks, endpoint policy, encrypted key sentinel, write-only DTOs, safe Markdown rendering and directory permissions implemented. External provider security interoperability remains untested. |
+| A19 | Dependency checks and deliberate violations pass. A test-only registered component executes without scheduler changes. |
+| A24 | BLOCKED. Owner approval of exact endpoint, model, input sensitivity and one-request limit required. No live calls made. |
+| Manual | Physical trackpad behavior, recording UX and owner product acceptance remain pending. See [handoff](../HANDOFF.md). |
+
+### Architecture review and decisions
+
+No material blocker to C001 was found. The roadmap assigns raw payload inspection to C002 while START-CODEX and A07 require it in C001. The sanitized logical payload inspector is included here. Other C002 features remain deferred.
+
+The implementation uses a local binding per workflow and symbolic provider aliases in definitions. Binding changes and graph saves are atomic. The initial component set supports inline system instructions and provider bindings. The provider adapter accepts public IPv4 HTTPS and explicit localhost/127.0.0.1 HTTP, with no redirects or fallback. Source extensions are trusted local code. They have no OS sandbox.
+
+Live remote compatibility, manual hardware interaction and owner acceptance remain unverified. No completion tag is authorized.
+
+## Prior design checkpoint
+
+The original design package contained no application source, installed dependencies, Git history, live inference, platform tests or release tag. Documentation examples and schema were design fixtures. Previous Thinking Workbench reports were reference evidence only.
+
+| Slice | Original status | Current status |
+|---|---|---|
+| C001 | NOT STARTED | Live verification blocked / owner review pending |
+| C002 | NOT STARTED | NOT STARTED |
+| C003 | NOT STARTED | NOT STARTED |
+| C004 | NOT STARTED | NOT STARTED |
+| C005 | NOT STARTED | NOT STARTED |

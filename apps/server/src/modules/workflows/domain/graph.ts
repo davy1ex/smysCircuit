@@ -1,0 +1,52 @@
+import type { Workflow, CircuitNode } from '@circuits/contracts';
+import { workflowSchema } from '@circuits/contracts';
+import type { RegistryPort } from '@circuits/component-sdk';
+import { SafeError } from '../../../shared/errors.ts';
+
+function invalid(message: string): never { throw new SafeError('GRAPH', message, 422); }
+export function validateGraph(raw: unknown, registry: RegistryPort, complete: boolean): { graph: Workflow; order: CircuitNode[] } {
+  const parsed = workflowSchema.safeParse(raw);
+  if (!parsed.success) return invalid('Invalid workflow shape or limits');
+  const graph = parsed.data;
+  if (complete && !graph.nodes.length) return invalid('Circuit is empty');
+  const nodes = new Map(graph.nodes.map(n => [n.id, n]));
+  if (nodes.size !== graph.nodes.length) return invalid('Duplicate node ID');
+  if (new Set(graph.edges.map(e => e.id)).size !== graph.edges.length) return invalid('Duplicate edge ID');
+  for (const n of graph.nodes) {
+    const def = registry.get(n.type, n.version);
+    if (!def) return invalid('Unknown component or version: ' + n.type);
+    if (!def.config.safeParse(n.config).success) return invalid('Invalid configuration: ' + n.label);
+  }
+  const occupied = new Set<string>();
+  const pairs = new Set<string>();
+  for (const e of graph.edges) {
+    const s = nodes.get(e.source), t = nodes.get(e.target);
+    if (!s || !t) return invalid('Missing edge endpoint');
+    const out = registry.get(s.type, s.version)?.manifest.outputs.find(p => p.id === e.sourcePort);
+    const input = registry.get(t.type, t.version)?.manifest.inputs.find(p => p.id === e.targetPort);
+    if (!out || !input || out.type !== input.type) return invalid('Incompatible port connection');
+    const pair = JSON.stringify([e.source,e.sourcePort,e.target,e.targetPort]);
+    if (pairs.has(pair)) return invalid('Duplicate connection');
+    pairs.add(pair);
+    if (e.enabled) {
+      const key = JSON.stringify([e.target,e.targetPort]);
+      if (!input.multiple && occupied.has(key)) return invalid('Input already connected');
+      occupied.add(key);
+    }
+  }
+  if (complete) for (const n of graph.nodes) {
+    for (const p of registry.get(n.type, n.version)!.manifest.inputs) {
+      if (p.required && !occupied.has(JSON.stringify([n.id,p.id]))) return invalid('Missing input: ' + n.label + ' / ' + p.id);
+    }
+  }
+  const indegree = new Map(graph.nodes.map(n => [n.id, 0]));
+  for (const e of graph.edges.filter(e => e.enabled)) indegree.set(e.target, indegree.get(e.target)! + 1);
+  const order: CircuitNode[] = [];
+  while (order.length < graph.nodes.length) {
+    const next = [...nodes.keys()].filter(k => indegree.get(k) === 0).sort()[0];
+    if (!next) return invalid('Circuit contains a cycle');
+    order.push(nodes.get(next)!); indegree.set(next, -1);
+    for (const e of graph.edges.filter(e => e.enabled && e.source === next)) indegree.set(e.target, indegree.get(e.target)! - 1);
+  }
+  return { graph, order };
+}

@@ -1,0 +1,251 @@
+{
+  "formatVersion": 1,
+  "name": "Copium Detector",
+  "nodes": [
+    {
+      "id": "desire",
+      "type": "core.text",
+      "version": "1.0.0",
+      "label": "Purchase desire",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "text": "I want a new laptop. My current one works but the new model looks faster. I have not benchmarked my workload."
+      }
+    },
+    {
+      "id": "profile",
+      "type": "core.profile",
+      "version": "1.0.0",
+      "label": "My principles and goals",
+      "position": {
+        "x": 0,
+        "y": 350
+      },
+      "config": {
+        "bindingAlias": "operator",
+        "sections": [
+          "principles",
+          "goals"
+        ]
+      }
+    },
+    {
+      "id": "support",
+      "type": "role.supportive",
+      "version": "1.0.0",
+      "label": "Supportive Assistant",
+      "position": {
+        "x": 350,
+        "y": -220
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "demo-model",
+        "systemMode": "inline"
+      }
+    },
+    {
+      "id": "logic",
+      "type": "role.logic-auditor",
+      "version": "1.0.0",
+      "label": "Logic Auditor",
+      "position": {
+        "x": 350,
+        "y": 0
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "demo-model",
+        "systemMode": "inline"
+      }
+    },
+    {
+      "id": "bias",
+      "type": "role.bias-detector",
+      "version": "1.0.0",
+      "label": "Bias Detector",
+      "position": {
+        "x": 350,
+        "y": 220
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "demo-model",
+        "systemMode": "inline"
+      }
+    },
+    {
+      "id": "values",
+      "type": "role.value-check",
+      "version": "1.0.0",
+      "label": "Value Check",
+      "position": {
+        "x": 350,
+        "y": 440
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "demo-model",
+        "systemMode": "inline"
+      }
+    },
+    {
+      "id": "synthesis",
+      "type": "role.synthesizer",
+      "version": "1.0.0",
+      "label": "Copium Detector",
+      "position": {
+        "x": 720,
+        "y": 200
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "demo-model",
+        "systemMode": "inline"
+      }
+    },
+    {
+      "id": "view-support",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Supportive response",
+      "position": {
+        "x": 1050,
+        "y": -220
+      },
+      "config": {}
+    },
+    {
+      "id": "view-audit",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Audit response",
+      "position": {
+        "x": 1050,
+        "y": 200
+      },
+      "config": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "in-support",
+      "source": "desire",
+      "sourcePort": "text",
+      "target": "support",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "in-logic",
+      "source": "desire",
+      "sourcePort": "text",
+      "target": "logic",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "in-bias",
+      "source": "desire",
+      "sourcePort": "text",
+      "target": "bias",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "in-values",
+      "source": "desire",
+      "sourcePort": "text",
+      "target": "values",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "profile-optional",
+      "source": "profile",
+      "sourcePort": "context",
+      "target": "bias",
+      "targetPort": "context",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "profile-required",
+      "source": "profile",
+      "sourcePort": "context",
+      "target": "values",
+      "targetPort": "context",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "merge-logic",
+      "source": "logic",
+      "sourcePort": "response",
+      "target": "synthesis",
+      "targetPort": "items",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "merge-bias",
+      "source": "bias",
+      "sourcePort": "response",
+      "target": "synthesis",
+      "targetPort": "items",
+      "enabled": true,
+      "order": 1
+    },
+    {
+      "id": "merge-values",
+      "source": "values",
+      "sourcePort": "response",
+      "target": "synthesis",
+      "targetPort": "items",
+      "enabled": true,
+      "order": 2
+    },
+    {
+      "id": "view1",
+      "source": "support",
+      "sourcePort": "response",
+      "target": "view-support",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "view2",
+      "source": "synthesis",
+      "sourcePort": "response",
+      "target": "view-audit",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    }
+  ],
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "bindings": [
+    {
+      "alias": "demo-model",
+      "kind": "provider",
+      "label": "Choose an approved local model"
+    },
+    {
+      "alias": "operator",
+      "kind": "profile",
+      "label": "Map to fictional local profile sections"
+    }
+  ]
+}

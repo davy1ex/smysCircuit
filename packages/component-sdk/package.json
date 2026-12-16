@@ -1,0 +1,11 @@
+{
+  "name": "@circuits/component-sdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@circuits/contracts": "0.1.0",
+    "zod": "4.6.7"
+  }
+}

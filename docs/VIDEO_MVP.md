@@ -1,0 +1,27 @@
+# Video MVP — demonstration-driven acceptance
+
+The film is an engineering comedy about control and visibility, not a product pitch that promises new intelligence. Core narrative: a 1D conversation becomes a patchable 2D circuit; add a probe, cut a wire, put in an interlock, then use a machine to audit your own rationalization. Use real runs and show failures if they occur. No claim all chat products lack branching or personalization. No invented provider economics or conspiracy as fact.
+
+## D1 — Controlled Amnesia
+Set a neutral task and a separate strong personal opinion. Feed same model and same critic instructions to two branches; only one receives opinion via Context From Text. Run both and open side-by-side Markdown viewers. Open raw inputs and compare payloads. Disable opinion edge, run upstream to affected branch, verify opinion absent from request and old output marked stale. Reconnect and repeat. Difference in response is an observation, not guaranteed proof of sycophancy; controlled runs may agree. Fixture asserts input isolation; live demo uses approved model and non-sensitive inputs.
+
+Comedy: everyone sells more memory, we build a memory switch. Acceptance: actual wire controls inclusion; no implicit memory or stale artifact leakage. Saved circuit can be used on another question.
+
+## D2 — Human Interlock
+Input deliberately ambiguous: “Let's think about building an application.” Task Decoder proposes task, constraints, criteria and plan. Interlock waits; show downstream blocked state and zero executor calls. Edit to “Discuss concept only; no implementation.” Approve; executor consumes exact approved task. Repeat with reject and verify no executor call. Restart during waiting and recover or explicitly fail safely per EXECUTION. No need for actual code generation or external actions.
+
+Comedy: humanity invented AI; we invented a safety interlock. Acceptance: visible pause, edit, approved task only, durable state, rejection prevents work.
+
+## D3 — Copium Detector
+Use fictional purchase desire and explicit editable profile sections (goals, principles, constraints). Fan out to supportive baseline, logic auditor, bias detector, value check. Feed three audit reports to synthesizer; display supportive and audit outputs side by side. Disable profile feed to optional branch or edit profile and run again; inspect changed context. Value Check requires context; if disconnected, show honest validation error or choose a separate optional-context critic, never fake a result. Compare reasoning, uncertainty, evidence requested, actual input differences and reported costs/latency. Do not claim model reads true motives. Human retains decision.
+
+Comedy: build a machine to stop yourself buying a laptop; discover you can disconnect inconvenient principles. Acceptance: reusable circuit with a different desire, same topology, explicit context and provenance.
+
+## D4 — Optional escalation: idea evolution
+Only after D1–D3 pass. Use Generator, Critic, Mutator, Crossbreed and Judge; show one or two manually wired generations if bounded Repeat/Selector unavailable. Label unrolled stages accurately. Autonomous evolution requires explicit selector/loop limits, lineage and separate approved slice. Compare against same-budget independent sampling if claiming improvement.
+
+## Extension stunt
+Add `community.word-count` via coding agent from component contract; rebuild; connect and inspect result. It must not require edits to scheduler internals. Optional alternative comedic preset built using same contract. No downloads or automatic plugin installs.
+
+## Capture checklist
+Show actual run UI with active node, observed stream events, first-content time, completed result, raw sanitized request, edge toggle, node-only rerun, pin and viewer, human approval, profile editor, export/import, extension. Record model/endpoint type, model options, number of calls, duration and usage where reported. Use fictional profile for public footage. Capture failures, do not selectively imply guaranteed improvement. Separate deterministic fixtures from live provider runs. No actual user credentials or personal file paths in footage.

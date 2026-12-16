@@ -1,0 +1,121 @@
+{
+  "formatVersion": 1,
+  "name": "Human Interlock",
+  "nodes": [
+    {
+      "id": "input",
+      "type": "core.text",
+      "version": "1.0.0",
+      "label": "Ambiguous request",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "text": "Let's think about building an application."
+      }
+    },
+    {
+      "id": "decoder",
+      "type": "core.task-decoder",
+      "version": "1.0.0",
+      "label": "Task Decoder",
+      "position": {
+        "x": 300,
+        "y": 0
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "demo-model",
+        "systemMode": "inline"
+      }
+    },
+    {
+      "id": "gate",
+      "type": "core.interlock",
+      "version": "1.0.0",
+      "label": "Human Interlock",
+      "position": {
+        "x": 620,
+        "y": 0
+      },
+      "config": {}
+    },
+    {
+      "id": "executor",
+      "type": "core.execute-task",
+      "version": "1.0.0",
+      "label": "Task Executor",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "demo-model",
+        "systemMode": "inline"
+      }
+    },
+    {
+      "id": "viewer",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Approved result",
+      "position": {
+        "x": 1280,
+        "y": 0
+      },
+      "config": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "input",
+      "sourcePort": "text",
+      "target": "decoder",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "e2",
+      "source": "decoder",
+      "sourcePort": "task",
+      "target": "gate",
+      "targetPort": "task",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "e3",
+      "source": "gate",
+      "sourcePort": "approved",
+      "target": "executor",
+      "targetPort": "task",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "e4",
+      "source": "executor",
+      "sourcePort": "response",
+      "target": "viewer",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    }
+  ],
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "bindings": [
+    {
+      "alias": "demo-model",
+      "kind": "provider",
+      "label": "Choose an approved local model"
+    }
+  ]
+}

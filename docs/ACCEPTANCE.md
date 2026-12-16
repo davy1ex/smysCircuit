@@ -1,0 +1,40 @@
+# Acceptance matrix
+
+U unit; I integration; E production browser E2E; A architecture; M manual owner review; L separately authorized live provider smoke. All relevant rows mandatory for their slice unless owner approves explicit deferral. No mock represented as live. Actual evidence goes in STATUS.
+
+| ID | Levels | Pass condition |
+|---|---|---|
+| A01 | I,E,M | Clean install/build/start on macOS, loopback only, fresh DB/restart, unconfigured app usable, zero implicit network. |
+| A02 | U,I,E | Provider profile create/edit/test; env optional; exact endpoint/model, no silent fallback, encrypted keys, keyless local and bearer fixture. |
+| A03 | U,I,E | Text → LLM → Viewer persists, typed handles valid, drag/edit/reload works, no inference on edits. |
+| A04 | U,I | Registry rejects duplicate IDs, bad config, missing/invalid ports, cycles, unknown versions and overlimits before effects. |
+| A05 | U,I,E | Real incremental fixture SSE, nonstream variant, malformed/truncated/error behavior; exact text committed; UI partial/terminal distinction. |
+| A06 | I,E | Stop aborts upstream, no downstream consumption of partial, concurrent run conflict, crash interruption without replay. |
+| A07 | I,E | Inspector exact resolved inputs and sanitized payload; status/events, output, honest unknown metrics, event replay deduplicated. |
+| A08 | I,E | Host/Origin protections, SSRF policy, safe Markdown, sentinel key absent in DB plaintext/logs/DTOs/export/UI, permissions. |
+| A09 | U,I,E | Fan-out/fan-in stable order; same-model independent branches; disabled optional context omitted, disabled mandatory input invalid. |
+| A10 | U,I,E | Node-only/replay/upstream scope correct; no unexpected prerequisites or downstream calls/effects; stale and missing artifact behavior. |
+| A11 | U,I,E | Pin skips eligible node, retains provenance; unpin restores fresh call; no pin of effect/gate; shared ancestor needed elsewhere runs. |
+| A12 | I,E | Portable JSON roundtrip, unresolved binding/version preview, import inert, no secrets/profile contents/history. |
+| A13 | I,E | Prompt and provider wire modes explicit, memory only when connected; no stale hidden context; version/hash captured. |
+| A14 | U,I,E | Decoder validates task; pause before executor; edit approved task; exact approved input; reject/duplicate/stale approval no calls. |
+| A15 | I,E | Gate survives restart with compatible revision or blocks safely; cancel while waiting; no resources held across wait. |
+| A16 | I,E | Profile edit/select explicit sections, changed input visible, cloud consent and sensitive derivation enforced, profile empty by default. |
+| A17 | U,I,E | File/folder limits, deterministic order, traversal/symlink/overwrite defense; authorized save with receipt; no auto replay. |
+| A18 | U,I,E | Specialist role config/ports validated; audits evidence/uncertainty prompts; fan-in to synthesizer; Markdown viewer copy/download/table. |
+| A19 | A | Frontend/backend/SDK layering enforced, deliberate violations rejected; no engine component type switch. |
+| A20 | U,I,E | Bounds/timeouts/error mapping, actual request count, no auto retry, stale plan rejected, UI reconnect/reconcile. |
+| A21 | U,I | Structured generation/judge validation if delivered; score total in code, mutation/crossbreed provenance; no hidden repair request. |
+| A22 | U,I,E,A | Add community.word-count via documented registry path, appears in palette, executes, inspect output; scheduler unchanged. |
+| A23 | E,M | Three example graphs import and execute in fixture; assemble one from blank canvas; side-by-side outputs legible, inspector and trackpad usable; default dark neon theme follows UX.md, states remain distinguishable without color, and reduced motion respected. |
+| A24 | L,M | Owner-approved live D1–D3 smoke with recorded provider/model/request limits and actual outcomes; no credentials in recording. No claim until verified. |
+| A25 | M | Owner accepts product workflow and release scope; license holder/dependencies reviewed; clean Git, handoff and limitations. |
+
+## Fixture tests
+Use deterministic local HTTP SSE fixture with captured payloads, configurable delayed chunks, nonstream JSON, failure/status/deadline cases. Pure component tests inject fake services; actual browser tests use production build and isolated data. Test graph planner with permutations, disabled edges, multi-input ordering, diamond dependencies, unknown versions, optional/mandatory inputs, node-only scopes and pins. Test state machine races (cancel vs terminal, approval vs cancel, restart). Do not require live LLM for CI. Avoid claiming numeric quality scores as acceptance gates; validate prompt and schemas, evaluate real outputs separately.
+
+## Live budget
+No live calls until owner authorizes exact destination/model and max requests. Proposed smoke baseline: C001 one call; D1 3–4 calls; D2 2 calls plus rejection check; D3 5–6 calls. Counts are proposed and may vary by chosen circuit/repetition. Show planned calls before execution and record actuals. No request on reject after decoder except decoder itself. Failed live tests recorded as failed/blocked. Tests with keyless local model do not establish authenticated remote compatibility.
+
+## Completion labels
+NOT STARTED; IN PROGRESS; TECHNICALLY VERIFIED / OWNER REVIEW PENDING; LIVE VERIFICATION BLOCKED (if mandatory live prerequisites absent); ACCEPTED (all required evidence plus explicit owner approval). No completion tag before acceptance.

@@ -1,0 +1,78 @@
+{
+  "formatVersion": 1,
+  "name": "Live wire",
+  "nodes": [
+    {
+      "id": "input",
+      "type": "core.text",
+      "version": "1.0.0",
+      "label": "Task",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "text": "Explain why explicit input matters in one paragraph."
+      }
+    },
+    {
+      "id": "llm",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "LLM Inference",
+      "position": {
+        "x": 320,
+        "y": 0
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "demo-model",
+        "systemMode": "inline",
+        "systemPrompt": "Answer concisely."
+      }
+    },
+    {
+      "id": "viewer",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Markdown Viewer",
+      "position": {
+        "x": 650,
+        "y": 0
+      },
+      "config": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "input",
+      "sourcePort": "text",
+      "target": "llm",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "e2",
+      "source": "llm",
+      "sourcePort": "response",
+      "target": "viewer",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    }
+  ],
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "bindings": [
+    {
+      "alias": "demo-model",
+      "kind": "provider",
+      "label": "Choose an approved local model"
+    }
+  ]
+}

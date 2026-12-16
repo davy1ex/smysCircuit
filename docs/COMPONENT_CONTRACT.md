@@ -1,0 +1,43 @@
+# Component extension contract v1
+
+C001 implements the initial source contract in `packages/component-sdk`. A definition supplies a manifest, Zod configuration schema and an async `execute` handler returning typed outputs. The context contains explicit inputs, configuration, cancellation and declared services. The registry rejects duplicate identities and ports. The executor validates output types and commits artifacts. The initial renderer supports Markdown, and the catalog supplies generic field controls. Human gates and their result union remain future work.
+
+## Full design contract
+
+Goal: contributors or coding agents can add a component through a reviewed source change, without modifying engine scheduling logic. Runtime plugin downloads and sandboxing are not promised.
+
+## Manifest
+Each component supplies namespaced `typeId` (e.g. `community.word-count`), exact semantic `version`, display label, category, description, ordered input/output ports (ID, value type, required/multiple/min count), JSON-compatible configuration schema, defaults, UI field descriptors and declared capabilities (`llm`, `profile.read`, `file.read`, `file.write`; future capabilities rejected until supported). Pure vs effectful metadata governs pin/replay. No secret defaults. A registry rejects duplicate type/version and mismatched descriptors/handlers. Frontend consumes browser-safe catalog DTO; generic config controls from descriptors, optional reviewed custom React renderer for special views. Server remains validation authority.
+
+## Handler interface (illustrative TypeScript)
+```ts
+interface ComponentHandler {
+  execute(ctx: NodeContext): Promise<NodeResult>;
+}
+interface NodeContext {
+  readonly runId: string;
+  readonly attemptId: string;
+  readonly config: Readonly<Record<string, unknown>>;
+  readonly inputs: Readonly<Record<string, readonly ArtifactValue[]>>;
+  readonly signal: AbortSignal;
+  readonly services: DeclaredCapabilityServices;
+  emit(event: SafeProgressEvent): void;
+}
+type NodeResult =
+  | { kind: 'completed'; outputs: Record<string, ArtifactValue> }
+  | { kind: 'await-human'; gate: GateProposal };
+```
+`ArtifactValue`, `DeclaredCapabilityServices`, `SafeProgressEvent` and `GateProposal` are shared contract types to implement in relevant slices, not existing exported symbols. Engine checks declared output keys, types, schemas and limits before commit. For gates, registry marks gate-capable handler; engine owns persistence/resume using typed approved output. Handler must not retain callbacks across restart or decide scheduling. Expected failures use safe typed errors. No direct global memory, DB, raw provider key or arbitrary HTTP/filesystem access through SDK. Source code is trusted, so capabilities are architectural restrictions and review aids, not an OS sandbox.
+
+## Adding components
+1. Pick namespaced ID, define port/config schemas, example values and capabilities.
+2. Add implementation under packages/components/src/community or approved core/preset directory; use shared LLM executor for role presets. Add versioned prompt file if appropriate.
+3. Register manifest + handler in composition registry and optional reviewed renderer registry; no scheduler switch.
+4. Add deterministic unit fixture, bad-input/abort/error test as applicable, example workflow and docs. Ensure component works via generic inspector and actual execution engine.
+5. Run checks and submit reviewed source contribution. User rebuilds/restarts; no remote package auto-install.
+
+## Concrete extension example
+`community.word-count` consumes text and emits JSON `{words: number}`; define word as nonempty whitespace-delimited segment (empty input = 0). No services or network. Test `"one two" -> {"words":2}` and empty input, wrong port type rejection. It should appear in library, connect via typed port, execute and expose result; `core.to-text` can feed viewer. This is the acceptance example to implement, not prewritten application code.
+
+## Compatibility
+Portable workflow references exact versions. Unknown types/versions render unresolved placeholders; execution blocked if in target plan. No silent upgrades, fallback or auto-install. Version migrations explicit and previewable, preserve source JSON. Registry contract version separate from workflow format version. Extensions must not ship secrets, downloaded executables or hidden calls. Document ownership and third-party licenses.

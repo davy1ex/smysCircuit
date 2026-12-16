@@ -1,0 +1,178 @@
+import Fastify from 'fastify';
+import fastifyStatic from '@fastify/static';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
+import { authorizationSchema } from '@circuits/contracts';
+import type { WorkflowRecord } from '@circuits/contracts';
+import { createRegistry } from '@circuits/components';
+import type { RegistryPort } from '@circuits/component-sdk';
+import { Store } from '../shared/store.ts';
+import { SafeError, safeMessage } from '../shared/errors.ts';
+import { Providers } from '../modules/providers/infrastructure/provider.ts';
+import { validateGraph } from '../modules/workflows/domain/graph.ts';
+import { Engine } from '../modules/execution/application/engine.ts';
+import { SqliteRunRepository } from '../modules/execution/infrastructure/sqlite.ts';
+
+export function createApp(options: { directory: string; devOrigin?: string; webRoot?: string; registry?: RegistryPort }) {
+  const store = new Store(options.directory);
+  const registry = options.registry ?? createRegistry();
+  let providers: Providers;
+  try { providers=new Providers(store); } catch (e) { store.close(); throw e; }
+  const engine = new Engine(new SqliteRunRepository(store),registry,providers);
+  const app = Fastify({ logger: false, bodyLimit: 1048576 });
+  let probing = false;
+  function writable() { if (engine.busy || probing) throw new SafeError('BUSY','An execution or probe is active',409); }
+  function workflow(id: string): WorkflowRecord {
+    const row = store.db.prepare('SELECT * FROM workflows WHERE id=?').get(id) as {id:string;revision:number;definition:string} | undefined;
+    if (!row) throw new SafeError('NOT_FOUND','Workflow not found',404);
+    return { ...row, definition: JSON.parse(row.definition) };
+  }
+  if (!(store.db.prepare('SELECT id FROM workflows LIMIT 1').get())) {
+    const graph = JSON.parse(readFileSync(resolve('examples/workflows/00-live-wire.json'),'utf8'));
+    validateGraph(graph,registry,true);
+    store.db.prepare('INSERT INTO workflows VALUES (?,?,?)').run(randomUUID(),1,JSON.stringify(graph));
+  }
+  app.addHook('onRequest', async (req,reply) => {
+    const address = app.server.address();
+    const port = typeof address === 'object' && address ? address.port : 0;
+    const hosts = new Set(['127.0.0.1:' + port, 'localhost:' + port]);
+    if (options.devOrigin) hosts.add(new URL(options.devOrigin).host);
+    const host = req.headers.host ?? '';
+    const origin = req.headers.origin;
+    const origins = new Set(['http://127.0.0.1:' + port, 'http://localhost:' + port, ...(options.devOrigin ? [options.devOrigin] : [])]);
+    if (!hosts.has(host) || (origin && !origins.has(origin)) || (req.method !== 'GET' && req.method !== 'HEAD' && (!origin || !origins.has(origin)))) {
+      return reply.code(403).send({ code:'ORIGIN', message:'Untrusted host or origin', requestId:req.id });
+    }
+    reply.header('X-Content-Type-Options','nosniff').header('X-Frame-Options','DENY')
+      .header('Referrer-Policy','no-referrer')
+      .header('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
+  });
+  app.setErrorHandler((err, req, reply) => {
+    const safe = err instanceof SafeError ? err : undefined;
+    const statusCode = (err as {statusCode?:number}).statusCode;
+    const status = safe?.status ?? (statusCode && statusCode < 500 ? statusCode : err instanceof z.ZodError ? 422 : 500);
+    reply.code(status).send({ code:safe?.code ?? 'INVALID', message:safe?.message ?? (status < 500 ? 'Invalid request' : 'Operation failed safely'), requestId:req.id });
+  });
+  app.get('/api/health', async () => ({ status:'ok', busy:engine.busy || probing }));
+  app.get('/api/components', async () => registry.catalog());
+  app.get('/api/workflows', async () => (store.db.prepare('SELECT id FROM workflows ORDER BY rowid').all() as {id:string}[]).map(r => workflow(r.id)));
+  app.post('/api/workflows', async (req,reply) => {
+    const { graph } = z.object({graph:z.unknown()}).parse(req.body);
+    const { graph:definition } = validateGraph(graph,registry,false);
+    const id = randomUUID();
+    store.db.prepare('INSERT INTO workflows VALUES (?,?,?)').run(id,1,JSON.stringify(definition));
+    return reply.code(201).send(workflow(id));
+  });
+  const params = z.object({ id:z.string() });
+  app.get('/api/workflows/:id', async req => workflow(params.parse(req.params).id));
+  app.put('/api/workflows/:id', async req => {
+    const id = params.parse(req.params).id;
+    const { revision, graph, providerBindings } = z.object({ revision:z.number().int(), graph:z.unknown(), providerBindings:z.record(z.string(),z.string()).optional() }).parse(req.body);
+    const old = workflow(id);
+    if (old.revision !== revision) throw new SafeError('STALE','Workflow changed. Reload before saving.',409);
+    const { graph:definition } = validateGraph(graph,registry,false);
+    if (providerBindings) {
+      const current=providers.bindings(id);
+      const changed=Object.keys(current).length!==Object.keys(providerBindings).length || Object.entries(providerBindings).some(([a,p])=>current[a]!==p);
+      if (changed) {
+        writable();
+        for (const [alias,providerId] of Object.entries(providerBindings)) {
+          if (!definition.bindings.some(b=>b.kind==='provider' && b.alias===alias)) throw new SafeError('BINDING','Undeclared provider binding',422);
+          providers.row(providerId);
+        }
+      }
+      store.transaction(()=>{
+        store.db.prepare('UPDATE workflows SET revision=revision+1,definition=? WHERE id=? AND revision=?').run(JSON.stringify(definition),id,revision);
+        if (changed) {
+          store.db.prepare('DELETE FROM provider_bindings WHERE workflow_id=?').run(id);
+          for (const [alias,providerId] of Object.entries(providerBindings)) providers.bind(id,alias,providerId);
+        }
+      });
+    } else store.db.prepare('UPDATE workflows SET revision=revision+1,definition=? WHERE id=? AND revision=?').run(JSON.stringify(definition),id,revision);
+    return workflow(id);
+  });
+  app.get('/api/providers', async () => providers.list());
+  app.post('/api/providers', async (req,reply) => { writable(); return reply.code(201).send(providers.save(req.body)); });
+  app.put('/api/providers/:id', async req => { writable(); return providers.save(req.body,params.parse(req.params).id); });
+  app.get('/api/workflows/:id/provider-bindings', async req => {
+    const id=params.parse(req.params).id; workflow(id); return providers.bindings(id);
+  });
+  app.put('/api/workflows/:id/provider-bindings/:alias', async req => {
+    writable();
+    const {id,alias}=z.object({id:z.string(),alias:z.string()}).parse(req.params); workflow(id);
+    const {providerId}=z.object({providerId:z.string()}).parse(req.body);
+    return providers.bind(id,alias,providerId);
+  });
+  app.post('/api/providers/:id/probe', async req => {
+    writable();
+    const id = params.parse(req.params).id;
+    const row = providers.row(id);
+    const auth = z.object({ approved:z.literal(true), revision:z.number().int(), endpoint:z.string(), model:z.string(), maxCalls:z.literal(1), sensitivity:z.literal('non-sensitive') }).strict().parse(req.body);
+    if (auth.revision !== row.revision || auth.endpoint !== row.endpoint || auth.model !== row.model) throw new SafeError('STALE','Provider changed',409);
+    const profile = providers.alias(row.alias);
+    const probeId=randomUUID();
+    store.db.prepare('INSERT INTO provider_probes VALUES (?,?,?,?,?,?)').run(probeId,id,row.revision,0,'running',new Date().toISOString());
+    probing = true;
+    try {
+      await providers.infer(profile,'','Reply with OK.',new AbortController().signal,() => {},() => {},() => {
+        store.db.prepare('UPDATE provider_probes SET calls=1 WHERE id=?').run(probeId);
+      });
+      store.db.prepare('UPDATE provider_probes SET status=? WHERE id=?').run('succeeded',probeId);
+      return { status:'ok', calls:1 };
+    } catch (e) {
+      store.db.prepare('UPDATE provider_probes SET status=? WHERE id=?').run('failed',probeId);
+      throw new SafeError('PROBE',safeMessage(e),502);
+    } finally { probing = false; }
+  });
+  app.post('/api/workflows/:id/plan', async req => engine.plan(workflow(params.parse(req.params).id)));
+  app.post('/api/workflows/:id/runs', async (req,reply) => {
+    if (probing) throw new SafeError('BUSY','Provider probe is active',409);
+    const auth = authorizationSchema.parse(req.body);
+    return reply.code(202).send(engine.start(workflow(params.parse(req.params).id),auth));
+  });
+  app.get('/api/workflows/:id/runs', async req => {
+    const id = params.parse(req.params).id; workflow(id);
+    return (store.db.prepare('SELECT id FROM runs WHERE workflow_id=? ORDER BY rowid DESC LIMIT 50').all(id) as {id:string}[]).map(r => engine.get(r.id));
+  });
+  app.get('/api/runs/:id', async req => engine.get(params.parse(req.params).id));
+  app.post('/api/runs/:id/cancel', async req => engine.cancel(params.parse(req.params).id));
+  app.get('/api/runs/:id/nodes/:nodeId', async req => {
+    const { id,nodeId } = z.object({id:z.string(),nodeId:z.string()}).parse(req.params);
+    const attempt = engine.get(id).attempts.find(a => a.nodeId === nodeId);
+    if (!attempt) throw new SafeError('NOT_FOUND','Node attempt not found',404);
+    return attempt;
+  });
+  app.get('/api/artifacts/:id', async req => {
+    const row = store.db.prepare('SELECT body FROM artifacts WHERE id=?').get(params.parse(req.params).id) as {body:string} | undefined;
+    if (!row) throw new SafeError('NOT_FOUND','Artifact not found',404);
+    return JSON.parse(row.body);
+  });
+  app.get('/api/runs/:id/events', async (req,reply) => {
+    const id = params.parse(req.params).id;
+    const query = z.object({afterSeq:z.coerce.number().int().min(0).default(0)}).parse(req.query);
+    const last = Number(req.headers['last-event-id'] ?? 0);
+    let seq = Math.max(query.afterSeq, Number.isSafeInteger(last) ? last : 0);
+    engine.get(id);
+    reply.hijack();
+    const res = reply.raw;
+    res.writeHead(200, { 'Content-Type':'text/event-stream', 'Cache-Control':'no-cache', 'Connection':'keep-alive', 'X-Accel-Buffering':'no' });
+    const tick = () => {
+      if (res.destroyed) return;
+      const events = engine.events(id,seq);
+      for (const ev of events) { res.write('id: ' + ev.seq + '\ndata: ' + JSON.stringify(ev) + '\n\n'); seq = ev.seq; }
+      if (events.length < 500 && !['queued','running'].includes(engine.get(id).status)) { clearInterval(timer); res.end(); }
+    };
+    const timer = setInterval(tick,100);
+    res.on('close', () => clearInterval(timer)); tick();
+  });
+  if (options.webRoot && existsSync(options.webRoot)) {
+    void app.register(fastifyStatic, { root:resolve(options.webRoot), prefix:'/' });
+  }
+  app.addHook('onClose', async () => {
+    if (engine.busy || probing) throw new Error('Wait for active work before closing');
+    store.close();
+  });
+  return { app, engine, store };
+}

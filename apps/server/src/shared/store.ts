@@ -1,0 +1,71 @@
+import { DatabaseSync } from 'node:sqlite';
+import { mkdirSync, chmodSync, readFileSync, writeFileSync, openSync, closeSync, unlinkSync, existsSync, lstatSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { randomBytes, createCipheriv, createDecipheriv } from 'node:crypto';
+import { SafeError } from './errors.ts';
+
+export class Store {
+  readonly db: DatabaseSync;
+  private key: Buffer;
+  private lock: string;
+  constructor(readonly directory: string) {
+    mkdirSync(directory, { recursive: true, mode: 0o700 });
+    const info=lstatSync(directory);
+    if (!info.isDirectory() || (info.mode & 0o077)!==0 || (process.getuid && statSync(directory).uid!==process.getuid()))
+      throw new SafeError('PERMISSIONS','Data directory must be owned by this user with mode 0700',500);
+    this.lock = join(directory, 'instance.lock');
+    const acquire = () => { const fd = openSync(this.lock, 'wx', 0o600); try { writeFileSync(fd, String(process.pid)); } finally { closeSync(fd); } };
+    try { acquire(); } catch {
+      const pid = Number(readFileSync(this.lock, 'utf8'));
+      if (!Number.isSafeInteger(pid) || pid <= 0) throw new SafeError('LOCKED', 'Invalid instance lock', 409);
+      try { process.kill(pid, 0); throw new SafeError('LOCKED', 'Another server owns this data directory', 409); }
+      catch (e) { if (e instanceof SafeError || (e as NodeJS.ErrnoException).code !== 'ESRCH') throw e; }
+      unlinkSync(this.lock); acquire();
+    }
+    try {
+      const keyPath = join(directory, 'vault.key');
+      const dbPath = join(directory, 'circuits.sqlite');
+      if (!existsSync(keyPath)) {
+        if (existsSync(dbPath)) throw new SafeError('VAULT', 'Vault key missing. Restore the matching key from backup.', 500);
+        writeFileSync(keyPath, randomBytes(32), { flag: 'wx', mode: 0o600 });
+      }
+      this.key = readFileSync(keyPath);
+      if (this.key.length !== 32) throw new SafeError('VAULT', 'Invalid vault key', 500);
+      chmodSync(keyPath, 0o600);
+      this.db = new DatabaseSync(dbPath);
+      chmodSync(dbPath, 0o600);
+      this.db.exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;
+        CREATE TABLE IF NOT EXISTS migrations (version INTEGER PRIMARY KEY);
+        CREATE TABLE IF NOT EXISTS workflows (id TEXT PRIMARY KEY, revision INTEGER NOT NULL, definition TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS providers (id TEXT PRIMARY KEY, alias TEXT UNIQUE NOT NULL, endpoint TEXT NOT NULL, model TEXT NOT NULL, stream INTEGER NOT NULL, revision INTEGER NOT NULL, secret TEXT);
+        CREATE TABLE IF NOT EXISTS provider_bindings (workflow_id TEXT NOT NULL REFERENCES workflows(id), alias TEXT NOT NULL, provider_id TEXT NOT NULL REFERENCES providers(id), PRIMARY KEY(workflow_id,alias));
+        CREATE TABLE IF NOT EXISTS provider_probes (id TEXT PRIMARY KEY, provider_id TEXT NOT NULL REFERENCES providers(id), revision INTEGER NOT NULL, calls INTEGER NOT NULL, status TEXT NOT NULL, at TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, workflow_id TEXT NOT NULL, status TEXT NOT NULL, snapshot TEXT NOT NULL, body TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS artifacts (id TEXT PRIMARY KEY, run_id TEXT NOT NULL REFERENCES runs(id), node_id TEXT NOT NULL, port TEXT NOT NULL, body TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS events (run_id TEXT NOT NULL REFERENCES runs(id), seq INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY(run_id,seq));
+        UPDATE provider_probes SET status='interrupted' WHERE status='running';
+        INSERT OR IGNORE INTO migrations VALUES (1);`);
+    } catch (e) { unlinkSync(this.lock); throw e; }
+  }
+  encrypt(secret: string, id: string, endpoint: string) {
+    const nonce = randomBytes(12);
+    const cipher = createCipheriv('aes-256-gcm', this.key, nonce);
+    cipher.setAAD(Buffer.from(id + '\n' + endpoint));
+    const data = Buffer.concat([cipher.update(secret, 'utf8'), cipher.final()]);
+    return Buffer.concat([nonce, cipher.getAuthTag(), data]).toString('base64');
+  }
+  decrypt(secret: string, id: string, endpoint: string) {
+    try {
+      const data = Buffer.from(secret, 'base64');
+      const cipher = createDecipheriv('aes-256-gcm', this.key, data.subarray(0, 12));
+      cipher.setAAD(Buffer.from(id + '\n' + endpoint));
+      cipher.setAuthTag(data.subarray(12, 28));
+      return Buffer.concat([cipher.update(data.subarray(28)), cipher.final()]).toString('utf8');
+    } catch { throw new SafeError('VAULT', 'Cannot decrypt provider credential', 500); }
+  }
+  transaction(fn: () => void) {
+    this.db.exec('BEGIN IMMEDIATE');
+    try { fn(); this.db.exec('COMMIT'); } catch (e) { this.db.exec('ROLLBACK'); throw e; }
+  }
+  close() { this.db.close(); unlinkSync(this.lock); }
+}

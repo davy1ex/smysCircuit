@@ -1,0 +1,17 @@
+# Roadmap — fresh repository, gated vertical slices
+
+Video target is urgent; timebox and simplify secondary features, not correctness. These are proposed slices, not measured durations or a promise of implementation in 24 hours. Owner approves each next slice. No reuse of predecessor completion tags.
+
+| Slice | Working outcome | Exit gate |
+|---|---|---|
+| C001 — Live wire | New project, local provider settings, canvas, component registry, Text → LLM → Markdown Viewer, graph persistence, inspect streaming, cancel, fixture + approved smoke | A01–A08, A19 baseline; owner sees an actual wired model response. No admin-only foundation release. |
+| C002 — Controlled Amnesia | Prompt and provider nodes, context adapters, typed fan-out, edge toggle, raw payload, partial execution, pins, portable JSON, comparison viewers | D1; A09–A13, A20. |
+| C003 — Human Interlock | Structured Task Decoder, durable pause/edit/approve/reject, task executor, restart handling | D2; A14–A15. |
+| C004 — Copium Detector | Editable profile, authorized file/folder sources, specialist roles and synthesis, side-by-side viewers, file sink and prompt library | D3; A16–A18, A21. |
+| C005 — Community & recording | Community example, contribution docs, license approval, example workflow roundtrip, performance and real demo evidence, recording UX | A22–A25 and D1–D3 manual owner acceptance. Video release candidate. |
+| C006+ — Optional | Additional roles, bounded Repeat/Selector, IF, web search, Python, tools, workflow invocation, Telegram, parallel execution, plugins | Separate approved requirements, security and acceptance. |
+
+P0 specialist roles not needed by D1–D3 (generator, judge, mutator, crossbreed) may be delivered in C004 or a small optional escalation after C005; any deferral is explicit in STATUS and requires owner agreement. No autonomous evolution promise for video release. Explicit Messages source can be built in C002; tests ensure it never injects unconnected history.
+
+## Timebox strategy
+Get a visible real circuit in C001, not weeks of groundwork. Then deliver D1, D2, D3 in order; record material incrementally. If deadline approaches, prioritize all three core demonstrations over secondary role presets, directory convenience or decorative scope visualization. If a must-have is missing, label the release partial rather than silently narrowing acceptance. No fake live outputs. The extension contract is present from C001, demonstrated by an actual community component by C005.

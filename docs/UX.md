@@ -1,0 +1,60 @@
+# Workspace UX — instrument bench
+
+## Layout
+```text
+┌─ Thinking Circuits ─ workflow ▼ ─ Save ─ Run ─ Stop ─ Settings ┐
+│ Library │                                                  │
+│ search  │   [Human profile]──────┐                          │
+│ Sources │                        ▼                          │
+│ Models  │   [Task]───>[LLM INFERENCE]───>[Markdown viewer]  │
+│ Roles   │             [state / live output]                 │
+│ Control │                      └───────>[Critic]──>[Viewer] │
+│ Outputs │                                                  │
+├─────────┴─ Console / Run selector / usage ──────────────────┤
+└────────────────────────────────────────────────────────────┘
+```
+Reference screenshot of the old application shows a central grid, basic node card and fixed side panels. Retain usable pan/zoom and persistence lessons; discard the board CRUD hierarchy, permanently wide inspector and extra directional buttons as primary interaction. Keep keyboard alternatives available.
+
+## Editor behaviors
+- Canvas occupies remaining viewport. Collapsible library and inspector, resizable viewer nodes, independent text scrolling, drag only from node header when editing inputs. Fit and zoom available; physical trackpad behavior manually tested.
+- Palette search, double click blank canvas to open add-node palette at graph coordinates, add via keyboard, connect named handles. Connection compatibility validated client-side for feedback and server-side for authority. Invalid connection explains why. Edge selection/context action toggles enabled state, retains endpoints and shows dashed disabled style. Keyboard shortcut for toggle only when edge selected, not while typing; exact key binding provisional. No arbitrary remapping of wire types by number keys in v1.
+- Compact nodes have label, category, ports, provider/preset summary if relevant, state, elapsed time when running/completed, output preview and actions. Expand node in place to inspect or use a docked inspector for long data. Collapse should preserve viewport and selection. Readable semantic color plus text/icon; no color-only state.
+- Node settings visible where useful: text input textarea, system instructions, provider selector, model settings. Inline vs connected system text is explicit mode selection, not hidden precedence. Editing does not execute.
+- Node actions: Execute node, Execute with prerequisites, Rerun recorded inputs, Pin/Unpin, Inspect, Stop active run, Duplicate/Delete. Confirm destructive operations. Sidebar not mandatory to edit or view a normal node.
+- Workflow run menu shows planned calls, unresolved references, active pins, file/network effects and run bounds. Review then start. Selecting a past run never executes anything.
+
+## Inspector contract
+Tabs: Settings / Inputs / Execution / Outputs / Raw. Inputs show value, originating node/port or local config, recorded run, missing vs empty, sensitivity. Execution shows actual event sequence, request start, first content event, streaming preview, terminal event, cancellation or error. Raw shows redacted logical request and response/event data, not Authorization headers, hidden model chain of thought or undocumented internals. Profile data is visible only in local authenticated-by-OS/loopback UI; no telemetry.
+
+States: idle, queued, running, waiting for human, succeeded, failed, cancelled, interrupted, skipped; stale and pinned are separate presentation flags. Node stream text is labeled partial until commit. On reload recover server state and indicate any interruption. Never show an old result as a new success.
+
+## Instrumentation
+Bottom collapsible console: filter by run and node, chronological sequence, safe event summary, errors, counts, elapsed wall time and provider-reported usage. Optional scope view visualizes actual stream-event timing/bytes, not tokens unless provider reports them. Time to first content is not necessarily time to first generated token. Unknown usage is unknown, not zero. No fake motion if nothing is happening.
+
+## Output
+Markdown Viewer is a resizable canvas sink; render headings, tables, code, lists, copy and download. Sanitize Markdown, no active HTML, automatic external images or network fetches. Display completed data plus clearly distinguished live preview if selected upstream is streaming. Save File is a separate explicit effect. Displaying an output is not writing it to a user-specified file. Multiple viewers can sit side by side; no mandatory vertical chat timeline.
+
+## Human profile and interlock
+Profile editor accessible globally; user can create/edit/remove named sections, use a markdown file, and inspect what a profile-source node actually exposes. New profile empty, no generated guesses. Profile source selects sections; explicit wire sends selected contents only. Human Interlock presents upstream task, criteria, plan and input provenance; edit validated task, approve or reject. While waiting, show downstream blocked state and allow safe cancel. Approval tied to run and gate attempt, not a global permission.
+
+## Visual direction
+**Neon instrument bench.** The default theme is dark graphite with restrained Miami-night / neon-noir accents, loosely inspired by GTA VI and John Wick lighting, not their assets or branding. The canvas should look like a serious engineering instrument with a slightly absurd cinematic personality, not a game HUD or generic gradient SaaS. Use thin colored outlines, ports and wires; mostly neutral surfaces and readable light text. Prioritize a recording-friendly 1280x800 workspace and legible text zoom.
+
+### Default theme tokens (proposed)
+
+| Token | Hex | Role |
+|---|---|---|
+| `--canvas` | `#101119` | Canvas background |
+| `--panel` | `#171923` | Toolbars and inspector |
+| `--node` | `#20232E` | Node surfaces |
+| `--border` | `#3B4050` | Neutral thin outlines |
+| `--text` | `#F1F3FA` | Primary text |
+| `--muted` | `#A6ADBF` | Secondary text |
+| `--signal-cyan` | `#48E5FF` | Text/data port accent |
+| `--signal-violet` | `#B49AFF` | Model/instruction accents |
+| `--signal-pink` | `#FF65B3` | Context/profile accents |
+| `--signal-amber` | `#FFC66D` | Human/control accents |
+| `--success` | `#74E6A4` | Successful execution |
+| `--error` | `#FF777F` | Failed execution |
+
+Use shared CSS theme tokens rather than per-component hardcoded colors; allow future themes without changing node contracts. Define other port types with a coherent labeled palette as needed. Keep most node borders neutral; use category accents sparingly, primarily at handles, title markers and wires. Selection gets a crisp 1–2px accent outline with optional subtle glow; running nodes and active edges can show restrained event-driven highlights. Disabled wires are dimmed and dashed. Status is always conveyed with text/icon as well as color, distinct from port-type colors. No synthetic traffic, fake activity, excessive bloom, flashing, decorative animation or full-surface gradients. Respect reduced motion. Check readable text/controls, visible focus, contrast and side-by-side results in the 1280x800 recording layout. Screenshot/review with real fixture and real approved model run separately.

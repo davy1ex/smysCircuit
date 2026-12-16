@@ -1,0 +1,178 @@
+import { randomUUID } from 'node:crypto';
+import { lookup } from 'node:dns/promises';
+import { BlockList, isIP } from 'node:net';
+import { request as httpRequest } from 'node:http';
+import { request as httpsRequest } from 'node:https';
+import { z } from 'zod';
+import type { Provider, ProviderInput } from '@circuits/contracts';
+import { providerInputSchema } from '@circuits/contracts';
+import type { ProviderGateway } from '../application/port.ts';
+import type { Store } from '../../../shared/store.ts';
+import { SafeError } from '../../../shared/errors.ts';
+
+type Row = { id: string; alias: string; endpoint: string; model: string; stream: number; revision: number; secret: string | null };
+const denied = new BlockList();
+for (const [ip, bits] of [['0.0.0.0',8],['10.0.0.0',8],['100.64.0.0',10],['127.0.0.0',8],['169.254.0.0',16],['172.16.0.0',12],['192.0.0.0',24],['192.0.2.0',24],['192.168.0.0',16],['198.18.0.0',15],['198.51.100.0',24],['203.0.113.0',24],['224.0.0.0',4],['240.0.0.0',4]] as const) denied.addSubnet(ip, bits, 'ipv4');
+function fail(message: string): never { throw new SafeError('PROVIDER', message, 422); }
+export function normalizeEndpoint(value: string): string {
+  let url: URL;
+  try { url = new URL(value); } catch { return fail('Invalid endpoint'); }
+  if (url.username || url.password || url.search || url.hash) return fail('Endpoint cannot contain credentials, query or fragment');
+  const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+  if (!(url.protocol === 'https:' || (local && url.protocol === 'http:'))) return fail('Use HTTPS or explicit loopback HTTP');
+  if (url.hostname.startsWith('[') || (!local && isIP(url.hostname) && denied.check(url.hostname, 'ipv4'))) return fail('Private network endpoints are not allowed');
+  return url.origin + url.pathname.replace(/\/+$/, '');
+}
+function dto(row: Row, envKey?:string): Provider {
+  return { id: row.id, alias: row.alias, endpoint: row.endpoint, model: row.model, stream: !!row.stream, revision: row.revision, hasKey: !!row.secret || (row.id==='environment' && !!envKey), ...(row.id==='environment' ? {managed:true} : {}) };
+}
+export class Providers implements ProviderGateway {
+  private envEnabled=false;
+  private envKey?:string;
+  constructor(private store: Store) {
+    const endpoint=process.env.CIRCUITS_PROVIDER_ENDPOINT, model=process.env.CIRCUITS_PROVIDER_MODEL;
+    this.envKey=process.env.CIRCUITS_PROVIDER_KEY;
+    if (endpoint || model || this.envKey) {
+      if (!endpoint || !model) throw new SafeError('PROVIDER','Environment provider requires endpoint and model',500);
+      const normalized=normalizeEndpoint(endpoint);
+      const collision=this.store.db.prepare('SELECT id FROM providers WHERE alias=? AND id<>?').get('environment','environment');
+      if(collision) throw new SafeError('PROVIDER','Environment alias is already in use',500);
+      this.store.db.prepare(`INSERT INTO providers VALUES (?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET endpoint=excluded.endpoint, model=excluded.model, stream=excluded.stream, revision=providers.revision+1, secret=NULL`)
+        .run('environment','environment',normalized,model,1,1,null);
+      this.envEnabled=true;
+    }
+  }
+  private dto(row:Row) { return dto(row,this.envKey); }
+  list(): Provider[] { return (this.store.db.prepare('SELECT * FROM providers ORDER BY alias').all() as Row[]).filter(r=>r.id!=='environment' || this.envEnabled).map(r=>this.dto(r)); }
+  row(id: string): Row {
+    if(id==='environment' && !this.envEnabled) throw new SafeError('PROVIDER','Environment provider is unavailable',422);
+    const row = this.store.db.prepare('SELECT * FROM providers WHERE id=?').get(id) as Row | undefined;
+    if (!row) throw new SafeError('NOT_FOUND', 'Provider not found', 404);
+    return row;
+  }
+  alias(alias: string): Provider {
+    const row = this.store.db.prepare('SELECT * FROM providers WHERE alias=?').get(alias) as Row | undefined;
+    if (!row) throw new SafeError('PROVIDER', 'Select a configured provider: ' + (alias || 'none'), 422);
+    return this.dto(row);
+  }
+  bindings(workflowId:string): Record<string,string> {
+    return Object.fromEntries((this.store.db.prepare('SELECT alias,provider_id FROM provider_bindings WHERE workflow_id=? ORDER BY alias').all(workflowId) as {alias:string;provider_id:string}[]).map(r=>[r.alias,r.provider_id]));
+  }
+  bind(workflowId:string, alias:string, providerId:string) {
+    if (!/^[a-zA-Z0-9_-]{1,200}$/.test(alias)) throw new SafeError('BINDING','Invalid provider alias',422);
+    this.row(providerId);
+    this.store.db.prepare('INSERT INTO provider_bindings VALUES (?,?,?) ON CONFLICT(workflow_id,alias) DO UPDATE SET provider_id=excluded.provider_id').run(workflowId,alias,providerId);
+    return this.bindings(workflowId);
+  }
+  bound(workflowId:string, alias:string): Provider {
+    const id=this.bindings(workflowId)[alias];
+    if (!id) throw new SafeError('PROVIDER','Select a configured provider: ' + (alias || 'none'),422);
+    return this.dto(this.row(id));
+  }
+  save(raw: unknown, id?: string): Provider {
+    const parsed = providerInputSchema.safeParse(raw);
+    if (!parsed.success) throw new SafeError('VALIDATION', 'Invalid provider settings', 422);
+    const input: ProviderInput = parsed.data;
+    if(id==='environment' || input.alias==='environment') throw new SafeError('PROVIDER','Environment profile is read-only',422);
+    const endpoint = normalizeEndpoint(input.endpoint);
+    const old = id ? this.row(id) : undefined;
+    const keyId = id ?? randomUUID();
+    let secret = old?.secret ?? null;
+    if (old && old.endpoint !== endpoint && secret && !input.key && !input.removeKey) throw new SafeError('KEY', 'Replace or remove the key when changing endpoint', 422);
+    if (input.removeKey) secret = null;
+    if (input.key) secret = this.store.encrypt(input.key, keyId, endpoint);
+    const duplicate = this.store.db.prepare('SELECT id FROM providers WHERE alias=?').get(input.alias) as { id: string } | undefined;
+    if (duplicate && duplicate.id !== keyId) throw new SafeError('CONFLICT', 'Provider alias already exists', 409);
+    this.store.db.prepare(`INSERT INTO providers VALUES (?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET alias=excluded.alias, endpoint=excluded.endpoint, model=excluded.model, stream=excluded.stream, revision=excluded.revision, secret=excluded.secret`)
+      .run(keyId,input.alias,endpoint,input.model,Number(input.stream),(old?.revision ?? 0)+1,secret);
+    return this.dto(this.row(keyId));
+  }
+  async infer(profile: Provider, system: string, input: string, signal: AbortSignal,
+    onDelta: (s: string) => void, onUsage: (u: Record<string,number>) => void, onSend: (payload: Record<string,unknown>) => void): Promise<string> {
+    const row = this.row(profile.id);
+    if (row.revision !== profile.revision) throw new SafeError('STALE', 'Provider changed since approval', 409);
+    const payload = { model: row.model, stream: !!row.stream, messages: [
+      ...(system ? [{ role: 'system', content: system }] : []), { role: 'user', content: input }
+    ] };
+    const body = JSON.stringify(payload);
+    if (Buffer.byteLength(body) > 262144) throw new SafeError('LIMIT', 'Request exceeds 256 KiB', 422);
+    const url = new URL(row.endpoint + '/chat/completions');
+    const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+    let address = '127.0.0.1';
+    if (!local) {
+      let addresses: { address: string; family: number }[];
+      try { addresses = await lookup(url.hostname, { all: true, family: 4 }); } catch { throw new SafeError('NETWORK', 'Provider DNS lookup failed', 502); }
+      if (!addresses.length || addresses.some(a => a.family !== 4 || denied.check(a.address, 'ipv4'))) return fail('Provider resolves to a private or reserved address');
+      address = addresses[0]!.address;
+    }
+    const key = row.id==='environment' ? this.envKey : row.secret ? this.store.decrypt(row.secret, row.id, row.endpoint) : undefined;
+    if (signal.aborted) throw new SafeError('CANCELLED', 'Cancelled');
+    const combined = AbortSignal.any([signal, AbortSignal.timeout(60000)]);
+    onSend(payload);
+    try {
+      const response = await new Promise<import('node:http').IncomingMessage>((resolve, reject) => {
+        const req = (url.protocol === 'https:' ? httpsRequest : httpRequest)(url, {
+          method: 'POST', signal: combined,
+          headers: { 'content-type': 'application/json', ...(key ? { authorization: 'Bearer ' + key } : {}) },
+          lookup: (_host, _options, callback) => callback(null, address, 4)
+        }, resolve);
+        req.on('error', reject); req.end(body);
+      });
+      if (response.statusCode !== 200) { response.destroy(); throw new SafeError('PROVIDER_STATUS', 'Provider returned HTTP ' + response.statusCode, 502); }
+      let total = 0, output = '';
+      const add = (s: string) => {
+        output += s;
+        if (Buffer.byteLength(output) > 262144) throw new SafeError('LIMIT', 'Output exceeds 256 KiB', 422);
+        if (s) onDelta(s);
+      };
+      const usage = (u: unknown) => {
+        if (!u || typeof u !== 'object') return;
+        const obj = u as Record<string,unknown>;
+        const safe: Record<string,number> = {};
+        for (const k of ['prompt_tokens','completion_tokens','total_tokens']) if (typeof obj[k] === 'number' && Number.isFinite(obj[k]) && (obj[k] as number) >= 0) safe[k] = obj[k] as number;
+        if (Object.keys(safe).length) onUsage(safe);
+      };
+      if (!row.stream) {
+        const chunks: Buffer[] = [];
+        for await (const chunk of response) { const b = Buffer.from(chunk); total += b.length; if (total > 1048576) throw new SafeError('LIMIT', 'Response too large'); chunks.push(b); }
+        const data = z.object({ choices: z.array(z.object({ message: z.object({ content: z.string() }), finish_reason: z.string() })).min(1), usage: z.unknown().optional() }).parse(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+        if (data.choices[0]!.finish_reason !== 'stop') throw new SafeError('TRUNCATED', 'Provider did not finish normally', 502);
+        add(data.choices[0]!.message.content); usage(data.usage);
+      } else {
+        const decoder = new TextDecoder();
+        let pending = '', done = false, finish = false;
+        const consume = (frame: string) => {
+          const data = frame.split('\n').filter(l => l.startsWith('data:')).map(l => l.slice(5).replace(/^ /, '')).join('\n');
+          if (!data) return;
+          if (done) throw new SafeError('STREAM', 'Unexpected data after stream end', 502);
+          if (data === '[DONE]') { done = true; return; }
+          const chunk = z.object({ choices: z.array(z.object({ delta: z.object({ content: z.string().nullable().optional() }).optional(), finish_reason: z.string().nullable().optional() })), usage: z.unknown().optional() }).parse(JSON.parse(data));
+          const choice = chunk.choices[0];
+          if (choice?.delta?.content) { if (finish) throw new SafeError('STREAM', 'Unexpected content after finish', 502); add(choice.delta.content); }
+          if (choice?.finish_reason) {
+            if (choice.finish_reason !== 'stop') throw new SafeError('TRUNCATED', 'Provider did not finish normally', 502);
+            finish = true;
+          }
+          usage(chunk.usage);
+        };
+        for await (const chunk of response) {
+          const b = Buffer.from(chunk); total += b.length;
+          if (total > 1048576) throw new SafeError('LIMIT', 'Stream exceeds 1 MiB');
+          pending += decoder.decode(b, { stream: true });
+          pending = pending.replace(/\r\n/g, '\n');
+          let split: number;
+          while ((split = pending.indexOf('\n\n')) >= 0) { const frame = pending.slice(0, split); pending = pending.slice(split + 2); consume(frame); }
+        }
+        pending += decoder.decode();
+        if (pending.trim() || !done || !finish) throw new SafeError('STREAM', 'Incomplete provider stream', 502);
+      }
+      if (!output.trim()) throw new SafeError('EMPTY', 'Provider returned empty text', 502);
+      return output;
+    } catch (e) {
+      if (e instanceof SafeError) throw e;
+      if (signal.aborted) throw new SafeError('CANCELLED', 'Cancelled');
+      if (combined.aborted) throw new SafeError('TIMEOUT', 'Provider timed out', 504);
+      throw new SafeError('NETWORK', 'Provider response or connection failed', 502);
+    }
+  }
+}

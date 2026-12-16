@@ -1,0 +1,48 @@
+# Thinking Circuits
+
+**Stop chatting with computers. Start wiring them.**
+
+A local visual workbench for building and inspecting reusable LLM circuits. C001 implements a connected Text Input → LLM Inference → Markdown Viewer circuit with a registry-driven server executor.
+
+## Run locally
+
+Use Node 24 and npm on macOS.
+
+```sh
+npm ci
+npm run build
+npm start
+```
+
+Open [the workbench](http://127.0.0.1:4317). The initial circuit is editable and unconfigured. Open **Providers**, enter an OpenAI-compatible base URL such as `http://127.0.0.1:1234/v1`, the exact model ID and an optional bearer key. Select the profile on the inference node and save. **Run** opens a review of destinations, inputs and call count. Execution starts only after authorization. **Test connection** also requires explicit authorization for one request.
+
+The provider endpoint is a base URL. The adapter appends `/chat/completions`. No provider is contacted on startup or while editing. Remote HTTPS and explicit loopback HTTP are supported. Remote destinations must resolve to public IPv4 addresses. Redirects are rejected.
+
+Data defaults to `~/.thinking-circuits`. Set `CIRCUITS_DATA_DIR` to a dedicated owner-only directory and `PORT` to change the loopback port. The optional read-only environment profile uses `CIRCUITS_PROVIDER_ENDPOINT`, `CIRCUITS_PROVIDER_MODEL` and optionally `CIRCUITS_PROVIDER_KEY`. It must be selected explicitly. Keep credentials out of shell history.
+
+## Develop and verify
+
+```sh
+npm run dev
+npm run check
+npm run build
+npm run test:e2e
+```
+
+Development opens the Vite endpoint at [127.0.0.1:5173](http://127.0.0.1:5173) with the API on port 4317. Browser tests use an installed Google Chrome on macOS or the Playwright Chromium installation. Tests use isolated data and a deterministic loopback HTTP fixture. They make no live model calls.
+
+See [STATUS](docs/STATUS.md) for evidence and outstanding acceptance, [HANDOFF](HANDOFF.md) for review steps, and [C001 plan](docs/C001-PLAN.md) for scope.
+
+## Workbench
+
+Drag nodes by their headers. Connect typed handles by dragging, or focus the output and input port buttons and press Enter. Double-click empty canvas to add a node at that position. Search the library with `/`, save with Command/Ctrl+S, and use Escape to dismiss dialogs or a pending connection. Select a wire to disable it. The inspector exposes recorded inputs, request, execution details and outputs. The console shows sequenced events. Viewer content can be copied or downloaded.
+
+## Architecture and extension
+
+The workspace uses TypeScript, React Flow, Fastify, Zod and SQLite. Shared browser-safe contracts live in `packages/contracts`, the source extension interface in `packages/component-sdk`, and registered components in `packages/components`. The server owns scheduling and execution. Definitions, run snapshots, artifacts, and local provider bindings are separate.
+
+Read [AGENTS.md](AGENTS.md), [architecture](docs/ARCHITECTURE.md), [component contract](docs/COMPONENT_CONTRACT.md), [security](docs/SECURITY.md), and [acceptance matrix](docs/ACCEPTANCE.md) before extending the project. Later slices remain unimplemented. Source extensions execute with local OS permissions and require manual review and registration.
+
+The design package also includes the [PRD](docs/PRD.md), [UX](docs/UX.md), [roadmap](docs/ROADMAP.md), [execution semantics](docs/EXECUTION.md), [workflow format](docs/WORKFLOW_FORMAT.md), [node catalog](docs/NODE_CATALOG.md), [video scenarios](docs/VIDEO_MVP.md), and [decisions](docs/DECISIONS.md). The examples beyond Live Wire remain design fixtures.
+
+License target is MIT, pending owner approval and identification of the copyright holder. See [LICENSE.template](LICENSE.template).
