@@ -1,4 +1,4 @@
-import type { ArtifactValue, Manifest, ExplicitMessage, Context } from '@circuits/contracts';
+import type { ArtifactValue, Manifest, ExplicitMessage, Context, HumanRequest, HumanAction } from '@circuits/contracts';
 import type { z } from 'zod';
 import { createDataTypeRegistry } from '@circuits/contracts';
 import type { DataTypeRegistry } from '@circuits/contracts';
@@ -17,6 +17,8 @@ export type ComponentDefinition = {
   manifest: Manifest;
   config: z.ZodType<Record<string, unknown>>;
   execute: (ctx: ComponentContext) => Promise<Record<string, ArtifactValue>>;
+  requestInteraction?: (ctx:ComponentContext) => Promise<HumanRequest>;
+  resume?: (ctx:ComponentContext, request:HumanRequest, action:HumanAction) => Promise<Record<string,ArtifactValue>>;
 };
 export interface RegistryPort {
   readonly types:DataTypeRegistry;

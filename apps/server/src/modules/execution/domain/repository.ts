@@ -1,7 +1,12 @@
-import type { ArtifactValue, Run, RunEvent } from '@circuits/contracts';
+import type { ArtifactValue, Run, RunEvent, Interaction } from '@circuits/contracts';
 
 export interface RunRepository {
   unfinished(): Run[];
+  snapshot(id:string):unknown;
+  suspend(interaction:Interaction, continuation:unknown):void;
+  interaction(id:string):{interaction:Interaction; state:string; continuation:unknown};
+  resolve(interaction:Interaction, state:string):void;
+
   get(id:string): Run;
   events(id:string, after:number): RunEvent[];
   transaction(fn:()=>void): void;

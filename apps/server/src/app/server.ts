@@ -62,7 +62,7 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   });
   app.get('/api/health', async () => ({ status:'ok', busy:engine.busy || probing }));
   app.get('/api/execution/active', async () => {
-    const row=store.db.prepare("SELECT id,workflow_id,status FROM runs WHERE status IN ('queued','running') ORDER BY rowid DESC LIMIT 1").get() as {id:string;workflow_id:string;status:string}|undefined;
+    const row=store.db.prepare("SELECT id,workflow_id,status FROM runs WHERE status IN ('queued','running','waiting_for_human') ORDER BY rowid DESC LIMIT 1").get() as {id:string;workflow_id:string;status:string}|undefined;
     return {run:row ? {id:row.id,workflowId:row.workflow_id,status:row.status} : null, probing};
   });
   app.get('/api/components', async () => registry.catalog());
@@ -101,7 +101,7 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     const {revision}=z.object({revision:z.number().int().positive()}).strict().parse(req.body);
     const current=workflow(id);
     if(current.revision!==revision) throw new SafeError('STALE','Workflow changed. Reload before deleting.',409);
-    if(store.db.prepare("SELECT id FROM runs WHERE workflow_id=? AND status IN ('queued','running')").get(id))
+    if(store.db.prepare("SELECT id FROM runs WHERE workflow_id=? AND status IN ('queued','running','waiting_for_human')").get(id))
       throw new SafeError('BUSY','Wait for this workflow execution to finish before deleting it',409);
     store.transaction(()=>{
       store.db.prepare('DELETE FROM pins WHERE workflow_id=?').run(id);
@@ -223,6 +223,10 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     return (store.db.prepare('SELECT id FROM runs WHERE workflow_id=? ORDER BY rowid DESC LIMIT 50').all(id) as {id:string}[]).map(r => engine.get(r.id));
   });
   app.get('/api/runs/:id', async req => engine.get(params.parse(req.params).id));
+  app.post('/api/workflows/:id/runs/:runId/interactions/:interactionId', async req => {
+    const {id,runId,interactionId}=z.object({id:z.string(),runId:z.string(),interactionId:z.string()}).parse(req.params);
+    return engine.act(id,runId,interactionId,req.body);
+  });
   app.post('/api/runs/:id/cancel', async req => engine.cancel(params.parse(req.params).id));
   app.get('/api/runs/:id/nodes/:nodeId', async req => {
     const { id,nodeId } = z.object({id:z.string(),nodeId:z.string()}).parse(req.params);
@@ -248,7 +252,7 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
       if (res.destroyed) return;
       const events = engine.events(id,seq);
       for (const ev of events) { res.write('id: ' + ev.seq + '\ndata: ' + JSON.stringify(ev) + '\n\n'); seq = ev.seq; }
-      if (events.length < 500 && !['queued','running'].includes(engine.get(id).status)) { clearInterval(timer); res.end(); }
+      if (events.length < 500 && !['queued','running','waiting_for_human'].includes(engine.get(id).status)) { clearInterval(timer); res.end(); }
     };
     const timer = setInterval(tick,100);
     res.on('close', () => clearInterval(timer)); tick();
@@ -257,7 +261,7 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     void app.register(fastifyStatic, { root:resolve(options.webRoot), prefix:'/' });
   }
   app.addHook('onClose', async () => {
-    if (engine.busy || probing) throw new Error('Wait for active work before closing');
+    if ((engine.busy && !engine.waiting) || probing) throw new Error('Wait for active work before closing');
     store.close();
   });
   return { app, engine, store };
