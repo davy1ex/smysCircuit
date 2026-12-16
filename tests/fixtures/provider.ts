@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
 export type FixtureMode = 'stream' | 'json' | 'malformed' | 'truncated' | 'error' | 'slow' | 'length';
-export async function fixture(initial: FixtureMode = 'stream') {
+export async function fixture(initial: FixtureMode = 'stream', responses?:string[]) {
   let mode = initial;
   const requests: { body: Record<string,unknown>; authorization?: string; path?: string }[] = [];
   let closed = 0;
@@ -13,18 +13,20 @@ export async function fixture(initial: FixtureMode = 'stream') {
       requests.push({body:JSON.parse(Buffer.concat(chunks).toString()),authorization:req.headers.authorization,path:req.url});
       res.on('close',()=>{closed++;});
       if(mode==='error') {res.writeHead(500);res.end('secret provider error');return;}
+      const content=responses?.[requests.length-1] ?? '# Result\n\nExact text.';
       if(mode==='json') {
         res.writeHead(200,{'content-type':'application/json'});
-        res.end(JSON.stringify({choices:[{message:{content:'# Result\n\nExact text.'},finish_reason:'stop'}],usage:{prompt_tokens:4,completion_tokens:3,total_tokens:7}})); return;
+        res.end(JSON.stringify({choices:[{message:{content},finish_reason:'stop'}],usage:{prompt_tokens:4,completion_tokens:3,total_tokens:7}})); return;
       }
       res.writeHead(200,{'content-type':'text/event-stream'});
       if(mode==='malformed') {res.end('data: {bad}\n\n');return;}
       const frame = (v:unknown)=>'data: '+JSON.stringify(v)+'\r\n\r\n';
-      const first=frame({choices:[{delta:{content:'# Result\n\n'}}]});
+      const split=responses ? Math.ceil(content.length/2) : 10;
+      const first=frame({choices:[{delta:{content:content.slice(0,split)}}]});
       // Split a frame across writes to exercise incremental parsing.
       res.write(first.slice(0,11)); res.write(first.slice(11));
       const timer=setTimeout(()=>{
-        res.write(frame({choices:[{delta:{content:'Exact text.'}}]}));
+        res.write(frame({choices:[{delta:{content:content.slice(split)}}]}));
         res.write(frame({choices:[{delta:{},finish_reason:mode==='length'?'length':'stop'}],usage:{total_tokens:7}}));
         if(mode!=='truncated') res.write('data: [DONE]\r\n\r\n');
         res.end();

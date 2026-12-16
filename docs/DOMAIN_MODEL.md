@@ -17,4 +17,6 @@ Shared shapes live in packages/contracts/src/index.ts and data.ts. Runtime valid
 
 Graph validation rejects duplicate IDs, duplicate endpoint pairs, incompatible ports, enabled cycles and multiple enabled connections to single inputs. Required inputs are checked when preparing the selected scope. Graph layout has no scheduling meaning. See [Data Protocol](DATA_PROTOCOL.md) and [Workflow Format](WORKFLOW_FORMAT.md).
 
-There is no persisted HumanGate, human profile, file binding implementation or separate attempt table. The reserved task data type accepts a JSON-valued object and has no task-specific schema.
+There is no human profile, file binding implementation or separate attempt table. The reserved task data type accepts a JSON-valued object and has no task-specific schema.
+
+C003 adds Interaction with a request ID, workflow/run/node identity, mode, original typed value, timestamps and optional accepted action. The interactions table retains the request and continuation. A waiting attempt has no committed output.

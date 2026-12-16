@@ -21,7 +21,7 @@ Use fictional purchase desire and explicit editable profile sections (goals, pri
 
 Comedy: build a machine to stop yourself buying a laptop; discover you can disconnect inconvenient principles. Acceptance: reusable circuit with a different desire, same topology, explicit context and provenance.
 
-## D4 — Optional escalation: idea evolution
+## D5 — Optional escalation: idea evolution
 Only after D1–D3 pass. Use Generator, Critic, Mutator, Crossbreed and Judge; show one or two manually wired generations if bounded Repeat/Selector unavailable. Label unrolled stages accurately. Autonomous evolution requires explicit selector/loop limits, lineage and separate approved slice. Compare against same-budget independent sampling if claiming improvement.
 
 ## Extension stunt
@@ -29,3 +29,7 @@ Add `community.word-count` via coding agent from component contract; rebuild; co
 
 ## Capture checklist
 Show actual run UI with active node, observed stream events, first-content time, completed result, raw sanitized request, edge toggle, node-only rerun, pin and viewer, human approval, profile editor, export/import, extension. Record model/endpoint type, model options, number of calls, duration and usage where reported. Use fictional profile for public footage. Capture failures, do not selectively imply guaranteed improvement. Separate deterministic fixtures from live provider runs. No actual user credentials or personal file paths in footage.
+
+## D4 — Brain Gym
+
+Open Brain Gym — Think Before Asking AI. Run the exercise generator, pause at Human Response and enter a reasoned answer. Inspect the evaluator’s explicit original exercise context and submitted answer. Show the resulting feedback. This is a reusable single-exercise example. No educational effectiveness claim is made.

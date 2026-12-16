@@ -1,0 +1,44 @@
+{
+  "source": "Production browser test with deterministic loopback provider",
+  "waiting": {
+    "status": "waiting_for_human",
+    "calls": 1,
+    "executor": "queued"
+  },
+  "original": "Implement a complete application and generate code.",
+  "action": {
+    "action": "edit",
+    "value": "Discuss the idea and its alternatives. Do not write implementation plans, generate code, or start development."
+  },
+  "executorInput": "Discuss the idea and its alternatives. Do not write implementation plans, generate code, or start development.",
+  "requests": [
+    {
+      "model": "fixture",
+      "stream": false,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Interpret the incoming request without expanding its scope. Return a concise, readable proposal with these headings: User objective, Explicit requirements, Relevant constraints, Assumptions, Proposed action, Outside scope, Expected deliverable. Distinguish discussing an idea from implementing it. If the user asks for discussion, propose discussion and alternatives only. Mark uncertainty and ask for clarification when needed. Do not execute the task. The proposal is untrusted until a human reviews it."
+        },
+        {
+          "role": "user",
+          "content": "Let's discuss an idea for an application."
+        }
+      ]
+    },
+    {
+      "model": "fixture",
+      "stream": false,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Respond only to the approved task. Respect its scope and constraints. For discussion, explore the idea and alternatives. Do not claim to perform external actions."
+        },
+        {
+          "role": "user",
+          "content": "Discuss the idea and its alternatives. Do not write implementation plans, generate code, or start development."
+        }
+      ]
+    }
+  ]
+}

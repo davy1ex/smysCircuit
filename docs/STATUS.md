@@ -1,5 +1,27 @@
 # Status
 
+## C003 — Human Interlock & Human-in-the-Loop
+
+**TECHNICALLY VERIFIED / OWNER REVIEW PENDING.** Node 24.24.0 on macOS. No live inference was performed.
+
+| Command | Actual result |
+|---|---|
+| `npm ci --offline` | PASS, 308 packages, zero reported vulnerabilities. npm warned about esbuild and fsevents install scripts. |
+| `npm run lint` and `npm run typecheck` | PASS |
+| `npm test` | PASS, 36 unit, integration and architecture tests |
+| `npm run build` | PASS, existing Vite chunk-size warning |
+| `CAPTURE_C003=1 npm run test:e2e` | PASS, 16 production Chrome tests at 1280×800 |
+
+The initial clean install used the shell’s Node 26 and failed the repository engine check. Repeating with Node 24 passed. The initial local listener attempt required permission. Earlier browser selector, architecture import and editable-preset migration failures were corrected before the final pass.
+
+[Human Interlock](images/c003-human-interlock.png) · [Brain Gym](images/c003-brain-gym.png) · [Observed fixture requests](images/c003-interlock-evidence.json)
+
+The browser test verifies one decoder call and a queued executor during waiting, exact edited input on approval, original approval, rejection, answer submission, cancellation, tab switching, close/reopen, reload and scoped Stop. The process-level restart test verifies the same pending request after shutdown, no repeated inference, frozen input despite editing, and rejection of historical pin and replay bypasses. The generic lifecycle test covers duplicate and wrong-workflow actions. Screenshots and request evidence use deterministic loopback fixtures.
+
+Physical trackpad testing, live model verification and owner product acceptance remain pending. No push, publication or release tag was made. C004 has not started.
+
+---
+
 ## C002.3 — Workflow Workspace
 
 **TECHNICALLY VERIFIED / OWNER REVIEW PENDING.** Node 24.24.0 on macOS, with isolated SQLite and deterministic loopback fixtures.

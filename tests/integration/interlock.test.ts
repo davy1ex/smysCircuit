@@ -9,6 +9,26 @@ import {createRegistry} from '@circuits/components';
 import type {Run,RunPlan,WorkflowRecord} from '@circuits/contracts';
 import {createApp} from '../../apps/server/src/app/server.ts';
 
+test('upgrading a C002 database adds interactions and an editable decoder without replacing workflows',async()=>{
+  const directory=mkdtempSync(join(tmpdir(),'circuits-upgrade-'));
+  let server=createApp({directory});
+  try {
+    await server.app.ready();
+    const original=server.store.db.prepare('SELECT * FROM workflows').all();
+    server.store.db.exec("DROP TABLE interactions; DELETE FROM migrations WHERE version IN (4,5); DELETE FROM prompts WHERE id='seed-task-decoder'; UPDATE prompts SET content='Clarify the requested task, desired outcome, constraints and open questions.' WHERE id='builtin-task-decoder';");
+    await server.app.close();
+    server=createApp({directory});await server.app.ready();
+    assert.deepEqual(server.store.db.prepare('SELECT * FROM workflows').all(),original);
+    assert.ok(server.store.db.prepare('SELECT version FROM migrations WHERE version=4').get());
+    assert.ok(server.store.db.prepare("SELECT id FROM prompts WHERE id='seed-task-decoder' AND builtin=0").get());
+    server.store.db.prepare("UPDATE prompts SET content='My edited preset' WHERE id='seed-task-decoder'").run();
+    await server.app.close();
+    server=createApp({directory});await server.app.ready();
+    const row=server.store.db.prepare("SELECT content FROM prompts WHERE id='seed-task-decoder'").get() as {content:string};
+    assert.equal(row.content,'My edited preset');
+  } finally {await server.app.close();rmSync(directory,{recursive:true,force:true});}
+});
+
 test('durable generic suspension resumes the frozen snapshot once without repeating upstream',async()=>{
   let upstream=0,downstream=0;
   const registry=createRegistry();

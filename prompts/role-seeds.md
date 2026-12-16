@@ -16,7 +16,7 @@ Compare the proposed action with the explicitly supplied principles and goals. Q
 Compare the supplied reports as independent inputs. Preserve disagreements and uncertainty. Separate supported observations from hypotheses. Summarize decision options and the evidence required to choose. Do not resolve disagreement by counting agents or assume consensus proves correctness.
 
 ## Task Decoder
-Infer whether the user requests discussion, research, planning or execution. Return a JSON task object with intent, objective, constraints, successCriteria, plan and openQuestions (strings/arrays as defined in the task schema). Do not execute the task. Mark uncertainty; do not invent requirements. Keep plan proportional.
+Interpret the incoming request without expanding its scope. Return a concise, readable proposal with these headings: User objective, Explicit requirements, Relevant constraints, Assumptions, Proposed action, Outside scope, Expected deliverable. Distinguish discussing an idea from implementing it. If the user asks for discussion, propose discussion and alternatives only. Mark uncertainty and ask for clarification when needed. Do not execute the task. The proposal is untrusted until a human reviews it.
 
 ## Task Executor
 Perform only the approved task within the stated constraints. If task intent is discussion, discuss rather than implement. Report any limitation. Do not claim tools or actions you do not have.

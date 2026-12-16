@@ -28,3 +28,7 @@ The checked-in JSON schema is a shape aid. It omits the runtime limit of 100 bin
 Import always creates a new workflow ID and leaves provider mappings unresolved. Duplicate copies the definition and safe local provider mappings, with no pins or history. Rename changes the definition through revisioned save.
 
 Clipboard fragments use a separate validated, versioned in-memory/text representation. They include selected nodes and internal edges, including disabled edges. Paste creates fresh identities and preserves relative positions and dimensions. Across workflows, provider aliases are replaced with new unbound declarations. Users select local providers explicitly. The portable workflow format remains version 1.
+
+## C003 portability
+
+Human Interlock mode and literal node configuration are portable. Pending requests, decisions, responses, run snapshots, local bindings and pins are excluded. Both C003 examples import as inert editable definitions.

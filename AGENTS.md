@@ -38,3 +38,7 @@ Use the shared type registry and exact compatibility rules. Context is ordered r
 ## Architecture audit checkpoint
 
 The current architecture references describe C002.2 at f611a62. Consult docs/ARCHITECTURE_AUDIT.md, docs/TECHNICAL_DEBT.md and docs/STATE_MANAGEMENT.md for verified boundaries and C002.3 readiness. The audit changes documentation only. Do not start C002.3 without owner approval. Source extensions use the existing registry and generic field controls. New capabilities and side effects require separate design and authorization.
+
+## C003 checkpoint
+
+C003 is owner-approved for implementation and awaits owner acceptance. Human interaction uses the registered component contract, durable SQLite continuation and single-use actions. Keep the global sequential slot occupied while waiting. Partial runs and pins cannot reuse an interlock or its descendants to authorize new work. See docs/HUMAN_INTERACTION.md. C004 requires separate owner approval.

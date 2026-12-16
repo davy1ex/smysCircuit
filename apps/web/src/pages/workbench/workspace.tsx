@@ -25,6 +25,8 @@ function readPreferences():Preferences|undefined {
 }
 const blank=(name:string):Workflow=>({formatVersion:1,name,nodes:[],edges:[],bindings:[],viewport:{x:0,y:0,zoom:1}});
 const examples=[
+  ['human-interlock',"Human Interlock — I Didn't Ask You To"],
+  ['brain-gym','Brain Gym — Think Before Asking AI'],
   ['controlled-amnesia','Controlled Amnesia'],
   ['internet-argument-machine','Internet Argument Machine'],
   ['broken-telephone','Broken Telephone']

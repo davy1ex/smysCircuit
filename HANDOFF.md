@@ -1,3 +1,31 @@
+# C003 review handoff
+
+Human Interlock and Brain Gym are implemented. The runtime persists pending requests and frozen continuation state, accepts a single validated action, and resumes the original snapshot. Waiting occupies the global slot. Active work interrupted by a crash is not retried. Human decisions are local execution evidence and stay out of portable definitions.
+
+## Review
+
+Use Node 24 on macOS and run `npm ci && npm run build && npm start`. Open [the workbench](http://127.0.0.1:4317). Configure and select a trusted provider only when authorizing a live review.
+
+1. Open Human Interlock from New or Workflows. Run and inspect the proposal. Edit the task, approve and inspect the executor input. Repeat with original approval and rejection.
+2. While waiting, switch tabs, close and reopen the workflow, reload the browser and restart the server using the same data directory. The request remains pending. Stop is scoped to the owning workflow.
+3. Open Brain Gym. Submit a reasoned answer and inspect the evaluator’s original exercise context and human input. Repeat and cancel.
+4. Export and import a definition. Confirm that run history, decisions, pins and local provider bindings are absent. Review embedded text before sharing.
+5. Review keyboard interaction and physical trackpad behavior on actual hardware. Owner acceptance remains open.
+
+## Evidence and decisions
+
+[Status](docs/STATUS.md) records 36 passing automated tests and 16 passing production browser tests. [Interlock screenshot](docs/images/c003-human-interlock.png), [Brain Gym screenshot](docs/images/c003-brain-gym.png) and [fixture requests](docs/images/c003-interlock-evidence.json) show the observed results. [Restart test](tests/integration/interlock-restart.test.ts) exercises a real local process restart.
+
+The process restart test exposed the need to preserve waiting runs during graceful shutdown. The C003.3 checkpoint includes that shutdown correction and the editable-preset migration. The initial value type is TEXT. Partial runs, replay and pins cannot reuse an interlock or its descendants to authorize new work. Run Upstream requests a fresh action. The existing provider trust and private-transfer boundaries remain in force. Local run data is plaintext and has no retention UI. Live provider compatibility and physical trackpad behavior remain unverified.
+
+## Documentation and checkpoints
+
+The roadmap, recording plan and video scenarios reflect the updated product direction. Architecture, execution, persistence, security, API, component contract, data protocol, workspace state, UX, acceptance and testing references describe C003. [Human interaction](docs/HUMAN_INTERACTION.md) contains the lifecycle diagrams. [Recording plan](docs/RECORDING_PLAN.md) describes isolated historical worktrees and databases.
+
+The local checkpoints are named `docs: align roadmap and recording plan with video MVP`, `feat: add durable human interaction lifecycle`, `feat: add human interlock and operator response controls` and `feat: add human interlock and brain gym workflows`. Use `git log -4 --oneline` for their hashes. No release tag, push or publication is authorized. Stop at C003 for owner review.
+
+---
+
 # C002.3 review handoff
 
 The Workflow Workspace is implemented for WS-01 through WS-09. Owner acceptance remains pending. See [Status](docs/STATUS.md) for actual verification and [State ownership](docs/STATE_MANAGEMENT.md) for lifecycle details.

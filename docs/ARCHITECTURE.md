@@ -102,3 +102,7 @@ sequenceDiagram
 ```
 
 See [Execution](EXECUTION.md), [State](STATE_MANAGEMENT.md), [Persistence](PERSISTENCE.md) and [Component development](COMPONENT_DEVELOPMENT.md) for details.
+
+## C003 execution boundary
+
+The generic component contract exposes requestInteraction and resume for human behavior. SQLite stores the pending request and serialized continuation alongside the run snapshot. The engine validates and commits the operator action before continuing the sequential schedule. See the [sequence and recovery diagrams](HUMAN_INTERACTION.md).

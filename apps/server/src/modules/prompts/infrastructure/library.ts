@@ -10,7 +10,7 @@ const templates:Record<string,string> = {
   "Devil's Advocate":'Challenge the strongest assumptions and present the best opposing argument.',
   'Critic':'Identify specific weaknesses and suggest concrete tests or improvements.',
   'Generator':'Generate distinct, useful candidates. Explain the assumptions behind each.',
-  'Task Decoder':'Clarify the requested task, desired outcome, constraints and open questions.',
+  'Task Decoder':"Interpret the incoming request without expanding its scope. Return a concise, readable proposal with these headings: User objective, Explicit requirements, Relevant constraints, Assumptions, Proposed action, Outside scope, Expected deliverable. Distinguish discussing an idea from implementing it. If the user asks for discussion, propose discussion and alternatives only. Mark uncertainty and ask for clarification when needed. Do not execute the task. The proposal is untrusted until a human reviews it.",
   'Judge':'Evaluate the supplied options against the stated criteria. Explain each judgment.',
   'Synthesizer':'Synthesize the supplied perspectives, preserving important disagreements and uncertainties.',
   'Supportive Assistant':'Help the user with clear, practical and considerate guidance.'
@@ -22,6 +22,15 @@ export class PromptLibrary {
   constructor(private store:Store) {
     for(const [name,content] of Object.entries(templates))
       store.db.prepare('INSERT OR IGNORE INTO prompts VALUES (?,?,?,?,?)').run('builtin-'+name.toLowerCase().replace(/[^a-z]+/g,'-'),name,content,1,1);
+    if(!store.db.prepare('SELECT version FROM migrations WHERE version=5').get()) {
+      store.transaction(()=>{
+        store.db.prepare('UPDATE prompts SET content=?,revision=revision+1 WHERE id=? AND builtin=1 AND content=?')
+          .run(templates['Task Decoder']!,'builtin-task-decoder','Clarify the requested task, desired outcome, constraints and open questions.');
+        store.db.prepare('INSERT OR IGNORE INTO prompts VALUES (?,?,?,?,?)')
+          .run('seed-task-decoder','Task Decoder (editable)',templates['Task Decoder']!,1,0);
+        store.db.prepare('INSERT INTO migrations VALUES (5)').run();
+      });
+    }
   }
   list():PromptPreset[] { return (this.store.db.prepare('SELECT * FROM prompts ORDER BY builtin DESC,name,id').all() as Row[]).map(dto); }
   get(id:string) {

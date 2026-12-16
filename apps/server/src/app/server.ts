@@ -70,8 +70,9 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   app.get('/api/examples/context-laboratory', async () => JSON.parse(readFileSync(resolve('examples/workflows/04-context-laboratory.json'),'utf8')));
   app.get('/api/examples/controlled-amnesia', async () => JSON.parse(readFileSync(resolve('examples/workflows/01-controlled-amnesia.json'),'utf8')));
   app.get('/api/examples/:id', async req => {
-    const {id}=z.object({id:z.enum(['internet-argument-machine','broken-telephone'])}).parse(req.params);
-    return JSON.parse(readFileSync(resolve('examples/workflows/'+id+'.json'),'utf8'));
+    const {id}=z.object({id:z.enum(['internet-argument-machine','broken-telephone','human-interlock','brain-gym'])}).parse(req.params);
+    const file=id==='human-interlock'?'02-human-interlock':id==='brain-gym'?'05-brain-gym':id;
+    return JSON.parse(readFileSync(resolve('examples/workflows/'+file+'.json'),'utf8'));
   });
   app.get('/api/workflows', async () => (store.db.prepare('SELECT id FROM workflows ORDER BY rowid').all() as {id:string}[]).map(r => workflow(r.id)));
   app.post('/api/workflows', async (req,reply) => {

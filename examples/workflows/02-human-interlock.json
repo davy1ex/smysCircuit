@@ -1,68 +1,72 @@
 {
   "formatVersion": 1,
-  "name": "Human Interlock",
+  "name": "Human Interlock — I Didn't Ask You To",
   "nodes": [
     {
       "id": "input",
       "type": "core.text",
       "version": "1.0.0",
-      "label": "Ambiguous request",
+      "label": "User Input",
       "position": {
         "x": 0,
         "y": 0
       },
       "config": {
-        "text": "Let's think about building an application."
+        "text": "Let's discuss an idea for an application."
       }
     },
     {
       "id": "decoder",
-      "type": "core.task-decoder",
+      "type": "core.llm",
       "version": "1.0.0",
       "label": "Task Decoder",
       "position": {
-        "x": 300,
+        "x": 320,
         "y": 0
       },
       "config": {
         "modelMode": "inline",
         "profileAlias": "demo-model",
-        "systemMode": "inline"
+        "systemMode": "inline",
+        "systemPrompt": "Interpret the incoming request without expanding its scope. Return a concise, readable proposal with these headings: User objective, Explicit requirements, Relevant constraints, Assumptions, Proposed action, Outside scope, Expected deliverable. Distinguish discussing an idea from implementing it. If the user asks for discussion, propose discussion and alternatives only. Mark uncertainty and ask for clarification when needed. Do not execute the task. The proposal is untrusted until a human reviews it."
       }
     },
     {
       "id": "gate",
-      "type": "core.interlock",
+      "type": "core.human-interlock",
       "version": "1.0.0",
       "label": "Human Interlock",
       "position": {
-        "x": 620,
+        "x": 680,
         "y": 0
       },
-      "config": {}
+      "config": {
+        "mode": "review"
+      }
     },
     {
       "id": "executor",
-      "type": "core.execute-task",
+      "type": "core.llm",
       "version": "1.0.0",
-      "label": "Task Executor",
+      "label": "Executor",
       "position": {
-        "x": 960,
+        "x": 1080,
         "y": 0
       },
       "config": {
         "modelMode": "inline",
         "profileAlias": "demo-model",
-        "systemMode": "inline"
+        "systemMode": "inline",
+        "systemPrompt": "Respond only to the approved task. Respect its scope and constraints. For discussion, explore the idea and alternatives. Do not claim to perform external actions."
       }
     },
     {
       "id": "viewer",
       "type": "core.markdown",
       "version": "1.0.0",
-      "label": "Approved result",
+      "label": "Markdown Viewer",
       "position": {
-        "x": 1280,
+        "x": 1400,
         "y": 0
       },
       "config": {}
@@ -81,9 +85,9 @@
     {
       "id": "e2",
       "source": "decoder",
-      "sourcePort": "task",
+      "sourcePort": "response",
       "target": "gate",
-      "targetPort": "task",
+      "targetPort": "proposal",
       "enabled": true,
       "order": 0
     },
@@ -92,7 +96,7 @@
       "source": "gate",
       "sourcePort": "approved",
       "target": "executor",
-      "targetPort": "task",
+      "targetPort": "input",
       "enabled": true,
       "order": 0
     },
