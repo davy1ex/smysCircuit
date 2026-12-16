@@ -101,9 +101,24 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   });
   app.put('/api/workflows/:id/provider-bindings/:alias', async req => {
     writable();
-    const {id,alias}=z.object({id:z.string(),alias:z.string()}).parse(req.params); workflow(id);
+    const {id,alias}=z.object({id:z.string(),alias:z.string()}).parse(req.params);
+    const current=workflow(id);
     const {providerId}=z.object({providerId:z.string()}).parse(req.body);
-    return providers.bind(id,alias,providerId);
+    if (!current.definition.bindings.some(b=>b.kind==='provider' && b.alias===alias))
+      throw new SafeError('BINDING','Undeclared provider binding',422);
+    let result:Record<string,string>={};
+    store.transaction(()=>{
+      const previous=providers.bindings(id)[alias];
+      result=providers.bind(id,alias,providerId);
+      if(previous!==providerId) store.db.prepare('UPDATE workflows SET revision=revision+1 WHERE id=?').run(id);
+    });
+    return result;
+  });
+  app.post('/api/providers/:id/trust', async req => {
+    writable();
+    const {approved,revision,endpoint}=z.object({approved:z.literal(true),revision:z.number().int(),endpoint:z.string()}).strict().parse(req.body);
+    void approved;
+    return providers.trust(params.parse(req.params).id,revision,endpoint);
   });
   app.post('/api/providers/:id/probe', async req => {
     writable();
@@ -112,6 +127,7 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     const auth = z.object({ approved:z.literal(true), revision:z.number().int(), endpoint:z.string(), model:z.string(), maxCalls:z.literal(1), sensitivity:z.literal('non-sensitive') }).strict().parse(req.body);
     if (auth.revision !== row.revision || auth.endpoint !== row.endpoint || auth.model !== row.model) throw new SafeError('STALE','Provider changed',409);
     const profile = providers.alias(row.alias);
+    if (!profile.trusted) throw new SafeError('TRUST_REQUIRED','Trust this external destination in provider settings first',403);
     const probeId=randomUUID();
     store.db.prepare('INSERT INTO provider_probes VALUES (?,?,?,?,?,?)').run(probeId,id,row.revision,0,'running',new Date().toISOString());
     probing = true;
@@ -126,11 +142,19 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
       throw new SafeError('PROBE',safeMessage(e),502);
     } finally { probing = false; }
   });
-  app.post('/api/workflows/:id/plan', async req => engine.plan(workflow(params.parse(req.params).id)));
+  function expectedWorkflow(id:string, revision?:number) {
+    const current=workflow(id);
+    if (revision!==undefined && current.revision!==revision) throw new SafeError('WORKFLOW_STALE','Workflow changed in another editor',409);
+    return current;
+  }
+  app.post('/api/workflows/:id/plan', async req => {
+    const {revision}=z.object({revision:z.number().int().positive().optional()}).strict().parse(req.body ?? {});
+    return engine.plan(expectedWorkflow(params.parse(req.params).id,revision));
+  });
   app.post('/api/workflows/:id/runs', async (req,reply) => {
     if (probing) throw new SafeError('BUSY','Provider probe is active',409);
     const auth = authorizationSchema.parse(req.body);
-    return reply.code(202).send(engine.start(workflow(params.parse(req.params).id),auth));
+    return reply.code(202).send(engine.start(expectedWorkflow(params.parse(req.params).id,'mode' in auth ? auth.revision : undefined),auth));
   });
   app.get('/api/workflows/:id/runs', async req => {
     const id = params.parse(req.params).id; workflow(id);

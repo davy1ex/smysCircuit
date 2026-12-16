@@ -59,9 +59,15 @@ export class Engine {
   start(workflow: WorkflowRecord, auth: Authorization): Run {
     if (this.active) throw new SafeError('BUSY', 'Another execution is active', 409);
     const plan = this.plan(workflow);
-    if (auth.sensitivity === 'local' && plan.destinations.some(p => !/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(p.endpoint))) throw new SafeError('CONSENT','Local-only input cannot be sent to a remote provider',403);
+    if ('sensitivity' in auth && auth.sensitivity === 'local' && plan.destinations.some(p => !/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(p.endpoint))) throw new SafeError('CONSENT','Local-only input cannot be sent to a remote provider',403);
     if (auth.planHash !== plan.hash || auth.maxCalls !== plan.calls) throw new SafeError('STALE', 'Plan changed. Review it again.', 409);
     const { order } = validateGraph(workflow.definition,this.registry,true);
+    if ('mode' in auth && order.some(n => {
+      const m=this.registry.get(n.type,n.version)!.manifest;
+      return m.behavior==='sink' ? m.renderer!=='markdown' || m.capabilities.length!==0
+        : m.behavior==='pure' ? m.capabilities.length!==0
+        : m.behavior!=='inference' || m.capabilities.length!==1 || m.capabilities[0]!=='llm';
+    })) throw new SafeError('CONSENT','This component requires separate authorization',403);
     const run: Run = { id: randomUUID(), workflowId: workflow.id, revision: workflow.revision, status: 'queued',
       attempts: order.map(n => ({ nodeId: n.id, status: 'queued', inputs: {} })), calls: 0, startedAt: now() };
     const bindings: Record<string,Provider> = {};

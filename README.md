@@ -14,7 +14,7 @@ npm run build
 npm start
 ```
 
-Open [the workbench](http://127.0.0.1:4317). The initial circuit is editable and unconfigured. Open **Providers**, enter an OpenAI-compatible base URL such as `http://127.0.0.1:1234/v1`, the exact model ID and an optional bearer key. Select the profile on the inference node and save. **Run** opens a review of destinations, inputs and call count. Execution starts only after authorization. **Test connection** also requires explicit authorization for one request.
+Open [the workbench](http://127.0.0.1:4317). The initial circuit is editable and unconfigured. Open **Providers**, enter an OpenAI-compatible base URL such as `http://127.0.0.1:1234/v1`, the exact model ID and an optional bearer key. Trust external destinations when configuring a profile. Select the profile on the inference node. Changes autosave, and **Run** executes the latest editor state immediately. Use the inspector’s **Circuit** tab to preview destinations and call count. **Test connection** requires explicit authorization for one request.
 
 The provider endpoint is a base URL. The adapter appends `/chat/completions`. No provider is contacted on startup or while editing. Remote HTTPS and explicit loopback HTTP are supported. Remote destinations must resolve to public IPv4 addresses. Redirects are rejected.
 

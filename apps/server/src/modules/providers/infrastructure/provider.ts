@@ -23,8 +23,12 @@ export function normalizeEndpoint(value: string): string {
   if (url.hostname.startsWith('[') || (!local && isIP(url.hostname) && denied.check(url.hostname, 'ipv4'))) return fail('Private network endpoints are not allowed');
   return url.origin + url.pathname.replace(/\/+$/, '');
 }
-function dto(row: Row, envKey?:string): Provider {
-  return { id: row.id, alias: row.alias, endpoint: row.endpoint, model: row.model, stream: !!row.stream, revision: row.revision, hasKey: !!row.secret || (row.id==='environment' && !!envKey), ...(row.id==='environment' ? {managed:true} : {}) };
+export function isLoopbackEndpoint(endpoint: string) {
+  const host = new URL(endpoint).hostname;
+  return host === 'localhost' || host === '127.0.0.1';
+}
+function dto(row: Row, trusted: boolean, envKey?:string): Provider {
+  return { id: row.id, alias: row.alias, endpoint: row.endpoint, model: row.model, stream: !!row.stream, revision: row.revision, trusted, hasKey: !!row.secret || (row.id==='environment' && !!envKey), ...(row.id==='environment' ? {managed:true} : {}) };
 }
 export class Providers implements ProviderGateway {
   private envEnabled=false;
@@ -37,12 +41,26 @@ export class Providers implements ProviderGateway {
       const normalized=normalizeEndpoint(endpoint);
       const collision=this.store.db.prepare('SELECT id FROM providers WHERE alias=? AND id<>?').get('environment','environment');
       if(collision) throw new SafeError('PROVIDER','Environment alias is already in use',500);
+      this.store.db.prepare('DELETE FROM provider_trust WHERE provider_id=? AND endpoint<>?').run('environment',normalized);
       this.store.db.prepare(`INSERT INTO providers VALUES (?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET endpoint=excluded.endpoint, model=excluded.model, stream=excluded.stream, revision=providers.revision+1, secret=NULL`)
         .run('environment','environment',normalized,model,1,1,null);
       this.envEnabled=true;
     }
   }
-  private dto(row:Row) { return dto(row,this.envKey); }
+  private dto(row:Row) {
+    const trust=this.store.db.prepare('SELECT endpoint FROM provider_trust WHERE provider_id=?').get(row.id) as {endpoint:string} | undefined;
+    return dto(row,isLoopbackEndpoint(row.endpoint) || trust?.endpoint===row.endpoint,this.envKey);
+  }
+  private requireTrust(profile:Provider) {
+    if (!profile.trusted) throw new SafeError('TRUST_REQUIRED','Trust this external destination in provider settings first',403);
+    return profile;
+  }
+  trust(id:string, revision:number, endpoint:string) {
+    const row=this.row(id);
+    if (row.revision!==revision || row.endpoint!==endpoint) throw new SafeError('STALE','Provider changed',409);
+    this.store.db.prepare('INSERT INTO provider_trust VALUES (?,?) ON CONFLICT(provider_id) DO UPDATE SET endpoint=excluded.endpoint').run(id,endpoint);
+    return this.dto(row);
+  }
   list(): Provider[] { return (this.store.db.prepare('SELECT * FROM providers ORDER BY alias').all() as Row[]).filter(r=>r.id!=='environment' || this.envEnabled).map(r=>this.dto(r)); }
   row(id: string): Row {
     if(id==='environment' && !this.envEnabled) throw new SafeError('PROVIDER','Environment provider is unavailable',422);
@@ -67,7 +85,7 @@ export class Providers implements ProviderGateway {
   bound(workflowId:string, alias:string): Provider {
     const id=this.bindings(workflowId)[alias];
     if (!id) throw new SafeError('PROVIDER','Select a configured provider: ' + (alias || 'none'),422);
-    return this.dto(this.row(id));
+    return this.requireTrust(this.dto(this.row(id)));
   }
   save(raw: unknown, id?: string): Provider {
     const parsed = providerInputSchema.safeParse(raw);
@@ -77,19 +95,28 @@ export class Providers implements ProviderGateway {
     const endpoint = normalizeEndpoint(input.endpoint);
     const old = id ? this.row(id) : undefined;
     const keyId = id ?? randomUUID();
+    const alreadyTrusted=old?.endpoint===endpoint && this.dto(old).trusted;
+    if (!isLoopbackEndpoint(endpoint) && !alreadyTrusted && !input.trustEndpoint)
+      throw new SafeError('TRUST_REQUIRED','Explicitly trust this external destination before saving',403);
     let secret = old?.secret ?? null;
     if (old && old.endpoint !== endpoint && secret && !input.key && !input.removeKey) throw new SafeError('KEY', 'Replace or remove the key when changing endpoint', 422);
     if (input.removeKey) secret = null;
     if (input.key) secret = this.store.encrypt(input.key, keyId, endpoint);
     const duplicate = this.store.db.prepare('SELECT id FROM providers WHERE alias=?').get(input.alias) as { id: string } | undefined;
     if (duplicate && duplicate.id !== keyId) throw new SafeError('CONFLICT', 'Provider alias already exists', 409);
-    this.store.db.prepare(`INSERT INTO providers VALUES (?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET alias=excluded.alias, endpoint=excluded.endpoint, model=excluded.model, stream=excluded.stream, revision=excluded.revision, secret=excluded.secret`)
-      .run(keyId,input.alias,endpoint,input.model,Number(input.stream),(old?.revision ?? 0)+1,secret);
+    this.store.transaction(()=>{
+      this.store.db.prepare(`INSERT INTO providers VALUES (?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET alias=excluded.alias, endpoint=excluded.endpoint, model=excluded.model, stream=excluded.stream, revision=excluded.revision, secret=excluded.secret`)
+        .run(keyId,input.alias,endpoint,input.model,Number(input.stream),(old?.revision ?? 0)+1,secret);
+      if (old?.endpoint!==endpoint) this.store.db.prepare('DELETE FROM provider_trust WHERE provider_id=?').run(keyId);
+      if (!isLoopbackEndpoint(endpoint) && input.trustEndpoint)
+        this.store.db.prepare('INSERT INTO provider_trust VALUES (?,?) ON CONFLICT(provider_id) DO UPDATE SET endpoint=excluded.endpoint').run(keyId,endpoint);
+    });
     return this.dto(this.row(keyId));
   }
   async infer(profile: Provider, system: string, input: string, signal: AbortSignal,
     onDelta: (s: string) => void, onUsage: (u: Record<string,number>) => void, onSend: (payload: Record<string,unknown>) => void): Promise<string> {
     const row = this.row(profile.id);
+    this.requireTrust(this.dto(row));
     if (row.revision !== profile.revision) throw new SafeError('STALE', 'Provider changed since approval', 409);
     const payload = { model: row.model, stream: !!row.stream, messages: [
       ...(system ? [{ role: 'system', content: system }] : []), { role: 'user', content: input }

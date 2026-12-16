@@ -5,7 +5,7 @@
 1. Use Node 24 on macOS and run `npm ci && npm run build && npm start`.
 2. Open [127.0.0.1:4317](http://127.0.0.1:4317).
 3. Review the initial connected circuit, edit text, drag nodes, save and reload. Add nodes from the library and connect their typed ports.
-4. Configure a provider only when ready. Select it on the inference node and save. The Run review displays the endpoint, model, input text and call limit before authorization.
+4. Configure a provider only when ready. Select it on the inference node. Changes autosave. Run executes the latest edits. The inspector’s Circuit tab optionally previews endpoints, inputs and call count. Trust an external destination when configuring it.
 5. Inspect Inputs, Raw, Execution and Outputs after a run. Observe partial text and Stop behavior with a streaming provider. A cancelled stream never commits to the viewer.
 6. Review keyboard port buttons, shortcuts, zoom, pan, text scrolling, viewer resizing, and physical trackpad behavior at 1280×800.
 

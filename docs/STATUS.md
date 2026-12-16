@@ -44,6 +44,19 @@ The instrument canvas refinement passed `npm run check`, `npm run build` and `np
 
 The shared node renderer now uses compact title bars, purpose-specific widths, resizable nodes, collapsed intermediate outputs and expandable telemetry. Matched 1280×800, 100% captures are linked in [UX](UX.md#compact-node-rules). `npm run check`, `npm run build` and `npm run test:e2e` passed. Browser checks cover disclosure, resizing, cancellation, keyboard and pointer connections. The first browser run used the previous viewer placeholder text and was updated to match the new layout. No live inference was performed. Visual review is pending.
 
+### Execution UX refinement
+
+**TECHNICALLY VERIFIED / OWNER REVIEW PENDING.** Autosave serializes revision-checked writes and retains edits after failure. Run flushes pending edits, pins the saved revision and uses configured trusted destinations. The optional Circuit inspector previews the plan. External endpoint trust is recorded at configuration and invalidated on change.
+
+| Command | Result |
+|---|---|
+| `npm ci` | PASS, 308 packages installed. npm warned about unapproved optional install scripts for esbuild and fsevents. |
+| `npm run check` | PASS, lint, typecheck and 15 unit, integration and architecture tests. |
+| `npm run build` | PASS. Vite reports the existing main chunk size warning. |
+| `npm run test:e2e` | PASS, 6 production browser tests at 1280×800 using isolated data and loopback fixtures. |
+
+Coverage includes delayed autosave responses, immediate and repeated keyboard runs, reload, failed save retry, both conflict resolutions, destination trust, immutable snapshots, cancellation and existing security regressions. No live inference was performed. Manual product acceptance remains pending.
+
 ### Architecture review and decisions
 
 No material blocker to C001 was found. The roadmap assigns raw payload inspection to C002 while START-CODEX and A07 require it in C001. The sanitized logical payload inspector is included here. Other C002 features remain deferred.
