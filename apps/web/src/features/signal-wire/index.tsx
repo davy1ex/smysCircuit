@@ -1,10 +1,10 @@
 import { BaseEdge, getBezierPath } from '@xyflow/react';
 import { useEffect, useState } from 'react';
 import type { Edge, EdgeProps } from '@xyflow/react';
-import type { ValueType } from '@circuits/contracts';
+
 import type { Delivery } from '../../shared/execution-view/index.ts';
 import { recentDelivery } from '../../shared/execution-view/index.ts';
-export type SignalEdge = Edge<{delivery?:Delivery; signalType?:ValueType},'signal'>;
+export type SignalEdge = Edge<{delivery?:Delivery; signalType?:string},'signal'>;
 export function SignalWire(props:EdgeProps<SignalEdge>) {
   const [path]=getBezierPath(props);
   const delivery=props.data?.delivery;

@@ -48,3 +48,10 @@ Start payload includes `mode: workflow|upstream|node|replay`, `targetNodeId` whe
 * Plan and configured run requests accept an optional `scope` with `mode` set to workflow, node, upstream or replay, plus `nodeId` and `runId` as applicable. `usePins: false` disables pin reuse. Send the same scope to both routes.
 
 Other routes in the design table remain future targets where no implementation exists.
+
+## C002.2 routes
+
+- `GET /api/data-types` returns registered type descriptors and JSON schemas.
+- `GET /api/examples/context-laboratory` returns the inert example definition.
+- Plan responses may include `requiresPrivateTransfer`. Starting that plan requires `privateTransferApproved: true` in the authorization body. The browser requests explicit approval before starting.
+- The existing Raw inspector displays the exact provider payload. Context configuration migration occurs on workflow read and save.

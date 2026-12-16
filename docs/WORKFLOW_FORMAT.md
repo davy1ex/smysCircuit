@@ -23,3 +23,7 @@ Import uses the workflow creation route and creates a new local ID without execu
 Unknown component versions are retained as unresolved drafts and block execution. Replace them with registered components to repair the graph. Invalid shapes, credential fields, incompatible known ports and enabled cycles are rejected. No automatic installation or migration occurs.
 
 Prompt presets have stable IDs and revisions in the local library. Loading copies content into a node. Later preset edits or deletion leave the copied node unchanged. Built-ins are read-only and can be duplicated.
+
+## C002.2 migration and privacy
+
+Portable format remains version 1. A legacy `core.context` configuration of `{ "text": "..." }` is read as one document with a stable `legacy:<nodeId>` source ID and normal sensitivity. The next save writes `{ "documents": [...] }`. Document order, IDs, labels, text and sensitivity are portable. Hashes are computed at execution. Export warns about embedded private documents and excludes local bindings, pins and history. Import creates an inert draft. Unknown components and versions remain visible as unresolved nodes, and execution is blocked until repaired.

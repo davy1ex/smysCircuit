@@ -1,10 +1,13 @@
-import type { ArtifactValue, Manifest, ExplicitMessage } from '@circuits/contracts';
+import type { ArtifactValue, Manifest, ExplicitMessage, Context } from '@circuits/contracts';
 import type { z } from 'zod';
+import { createDataTypeRegistry } from '@circuits/contracts';
+import type { DataTypeRegistry } from '@circuits/contracts';
 
 export class ComponentError extends Error {}
 export type SafeProgress = { type: 'response.delta'; text: string } | { type: 'usage.reported'; usage: Record<string, number> };
-export type InferenceRequest = { profileAlias: string; system: string; input: string; context?:string[]; memory?:ExplicitMessage[] };
+export type InferenceRequest = { profileAlias: string; system: string; input: string; context?:Context; memory?:ExplicitMessage[] };
 export type ComponentContext = {
+  nodeId?:string;
   config: Readonly<Record<string, unknown>>;
   inputs: Readonly<Record<string, readonly ArtifactValue[]>>;
   signal: AbortSignal;
@@ -16,16 +19,20 @@ export type ComponentDefinition = {
   execute: (ctx: ComponentContext) => Promise<Record<string, ArtifactValue>>;
 };
 export interface RegistryPort {
+  readonly types:DataTypeRegistry;
   get(typeId: string, version: string): ComponentDefinition | undefined;
   catalog(): Manifest[];
 }
 export class ComponentRegistry implements RegistryPort {
+  constructor(readonly types:DataTypeRegistry=createDataTypeRegistry()) {}
   private readonly entries = new Map<string, ComponentDefinition>();
   register(def: ComponentDefinition): this {
     const key = def.manifest.typeId + '@' + def.manifest.version;
     if (this.entries.has(key)) throw new ComponentError('Duplicate component: ' + key);
     if (!/^[a-z][a-z0-9-]*\.[a-z][a-z0-9.-]*$/.test(def.manifest.typeId) || !/^\d+\.\d+\.\d+$/.test(def.manifest.version)) throw new ComponentError('Invalid component identity');
     for (const ports of [def.manifest.inputs, def.manifest.outputs]) {
+      if (ports.some(p=>!this.types.get(p.type))) throw new ComponentError('Unknown port data type');
+      if (ports.some(p=>this.types.get(p.type)?.connectionKind!=='value')) throw new ComponentError('Only value connections are supported');
       if (new Set(ports.map(p => p.id)).size !== ports.length) throw new ComponentError('Duplicate port');
     }
     this.entries.set(key, def);

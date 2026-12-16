@@ -21,3 +21,10 @@
 - Separated run-scoped execution visualization from editor state.
 - Replaced continuous wire particles with finite committed-delivery highlights and active-node glow.
 - Fixed redundant viewport saves on canvas clicks and added fixture-backed regressions.
+
+## C002.2
+
+- Added shared versioned data type registration and output validation.
+- Added ordered context documents, source ordering, merge and text transformations.
+- Added versioned request serialization, private transfer authorization and Context Laboratory.
+- Added legacy migration, community type examples and deterministic review evidence.

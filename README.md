@@ -54,3 +54,9 @@ Choose **New → Controlled Amnesia example**, configure a trusted provider, the
 Select an inference node to pin its committed output or replay recorded inputs with current settings. The Prompts toolbar opens the persistent library. System Prompt nodes can load copied instructions or save them as a preset. Import creates an inert new circuit and requires local provider binding. Export includes embedded text and instructions, so review them before sharing.
 
 Review [C002 handoff](HANDOFF.md) and [fixture evidence](docs/STATUS.md).
+
+## Context Laboratory
+
+Choose **New → Context Laboratory example**, then select a configured provider on Shared model. Edit or reorder documents on Field notes and reorder source connections on Combined context. Run to inspect both inference requests in Raw. Disable the context wire into With context and run that node again using the selected compatible run. Pin a committed context output to reuse it on subsequent runs.
+
+See [Data Protocol](docs/DATA_PROTOCOL.md) and [C002.2 review steps](HANDOFF.md).

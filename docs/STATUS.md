@@ -151,3 +151,30 @@ The original design package contained no application source, installed dependenc
 | C003 | NOT STARTED | NOT STARTED |
 | C004 | NOT STARTED | NOT STARTED |
 | C005 | NOT STARTED | NOT STARTED |
+
+## C002.2 — Data Protocol & Context
+
+**Implementation checkpoint / owner review pending.** See [Data Protocol](DATA_PROTOCOL.md) and [Handoff](../HANDOFF.md). Verification results are recorded below after the final run. No live inference was performed.
+
+### Verification
+
+| Command | Result |
+|---|---|
+| Node 24.24.0, `npm ci --offline` | PASS, 308 packages installed. npm warned about optional install scripts for esbuild and fsevents. |
+| `npm run check` | PASS, lint, typecheck, 27 unit, integration and architecture tests. |
+| `npm run build` | PASS, existing Vite chunk size warning. |
+| `CAPTURE_C0022=1 npm run test:e2e` | PASS, 10 production Chrome tests at 1280×800. |
+
+The initial sandbox run denied loopback listeners with EPERM. Checks passed with permission for isolated local listeners. The first new browser test timed out on a textarea assertion. The assertion was corrected and the full suite passed. A private-transfer test initially used the revision before provider binding and received a revision conflict. It now uses the current revision and verifies denial before any request.
+
+[Workflow screenshot](images/c0022-workflow.png) · [Context editor screenshot](images/c0022-context-editor.png) · [Actual fixture request bodies](images/c0022-isolation.json) · [Custom type execution](images/c0022-extension.json)
+
+The browser test covers document editing, source reordering, wire disabling, node rerun, pinning and portable roundtrip. Integration tests cover pin reuse, replay, stale dependencies, invalid outputs, private-transfer denial, legacy migration and custom-type execution. All model traffic went to deterministic loopback fixtures.
+
+### Decisions and limits
+
+The existing wire IDs and portable format v1 are retained. Legacy context configurations migrate on read and save. Historical string artifacts are adapted on delivery without rewriting history. The provider request uses a versioned JSON envelope in the final user message when context is present. Exact type compatibility is supported. Resource and control connections remain reserved.
+
+Private context sent to a remote provider requires separate plan-bound approval. The community example is available for reviewed manual registration and is not enabled by default. The sequential scheduler and existing visual styling remain in place.
+
+Physical trackpad testing, live provider inference and owner product acceptance remain pending. No completion tag or publication has been made. C003 remains outside this checkpoint.

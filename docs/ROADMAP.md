@@ -17,3 +17,7 @@ P0 specialist roles not needed by D1–D3 (generator, judge, mutator, crossbreed
 Get a visible real circuit in C001, not weeks of groundwork. Then deliver D1, D2, D3 in order; record material incrementally. If deadline approaches, prioritize all three core demonstrations over secondary role presets, directory convenience or decorative scope visualization. If a must-have is missing, label the release partial rather than silently narrowing acceptance. No fake live outputs. The extension contract is present from C001, demonstrated by an actual community component by C005.
 
 C002 includes the basic global Prompt Library and nine built-in templates. C004 retains profile and file sources, specialist components and synthesis. Owner acceptance remains separate from automated verification.
+
+## C002.2 — Data Protocol & Context
+
+The C002.2 checkpoint extends C002 with versioned shared data types, ordered context documents, explicit composition, deterministic request serialization and the Context Laboratory example. C003 remains outside this checkpoint. Owner acceptance remains pending.

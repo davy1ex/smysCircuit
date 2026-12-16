@@ -1,8 +1,8 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useState } from 'react';
 import { Handle, Position, NodeResizer } from '@xyflow/react';
 import type { NodeProps, Node } from '@xyflow/react';
 import type { Attempt, CircuitNode, Manifest, NodeStatus, Provider } from '@circuits/contracts';
-import { messagesSchema } from '@circuits/contracts';
+import { messagesSchema, contextConfigSchema, makeContextDocument } from '@circuits/contracts';
 import { Markdown, downloadText } from '../../entities/markdown/index.tsx';
 
 export type CircuitFlowNode = Node<{node:CircuitNode; manifest:Manifest; attempt?:Attempt; preview?:string; connected?:Record<string,string>; pinned?:boolean; earlier?:boolean; executionStatus?:NodeStatus; stale?:boolean}, 'circuit'>;
@@ -13,7 +13,9 @@ export const NodeControls = createContext<{
   portAction:(nodeId:string,port:string,direction:'input'|'output')=>void;
   configs:Record<string,Record<string,unknown>>;
   promptLibrary:(nodeId:string)=>void;
-}>({ update:()=>{}, resize:()=>{}, inspect:()=>{}, providers:[], bindings:{}, selectProvider:()=>{}, portAction:()=>{}, configs:{},promptLibrary:()=>{} });
+  ordered:Record<string,{id:string;label:string;enabled:boolean}[]>;
+  reorder:(nodeId:string,edgeId:string,offset:number)=>void;
+}>({ update:()=>{}, resize:()=>{}, inspect:()=>{}, providers:[], bindings:{}, selectProvider:()=>{}, portAction:()=>{}, configs:{},promptLibrary:()=>{},ordered:{},reorder:()=>{} });
 
 export function defaultNodeWidth(manifest:Manifest) {
   return manifest.renderer==='markdown' ? 340 : manifest.capabilities.includes('llm') ? 300 : 260;
@@ -21,7 +23,7 @@ export function defaultNodeWidth(manifest:Manifest) {
 
 export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
   const {node,manifest,attempt,preview,connected,pinned,earlier,executionStatus,stale} = data;
-  const {update,resize,inspect,providers,configs,bindings,selectProvider,portAction,promptLibrary} = useContext(NodeControls);
+  const {update,resize,inspect,providers,configs,bindings,selectProvider,portAction,promptLibrary,ordered,reorder} = useContext(NodeControls);
   const config = configs[node.id] ?? node.config;
   const isViewer = manifest.renderer === 'markdown';
   const isModel = manifest.capabilities.includes('llm');
@@ -36,7 +38,7 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
   const tokens=attempt?.usage?.total_tokens;
   const providerField=manifest.fields.find(f=>f.kind==='provider' && !f.overriddenBy);
   const provider=providerField ? providers.find(p=>p.id===bindings[String(config[providerField.key] ?? '')]) : undefined;
-  const monitor=attempt?.partial ?? outputText;
+  const monitor=attempt?.partial ?? outputText ?? (output!==undefined ? JSON.stringify(output,null,2) : undefined);
   return <><NodeResizer isVisible={selected} minWidth={230} minHeight={150} maxWidth={1000} maxHeight={1000}
     onResizeEnd={(_,p)=>resize(node.id,{width:p.width,height:p.height})} />
     <article data-category={manifest.category.toLowerCase()} className={['circuit-card',accent,status,selected?'selected':'',node.size?'sized-node':''].join(' ')}>
@@ -73,6 +75,11 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
         {provider && <div className="connected-source">{provider.model} · {provider.endpoint}</div>}
         {!isViewer && manifest.fields.map(f=>f.overriddenBy && connected?.[f.overriddenBy] ?
           <div className="connected-source" key={f.key}>{f.label} · {connected[f.overriddenBy]}</div> :
+          f.kind==='documents' ? <DocumentsEditor key={f.key} value={config[f.key]} onChange={value=>update(node.id,{[f.key]:value})}/> :
+          f.kind==='sensitivity' ? <label className="field-row" key={f.key}><span>{f.label}</span>
+            <select aria-label={node.label+' '+f.label} value={String(config[f.key] ?? 'normal')} onChange={e=>update(node.id,{[f.key]:e.target.value})}>
+              <option value="normal">Normal</option><option value="private">Private</option>
+            </select></label> :
           f.kind==='json' ? <MessagesEditor key={f.key} value={config[f.key]} onChange={value=>update(node.id,{[f.key]:value})}/> :
           <label key={f.key} className={f.kind==='provider'?'field-row':f.multiline?'field-stack':'field-row'}>
           {f.key!=='text' && <span>{f.label}</span>}
@@ -82,6 +89,14 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
             placeholder={isModel?'Optional system instructions':'Enter text…'} onChange={e=>update(node.id,{[f.key]:e.target.value})} /> :
             <input aria-label={node.label + ' ' + f.label} value={String(config[f.key] ?? '')} onChange={e=>update(node.id,{[f.key]:e.target.value})} />}
         </label>)}
+        {manifest.orderedInputs && <div className="messages-editor">
+          <small>Source order</small>
+          {(ordered[node.id] ?? []).map((e,i,list)=><div key={e.id}>
+            <span>{e.label}{e.enabled?'':' · disabled'}</span>
+            <button aria-label={'Move '+e.label+' up'} disabled={!i} onClick={()=>reorder(node.id,e.id,-1)}>↑</button>
+            <button aria-label={'Move '+e.label+' down'} disabled={i===list.length-1} onClick={()=>reorder(node.id,e.id,1)}>↓</button>
+          </div>)}
+        </div>}
         {manifest.promptField && <button className="node-library" onClick={()=>promptLibrary(node.id)}>Prompt Library</button>}
         {isViewer && <>
           {outputText!==undefined ? <div className="viewer-scroll"><Markdown text={outputText} /></div> :
@@ -128,5 +143,52 @@ function MessagesEditor({value,onChange}:{value:unknown;onChange:(v:unknown)=>vo
       <button onClick={()=>onChange(items.filter((_,j)=>j!==i))}>Remove</button>
     </div>)}
     <button onClick={()=>onChange([...items,{role:'user',content:''}])}>Add message</button>
+  </div>;
+}
+
+function DocumentsEditor({value,onChange}:{value:unknown;onChange:(v:unknown)=>void}) {
+  const parsed=contextConfigSchema.safeParse({documents:value});
+  const docs=parsed.success ? parsed.data.documents : [];
+  const [expanded,setExpanded]=useState<Set<string>>(()=>new Set(docs[0]?[docs[0].sourceId]:[]));
+  const [resolved,setResolved]=useState<string>();
+  const change=(next:typeof docs)=>{setResolved(undefined);onChange(next);};
+  function move(i:number,offset:number) {
+    const next=[...docs];[next[i],next[i+offset]]=[next[i+offset]!,next[i]!];change(next);
+  }
+  function toggle(id:string) {
+    setExpanded(old=>{const next=new Set(old);if(next.has(id)) next.delete(id);else next.add(id);return next;});
+  }
+  async function inspect() {
+    if(resolved!==undefined) {setResolved(undefined);return;}
+    setResolved(JSON.stringify(await Promise.all(docs.map(makeContextDocument)),null,2));
+  }
+  return <div className="documents-editor">
+    {docs.map((d,i)=><div className="document-item" key={d.sourceId}>
+      <button className="document-toggle" aria-expanded={expanded.has(d.sourceId)} onClick={()=>toggle(d.sourceId)}>
+        {expanded.has(d.sourceId)?'▾':'▸'} {i+1}. {d.label} · {d.sensitivity}
+      </button>
+      {expanded.has(d.sourceId) && <div className="document-fields">
+        <label className="field-stack">Title<input aria-label={'Document '+(i+1)+' title'} value={d.label} maxLength={200}
+          onChange={e=>change(docs.map((x,j)=>j===i?{...x,label:e.target.value}:x))}/></label>
+        <textarea aria-label={'Document '+(i+1)+' text'} rows={4} value={d.text} maxLength={200000}
+          onChange={e=>change(docs.map((x,j)=>j===i?{...x,text:e.target.value}:x))}/>
+        <label className="field-row">Sensitivity<select aria-label={'Document '+(i+1)+' sensitivity'} value={d.sensitivity}
+          onChange={e=>change(docs.map((x,j)=>j===i?{...x,sensitivity:e.target.value as 'normal'|'private'}:x))}>
+          <option value="normal">Normal</option><option value="private">Private</option>
+        </select></label>
+      </div>}
+      <div className="document-actions">
+        <button aria-label={'Move document '+(i+1)+' up'} disabled={!i} onClick={()=>move(i,-1)}>↑</button>
+        <button aria-label={'Move document '+(i+1)+' down'} disabled={i===docs.length-1} onClick={()=>move(i,1)}>↓</button>
+        <button aria-label={'Remove document '+(i+1)} onClick={()=>change(docs.filter((_,j)=>j!==i))}>Remove</button>
+      </div>
+    </div>)}
+    <button disabled={docs.length>=200} onClick={()=>{
+      const sourceId=crypto.randomUUID();
+      change([...docs,{sourceId,label:'Text '+(docs.length+1),text:'',sensitivity:'normal'}]);
+      setExpanded(old=>new Set([...old,sourceId]));
+    }}>Add Text</button>
+    <button onClick={()=>void inspect()}>{resolved===undefined?'Inspect resolved context':'Hide resolved context'}</button>
+    {resolved!==undefined && <pre className="monitor-text">{resolved}</pre>}
   </div>;
 }

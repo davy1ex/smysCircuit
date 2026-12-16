@@ -110,7 +110,7 @@ test('assemble two isolated branches from a blank circuit using the component li
     await cards.nth(0).locator('textarea').fill('Evaluate an umbrella subscription');
     await cards.nth(1).locator('textarea').fill('Consider evidence');
     await cards.nth(2).getByRole('combobox').selectOption({label:'assembly-fixture · assembly-model'});
-    await cards.nth(3).locator('textarea').fill('An opinion');
+    await cards.nth(3).getByLabel('Document 1 text').fill('An opinion');
     async function connect(from:number,out:string,to:number,input:string) {
       await cards.nth(from).getByRole('button',{name:new RegExp('Connect output .* '+out+'$')}).focus();
       await page.keyboard.press('Enter');

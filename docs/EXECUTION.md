@@ -34,14 +34,20 @@ Ordinary edge disable is graph editing, not IF. IF would emit activated branch a
 
 ## C002 implemented execution
 
-Whole workflow execution follows enabled edges from terminal nodes. Run Upstream visits the selected node and its enabled ancestors. Explicit pins stop traversal at the pinned node. Run Node executes only the target and uses pinned inputs or committed outputs from the selected run when upstream fingerprints still match. Missing or stale dependencies require Run Upstream or an explicit pin. Rerun inputs copies the successful attempt's inputs and uses current configuration. It creates a new run.
+Whole workflow execution follows enabled edges from terminal nodes. Run Upstream visits the selected node and its enabled ancestors. Explicit pins stop traversal at the pinned node. Run Node executes only the target and uses pinned inputs or committed outputs from the selected run when upstream fingerprints still match. Missing or stale dependencies require Run Upstream or an explicit pin. Rerun inputs copies the compatible successful attempt's inputs and uses current configuration. C002.2 also supports replay for pure components. It creates a new run.
 
 Fingerprints include configuration, enabled incoming edges, upstream fingerprints and bound provider revisions. Pins identify the original committed artifact and remain local to the workflow. Only successful single-output pure or inference nodes can be pinned. Reused outputs retain their original identity. Disabled wires contribute no inputs or dependencies. Results from partial scopes are never automatically selected as input.
 
-System and model ports override inline fallbacks. Explicit Messages supports ordered user and assistant messages. The provider body contains the selected system instruction, then explicit messages, then each context item as a labeled user message, then the user input. Context items and Join Text inputs follow edge order followed by edge ID. Join Text separates items with a blank line. The inspector records the exact body supplied to the HTTP adapter.
+System and model ports override inline fallbacks. Explicit Messages supports ordered user and assistant messages. The provider body uses the versioned request construction in [Data Protocol](DATA_PROTOCOL.md). Context items and Join Text inputs follow edge order followed by edge ID. Join Text separates items with a blank line. The inspector records the exact body supplied to the HTTP adapter.
 
 ## C002.1 presentation
 
 The browser maintains a run-scoped execution view keyed by node ID. Existing sequenced node events update each node independently. Events from another run or an already applied sequence are ignored. Terminal events stop active presentation. Resolved inputs carry committed artifact identities and trigger a finite wire indication. Response deltas remain partial until commit.
 
 Selection, viewport, dirty state and workflow revisions do not determine whether an attempt is running. A real editor change may mark a result stale while its frozen run continues. Selecting a historical run initializes a separate view without replaying delivery animations. Scheduling remains sequential.
+
+## C002.2 context delivery
+
+The sequential executor validates every committed output against the shared type registry. Context hashes are verified at commit. Enabled edges deliver committed artifacts in order by edge order then ID. Context merges retain duplicates. Input artifact IDs and sensitivity propagate to outputs. Historical string context artifacts are converted for delivery without rewriting the stored run. Pins preserve the original artifact identity.
+
+Changes to document content, metadata, ordering or enabled source edges affect dependency fingerprints. Run Node rejects stale inputs; Run Upstream refreshes prerequisites. Rerun uses its explicitly selected recorded inputs. Request construction follows [Data Protocol](DATA_PROTOCOL.md).

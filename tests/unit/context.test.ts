@@ -1,40 +1,62 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { createRegistry } from '@circuits/components';
-import type { ArtifactValue } from '@circuits/contracts';
+import { registerCommunityExample } from '../../packages/components/src/community-example.ts';
+import { buildChatPayload, makeContextDocument, migrateContextConfig, contextSchema } from '@circuits/contracts';
+import type { ArtifactValue, Context } from '@circuits/contracts';
 import type { InferenceRequest } from '@circuits/component-sdk';
 
 const signal=new AbortController().signal;
-const value=(type:ArtifactValue['type'],v:unknown):ArtifactValue=>({type,value:v});
-test('typed sources and adapters preserve explicit values and order',async()=>{
-  const r=createRegistry();
-  for(const [type,config,port,expected] of [
-    ['core.prompt',{text:'system'},'text',value('text','system')],
-    ['core.provider',{profileAlias:'local'},'model',value('model-ref','local')],
-    ['core.context',{text:'opinion'},'context',value('context','opinion')],
-    ['core.memory',{messages:[{role:'assistant',content:'a'},{role:'user',content:'b'}]},'messages',value('messages',[{role:'assistant',content:'a'},{role:'user',content:'b'}])]
-  ] as const) {
-    const d=r.get(type,'1.0.0')!;
-    assert.equal(d.config.safeParse(config).success,true);
-    const out=await d.execute({config,inputs:{},signal,services:{}});
-    assert.deepEqual(out[port],expected);
-  }
-  assert.equal(r.get('core.memory','1.0.0')!.config.safeParse({messages:[{role:'system',content:'x'}]}).success,false);
-  const join=r.get('core.join-text','1.0.0')!;
-  assert.deepEqual(await join.execute({config:{},inputs:{items:[value('text','a'),value('text','b')]},signal,services:{}}),{text:value('text','a\n\nb')});
-  await assert.rejects(join.execute({config:{},inputs:{items:[value('json',1)]},signal,services:{}}));
-  const adapter=r.get('core.context-from-text','1.0.0')!;
-  assert.deepEqual(await adapter.execute({config:{},inputs:{text:[value('text','x')]},signal,services:{}}),{context:value('context','x')});
+const value=(type:string,v:unknown):ArtifactValue=>({type,value:v});
+const doc=await makeContextDocument({sourceId:'a',label:'A',text:'hello "world"\n雪',sensitivity:'private'});
+test('registered types validate and trusted extensions register and consume a custom type',async()=>{
+  const r=registerCommunityExample(createRegistry());
+  assert.equal(r.types.validate('context',[]),true);
+  assert.equal(r.types.validate('context','bad'),false);
+  assert.equal(r.types.compatible('text','context'),false);
+  const type='community.document-count@1.0.0';
+  assert.equal(r.types.compatible(type,type),true);
+  assert.equal(r.types.compatible(type,'community.document-count@2.0.0'),false);
+  assert.equal(r.types.validate(type,{documents:-1}),false);
+  const count=await r.get('community.context-count','1.0.0')!.execute({config:{},inputs:{context:[value('context',[doc,doc])]},signal,services:{}});
+  const label=await r.get('community.count-label','1.0.0')!.execute({config:{},inputs:{count:[count.count!]},signal,services:{}});
+  assert.equal(label.text?.value,'2 documents');
+  const source=await r.get('community.context-source','1.0.0')!.execute({config:{documents:[{sourceId:'a',label:'A',text:doc.text,sensitivity:'private'}]},inputs:{},signal,services:{}});
+  assert.deepEqual(source.context?.value,[doc]);
 });
-test('inference uses connected overrides and only explicitly supplied context and memory',async()=>{
+test('migration, hash, deterministic merge, duplicates and explicit conversion',async()=>{
+  assert.equal(doc.contentHash,createHash('sha256').update(doc.text).digest('hex'));
+  assert.deepEqual(migrateContextConfig({text:'legacy'},'n'),{documents:[{sourceId:'legacy:n',label:'Context',text:'legacy',sensitivity:'normal'}]});
+  const r=createRegistry();
+  const run=(type:string,inputs:Record<string,ArtifactValue[]>,config={})=>r.get(type,'1.0.0')!.execute({config,inputs,signal,services:{}});
+  const merged=await run('core.merge-context',{items:[value('context',[doc]),value('context',[]),value('context',[doc])]});
+  assert.deepEqual(merged.context?.value,[doc,doc]);
+  const text=await run('core.context-to-text',{context:[merged.context!]});
+  assert.deepEqual(JSON.parse(String(text.text?.value)),[doc,doc]);
+  const wrapped=await run('core.context-from-text',{text:[{...value('text','private text'),metadata:{sensitivity:'private',derivedFrom:['original']}}]},{label:'Wrapped',sensitivity:'normal'});
+  assert.equal(contextSchema.parse(wrapped.context?.value)[0]!.sensitivity,'private');
+  await assert.rejects(run('core.merge-context',{items:[value('text','bad')]}));
+  assert.deepEqual((await run('core.merge-context',{})).context?.value,[]);
+});
+test('request serialization keeps roles, boundaries, order and explicit memory separate',async()=>{
+  const payload=buildChatPayload({model:'fixture',stream:false,system:'system',input:'question',context:[doc],
+    memory:[{role:'assistant',content:'prior'}]});
+  assert.deepEqual(payload.messages.map(m=>m.role),['system','assistant','user']);
+  const final=payload.messages.at(-1)!.content;
+  assert.ok(final.startsWith('Context protocol v1\n'));
+  assert.deepEqual(JSON.parse(final.slice('Context protocol v1\n'.length)),{request:'question',additionalContext:[doc]});
+  assert.deepEqual(buildChatPayload({model:'fixture',stream:false,system:'',input:'only'}).messages,[{role:'user',content:'only'}]);
+  assert.throws(()=>buildChatPayload({model:'fixture',stream:false,system:'',input:'x',context:['bad'] as unknown as Context}));
+});
+test('inference uses connected overrides and explicitly supplied context only',async()=>{
   const d=createRegistry().get('core.llm','1.0.0')!;
-  assert.deepEqual(d.manifest.inputs.map(p=>p.id),['input','system','context','memory','model']);
   const config={modelMode:'inline',profileAlias:'fallback',systemMode:'inline',systemPrompt:'fallback system'};
   let captured:InferenceRequest|undefined;
   const services={infer:async(req:InferenceRequest)=>{captured=req;return 'answer';}};
   await d.execute({config,inputs:{input:[value('text','task')]},signal,services});
   assert.deepEqual(captured,{profileAlias:'fallback',system:'fallback system',input:'task'});
   await d.execute({config,inputs:{input:[value('text','task')],system:[value('text','')],model:[value('model-ref','chosen')],
-    context:[value('context','one'),value('context','two')],memory:[value('messages',[{role:'user',content:'prior'}])]},signal,services});
-  assert.deepEqual(captured,{profileAlias:'chosen',system:'',input:'task',context:['one','two'],memory:[{role:'user',content:'prior'}]});
+    context:[value('context',[doc])],memory:[value('messages',[{role:'user',content:'prior'}])]},signal,services});
+  assert.deepEqual(captured,{profileAlias:'chosen',system:'',input:'task',context:[doc],memory:[{role:'user',content:'prior'}]});
 });

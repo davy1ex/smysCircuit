@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ComponentError, ComponentRegistry } from '@circuits/component-sdk';
 import type { ComponentDefinition, ComponentContext } from '@circuits/component-sdk';
-import { messagesSchema } from '@circuits/contracts';
+import { messagesSchema, contextConfigSchema, contextSchema, makeContextDocument, sensitivitySchema, serializeContext } from '@circuits/contracts';
 import type { Manifest, ExplicitMessage } from '@circuits/contracts';
 
 const textConfig = z.object({ text: z.string().max(200_000) }).strict();
@@ -38,9 +38,9 @@ export const llmComponent: ComponentDefinition = {
     const model = ctx.inputs.model?.[0];
     if (model && (model.type!=='model-ref' || typeof model.value!=='string')) throw new ComponentError('Invalid model reference');
     const memory = ctx.inputs.memory ? messagesSchema.parse(ctx.inputs.memory[0]?.value) : [];
-    const context = (ctx.inputs.context ?? []).map(v=>{
-      if(v.type!=='context' || typeof v.value!=='string') throw new ComponentError('Invalid context');
-      return v.value;
+    const context = (ctx.inputs.context ?? []).flatMap(v=>{
+      if(v.type!=='context') throw new ComponentError('Invalid context');
+      return contextSchema.parse(v.value);
     });
     const value = await ctx.services.infer({ profileAlias: model ? String(model.value) : String(ctx.config.profileAlias), system, input: textInput(ctx, 'input'), ...(context.length ? {context} : {}), ...(memory.length ? {memory} : {}) });
     return { response: { type: 'text', value } };
@@ -74,7 +74,13 @@ function source(typeId:string,label:string,port:string,type:'text'|'context'|'me
 export const contextComponents:ComponentDefinition[] = [
   source('core.prompt','System Prompt','text','text','text',z.string().max(50000),''),
   source('core.provider','Model Provider','model','model-ref','profileAlias',z.string().max(80),'','provider'),
-  source('core.context','Context','context','context','text',z.string().max(200000),''),
+  {
+    manifest:{...base,typeId:'core.context',label:'Context',category:'Sources',description:'Ordered editable context documents',behavior:'pure',
+      inputs:[],outputs:[{id:'context',type:'context'}],defaults:{documents:[{sourceId:'document-1',label:'Text 1',text:'',sensitivity:'normal'}]},
+      fields:[{key:'documents',label:'Documents',kind:'documents'}],configSchema:{type:'object',properties:{documents:{type:'array'}},required:['documents'],additionalProperties:false}},
+    config:contextConfigSchema,
+    async execute(ctx) {return {context:{type:'context',value:await Promise.all(contextConfigSchema.parse(ctx.config).documents.map(makeContextDocument))}};}
+  },
   source('core.memory','Explicit Messages','messages','messages','messages',messagesSchema,[] as ExplicitMessage[],'json'),
   {
     manifest:{...base,typeId:'core.join-text',label:'Join Text',category:'Adapters',description:'Join texts in wire order with a blank line',behavior:'pure',
@@ -87,9 +93,39 @@ export const contextComponents:ComponentDefinition[] = [
   },
   {
     manifest:{...base,typeId:'core.context-from-text',label:'Context From Text',category:'Adapters',description:'Convert explicit text to context',behavior:'pure',
-      inputs:[{id:'text',type:'text',required:true}],outputs:[{id:'context',type:'context'}],defaults:{},configSchema:{type:'object',additionalProperties:false}},
+      inputs:[{id:'text',type:'text',required:true}],outputs:[{id:'context',type:'context'}],defaults:{label:'Text',sensitivity:'normal'},
+      fields:[{key:'label',label:'Document label',kind:'text'},{key:'sensitivity',label:'Sensitivity',kind:'sensitivity'}],
+      configSchema:{type:'object',properties:{label:{type:'string'},sensitivity:{enum:['normal','private']}},additionalProperties:false}},
+    config:z.object({label:z.string().min(1).max(200).default('Text'),sensitivity:sensitivitySchema.default('normal')}).strict(),
+    async execute(ctx) {
+      const input=ctx.inputs.text?.[0];
+      const sensitivity=input?.metadata?.sensitivity==='private' ? 'private' : sensitivitySchema.parse(ctx.config.sensitivity ?? 'normal');
+      const doc=await makeContextDocument({sourceId:'text:'+(input?.source?.nodeId ?? ctx.nodeId ?? 'input'),
+        label:String(ctx.config.label ?? 'Text'),text:textInput(ctx,'text'),sensitivity});
+      return {context:{type:'context',value:[doc]}};
+    }
+  },
+  {
+    manifest:{...base,typeId:'core.merge-context',label:'Merge Context',category:'Adapters',description:'Combine ordered context collections without deduplication',behavior:'pure',orderedInputs:true,
+      inputs:[{id:'items',type:'context',multiple:true}],outputs:[{id:'context',type:'context'}],defaults:{},configSchema:{type:'object',additionalProperties:false}},
     config:emptyConfig,
-    async execute(ctx) {return {context:{type:'context',value:textInput(ctx,'text')}};}
+    async execute(ctx) {
+      const value=(ctx.inputs.items ?? []).flatMap(v=>{
+        if(v.type!=='context') throw new ComponentError('Expected context');
+        return contextSchema.parse(v.value);
+      });
+      return {context:{type:'context',value}};
+    }
+  },
+  {
+    manifest:{...base,typeId:'core.context-to-text',label:'Context to Text',category:'Adapters',description:'Serialize resolved documents as readable JSON',behavior:'pure',
+      inputs:[{id:'context',type:'context',required:true}],outputs:[{id:'text',type:'text'}],defaults:{},configSchema:{type:'object',additionalProperties:false}},
+    config:emptyConfig,
+    async execute(ctx) {
+      const v=ctx.inputs.context?.[0];
+      if(v?.type!=='context') throw new ComponentError('Expected context');
+      return {text:{type:'text',value:serializeContext(contextSchema.parse(v.value))}};
+    }
   }
 ];
 contextComponents[0]!.manifest.promptField='text';

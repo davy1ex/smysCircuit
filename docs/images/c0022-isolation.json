@@ -1,0 +1,46 @@
+{
+  "evidence": "Actual loopback fixture HTTP bodies",
+  "withContext": {
+    "model": "fixture",
+    "stream": false,
+    "messages": [
+      {
+        "role": "system",
+        "content": "Answer concisely. Distinguish evidence from assumptions."
+      },
+      {
+        "role": "user",
+        "content": "Context protocol v1\n{\"request\":\"What should the fictional umbrella rental pilot consider?\",\"additionalContext\":[{\"sourceId\":\"notes-weather\",\"label\":\"Weather station\",\"text\":\"The fictional station recorded heavy rain on four days.\",\"sensitivity\":\"normal\",\"contentHash\":\"1200aabd40e0d7521fb3463ce48d0e27ccbcca63355d7b447026232e4192df06\"},{\"sourceId\":\"notes-stock\",\"label\":\"Rental inventory\",\"text\":\"The fictional depot has 40 umbrellas in stock.\",\"sensitivity\":\"normal\",\"contentHash\":\"ceab3896c81db90dedee013d04da0bbb8203960714fbfcffcd41009fa3789c71\"},{\"sourceId\":\"text:extra\",\"label\":\"Depot memo\",\"text\":\"The depot closes at 18:00 on weekdays.\",\"sensitivity\":\"normal\",\"contentHash\":\"837e89780b0e31397d6a693a8976e981a71f3234ea7271c9fa4cac4ae48b9a4d\"}]}"
+      }
+    ]
+  },
+  "withoutContext": {
+    "model": "fixture",
+    "stream": false,
+    "messages": [
+      {
+        "role": "system",
+        "content": "Answer concisely. Distinguish evidence from assumptions."
+      },
+      {
+        "role": "user",
+        "content": "What should the fictional umbrella rental pilot consider?"
+      }
+    ]
+  },
+  "afterDisconnect": {
+    "model": "fixture",
+    "stream": false,
+    "messages": [
+      {
+        "role": "system",
+        "content": "Answer concisely. Distinguish evidence from assumptions."
+      },
+      {
+        "role": "user",
+        "content": "Context protocol v1\n{\"request\":\"What should the fictional umbrella rental pilot consider?\",\"additionalContext\":[{\"sourceId\":\"text:extra\",\"label\":\"Depot memo\",\"text\":\"The depot closes at 18:00 on weekdays.\",\"sensitivity\":\"normal\",\"contentHash\":\"837e89780b0e31397d6a693a8976e981a71f3234ea7271c9fa4cac4ae48b9a4d\"}]}"
+      }
+    ]
+  },
+  "pinnedArtifactId": "c099e36f-0797-4b56-8075-80a7102f6118"
+}

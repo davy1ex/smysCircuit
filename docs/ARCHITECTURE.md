@@ -43,3 +43,7 @@ Single local operator, not multi-tenant. Loopback is necessary but not sufficien
 The browser's shared execution view consumes the existing run event stream and tracks node status and resolved artifact deliveries by run identity. React Flow selection and viewport state remain editor concerns. Node and wire renderers receive derived presentation data without mutating workflow definitions. Snapshot refreshes are guarded by run ID.
 
 The previous canvas click could produce a move-end event without a viewport change. Its unconditional save advanced the workflow revision, and wire animation was gated on a matching revision and clean editor. The fix compares move-start and move-end coordinates before saving and removes revision and selection from activity decisions.
+
+## C002.2 shared protocol
+
+Browser-safe contracts define type schemas, registry descriptors, document hashing and request construction. The server component registry owns the type registry. The editor obtains its descriptors from the server and applies the same exact compatibility rule. The executor validates values and records provenance. The provider adapter sends the body built by the shared request function. Reviewed extensions register types before components at the composition root.

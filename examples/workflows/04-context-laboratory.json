@@ -1,0 +1,285 @@
+{
+  "formatVersion": 1,
+  "name": "Context Laboratory",
+  "nodes": [
+    {
+      "id": "manual",
+      "type": "core.context",
+      "version": "1.0.0",
+      "label": "Field notes",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "documents": [
+          {
+            "sourceId": "notes-weather",
+            "label": "Weather station",
+            "text": "The fictional station recorded heavy rain on four days.",
+            "sensitivity": "normal"
+          },
+          {
+            "sourceId": "notes-stock",
+            "label": "Rental inventory",
+            "text": "The fictional depot has 40 umbrellas in stock.",
+            "sensitivity": "normal"
+          }
+        ]
+      }
+    },
+    {
+      "id": "extra",
+      "type": "core.text",
+      "version": "1.0.0",
+      "label": "Depot memo",
+      "position": {
+        "x": 0,
+        "y": 570
+      },
+      "config": {
+        "text": "The depot closes at 18:00 on weekdays."
+      }
+    },
+    {
+      "id": "adapt",
+      "type": "core.context-from-text",
+      "version": "1.0.0",
+      "label": "Memo context",
+      "position": {
+        "x": 340,
+        "y": 570
+      },
+      "config": {
+        "label": "Depot memo",
+        "sensitivity": "normal"
+      }
+    },
+    {
+      "id": "merge",
+      "type": "core.merge-context",
+      "version": "1.0.0",
+      "label": "Combined context",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {}
+    },
+    {
+      "id": "input",
+      "type": "core.text",
+      "version": "1.0.0",
+      "label": "Shared question",
+      "position": {
+        "x": 340,
+        "y": 950
+      },
+      "config": {
+        "text": "What should the fictional umbrella rental pilot consider?"
+      }
+    },
+    {
+      "id": "system",
+      "type": "core.prompt",
+      "version": "1.0.0",
+      "label": "Shared instructions",
+      "position": {
+        "x": 0,
+        "y": 950
+      },
+      "config": {
+        "text": "Answer concisely. Distinguish evidence from assumptions."
+      }
+    },
+    {
+      "id": "provider",
+      "type": "core.provider",
+      "version": "1.0.0",
+      "label": "Shared model",
+      "position": {
+        "x": 680,
+        "y": 950
+      },
+      "config": {
+        "profileAlias": "demo-model"
+      }
+    },
+    {
+      "id": "with",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "With context",
+      "position": {
+        "x": 1040,
+        "y": 0
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": ""
+      }
+    },
+    {
+      "id": "without",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Without context",
+      "position": {
+        "x": 1040,
+        "y": 420
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": ""
+      }
+    },
+    {
+      "id": "view-with",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Context output",
+      "position": {
+        "x": 1400,
+        "y": 0
+      },
+      "config": {}
+    },
+    {
+      "id": "view-without",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Baseline output",
+      "position": {
+        "x": 1400,
+        "y": 420
+      },
+      "config": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "manual-merge",
+      "source": "manual",
+      "sourcePort": "context",
+      "target": "merge",
+      "targetPort": "items",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "extra-adapt",
+      "source": "extra",
+      "sourcePort": "text",
+      "target": "adapt",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "adapt-merge",
+      "source": "adapt",
+      "sourcePort": "context",
+      "target": "merge",
+      "targetPort": "items",
+      "enabled": true,
+      "order": 1
+    },
+    {
+      "id": "toggle-context",
+      "source": "merge",
+      "sourcePort": "context",
+      "target": "with",
+      "targetPort": "context",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "input-with",
+      "source": "input",
+      "sourcePort": "text",
+      "target": "with",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "system-with",
+      "source": "system",
+      "sourcePort": "text",
+      "target": "with",
+      "targetPort": "system",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "provider-with",
+      "source": "provider",
+      "sourcePort": "model",
+      "target": "with",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "input-without",
+      "source": "input",
+      "sourcePort": "text",
+      "target": "without",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "system-without",
+      "source": "system",
+      "sourcePort": "text",
+      "target": "without",
+      "targetPort": "system",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "provider-without",
+      "source": "provider",
+      "sourcePort": "model",
+      "target": "without",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "out-with",
+      "source": "with",
+      "sourcePort": "response",
+      "target": "view-with",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "out-without",
+      "source": "without",
+      "sourcePort": "response",
+      "target": "view-without",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    }
+  ],
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "bindings": [
+    {
+      "alias": "demo-model",
+      "kind": "provider",
+      "label": "Choose an approved local model"
+    }
+  ]
+}

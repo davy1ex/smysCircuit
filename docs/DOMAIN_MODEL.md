@@ -23,3 +23,7 @@
 
 ## Lifecycle
 Definition editable until run snapshot; edits do not affect in-flight runs. Execution status and NodeAttempt status are separate. A rerun creates new attempts in a new execution referencing prior input artifacts. Pinning does not mutate prior attempts. Save File creates an effect receipt, not a mutable inference output. Provenance includes prompt version/hash, actual resolved input hashes, model/profile revision, source run/attempt, reported usage; never key material.
+
+## C002.2 data definitions
+
+The authoritative [Data Protocol](DATA_PROTOCOL.md) separates type identity, port role, connection kind, cardinality, execution state and committed artifacts. Context configuration stores ordered editable documents. Resolved context adds application-computed SHA-256 hashes. Artifacts carry sensitivity and immediate input artifact IDs in addition to their producer identity. Prompts and workflow definitions remain separate from execution artifacts.

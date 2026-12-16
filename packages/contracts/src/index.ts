@@ -1,4 +1,5 @@
 import { z } from 'zod';
+export * from './data.ts';
 
 export const valueType = z.enum(['text', 'json', 'task', 'context', 'messages', 'model-ref']);
 export type ValueType = z.infer<typeof valueType>;
@@ -22,9 +23,10 @@ export type Workflow = z.infer<typeof workflowSchema>;
 export type CircuitNode = z.infer<typeof nodeSchema>;
 export type CircuitEdge = z.infer<typeof edgeSchema>;
 export type WorkflowRecord = { id: string; revision: number; definition: Workflow };
-export type Port = { id: string; type: ValueType; required?: boolean; multiple?: boolean };
-export type Field = { key: string; label: string; kind: 'text' | 'provider' | 'mode' | 'json'; multiline?: boolean; overriddenBy?: string };
-export const messagesSchema = z.array(z.object({role:z.enum(['user','assistant']),content:z.string().max(200000)}).strict()).max(100);
+export type Port = { id: string; type: string; required?: boolean; multiple?: boolean };
+export type Field = { key: string; label: string; kind: 'text' | 'provider' | 'mode' | 'json' | 'documents' | 'sensitivity'; multiline?: boolean; overriddenBy?: string };
+export { explicitMessagesSchema as messagesSchema } from './data.ts';
+import { explicitMessagesSchema as messagesSchema } from './data.ts';
 export type ExplicitMessage = z.infer<typeof messagesSchema>[number];
 export type PromptPreset = { id:string; name:string; content:string; revision:number; builtin:boolean };
 export const scopeSchema = z.object({
@@ -35,7 +37,7 @@ export type RunScope = z.infer<typeof scopeSchema>;
 export type Manifest = {
   typeId: string; version: string; label: string; category: string; description: string;
   inputs: Port[]; outputs: Port[]; defaults: Record<string, unknown>; fields: Field[];
-  renderer?: 'markdown'; promptField?:string; capabilities: ('llm')[]; behavior: 'pure' | 'inference' | 'sink'; configSchema: Record<string, unknown>;
+  renderer?: 'markdown'; promptField?:string; orderedInputs?:boolean; capabilities: ('llm')[]; behavior: 'pure' | 'inference' | 'sink'; configSchema: Record<string, unknown>;
 };
 export type Provider = { id: string; alias: string; endpoint: string; model: string; hasKey: boolean; revision: number; stream: boolean; trusted: boolean; managed?: boolean };
 export const providerInputSchema = z.object({
@@ -44,7 +46,7 @@ export const providerInputSchema = z.object({
   key: z.string().min(1).max(4096).optional(), removeKey: z.boolean().optional(), trustEndpoint: z.boolean().optional()
 }).strict().refine(v => !(v.key && v.removeKey), 'Choose replacement or removal');
 export type ProviderInput = z.infer<typeof providerInputSchema>;
-export type ArtifactValue = { type: ValueType; value: unknown; id?: string; source?: { nodeId: string; port: string; runId: string } };
+export type ArtifactValue = { type: string; value: unknown; id?: string; source?: { nodeId: string; port: string; runId: string }; metadata?: { sensitivity:'normal'|'private'; derivedFrom:string[] } };
 export type RunStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled' | 'interrupted';
 export type NodeStatus = RunStatus | 'skipped';
 export type RunEvent = { seq: number; at: string; type: string; nodeId?: string; data: Record<string, unknown> };
@@ -56,11 +58,13 @@ export type Attempt = {
   component?: {type:string;version:string}; provider?: Provider;
 };
 export type Run = { id: string; workflowId: string; revision: number; status: RunStatus; attempts: Attempt[]; calls: number; startedAt: string; endedAt?: string; error?: string; scope?:RunScope };
-const authorizationBase = { planHash: z.string().min(1), approved: z.literal(true), maxCalls: z.number().int().min(0).max(20) };
+const authorizationBase = { privateTransferApproved:z.literal(true).optional(), planHash: z.string().min(1), approved: z.literal(true), maxCalls: z.number().int().min(0).max(20) };
 export const authorizationSchema = z.union([
   z.object({ ...authorizationBase, mode: z.literal('configured'), revision:z.number().int().positive(), scope:scopeSchema.optional() }).strict(),
   z.object({ ...authorizationBase, sensitivity: z.enum(['local', 'non-sensitive', 'sensitive']) }).strict()
 ]);
 export type Authorization = z.infer<typeof authorizationSchema>;
-export type RunPlan = { hash: string; calls: number; destinations: Provider[]; sources: { nodeId: string; text: string }[]; derived: boolean };
+export type RunPlan = { hash: string; calls: number; destinations: Provider[]; sources: { nodeId: string; text: string }[]; derived: boolean; requiresPrivateTransfer?:boolean };
 export type ApiError = { code: string; message: string; requestId: string };
+
+export * from './request.ts';

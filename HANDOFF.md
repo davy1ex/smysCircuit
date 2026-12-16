@@ -55,3 +55,16 @@ C002 and later functionality remain outside this checkpoint. The initial LLM com
 Run `npm run build && npm run test:e2e` with Node 24. Start a configured streaming workflow, click empty canvas, select another node and toggle the inspector or console. The running node continues to pulse until its terminal event. Check reduced motion and disabled wires.
 
 Review the [before](docs/images/c0021-before-deselected.png), [after](docs/images/c0021-after-deselected.png) and [short recording](docs/images/c0021-after.gif). Captures use a deterministic local fixture. Live provider and physical trackpad acceptance remain pending.
+
+## C002.2 review
+
+Use Node 24 and run `npm ci && npm run build && npm start`. Open [the workbench](http://127.0.0.1:4317). Configure a trusted provider only when ready to authorize inference. No provider is contacted by opening or editing the example.
+
+1. Choose **New → Context Laboratory example**. Select the configured provider on Shared model.
+2. Expand Field notes, edit a document, add text and reorder it. Inspect resolved context. Reorder the sources on Combined context.
+3. Run only with an authorized provider. Inspect Raw on both inference nodes and Outputs on Combined context.
+4. Pin Combined context and use Run Upstream on With context to reuse the original artifact. Unpin when finished.
+5. Disable the context wire into With context. Run Node on that inference using the selected compatible run. Inspect Raw to confirm the documents are absent. Use Run Upstream after changing upstream sources.
+6. Export and import the definition. Confirm that import does not run and local bindings are absent.
+
+Review [workflow](docs/images/c0022-workflow.png), [editor](docs/images/c0022-context-editor.png) and [fixture request evidence](docs/images/c0022-isolation.json). Tests use a deterministic loopback fixture. Live inference, physical trackpad behavior and owner acceptance remain pending. The example uses JSON for the context-bearing final user message and plain text when context is empty. The custom type example requires manual registration.

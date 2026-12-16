@@ -46,3 +46,11 @@ A09–A13 and A20 are covered by deterministic component, integration and produc
 ## C002.1 regression checks
 
 The execution-view unit tests cover independent synthetic active nodes, terminal transitions, old-run and duplicate events, committed deliveries and disabled edges. Production browser tests cover deselection, other selection, panels, zoom, edits during inference, finite delivery and cancellation. The scheduler remains sequential. See [STATUS](STATUS.md) for results.
+
+## C002.2 acceptance
+
+Verify type registration and rejection, legacy migration, document edits and ordering, duplicate preservation, provenance and sensitivity, exact request serialization, disconnected context, independent branches, stale input rejection, pins and portable roundtrip. The Context Laboratory browser test exercises editing, source reordering, inspection, wire disabling, node rerun and pinning. Integration tests exercise pinned context reuse and custom types through the scheduler.
+
+See [fixture requests](images/c0022-isolation.json), [workflow](images/c0022-workflow.png), [editor](images/c0022-context-editor.png) and [STATUS](STATUS.md). Manual owner and physical trackpad acceptance remain pending.
+
+Custom type execution evidence is recorded in [the extension fixture](images/c0022-extension.json).

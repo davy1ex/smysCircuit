@@ -237,3 +237,10 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 var(--mono) }
 .react-flow__handle.type-context,.react-flow__handle.type-messages,.react-flow__handle.type-model-ref { background:var(--wire-color); border-color:var(--wire-color) }
 .react-flow__edge.disabled .wire-core { stroke:#75838b; stroke-dasharray:5 6; opacity:.55 }
 .react-flow__edge.disabled .wire-halo { opacity:0 }
+
+.documents-editor, .document-fields { display: grid; gap: 5px; }
+.document-item { border: 1px solid var(--border); border-radius: 4px; padding: 5px; }
+.document-toggle { width: 100%; text-align: left; overflow-wrap: anywhere; }
+.document-actions { display: flex; gap: 4px; margin-top: 4px; }
+.document-fields { margin-top: 6px; }
+.documents-editor > pre { max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }

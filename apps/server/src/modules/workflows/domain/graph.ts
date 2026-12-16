@@ -1,5 +1,5 @@
 import type { Workflow, CircuitNode } from '@circuits/contracts';
-import { workflowSchema } from '@circuits/contracts';
+import { workflowSchema, migrateContextConfig } from '@circuits/contracts';
 import type { RegistryPort } from '@circuits/component-sdk';
 import { SafeError } from '../../../shared/errors.ts';
 
@@ -9,10 +9,14 @@ function containsCredentialField(value:unknown):boolean {
   if (!value || typeof value!=='object') return false;
   return Object.entries(value).some(([key,v])=>/^(api[_-]?key|authorization|password|secret|credentials|access[_-]?token|bearer[_-]?token)$/i.test(key) || containsCredentialField(v));
 }
+export function migrateWorkflow(graph:Workflow):Workflow {
+  return {...graph,nodes:graph.nodes.map(n=>n.type==='core.context' && n.version==='1.0.0'
+    ? {...n,config:migrateContextConfig(n.config,n.id)} : n)};
+}
 export function validateGraph(raw: unknown, registry: RegistryPort, complete: boolean, allowUnknown=false): { graph: Workflow; order: CircuitNode[] } {
   const parsed = workflowSchema.safeParse(raw);
   if (!parsed.success) return invalid('Invalid workflow shape or limits');
-  const graph = parsed.data;
+  const graph = migrateWorkflow(parsed.data);
   if (complete && !graph.nodes.length) return invalid('Circuit is empty');
   const nodes = new Map(graph.nodes.map(n => [n.id, n]));
   if (nodes.size !== graph.nodes.length) return invalid('Duplicate node ID');
@@ -20,7 +24,7 @@ export function validateGraph(raw: unknown, registry: RegistryPort, complete: bo
   for (const n of graph.nodes) {
     if (containsCredentialField(n.config)) return invalid('Workflow configuration cannot contain credential fields');
     const def = registry.get(n.type, n.version);
-    if (!def) { if (allowUnknown) continue; return invalid('Unknown component or version: ' + n.type); }
+    if (!def) { if (allowUnknown) continue; return invalid('Unknown component or version: ' + n.type + ' @ ' + n.version); }
     if (!def.config.safeParse(n.config).success) return invalid('Invalid configuration: ' + n.label);
   }
   const occupied = new Set<string>();
@@ -31,7 +35,7 @@ export function validateGraph(raw: unknown, registry: RegistryPort, complete: bo
     const out = registry.get(s.type, s.version)?.manifest.outputs.find(p => p.id === e.sourcePort);
     const input = registry.get(t.type, t.version)?.manifest.inputs.find(p => p.id === e.targetPort);
     const unknownSource=!registry.get(s.type,s.version), unknownTarget=!registry.get(t.type,t.version);
-    if ((!out && !(allowUnknown && unknownSource)) || (!input && !(allowUnknown && unknownTarget)) || (out && input && out.type !== input.type)) return invalid('Incompatible port connection');
+    if ((!out && !(allowUnknown && unknownSource)) || (!input && !(allowUnknown && unknownTarget)) || (out && input && !registry.types.compatible(out.type,input.type))) return invalid('Incompatible port connection');
     const pair = JSON.stringify([e.source,e.sourcePort,e.target,e.targetPort]);
     if (pairs.has(pair)) return invalid('Duplicate connection');
     pairs.add(pair);
