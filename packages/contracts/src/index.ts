@@ -17,9 +17,16 @@ export const edgeSchema = z.object({
   id, source: id, sourcePort: id, target: id, targetPort: id,
   enabled: z.boolean(), order: z.number().int().min(0)
 }).strict();
+export const groupColorSchema = z.enum(['cyan','violet','amber','red','green']);
+export const groupSchema = z.object({
+  id, title:id, description:z.string().max(2000).optional(), position:positionSchema,
+  size:z.object({width:z.number().finite().min(160).max(20000),height:z.number().finite().min(100).max(20000)}).strict(),
+  color:groupColorSchema, opacity:z.number().finite().min(0.02).max(0.25), members:z.array(id).max(100)
+}).strict();
+export type GroupFrame = z.infer<typeof groupSchema>;
 export const workflowSchema = z.object({
   formatVersion: z.literal(1), name: id, nodes: z.array(nodeSchema).max(100),
-  edges: z.array(edgeSchema).max(250),
+  edges: z.array(edgeSchema).max(250), groups:z.array(groupSchema).max(100).optional(),
   viewport: positionSchema.extend({ zoom: z.number().min(0.1).max(3) }),
   bindings: z.array(z.object({ alias: id, kind: z.enum(['provider','profile','file','folder','prompt']), label: id }).strict()).max(100)
 }).strict();
@@ -87,7 +94,7 @@ export type Attempt = {
   interaction?: Interaction; fingerprint?: string; pinnedFrom?: {runId:string; artifactId:string};
   component?: {type:string;version:string}; provider?: Provider;
 };
-export type Run = { id: string; workflowId: string; revision: number; status: RunStatus; attempts: Attempt[]; calls: number; startedAt: string; endedAt?: string; error?: string; scope?:RunScope };
+export type Run = { id: string; workflowId: string; revision: number; status: RunStatus; attempts: Attempt[]; calls: number; startedAt: string; endedAt?: string; error?: string; scope?:RunScope; groups?:GroupFrame[] };
 export type ActiveRun = Pick<Run,'id'|'workflowId'|'status'>;
 const authorizationBase = { privateTransferApproved:z.literal(true).optional(), planHash: z.string().min(1), approved: z.literal(true), maxCalls: z.number().int().min(0).max(20) };
 export const authorizationSchema = z.union([

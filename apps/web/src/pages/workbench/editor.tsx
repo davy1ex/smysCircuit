@@ -7,6 +7,9 @@ import {HumanDraftProvider,HumanInteraction} from '../../entities/human-interact
 import {ExposureEditor,OperatorDock} from '../../features/operator-workspace/index.tsx';
 import { CircuitCard, NodeControls, defaultNodeWidth } from '../../features/circuit-node/index.tsx';
 import type { CircuitFlowNode } from '../../features/circuit-node/index.tsx';
+import { FrameCard, createFrame, fitFrame, moveFrames, setMembers, groupSummary } from '../../features/group-frames/index.ts';
+import type { FrameFlowNode } from '../../features/group-frames/index.ts';
+import type { GroupFrame } from '@circuits/contracts';
 import type { EditorProps } from './workspace.tsx';
 import { copyFragment, parseFragment, pasteFragment } from '../../features/graph-clipboard/index.ts';
 import { useWorkflowPersistence } from '../../features/workflow-persistence/index.ts';
@@ -20,7 +23,8 @@ import type { ExecutionView } from '../../shared/execution-view/index.ts';
 import { SignalWire } from '../../features/signal-wire/index.tsx';
 import type { SignalEdge } from '../../features/signal-wire/index.tsx';
 
-const nodeTypes: NodeTypes = { circuit:CircuitCard };
+type BenchFlowNode=CircuitFlowNode|FrameFlowNode;
+const nodeTypes: NodeTypes = { circuit:CircuitCard, frame:FrameCard };
 const edgeTypes = { signal:SignalWire };
 const terminal = (r?: Run) => !!r && !['queued','running','waiting_for_human'].includes(r.status);
 const id = () => crypto.randomUUID();
@@ -35,6 +39,9 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
   const [providers,setProviders] = useState<Provider[]>([]);
   const [selected,setSelected] = useState<string>();
   const [selectedIds,setSelectedIds]=useState<string[]>([]);
+  const [selectedGroups,setSelectedGroups]=useState<string[]>([]);
+  const [groupEditor,setGroupEditor]=useState(false);
+  const dragStart=useRef<import('@circuits/contracts').Workflow | undefined>(undefined);
   const selectingBox=useRef(false);
   const pasteCount=useRef(0);
   const pasteEvents=useRef(0);
@@ -196,6 +203,9 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
   const dockResize=useRef<{x:number;width:number}|undefined>(undefined);
   const clampDock=(width:number)=>Math.round(Math.max(280,Math.min(width,Math.max(280,window.innerWidth*0.65),760)));
   const controls = useMemo(()=>({update,resize,inspect,providers,bindings,selectProvider,portAction,ordered,reorder,respond,promptLibrary:(nodeId:string)=>setPromptDialog({nodeId}),configs:Object.fromEntries((graph?.nodes ?? []).map(n=>[n.id,n.config]))}),[update,resize,inspect,providers,bindings,selectProvider,portAction,graph,ordered,reorder,respond]);
+  const resizeFrame=useCallback((frameId:string,position:{x:number;y:number},size:{width:number;height:number})=>{
+    edit(g=>({...g,groups:g.groups?.map(f=>f.id===frameId ? {...f,position,size}:f)}));
+  },[edit]);
   const nodes: CircuitFlowNode[] = useMemo(()=>graph?.nodes.flatMap(n=>{
     const m=manifest(n.type,n.version) ?? {
       typeId:n.type,version:n.version,label:'Unresolved · '+n.label,category:'Unresolved',
@@ -214,18 +224,24 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
         connected:Object.fromEntries(graph.edges.filter(e=>e.enabled && e.target===n.id).map(e=>[e.targetPort,(graph.nodes.find(s=>s.id===e.source)?.label ?? e.source)+' / '+e.sourcePort])),
         preview:upstream?.status==='running' ? upstream.partial : undefined}}];
   }) ?? [],[graph,manifest,run,selected,selectedIds,pins,runs,execution,dirty,record?.revision,pending,dock.open]);
+  const frames:FrameFlowNode[] = useMemo(()=>(graph?.groups ?? []).map(f=>({
+    id:f.id,type:'frame',position:f.position,selected:selectedGroups.includes(f.id),dragHandle:'.group-header',
+    style:{width:f.size.width,height:f.size.height},zIndex:-1,
+    data:{frame:f,summary:groupSummary(f,run),resize:resizeFrame}
+  })),[graph,selectedGroups,run,resizeFrame]);
   const edges: SignalEdge[] = useMemo(()=>graph?.edges.map(e=>({id:e.id,source:e.source,target:e.target,sourceHandle:e.sourcePort,targetHandle:e.targetPort,
     selected:edgeSelected===e.id, type:'signal' as const,
     data:{signalType:(()=>{const n=graph.nodes.find(n=>n.id===e.source);return n && manifest(n.type,n.version)?.outputs.find(p=>p.id===e.sourcePort)?.type;})(),
       delivery:deliveryForEdge(execution,run?.id,e)},
     className:e.enabled ? 'wire' : 'wire disabled'})) ?? [],[graph,edgeSelected,run,execution,manifest]);
-  function onNodesChange(changes: NodeChange<CircuitFlowNode>[]) {
+  function onNodesChange(changes: NodeChange<BenchFlowNode>[]) {
     for (const c of changes) {
       if(c.type==='select' && selectingBox.current) {
-        setSelectedIds(old=>c.selected ? [...new Set([...old,c.id])] : old.filter(id=>id!==c.id));
-        if(c.selected) {setSelected(c.id);setEdgeSelected(undefined);}
+        if(graphRef.current?.groups?.some(g=>g.id===c.id)) setSelectedGroups(old=>c.selected ? [...new Set([...old,c.id])] : old.filter(id=>id!==c.id));
+        else setSelectedIds(old=>c.selected ? [...new Set([...old,c.id])] : old.filter(id=>id!==c.id));
+        if(c.selected) {if(!graphRef.current?.groups?.some(g=>g.id===c.id)) setSelected(c.id);setEdgeSelected(undefined);}
       }
-      if(c.type==='position' && c.position && !c.dragging) {
+      if(c.type==='position' && c.position && !c.dragging && !dragStart.current) {
         const pos=c.position;
         const old=graphRef.current?.nodes.find(n=>n.id===c.id)?.position;
         if(old && (old.x!==pos.x || old.y!==pos.y)) edit(g=>({...g,nodes:g.nodes.map(n=>n.id===c.id ? {...n,position:pos}:n)}));
@@ -235,8 +251,17 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
   // React Flow emits position changes throughout a drag. Retain the visual position until the final change.
   const [measured,setMeasured] = useState<Record<string,{width:number;height:number}>>({});
   const [dragPositions,setDragPositions] = useState<Record<string,{x:number;y:number}>>({});
-  const renderedNodes = useMemo(()=>nodes.map(n=>({...n,measured:measured[n.id],position:dragPositions[n.id] ?? n.position})),[nodes,dragPositions,measured]);
-  function handleNodes(changes: NodeChange<CircuitFlowNode>[]) {
+  const renderedNodes = useMemo<BenchFlowNode[]>(()=>{
+    const positions={...dragPositions};
+    const start=dragStart.current;
+    if(start) for(const f of start.groups ?? []) {
+      const p=dragPositions[f.id];if(!p) continue;
+      for(const n of start.nodes.filter(n=>f.members.includes(n.id)))
+        positions[n.id]={x:n.position.x+p.x-f.position.x,y:n.position.y+p.y-f.position.y};
+    }
+    return [...frames,...nodes].map(n=>({...n,measured:measured[n.id],position:positions[n.id] ?? n.position}));
+  },[frames,nodes,dragPositions,measured]);
+  function handleNodes(changes: NodeChange<BenchFlowNode>[]) {
     if(changes.some(c=>c.type==='dimensions' && c.dimensions)) setMeasured(old=>{
       const next={...old};
       for(const c of changes) if(c.type==='dimensions' && c.dimensions) next[c.id]=c.dimensions;
@@ -353,10 +378,37 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
   function removeSelected() {
     if(edgeSelected) {
       if(window.confirm('Delete selected wire?')) {edit(g=>({...g,edges:g.edges.filter(e=>e.id!==edgeSelected)}));setEdgeSelected(undefined);}
+    } else if(selectedGroups.length && !selectedIds.length) {
+      ungroup();
     } else if(selected && window.confirm(selectedIds.length>1 ? 'Delete selected nodes and their wires?' : 'Delete selected node and its wires?')) {
       const ids=new Set(selectedIds.length ? selectedIds : [selected]);
-      edit(g=>({...g,nodes:g.nodes.filter(n=>!ids.has(n.id)),edges:g.edges.filter(e=>!ids.has(e.source) && !ids.has(e.target))}));setSelected(undefined);setSelectedIds([]);setInspector(false);
+      edit(g=>({...g,nodes:g.nodes.filter(n=>!ids.has(n.id)),edges:g.edges.filter(e=>!ids.has(e.source) && !ids.has(e.target)),
+        groups:g.groups?.map(f=>({...f,members:f.members.filter(id=>!ids.has(id))}))}));setSelected(undefined);setSelectedIds([]);setInspector(false);
     }
+  }
+  function groupSelection() {
+    const g=graphRef.current;if(!g || !selectedIds.length) return;
+    if(selectedIds.some(id=>g.groups?.some(f=>f.members.includes(id)))) {
+      setNotice('Remove selected nodes from their current groups before creating a group.');return;
+    }
+    const f=createFrame(g,selectedIds,id());
+    edit(g=>({...g,groups:[...(g.groups ?? []),f]}));
+    setSelectedIds([]);setSelected(undefined);setSelectedGroups([f.id]);setGroupEditor(true);
+  }
+  function emptyGroup() {
+    const rect=canvas.current?.getBoundingClientRect();
+    const p=flow.screenToFlowPosition({x:(rect?.left ?? 0)+(rect?.width ?? 600)/2-180,y:(rect?.top ?? 0)+120});
+    const g=graphRef.current;if(!g) return;
+    const f=createFrame(g,[],id(),p);
+    edit(g=>({...g,groups:[...(g.groups ?? []),f]}));
+    setPalette(undefined);setSelected(undefined);setSelectedIds([]);setSelectedGroups([f.id]);setGroupEditor(true);
+  }
+  function ungroup() {
+    edit(g=>({...g,groups:g.groups?.filter(f=>!selectedGroups.includes(f.id))}));
+    setSelectedGroups([]);setGroupEditor(false);
+  }
+  function updateFrame(frameId:string,patch:Partial<GroupFrame>) {
+    edit(g=>({...g,groups:g.groups?.map(f=>f.id===frameId ? {...f,...patch}:f)}));
   }
   useEffect(()=>{
     const key=(e:KeyboardEvent)=>{
@@ -365,7 +417,10 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
       if((e.metaKey || e.ctrlKey) && e.key.toLowerCase()==='a' &&
         !(e.target as HTMLElement).closest('input,textarea,select,[contenteditable=true]') && !document.querySelector('[role=dialog]')) {
         e.preventDefault();const ids=graphRef.current?.nodes.map(n=>n.id) ?? [];
-        setSelectedIds(ids);setSelected(ids.at(-1));setEdgeSelected(undefined);return;
+        setSelectedIds(ids);setSelected(ids.at(-1));setSelectedGroups(graphRef.current?.groups?.map(g=>g.id) ?? []);setEdgeSelected(undefined);return;
+      }
+      if((e.metaKey || e.ctrlKey) && e.key.toLowerCase()==='g' && !(e.target as HTMLElement).closest('input,textarea,select,[contenteditable=true]')) {
+        e.preventDefault();if(!e.repeat) groupSelection();return;
       }
       if((e.metaKey || e.ctrlKey) && e.key.toLowerCase()==='c' &&
         !window.getSelection()?.toString() && !(e.target as HTMLElement).closest('input,textarea,select,[contenteditable=true]')) {
@@ -387,13 +442,14 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
       if((e.target as HTMLElement).closest('input,textarea,select,[contenteditable=true]')) return;
       if(e.key==='/') {e.preventDefault();setLibrary(true);setTimeout(()=>document.querySelector<HTMLInputElement>('[aria-label="Search components"]')?.focus(),0);return;}
       if(e.key.toLowerCase()==='t' && edgeSelected) {e.preventDefault();if(!e.repeat) toggleEdge();return;}
-      if((e.key==='Delete' || e.key==='Backspace') && (selected || edgeSelected)) {e.preventDefault();removeSelected();}
+      if((e.key==='Delete' || e.key==='Backspace') && (selected || edgeSelected || selectedGroups.length)) {e.preventDefault();removeSelected();}
     };
     window.addEventListener('keydown',key);return ()=>window.removeEventListener('keydown',key);
   });
   const privateDocuments=(graph?.nodes ?? []).filter(n=>n.type==='core.context').flatMap(n=>Array.isArray(n.config.documents)?n.config.documents:[])
     .filter(d=>d && typeof d==='object' && d.sensitivity==='private').length;
   const selectedNode=graph?.nodes.find(n=>n.id===selected);
+  const selectedFrame=graph?.groups?.find(f=>f.id===selectedGroups[0]);
   const attempt=run?.attempts.find(a=>a.nodeId===selected);
   const stale=!!run && (dirty || run.revision!==record?.revision);
   const selectedEdge=graph?.edges.find(e=>e.id===edgeSelected);
@@ -490,6 +546,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
       {library && <aside className="library floating-panel">
         <div className="side-heading"><span className="eyebrow">Component library</span><button aria-label="Collapse library" onClick={()=>setLibrary(false)}>‹</button></div>
         <input aria-label="Search components" placeholder="Search nodes…" value={search} onChange={e=>setSearch(e.target.value)} />
+        {'group frame'.includes(search.toLowerCase()) && <button className="library-item" onClick={emptyGroup}>＋ Group Frame</button>}
         {[...new Set(catalog.map(m=>m.category))].map(category=>{
           const list=catalog.filter(m=>m.category===category && (m.label+' '+m.typeId).toLowerCase().includes(search.toLowerCase()));
           return list.length ? <section key={category}><h3>{category}</h3>{list.map(m=><button className="library-item" key={m.typeId+m.version} onClick={()=>addNode(m)}><span className="library-mark"><Icon name={m.capabilities.includes('llm')?'model':m.renderer?'viewer':'source'} size={17}/></span><span>{m.label}<small>{m.typeId}</small></span></button>)}</section>:null;
@@ -511,20 +568,35 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
           <div className="pending-fallback"><p>Waiting in the saved execution snapshot</p>
             <HumanInteraction key={pending.id} interaction={pending} onAction={a=>respond(pending,a)}/></div>}
         <NodeControls.Provider value={controls}>
-          <ReactFlow key={newKey} nodes={renderedNodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} onNodesChange={handleNodes}
+          <ReactFlow<BenchFlowNode> key={newKey} nodes={renderedNodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} onNodesChange={handleNodes}
             multiSelectionKeyCode={['Meta','Control']}
             onEdgesChange={(changes:EdgeChange[])=>{for(const c of changes) if(c.type==='select' && c.selected) {setEdgeSelected(c.id);setSelected(undefined);}}}
-            onConnect={connect} isValidConnection={valid} onPaneClick={()=>{setSelected(undefined);setSelectedIds([]);setEdgeSelected(undefined);}}
+            onConnect={connect} isValidConnection={valid} onPaneClick={()=>{setSelected(undefined);setSelectedIds([]);setSelectedGroups([]);setGroupEditor(false);setEdgeSelected(undefined);}}
             onSelectionStart={()=>{selectingBox.current=true;setSelectedIds([]);}}
             onSelectionEnd={()=>{selectingBox.current=false;}}
+            onNodeDragStart={()=>{dragStart.current=graphRef.current ? structuredClone(graphRef.current) : undefined;}}
+            onNodeDragStop={(_,n,dragged)=>{
+              const start=dragStart.current;dragStart.current=undefined;
+              if(start) {
+                const positions=Object.fromEntries((dragged.length ? dragged : [n]).map(d=>[d.id,d.position]));
+                edit(g=>moveFrames(g,positions));
+              }
+              setDragPositions({});
+            }}
             onNodeClick={(e,n)=>{
+              if(n.type==='frame') {
+                setSelectedGroups(old=>e.shiftKey || e.metaKey || e.ctrlKey ? old.includes(n.id) ? old.filter(id=>id!==n.id) : [...old,n.id] : [n.id]);
+                if(!(e.shiftKey || e.metaKey || e.ctrlKey)) {setSelected(undefined);setSelectedIds([]);}
+                setEdgeSelected(undefined);return;
+              }
               const next=e.shiftKey || e.metaKey || e.ctrlKey
                 ? selectedIds.includes(n.id) ? selectedIds.filter(id=>id!==n.id) : [...selectedIds,n.id]
                 : [n.id];
               setSelectedIds(next);setSelected(next.at(-1));
+              if(!(e.shiftKey || e.metaKey || e.ctrlKey)) setSelectedGroups([]);
               setEdgeSelected(undefined);
-            }} onEdgeClick={(_,e)=>{setEdgeSelected(e.id);setSelected(undefined);setSelectedIds([]);}}
-            onNodeDoubleClick={(_,n)=>inspect(n.id)}
+            }} onEdgeClick={(_,e)=>{setEdgeSelected(e.id);setSelected(undefined);setSelectedIds([]);setSelectedGroups([]);}}
+            onNodeDoubleClick={(_,n)=>{if(n.type==='frame') setGroupEditor(true);else inspect(n.id);}}
             onMoveStart={(event,v)=>{moveStart.current=event || userViewChange.current ? v : undefined;}}
             onMoveEnd={(event,v)=>{
               const start=moveStart.current;moveStart.current=undefined;userViewChange.current=false;
@@ -548,10 +620,34 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
           <input autoFocus aria-label="Find component" placeholder="Find component…" value={search} onChange={e=>setSearch(e.target.value)}
             onKeyDown={e=>{if(e.key==='Enter') {const m=catalog.find(m=>(m.label+' '+m.typeId).toLowerCase().includes(search.toLowerCase()));if(m) addNode(m,{x:palette.x,y:palette.y});}}} />
           {catalog.filter(m=>(m.label+' '+m.typeId).toLowerCase().includes(search.toLowerCase())).map(m=><button key={m.typeId} onClick={()=>addNode(m,{x:palette.x,y:palette.y})}>{m.label}</button>)}
+          <button onClick={emptyGroup}>Group Frame</button>
           <button onClick={()=>setPalette(undefined)}>Close</button>
         </div>}
         <div className="zoom-readout" aria-label="Canvas zoom">{Math.round(zoom*100)}%</div>
         {clipboard.current && <button className="paste-tool" onClick={()=>pasteSelection()}>Paste nodes</button>}
+        {!!selectedIds.length && <div className="selection-tools"><button onClick={groupSelection}>Group Selection</button>
+          {!!graph.groups?.length && <select aria-label="Move selection to group" value="" onChange={e=>{
+            const target=e.target.value;
+            edit(g=>({...g,groups:setMembers(g.groups ?? [],target,[...(g.groups?.find(f=>f.id===target)?.members ?? []),...selectedIds])}));
+          }}><option value="">Move to group…</option>{graph.groups.map(f=><option key={f.id} value={f.id}>{f.title}</option>)}</select>}
+          {graph.groups?.some(f=>f.members.some(id=>selectedIds.includes(id))) && <button onClick={()=>edit(g=>({...g,groups:g.groups?.map(f=>({...f,members:f.members.filter(id=>!selectedIds.includes(id))}))}))}>Remove from group</button>}
+        </div>}
+        {selectedFrame && <div className="selection-tools frame-tools">
+          <button onClick={()=>setGroupEditor(!groupEditor)}>Group settings</button>
+          <button onClick={()=>updateFrame(selectedFrame.id,fitFrame(graph.nodes.filter(n=>selectedFrame.members.includes(n.id)),selectedFrame.position))}>Fit to Contents</button>
+          <button onClick={ungroup}>Ungroup</button>
+          {groupEditor && <div className="frame-settings">
+            <label>Title<input maxLength={200} value={selectedFrame.title} onChange={e=>updateFrame(selectedFrame.id,{title:e.target.value || 'Group Frame'})}/></label>
+            <label>Description<textarea maxLength={2000} value={selectedFrame.description ?? ''} onChange={e=>updateFrame(selectedFrame.id,{description:e.target.value})}/></label>
+            <label>Color<select value={selectedFrame.color} onChange={e=>updateFrame(selectedFrame.id,{color:e.target.value as GroupFrame['color']})}>
+              {(['cyan','violet','amber','red','green'] as const).map(c=><option key={c}>{c}</option>)}</select></label>
+            <label>Fill opacity<input type="range" min="0.02" max="0.25" step="0.01" value={selectedFrame.opacity} onChange={e=>updateFrame(selectedFrame.id,{opacity:Number(e.target.value)})}/></label>
+            {(['width','height'] as const).map(k=><label key={k}>{k}<input type="number" min={k==='width'?160:100} max={20000} value={selectedFrame.size[k]} onChange={e=>{
+              const v=Number(e.target.value);if(v>=(k==='width'?160:100) && v<=20000) updateFrame(selectedFrame.id,{size:{...selectedFrame.size,[k]:v}});
+            }}/></label>)}
+            <p>{selectedFrame.members.length} members</p>
+          </div>}
+        </div>}
         {selectedNode && <div className="selection-tools"><button onClick={()=>{
           const text=copySelection();if(text) void navigator.clipboard?.writeText(text).catch(()=>{});
         }}>Copy {selectedIds.length>1 ? selectedIds.length+' nodes' : 'node'}</button><button onClick={()=>inspect(selectedNode.id)}>Inspect</button>
