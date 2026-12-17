@@ -80,3 +80,7 @@ The [Know Thyself guide](KNOW_THYSELF.md) covers the recording sequence from pro
 ## C004.4 recording implementation
 
 The [Copium Detector](COPIUM_DETECTOR.md) uses three independent auditors and a synthesis. Use the same input and settings for both runs, disabling the Principles wire between them. Compare recorded results and inspect actual requests. The current workflow has no supportive baseline. Live footage requires owner authorization.
+
+## C005.1 programmable conversations
+
+See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targeted architecture audit](CONVERSATION_ARCHITECTURE.md) for the contracts, usage, limits and acceptance procedure.

@@ -308,3 +308,7 @@ See [Know Thyself](KNOW_THYSELF.md) for the separate LM Studio procedure, [brows
 ## C004.4 Copium Detector
 
 Follow the [manual LM Studio procedure](COPIUM_DETECTOR.md#manual-lm-studio-acceptance) after owner authorization. Bind the three profile sections, run, disable only Principles and rerun with unchanged settings. Inspect the Value Auditor requests and compare the recorded synthesis results. Verify Logic and Bias receive no profile context. Repeat with another decision. Model conclusions may agree. The [fixture trace](images/copium-detector/fixture-trace.json) and browser captures establish data flow and UI behavior only.
+
+## C005.1 programmable conversations
+
+See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targeted architecture audit](CONVERSATION_ARCHITECTURE.md) for the contracts, usage, limits and acceptance procedure.

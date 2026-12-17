@@ -127,3 +127,7 @@ Use the existing Context protocol and registry for explicit profile and file sou
 ## C004.2 Know Thyself
 
 Use the existing registry, bounded loop and durable human interaction. Profile writes require the exact current-run review and a revision-bound transaction. See [Know Thyself](docs/KNOW_THYSELF.md). Stop at C004.2 for owner acceptance. C004.3 and C003.11 remain deferred. C004.4 requires separate approval.
+
+## C005.1 programmable conversations
+
+See [Programmable Conversations](docs/PROGRAMMABLE_CONVERSATIONS.md) and the [targeted architecture audit](docs/CONVERSATION_ARCHITECTURE.md) for the contracts, usage, limits and acceptance procedure.

@@ -61,3 +61,7 @@ Profile and imported file content is plaintext in SQLite and may appear in run s
 ## C004.2 profile authority
 
 A profile write requires a single-use human review and a matching current-run artifact. The knowledge service checks the revision and section content in a SQLite transaction and records an idempotency receipt. Interview snapshots are private and external transfer requires separate plan authorization. Local evidence remains plaintext.
+
+## C005.1 programmable conversations
+
+See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targeted architecture audit](CONVERSATION_ARCHITECTURE.md) for the contracts, usage, limits and acceptance procedure.

@@ -100,3 +100,7 @@ Open **Knowledge** to manage local profiles and explicitly imported text files. 
 ## Know Thyself
 
 [Know Thyself](docs/KNOW_THYSELF.md) opens an adaptive personal knowledge interview from Knowledge. Review and approve changes before saving a reusable profile.
+
+## C005.1 programmable conversations
+
+See [Programmable Conversations](docs/PROGRAMMABLE_CONVERSATIONS.md) and the [targeted architecture audit](docs/CONVERSATION_ARCHITECTURE.md) for the contracts, usage, limits and acceptance procedure.

@@ -135,7 +135,16 @@
         "x": 3040,
         "y": 0
       },
-      "config": {}
+      "config": {
+        "layout": "timeline"
+      },
+      "operator": [
+        {
+          "controlId": "conversation",
+          "label": "Conversation",
+          "order": 0
+        }
+      ]
     }
   ],
   "edges": [

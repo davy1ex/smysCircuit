@@ -57,7 +57,8 @@ function build(mode) {
     wire('project-'+id,'skip','merge-'+id,'first');wire('append-'+id,'state','merge-'+id,'second');
     previous=['merge-'+id,'result'];
   }
-  node('viewer','conversation-viewer','Conversation Viewer',{},1520+people.length*1520,0,true);
+  node('viewer','conversation-viewer','Conversation Viewer',{layout:mode==='multi'?'participants':'timeline'},1520+people.length*1520,0,true);
+  nodes.find(n=>n.id==='viewer').operator=[{controlId:'conversation',label:'Conversation',order:0}];
   wire(...previous,'viewer','state');
   let condition;
   if(humanDriven) condition={nodeId:'receive',port:'ended'};

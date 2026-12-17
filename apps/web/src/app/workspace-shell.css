@@ -170,3 +170,5 @@
 .conversation-message header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .7rem; color: #63dce8; }
 .conversation-message small { color: #a9bac5; }
 .conversation-message .markdown { overflow-wrap: anywhere; }
+.conversation-panels { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(260px,100%),1fr)); gap: 1rem; }
+.conversation-panels section { min-width: 0; display: grid; gap: .75rem; align-content: start; }

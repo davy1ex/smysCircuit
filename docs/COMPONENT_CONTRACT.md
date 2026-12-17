@@ -98,3 +98,7 @@ A manifest may declare `resourceSource` as profile or file. The executor supplie
 ## C004.2 profile components
 
 The reviewed manifest markers `profileApproval` and `profileWrite` identify the human review and scoped write boundary. A write receives a runtime-scoped application service only after the direct approved artifact is verified. See [Know Thyself](KNOW_THYSELF.md).
+
+## C005.1 programmable conversations
+
+See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targeted architecture audit](CONVERSATION_ARCHITECTURE.md) for the contracts, usage, limits and acceptance procedure.

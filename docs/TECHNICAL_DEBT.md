@@ -74,3 +74,7 @@ Personal resources and run evidence are plaintext. Retention and encrypted perso
 ## C004.2 limits
 
 Model quality and LM Studio compatibility require separately authorized owner testing. Structured output has no automatic repair. Profile snapshots and derived artifacts share the existing size bound. Interrupted active calls are not retried. See [Know Thyself](KNOW_THYSELF.md).
+
+## C005.1 programmable conversations
+
+See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targeted architecture audit](CONVERSATION_ARCHITECTURE.md) for the contracts, usage, limits and acceptance procedure.

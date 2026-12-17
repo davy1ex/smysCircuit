@@ -652,3 +652,11 @@ No live inference or existing user data deletion was performed. Owner visual acc
 | `npm run test:e2e -- --max-failures=5` | 92 passed, 1 optional capture test skipped. |
 
 The initial layout check found overlapping inference and viewer cards. The final layout separates them and passes the bounds check. The [guide](COPIUM_DETECTOR.md) links the [screenshots](images/copium-detector/) and [request trace](images/copium-detector/fixture-trace.json). Live LM Studio quality and owner acceptance remain pending. C003.11 and C004.3 remain deferred.
+
+## C005.1 programmable conversations
+
+See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targeted architecture audit](CONVERSATION_ARCHITECTURE.md) for the contracts, usage, limits and acceptance procedure.
+
+### C005.1 verification
+
+Node 24.24.0. Graph validation passed for all four examples. Lint and typecheck passed. Production build passed with a bundle-size warning. The initial full check found an import boundary, an example exposure omission and a test expectation mismatch. These were corrected and the full check was rerun. Browser regression was started with four workers and had failures during execution. Full browser acceptance and the twelve requested screenshots remain unverified. No live inference was performed.

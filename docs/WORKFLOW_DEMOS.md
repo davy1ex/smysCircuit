@@ -231,3 +231,7 @@ The [portable workflow](../examples/workflows/19-know-thyself.json) is available
 Open **New → Copium Detector — Artificial Conscience**. The Russian recording example runs three independent audits and synthesizes their reports. Select a provider and bind the profile sections before running. Import the [fictional Russian profile](../examples/knowledge/copium-recording-ru.json) through Knowledge for the recording.
 
 Disable the wire from Principles to Selected personal criteria and run again. Goals and Constraints remain connected. Inspect the Value Auditor request to verify the removed section is absent. See the [Russian recording guide](COPIUM_RECORDING_RU.md), [portable workflow](../examples/workflows/20-copium-detector.json) and [fixture trace](images/copium-detector/fixture-trace.json). Live model quality requires owner review.
+
+## C005.1 programmable conversations
+
+See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targeted architecture audit](CONVERSATION_ARCHITECTURE.md) for the contracts, usage, limits and acceptance procedure.
