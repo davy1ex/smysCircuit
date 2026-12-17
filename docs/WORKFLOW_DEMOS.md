@@ -102,13 +102,13 @@ The workflow has a 1,800-second active budget and a four-call limit. Each Run ma
 
 - **Purpose and structure** — Exercise Generator → Human Response → Answer Evaluator → Feedback, with a topic source, shared model and original-exercise context adapter.
 - **Provider** — Select Shared model. Two calls are planned when the answer is submitted.
-- **Run and change** — Run the exercise, solve the equation and submit your reasoning. Repeat with a different answer. If changing the topic, update the generator instructions to keep the answer independently checkable.
-- **Inspect** — Check the generated question, human response and evaluator request. For the requested equation `3x + 5 = 20`, the answer is `x = 5`.
+- **Run and change** — Run the exercise, explain the JavaScript output and propose a fix. Repeat with a different answer. If changing the topic, update the generator instructions to keep the answer independently checkable.
+- **Inspect** — Check the generated question, human response and evaluator request. The code prints Старт, Готово, 1, 2. A sequential `for...of` loop in an async function can await each operation before printing Готово.
 - **Invariant** — Evaluation waits for the actual response. The evaluator receives the original generated exercise as context and the submitted answer as input. The generator is instructed to hide the solution.
 - **Recording** — Pause on the question, enter reasoning and reveal feedback.
 - **Limit** — A model can reveal a solution early or evaluate incorrectly. Check the generated question before using the expected answer. No educational benefit is established by the demo.
 
-The default recording topic is a Russian word problem about three AI code reviewers. Each takes the same time, startup takes five minutes, and the total is twenty minutes. The intended equation remains `3x + 5 = 20`. The generator and evaluator are instructed to respond in Russian.
+The default recording topic is a JavaScript snippet written by an AI. The learner explains why an async callback inside `forEach` does not delay the final log and fixes the ordering. The generator and evaluator are instructed to respond in Russian.
 
 ## 08 — Context Laboratory
 
