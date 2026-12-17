@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import {dialectSchema,generationSchema} from './inference.ts';
+import {choiceActionSchema} from './adaptive.ts';
+export * from './adaptive.ts';
 export * from './data.ts';
 export * from './structured.ts';
 
@@ -92,6 +94,7 @@ export type ArtifactValue = { type: string; value: unknown; id?: string; source?
 export const humanModeSchema = z.enum(['approval','review','response']);
 export type HumanMode = z.infer<typeof humanModeSchema>;
 export const humanActionSchema = z.discriminatedUnion('action', [
+  choiceActionSchema,
   z.object({action:z.literal('approve')}).strict(),
   z.object({action:z.literal('edit'),value:z.string().min(1).max(200000)}).strict(),
   z.object({action:z.literal('submit'),value:z.string().min(1).max(200000)}).strict(),
@@ -99,7 +102,7 @@ export const humanActionSchema = z.discriminatedUnion('action', [
   z.object({action:z.literal('cancel')}).strict()
 ]);
 export type HumanAction = z.infer<typeof humanActionSchema>;
-export type HumanRequest = {kind:'human'; mode:HumanMode; value:ArtifactValue};
+export type HumanRequest = {kind:'human'; mode:HumanMode; value:ArtifactValue; specification?:import('./adaptive.ts').InteractionSpec};
 export type Interaction = {id:string; workflowId:string; runId:string; nodeId:string; attemptId?:string; loopId?:string; iteration?:number; request:HumanRequest; action?:HumanAction; at:string; actedAt?:string};
 export type RunStatus = 'queued' | 'running' | 'waiting_for_human' | 'succeeded' | 'failed' | 'cancelled' | 'interrupted' | 'limited';
 export type NodeStatus = RunStatus | 'skipped' | 'inactive';

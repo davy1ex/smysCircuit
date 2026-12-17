@@ -3,7 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { ArtifactValue, Attempt, Provider, Run, RunPlan, Authorization, WorkflowRecord, Workflow, RunScope, CircuitNode, Interaction } from '@circuits/contracts';
 import {ComponentError} from '@circuits/component-sdk';
 import type { RegistryPort } from '@circuits/component-sdk';
-import { contextSchema, makeContextDocument, humanActionSchema, runtimeLimitsSchema, DEFAULT_BUDGET, dependsOnLoop } from '@circuits/contracts';
+import { contextSchema, makeContextDocument, humanActionSchema, runtimeLimitsSchema, DEFAULT_BUDGET, dependsOnLoop, validateChoice, interactionSpecSchema } from '@circuits/contracts';
 import type { RunRepository } from '../domain/repository.ts';
 import { SafeError, safeMessage } from '../../../shared/errors.ts';
 import type { ProviderGateway } from '../../providers/application/port.ts';
@@ -294,7 +294,7 @@ export class Engine {
     if(row.state!=='pending' || run.status!=='waiting_for_human' || this.active?.waiting!==i.id)
       throw new SafeError('STALE','Interaction is no longer pending',409);
     const mode=i.request.mode;
-    if (!(action.action==='cancel' || (mode==='response' ? action.action==='submit' :
+    if (i.request.specification ? (action.action!=='cancel' && (action.action!=='choose' || !validateChoice(i.request.specification,action))) : !(action.action==='cancel' || (mode==='response' ? action.action==='submit' :
       action.action==='approve' || action.action==='reject' || (mode==='review' && action.action==='edit'))))
       throw new SafeError('ACTION','Action is not valid for this interaction',422);
     if(action.action==='cancel' || action.action==='reject') {
@@ -320,7 +320,7 @@ export class Engine {
       const def=this.registry.get(n.type,n.version);
       if(!def?.resume || def.manifest.behavior!=='human') throw new SafeError('COMPONENT','Interaction component is unavailable',409);
       const attempt=run.attempts.find(a=>i.attemptId ? a.id===i.attemptId : a.nodeId===i.nodeId)!;
-      const result=await def.resume({nodeId:n.id,config:n.config,inputs:attempt.inputs,signal:active.controller.signal,services:{}},i.request,action);
+      const result=await def.resume({nodeId:n.id,interactionId:i.id,iteration:i.iteration,config:n.config,inputs:attempt.inputs,signal:active.controller.signal,services:{}},i.request,action);
       if(active.controller.signal.aborted) throw new SafeError('CANCELLED','Cancelled',409);
       const committed=await this.commitValues(run,n,attempt,def.manifest.outputs,result);
       if(active.controller.signal.aborted) throw new SafeError('CANCELLED','Cancelled',409);
@@ -535,6 +535,7 @@ export class Engine {
             throw new SafeError('COMPONENT','Component cannot suspend');
           const request=await def.requestInteraction(ctx);
           if(signal.aborted) throw new SafeError('CANCELLED','Cancelled');
+          if(request.specification) request.specification=interactionSpecSchema.parse(request.specification);
           if(!this.registry.types.validate(request.value.type,request.value.value)) throw new SafeError('INPUT','Invalid interaction value');
           const interaction:Interaction={id:randomUUID(),workflowId:run.workflowId,runId:run.id,nodeId:n.id,
             attemptId:attempt.id,loopId:attempt.loopId,iteration:attempt.iteration,request,at:now()};
