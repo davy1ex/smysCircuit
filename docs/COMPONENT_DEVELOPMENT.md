@@ -111,3 +111,13 @@ Register components through the existing registry and declare typed ports and ca
 ## Presentation in C003.8
 
 Declare supported fields and operator controls in the manifest. [ConfigField](../apps/web/src/shared/config-editors/field.tsx) renders existing field kinds in Focus. [CircuitCard](../apps/web/src/features/circuit-node/index.tsx) supplies the shared shell and ports. New specialized widgets require a reviewed frontend change. See [Interactive workspace](INTERACTIVE_WORKSPACE.md).
+
+## Canvas component layout
+
+The shared card owns six regions in order. The header contains the title and inspection control. The typed port bank follows it. The primary content scrolls independently. A dedicated expansion action opens the existing Node Focus View at the relevant editor, response, output, context or human request. Optional secondary controls follow the action. The status footer stays visible. Double-clicking the header also opens Focus.
+
+The React Flow wrapper owns the rectangle. The card fills it and never grows with text or streaming. Resizing persists the rectangle. The minimum width is 230 pixels. The minimum height is the greater of 150 pixels and 112 plus 12 pixels per port row. A row is one input or output in the larger port column. Existing smaller heights are displayed at the minimum. The resize maximum is 1000 pixels in each direction.
+
+The header reserves 32 pixels and the status footer 22 pixels. Normal port rows use 18 pixels. Cards at most 220 pixels tall use 12-pixel rows and hide secondary controls, which remain available in Focus. Text and Markdown scroll within the primary region. Secondary controls have their own bounded scroll area. Titles wrap to two lines and retain the full title in the tooltip and Focus. Semantic zoom changes displayed detail while preserving the node rectangle and handle positions. See [UX](UX.md#canvas-component-layout) for operator behavior.
+
+Community components must use the same shell and declared manifest fields and ports. Do not position content over other regions or add a competing expansion surface. Verify minimum, wide and tall sizes, long content, state changes and the supported zoom levels with the browser geometry tests. A specialized renderer requires review of this contract and equivalent visual evidence.

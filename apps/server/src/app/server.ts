@@ -264,10 +264,17 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     const res = reply.raw;
     res.writeHead(200, { 'Content-Type':'text/event-stream', 'Cache-Control':'no-cache', 'Connection':'keep-alive', 'X-Accel-Buffering':'no' });
     const tick = () => {
-      if (res.destroyed) return;
-      const events = engine.events(id,seq);
-      for (const ev of events) { res.write('id: ' + ev.seq + '\ndata: ' + JSON.stringify(ev) + '\n\n'); seq = ev.seq; }
-      if (events.length < 500 && !['queued','running','waiting_for_human'].includes(engine.get(id).status)) { clearInterval(timer); res.end(); }
+      if (res.destroyed || res.writableEnded) return;
+      try {
+        const events = engine.events(id,seq);
+        for (const ev of events) { res.write('id: ' + ev.seq + '\ndata: ' + JSON.stringify(ev) + '\n\n'); seq = ev.seq; }
+        if (events.length < 500 && !['queued','running','waiting_for_human'].includes(engine.get(id).status)) { clearInterval(timer); res.end(); }
+      } catch (error) {
+        clearInterval(timer);
+        // A completed or cancelled run can be deleted while its stream is open.
+        if (error instanceof SafeError && error.code==='NOT_FOUND') res.end();
+        else res.destroy();
+      }
     };
     const timer = setInterval(tick,100);
     res.on('close', () => clearInterval(timer)); tick();

@@ -1,4 +1,5 @@
-import {useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
+import type {FocusTarget} from '../../shared/focus-target.ts';
 import type {CircuitNode,HumanAction,Interaction,Manifest,Provider,Run,RunScope,Workflow} from '@circuits/contracts';
 import {SurfaceDialog} from '../../shared/text-editor/index.tsx';
 import {ConfigField} from '../../shared/config-editors/field.tsx';
@@ -9,13 +10,16 @@ import {RecordedValues} from './values.tsx';
 import {ResultNavigator,ResultComparison} from './history.tsx';
 import {PromptLibraryDialog} from '../../shared/prompt-library/index.tsx';
 
-export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,update,rename,selectProvider,respond,pending,readOnly,onClose,start,canRun}:{
+export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,update,rename,selectProvider,respond,pending,readOnly,onClose,start,canRun,initialTarget}:{
   node:CircuitNode;manifest:Manifest;graph:Workflow;run?:Run;runs:Run[];providers:Provider[];bindings:Record<string,string>;
   update:(id:string,config:Record<string,unknown>)=>void;selectProvider:(id:string,key:string,provider:string)=>void;
   rename:(id:string,label:string)=>void;
   respond:(interaction:Interaction,action:HumanAction)=>Promise<void>;pending?:Interaction;readOnly:boolean;
-  onClose:()=>void;start:(scope:RunScope)=>void;canRun:boolean
+  onClose:()=>void;start:(scope:RunScope)=>void;canRun:boolean;initialTarget?:FocusTarget
 }) {
+  const configPane=useRef<HTMLElement>(null);
+  const outputPane=useRef<HTMLElement>(null);
+  const humanPane=useRef<HTMLDivElement>(null);
   const [selectedRun,setSelectedRun]=useState(run?.id);
   const [follow,setFollow]=useState(false);
   const [compare,setCompare]=useState(false);
@@ -31,7 +35,16 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
   const privateOutput=output?.metadata?.sensitivity==='private' ||
     (manifest.renderer==='markdown' && attempt?.inputs.text?.[0]?.metadata?.sensitivity==='private');
   const display=attempt?.partial ?? text;
-  const pendingHere=pending?.nodeId===node.id && pending.runId===viewed?.id;
+  const pendingHere=pending?.nodeId===node.id && (pending.runId===viewed?.id || initialTarget==='human');
+  useEffect(()=>{
+    if(!initialTarget) return;
+    const pane=initialTarget==='human' ? humanPane.current ?? configPane.current :
+      initialTarget==='output' ? outputPane.current : configPane.current ?? outputPane.current;
+    if(!pane) return;
+    const target=initialTarget==='editor' || initialTarget==='context' ? pane.querySelector<HTMLElement>('textarea') ?? pane : pane;
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'nearest'});
+  },[initialTarget,pendingHere]);
   const connected=(port:string|undefined)=>port ? graph.edges.find(e=>e.enabled && e.target===node.id && e.targetPort===port) : undefined;
   async function loadSnapshot() {
     if(!viewed) return;
@@ -53,13 +66,13 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
       <button onClick={()=>setCompare(true)}>Compare results</button>
     </div>
     <ResultNavigator runs={runs} nodeId={node.id} runId={viewed?.id} select={id=>{setFollow(false);setSelectedRun(id);setSnapshot(undefined);}}/>
-    {pendingHere && pending && <div className="human-focus-session"><HumanInteraction key={pending.id} focused interaction={pending} onAction={a=>respond(pending,a)}/></div>}
+    {pendingHere && pending && <div className="human-focus-session" ref={humanPane} tabIndex={-1}><HumanInteraction key={pending.id} focused interaction={pending} onAction={a=>respond(pending,a)}/></div>}
     {!pendingHere && <div className={'focus-layout '+(isModel?' model-focus':'')+(wide?' wide-output':'')}>
       {isModel && !wide && <section className="focus-pane"><h2>Recorded input</h2>
         {attempt ? <RecordedValues values={attempt.inputs}/> : <p>No recorded inputs.</p>}
         {attempt?.request && <details><summary>Actual provider request</summary><pre>{JSON.stringify(attempt.request,null,2)}</pre></details>}
       </section>}
-      {manifest.renderer!=='markdown' && !!manifest.fields.length && <section className="focus-pane focus-config">
+      {manifest.renderer!=='markdown' && !!manifest.fields.length && <section className="focus-pane focus-config" ref={configPane} tabIndex={-1}>
         <h2>{isModel?'Current configuration':'Editable configuration'}</h2>
         {manifest.fields.map(f=>{
           const edge=connected(f.overriddenBy);
@@ -72,7 +85,10 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
           <summary>Configuration recorded for this run</summary>{error && <p role="alert">{error}</p>}
           {snapshot?.runId===viewed.id && <pre>{JSON.stringify(snapshot.config,null,2)}</pre>}</details>}
       </section>}
-      {(isModel || manifest.renderer==='markdown' || !!attempt) && <section className="focus-pane focus-output">
+      {initialTarget==='context' && !manifest.fields.length && <section className="focus-pane focus-config" ref={configPane} tabIndex={-1}>
+        <h2>Context</h2>{attempt ? <RecordedValues values={attempt.inputs}/> : <p>No recorded context yet.</p>}
+      </section>}
+      {(isModel || manifest.renderer==='markdown' || !!attempt || initialTarget==='output') && <section className="focus-pane focus-output" ref={outputPane} tabIndex={-1}>
         <h2>{manifest.renderer==='markdown'?'Report':'Output'}</h2>
         <p className="result-state">{attempt?.partial!==undefined?'Uncommitted · '+attempt.status:text!==undefined?'Committed artifact':'No committed text'}</p>
         {attempt?.error && <p className="status-error">{attempt.error}</p>}

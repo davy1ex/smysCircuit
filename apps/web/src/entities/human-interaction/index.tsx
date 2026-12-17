@@ -8,7 +8,7 @@ export function HumanDraftProvider({children}:{children:React.ReactNode}) {
   const [values,setValues]=useState<Record<string,string>>({});
   return <Drafts.Provider value={{values,set:(id,value)=>setValues(old=>({...old,[id]:value}))}}>{children}</Drafts.Provider>;
 }
-export function HumanInteraction({interaction,onAction,renderOriginal,focused=false}:{interaction:Interaction;onAction:(a:HumanAction)=>Promise<void>;renderOriginal?:(text:string)=>React.ReactNode;focused?:boolean}) {
+export function HumanInteraction({interaction,onAction,renderOriginal,focused=false,inline=false}:{interaction:Interaction;onAction:(a:HumanAction)=>Promise<void>;renderOriginal?:(text:string)=>React.ReactNode;focused?:boolean;inline?:boolean}) {
   const {request}=interaction;
   const original=typeof request.value.value==='string' ? request.value.value : JSON.stringify(request.value.value,null,2);
   const drafts=useContext(Drafts);
@@ -40,13 +40,13 @@ export function HumanInteraction({interaction,onAction,renderOriginal,focused=fa
       <label className="field-stack">{request.mode==='response'?'Question':'Original proposal'}
         <textarea aria-label="Original proposal" readOnly value={original} rows={5}/>
       </label>}
-    {!focused && <button onClick={()=>setExpanded(true)}>Expand original</button>}
+    {!focused && !inline && <button onClick={()=>setExpanded(true)}>Expand original</button>}
     {expanded && <SurfaceDialog title="Original proposal" onClose={()=>setExpanded(false)}>
       <textarea className="expanded-text" aria-label="Original proposal expanded" readOnly value={original}/>
       <footer><button onClick={()=>setExpanded(false)}>Close view</button></footer>
     </SurfaceDialog>}
     {request.mode!=='approval' && <div className="field-stack"><span>{request.mode==='response'?'Your answer':'Edited task'}</span>
-      {focused ? <textarea aria-label={request.mode==='response'?'Your answer':'Edited task'} value={value} maxLength={200000} onChange={e=>setValue(e.target.value)}/> :
+      {focused || inline ? <textarea aria-label={request.mode==='response'?'Your answer':'Edited task'} value={value} maxLength={200000} onChange={e=>setValue(e.target.value)}/> :
         <TextAreaField label={request.mode==='response'?'Your answer':'Edited task'} value={value} onChange={setValue}/>}
     </div>}
     <div className="human-actions">

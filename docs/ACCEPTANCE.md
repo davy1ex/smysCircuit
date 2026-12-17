@@ -186,3 +186,13 @@ For live review, obtain owner authorization for the provider and eight calls bef
 ## C003.8 UX-01 through UX-09
 
 Follow the [interactive workspace acceptance procedure](INTERACTIVE_WORKSPACE.md#manual-acceptance) for writing, reading, refinement, independent inspection, human participation, comparison, zoom, monitoring and workspace isolation. Automated fixture coverage is separate from owner acceptance.
+
+## C003.8 layout correction
+
+1. Open Intellectual Department. At 25%, 40%, 75%, 100%, 150% and 200%, inspect the title, ports, preview, expansion action and status. Resize a selected card to its minimum and to wide and tall sizes. Check that long text scrolls and connections remain attached.
+2. Open Brain Gym. Run only with an authorized provider or the local test fixture. When the human request appears, open Answer question directly from the card. Check that an unsent draft survives closing and reopening Focus. Review proposal opens the same workspace for approval and review requests.
+3. Open ChatGPT Disassembled and inspect Open context, long system instructions and historical output. Use Read response and Expand output directly on the canvas. Check failed and partial states with the local browser tests.
+4. Open Genesis Machine. Compare the canvas with the Operator Dock closed and open, and in Monitor Mode. Verify that expansion remains available and that switching presentation leaves the run and viewport intact.
+5. Review the [before](images/layout-before.png) and [after](images/layout-after.png) constrained cards, the [wide and tall cards](images/layout-wide-tall.png), and the [historical before](images/layout-before-results.png) and [historical after](images/layout-after-results.png) captures. The Intellectual Department captures show [25%](images/layout-department-25.png), [40%](images/layout-department-40.png), [75%](images/layout-department-75.png), [100%](images/layout-department-100.png), [150%](images/layout-department-150.png) and [200%](images/layout-department-200.png).
+
+Run `npm run build` and `npm run test:e2e -- tests/e2e/layout-regression.spec.ts tests/e2e/expanded-surfaces.spec.ts` for isolated browser verification. Set `CAPTURE_LAYOUT_AFTER=1` for current screenshots. Physical trackpad behavior and owner visual acceptance remain manual checks. Live inference and probes require separate owner authorization.

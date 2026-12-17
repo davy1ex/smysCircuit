@@ -4,6 +4,14 @@ The current implemented controls are described in [Feature matrix](FEATURE_MATRI
 
 # Workspace UX — instrument bench
 
+## Canvas component layout
+
+Cards reserve separate space for the header, typed ports, primary content, expansion action, secondary controls and runtime status. Text Input and System Prompt use the primary region for editing. Inference and Markdown cards prioritize the response. Context and human cards expose their content and a direct Open context, Review proposal or Answer question action.
+
+Use the action immediately below the content to open Node Focus View at the relevant surface. Double-click the header as a shortcut. Edits and human drafts share the canvas state. The Operator Dock is optional. Secondary controls remain available in Focus when a short card hides them.
+
+Cards have a 230-pixel minimum width and a height of at least 150 pixels, with additional height for port rows. Content scrolls within its region. Long titles wrap and expose their full text on hover. At overview zoom, concise summaries and compact expansion actions replace detail. Zoom and streaming preserve card dimensions and wire endpoints. See the [component contract](COMPONENT_DEVELOPMENT.md#canvas-component-layout) for exact dimensions.
+
 ## Compact node rules
 
 These rules apply to core and reviewed community components. The shared renderer owns the title bar, ports, disclosure and resizing. Component-specific controls should use the same compact spacing and typography.

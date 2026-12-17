@@ -399,3 +399,21 @@ Verification on macOS with Node 24.24.0
 - Physical trackpad behavior and live-model acceptance remain pending. No live inference was authorized or performed.
 
 The existing execution engine and data protocol remain unchanged. The local API exposes recorded node configuration on explicit disclosure. The build remains verified on the stated environment only.
+
+## C003.8 layout correction — owner review pending
+
+The baseline card mixed a fixed-height flex shell with shrinking content and nested minimum heights. The content scroller could move historical labels beneath the port boundary, and expansion and output controls competed for the remaining space. Unsized React Flow nodes also depended on content height. The single-line title rule truncated labels early. The [matched baseline](images/layout-before-results.png) and [corrected view](images/layout-after-results.png) show the historical-label case.
+
+Cards now use separate header, port, primary, expansion, secondary and status regions. React Flow owns a stable rectangle and receives a temporary size during resizing. Streaming and semantic zoom preserve handle positions. Direct actions open the existing Node Focus View. The [layout contract](COMPONENT_DEVELOPMENT.md#canvas-component-layout) applies to community cards too.
+
+| Command | Actual result |
+|---|---|
+| `npm ci --offline` | PASS, zero reported vulnerabilities. npm warned about esbuild and fsevents install scripts. |
+| `npm run check` | PASS, lint, typecheck and 61 unit, integration and architecture tests. |
+| `npm run build` | PASS, existing Vite chunk-size warning. |
+| `npm run test:e2e` | PASS, 68 production browser tests. |
+| `npm run test:e2e -- tests/e2e/expanded-surfaces.spec.ts` | PASS, 2 tests including direct context edits and proposal approval. |
+
+The first full browser run exposed a crash when a deleted run still had an open event stream. A narrow stream-close guard and integration test cover that race. No execution semantics or data protocol changed.
+
+The browser layout matrix covers four workflows at six zoom levels, constrained and wide/tall sizes, long content, dock and monitor presentation, and streaming, historical, failed and waiting states. [Manual review](ACCEPTANCE.md#c0038-layout-correction) links the visually inspected captures. Physical trackpad behavior and owner acceptance remain pending. No live inference was performed.

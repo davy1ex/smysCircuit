@@ -1,6 +1,8 @@
 import {test,expect} from '@playwright/test';
+import {fixture} from '../fixtures/provider.ts';
+import type {Workflow,Run,Provider} from '@circuits/contracts';
 
-test('expanded configuration edits save through autosave and cancel leaves text unchanged',async({page})=>{
+test('direct expansion and header shortcut edit the shared canvas state',async({page})=>{
   await page.goto('/');
   await page.getByRole('button',{name:'New',exact:true}).click();
   const created=page.waitForResponse(r=>r.url().endsWith('/api/workflows') && r.request().method()==='POST');
@@ -10,16 +12,88 @@ test('expanded configuration edits save through autosave and cancel leaves text 
   const editor=page.locator('.document-editor.visible');
   const field=editor.getByRole('textbox',{name:'Task Text'});
   await expect(field).toBeVisible();
-  const original=await field.inputValue();
-  await editor.getByRole('button',{name:'Expand Task Text'}).click();
-  const dialog=page.getByRole('dialog',{name:'Task Text'});
-  await dialog.getByRole('textbox').fill('A draft that is cancelled');
-  await dialog.getByRole('button',{name:'Cancel'}).click();
-  await expect(field).toHaveValue(original);
-  await editor.getByRole('button',{name:'Expand Task Text'}).click();
-  await dialog.getByRole('textbox').fill('A saved question\nwith two lines');
-  await dialog.getByRole('button',{name:'Save text'}).click();
+  await editor.locator('[data-id="input"]').getByRole('button',{name:'Expand editor'}).click();
+  const dialog=page.getByRole('dialog',{name:'Task · Node Focus'});
+  await dialog.getByRole('textbox').first().fill('A saved question\nwith two lines');
+  await page.keyboard.press('Escape');
+  await expect(field).toHaveValue('A saved question\nwith two lines');
+  await editor.locator('[data-id="input"] .node-header strong').dblclick();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
   await page.reload();
   await expect(editor.getByRole('textbox',{name:'Task Text'})).toHaveValue('A saved question\nwith two lines');
+});
+
+test('canvas actions open response, output, context and human request directly',async({page,request})=>{
+  test.setTimeout(60000);
+  const headers={origin:'http://127.0.0.1:4399'};
+  const f=await fixture('stream',['# A question\n\nExplain the evidence.']);
+  try {
+    const p=await (await request.post('/api/providers',{headers,data:{alias:'direct-focus',endpoint:f.endpoint,model:'fixture',stream:true}})).json() as Provider;
+    async function open(example:string) {
+      const graph=await (await request.get('/api/examples/'+example)).json() as Workflow;
+      const w=await (await request.post('/api/workflows',{headers,data:{graph}})).json() as {id:string};
+      expect((await request.put('/api/workflows/'+w.id+'/provider-bindings/demo-model',{headers,data:{providerId:p.id}})).ok()).toBeTruthy();
+      await page.goto('/');
+      await page.getByRole('button',{name:'Workflows',exact:true}).click();
+      await page.locator('.workflow-row[data-workflow-id='+JSON.stringify(w.id)+'] .workflow-open').click();
+      await expect(page.locator('.document-editor.visible [role="tab"][aria-selected="true"][data-workflow-id='+JSON.stringify(w.id)+']')).toBeVisible();
+      return {graph,id:w.id,editor:page.locator('.document-editor.visible')};
+    }
+    const {editor}=await open('hello-intelligence');
+    await editor.getByRole('button',{name:'Read response'}).click();
+    await expect(page.getByRole('dialog',{name:/Node Focus/}).locator('.focus-output')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await editor.getByRole('button',{name:'Expand output'}).click();
+    await expect(page.getByRole('dialog',{name:/Node Focus/}).locator('.focus-output')).toBeFocused();
+    await page.keyboard.press('Escape');
+    const conversation=await open('chatgpt-disassembled');
+    const context=conversation.graph.nodes.find(n=>n.type==='core.context')!;
+    await conversation.editor.locator('[data-id='+JSON.stringify(context.id)+']').getByRole('button',{name:'Open context'}).click();
+    const contextFocus=page.getByRole('dialog',{name:/Node Focus/});
+    await expect(contextFocus.locator('.focus-config')).toBeVisible();
+    await contextFocus.getByLabel('Document 1 text',{exact:true}).fill('Updated reference notes');
+    await page.keyboard.press('Escape');
+    await expect(conversation.editor.locator('[data-id='+JSON.stringify(context.id)+']').getByLabel('Document 1 text',{exact:true})).toHaveValue('Updated reference notes');
+    const gym=await open('brain-gym');
+    await gym.editor.getByRole('button',{name:'Run',exact:true}).click();
+    await expect.poll(async()=>((await (await request.get('/api/workflows/'+gym.id+'/runs')).json()) as Run[])[0]?.status,{timeout:20000}).toBe('waiting_for_human');
+    await gym.editor.getByRole('button',{name:'Close operator dock'}).click();
+    await gym.editor.getByRole('button',{name:'Fit View'}).click();
+    const human=gym.graph.nodes.find(n=>n.type==='core.human-interlock')!;
+    const card=gym.editor.locator('[data-id='+JSON.stringify(human.id)+']');
+    await expect(card.getByRole('button',{name:'Answer question'})).toBeVisible();
+    await card.getByRole('button',{name:'Answer question'}).click();
+    const dialog=page.getByRole('dialog',{name:/Node Focus/});
+    await expect(dialog.locator('.human-focus-session')).toBeFocused();
+    await dialog.getByRole('textbox',{name:'Your answer'}).fill('My answer');
+    await page.keyboard.press('Escape');
+    await expect(card.getByRole('textbox',{name:'Your answer'})).toHaveValue('My answer');
+    await card.getByRole('button',{name:'Answer question'}).click();
+    await dialog.getByRole('button',{name:'Submit answer'}).click();
+    await expect.poll(async()=>((await (await request.get('/api/workflows/'+gym.id+'/runs')).json()) as Run[])[0]?.status,{timeout:20000}).toBe('succeeded');
+    await page.keyboard.press('Escape');
+    const first=((await (await request.get('/api/workflows/'+gym.id+'/runs')).json()) as Run[])[0]!;
+    await gym.editor.getByRole('button',{name:'Run',exact:true}).click();
+    await expect.poll(async()=>((await (await request.get('/api/workflows/'+gym.id+'/runs')).json()) as Run[])[0]?.status,{timeout:20000}).toBe('waiting_for_human');
+    await gym.editor.getByLabel('Run history').selectOption(first.id);
+    await gym.editor.getByRole('button',{name:'Close operator dock'}).click();
+    await gym.editor.getByRole('button',{name:'Fit View'}).click();
+    await card.getByRole('button',{name:'Answer question'}).click();
+    await expect(dialog.locator('.human-focus-session')).toBeFocused();
+    await dialog.getByRole('textbox',{name:'Your answer'}).fill('Answer for the current run');
+    await dialog.getByRole('button',{name:'Submit answer'}).click();
+    await page.keyboard.press('Escape');
+    await expect.poll(async()=>((await (await request.get('/api/workflows/'+gym.id+'/runs')).json()) as Run[])[0]?.status,{timeout:20000}).toBe('succeeded');
+    const review=await open('human-interlock');
+    await review.editor.getByRole('button',{name:'Run',exact:true}).click();
+    await expect.poll(async()=>((await (await request.get('/api/workflows/'+review.id+'/runs')).json()) as Run[])[0]?.status,{timeout:20000}).toBe('waiting_for_human');
+    await review.editor.getByRole('button',{name:'Close operator dock'}).click();
+    await review.editor.getByRole('button',{name:'Fit View'}).click();
+    await review.editor.getByRole('button',{name:'Review proposal'}).click();
+    await expect(dialog.locator('.human-focus-session')).toBeFocused();
+    await dialog.getByRole('button',{name:'Approve original'}).click();
+    await expect.poll(async()=>((await (await request.get('/api/workflows/'+review.id+'/runs')).json()) as Run[])[0]?.status,{timeout:20000}).toBe('succeeded');
+  } finally {await f.close();}
 });
