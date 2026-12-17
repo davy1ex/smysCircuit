@@ -660,3 +660,5 @@ See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targete
 ### C005.1 verification
 
 Node 24.24.0. Graph validation passed for all four examples. Lint and typecheck passed. Production build passed with a bundle-size warning. The initial full check found an import boundary, an example exposure omission and a test expectation mismatch. These were corrected and the full check was rerun. Browser regression was started with four workers and had failures during execution. Full browser acceptance and the twelve requested screenshots remain unverified. No live inference was performed.
+
+The corrected `npm run check` passed all 122 tests with zero skips. The production build passed. Browser regression used four workers against the shared test server and reported failures; the default single-worker suite has not been verified.
