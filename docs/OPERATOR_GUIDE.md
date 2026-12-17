@@ -91,3 +91,7 @@ Choose Monitor Mode in the top bar to hide graph editing controls. Use the statu
 Use the arrow in a component header or double-click the header to open Node Focus. Close it with the visible close button or Escape. The canvas remains mounted and retains its viewport and selection. Text edits in Node Focus autosave through the workflow revision mechanism. Inference shows recorded inputs, current settings and actual output separately. Open the recorded configuration disclosure to inspect the settings used for that execution.
 
 Human requests can be reviewed and answered in Node Focus. Closing it leaves the request pending and preserves the draft in the current workspace. Submit, approve, reject and cancel remain explicit actions.
+
+## Result navigation and comparison
+
+Open Node Focus from a component header or the Node tab. Previous and Next browse recorded results for that component. Follow latest is optional. Compare results opens two independent selectors covering the workflow's recorded components and runs. The comparison displays stored text and offers recorded inputs and configuration disclosures. Selecting a result never runs a model. Private values require an explicit reveal.

@@ -80,6 +80,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
   const [plan,setPlan] = useState<RunPlan>();
   const [planRevision,setPlanRevision] = useState<number>();
   const [run,setRun] = useState<Run>();
+  const viewedRun=useRef<string|undefined>(undefined);
+  viewedRun.current=run?.id;
   const [activeWaiting,setActiveWaiting]=useState<Interaction>();
   const lastActive=useRef<string|undefined>(undefined);
   const [runs,setRuns] = useState<Run[]>([]);
@@ -140,10 +142,15 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
   },[active,loadProviders]);
   useEffect(()=>{
     if (!run?.id) {setExecution(undefined);return;}
-    const runId = run.id;
     setExecution(executionView(run));
-    let last = 0, alive = true, timer: ReturnType<typeof setTimeout> | undefined;
     setEvents([]);
+    // Keep the selected snapshot independent of the live subscription.
+  },[run?.id]);
+  const observedRunId=activeRun?.workflowId===initial.id ? activeRun.id : run?.id;
+  useEffect(()=>{
+    if(!observedRunId) return;
+    const runId=observedRunId;
+    let last=0, alive=true, timer:ReturnType<typeof setTimeout>|undefined;
     const stream = new EventSource('/api/runs/'+runId+'/events');
     const refresh = () => {
       if (timer) return;
@@ -160,15 +167,16 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
       if(!alive) return;
       const ev = JSON.parse(e.data) as RunEvent;
       if (ev.seq <= last) return;
-      last = ev.seq; setEvents(old=>[...old,ev].slice(-2000));
+      last = ev.seq;
+      if(viewedRun.current===runId) setEvents(old=>[...old,ev].slice(-2000));
       setExecution(current=>current ? applyExecutionEvent(current,runId,ev) : current);
       if (ev.type === 'run.terminal') { stream.close(); refresh(); }
-      else if (!terminal(run)) refresh();
+      else if (activeRun?.id===runId || !terminal(run)) refresh();
     };
     stream.onerror = () => { if (alive && terminal(run)) stream.close(); };
     return ()=>{alive=false;stream.close();if(timer) clearTimeout(timer);};
     // Subscribe once per run; terminal state is reconciled from the server.
-  },[run?.id]);
+  },[observedRunId]);
   const update = useCallback((nodeId:string,config:Record<string,unknown>)=>{
     edit(g=>({...g,nodes:g.nodes.map(n=>n.id===nodeId ? {...n,config:{...n.config,...config}}:n)}));
   },[edit]);
@@ -818,7 +826,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
       <div className="actions"><button onClick={()=>setExportDialog(false)}>Cancel</button><button className="primary" onClick={exportGraph}>Download JSON</button></div>
     </section></div>}
     {focusId && (()=>{const n=graph.nodes.find(n=>n.id===focusId);const m=n && manifest(n.type,n.version);
-      return n && m ? <NodeFocus key={n.id} node={n} manifest={m} graph={graph} run={run} providers={providers} bindings={bindings}
+      return n && m ? <NodeFocus key={n.id} node={n} manifest={m} graph={graph} run={run} runs={runs} providers={providers} bindings={bindings}
         update={update} selectProvider={selectProvider} respond={respond} pending={pending} readOnly={monitor}
         onClose={()=>setFocusId(undefined)} start={scope=>{setFocusId(undefined);void start(scope);}}
         canRun={!busy && !activeRun && !probing}/> : null;})()}
