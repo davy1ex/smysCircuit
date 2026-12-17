@@ -10,6 +10,7 @@ import { createApp } from '../../apps/server/src/app/server.ts';
 import { fixture } from '../fixtures/provider.ts';
 import type { FixtureMode } from '../fixtures/provider.ts';
 import type { Provider, Run, RunPlan, WorkflowRecord, RunEvent } from '@circuits/contracts';
+import type { ExecutionDataPreview } from '@circuits/contracts';
 
 async function setup(registry?:RegistryPort,providerTimeoutMs?:number) {
   const directory=mkdtempSync(join(tmpdir(),'circuits-test-'));
@@ -43,6 +44,66 @@ async function start(s:Awaited<ReturnType<typeof setup>>,w:WorkflowRecord) {
   const started=await s.req<Run>('/workflows/'+w.id+'/runs','POST',{approved:true,planHash:plan.data.hash,maxCalls:plan.data.calls,sensitivity:'non-sensitive'});
   assert.equal(started.status,202);return started.data;
 }
+test('clear execution data is scoped, confirmed, stale-safe and preserves configuration',async()=>{
+  const f=await fixture('stream'); const s=await setup();
+  try {
+    const p=await configure(s,f.endpoint);
+    const w=(await s.req<WorkflowRecord[]>('/workflows')).data[0]!;
+    const other=(await s.req<WorkflowRecord>('/workflows/'+w.id+'/duplicate','POST',{revision:w.revision,name:'Other'})).data;
+    await s.req('/prompts','POST',{name:'My preset',content:'Keep this prompt'});
+    const prompts=(await s.req('/prompts')).data;
+    const bindings=(await s.req('/workflows/'+w.id+'/provider-bindings')).data;
+    const first=await s.wait((await start(s,w)).id);
+    const second=await s.wait((await start(s,other)).id);
+    assert.equal(first.status,'succeeded');assert.equal(second.status,'succeeded');
+    const path='/workflows/'+w.id+'/execution-data';
+    const before=(await s.req<ExecutionDataPreview>(path)).data;
+    assert.equal(before.runCount,1);assert.ok(before.artifactCount>0);assert.ok(before.eventCount>0);
+    assert.equal((await s.req('/workflows/'+w.id+'/pins/llm','PUT',{runId:first.id})).status,200);
+    assert.equal((await s.req(path,'DELETE',{confirmation:w.id,token:before.token})).status,409);
+    const preview=(await s.req<ExecutionDataPreview>(path)).data;
+    assert.equal(preview.pinCount,1);
+    assert.equal((await s.req(path,'DELETE',{confirmation:other.id,token:preview.token})).status,422);
+    assert.equal((await s.req(path,'DELETE',{confirmation:w.id,token:preview.token},{origin:'https://evil.example'})).status,403);
+    assert.equal((await s.req(path,'DELETE',{confirmation:w.id,token:preview.token})).status,200);
+    assert.equal((await s.req<ExecutionDataPreview>(path)).data.runCount,0);
+    assert.deepEqual((await s.req('/workflows/'+w.id+'/pins')).data,{});
+    assert.deepEqual((await s.req('/workflows/'+w.id+'/runs')).data,[]);
+    assert.equal((await s.req('/runs/'+first.id)).status,404);
+    assert.equal((await s.req('/runs/'+second.id)).status,200);
+    assert.deepEqual((await s.req('/workflows/'+w.id)).data,w);
+    assert.deepEqual((await s.req('/workflows/'+w.id+'/provider-bindings')).data,bindings);
+    assert.deepEqual((await s.req('/prompts')).data,prompts);
+    assert.equal((await s.req<Provider[]>('/providers')).data[0]!.id,p.id);
+    for(const table of ['events','artifacts','interactions'] as const)
+      assert.equal((s.store.db.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE run_id=?`).get(first.id) as {n:number}).n,0);
+    assert.equal((await s.wait((await start(s,w)).id)).status,'succeeded');
+    assert.equal(f.requests.length,3);
+  } finally {await s.close();await f.close();}
+});
+test('clear rejects running and human-waiting executions',async()=>{
+  const f=await fixture('slow'); const s=await setup();
+  try {
+    const p=await configure(s,f.endpoint);
+    const w=(await s.req<WorkflowRecord[]>('/workflows')).data[0]!;
+    const r=await start(s,w);
+    const path='/workflows/'+w.id+'/execution-data';
+    const active=(await s.req<ExecutionDataPreview>(path)).data;
+    assert.equal(active.active,true);
+    assert.equal((await s.req(path,'DELETE',{confirmation:w.id,token:active.token})).status,409);
+    s.engine.cancel(r.id);
+    await s.engine.stop();
+    f.setMode('stream');
+    const graph=(await s.req<import('@circuits/contracts').Workflow>('/examples/human-interlock')).data;
+    const human=(await s.req<WorkflowRecord>('/workflows','POST',{graph})).data;
+    await s.req('/workflows/'+human.id+'/provider-bindings/demo-model','PUT',{providerId:p.id});
+    assert.equal((await s.wait((await start(s,human)).id)).status,'waiting_for_human');
+    const humanPath='/workflows/'+human.id+'/execution-data';
+    const waiting=(await s.req<ExecutionDataPreview>(humanPath)).data;
+    assert.equal(waiting.active,true);assert.ok(waiting.interactionCount>0);
+    assert.equal((await s.req(humanPath,'DELETE',{confirmation:human.id,token:waiting.token})).status,409);
+  } finally {await s.close();await f.close();}
+});
 test('real local SSE, provenance, redaction, event replay, persistence and host protection',async()=>{
   const f=await fixture(); const s=await setup();
   try {

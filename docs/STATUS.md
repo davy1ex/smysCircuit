@@ -598,3 +598,13 @@ The [portable example](../examples/workflows/15-late-friend-amnesia.json) uses f
 | Focused production browser test on port 4497 | PASS, Monitor Mode opens Graph and the budget editor after exhaustion. |
 
 The affected saved workflow now has a 3,600-second budget. The general default remains 300 seconds. Verification used local fixtures and no live inference. See [runtime diagnosis](RUNTIME_LIMIT_DIAGNOSIS.md).
+
+## Execution data clearing
+
+| Command | Actual result |
+|---|---|
+| `npm run check` | PASS, lint, typecheck and 112 automated tests on the staged snapshot. |
+| `npm run build` | PASS, existing Vite chunk-size warning. |
+| Focused production browser test on port 4497 | PASS, cancel, clear and rerun with a loopback fixture. |
+
+No live inference or existing user data deletion was performed. Owner visual acceptance remains pending. See [execution data clearing](EXECUTION_DATA_CLEARING.md).

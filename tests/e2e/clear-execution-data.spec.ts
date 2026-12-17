@@ -1,0 +1,56 @@
+import {test,expect} from '@playwright/test';
+import type {WorkflowRecord,Run,RunPlan,ExecutionDataPreview} from '@circuits/contracts';
+import {fixture} from '../fixtures/provider.ts';
+import {openWorkflowActions,openHistory} from './helpers.ts';
+
+test('clear generated data without changing the circuit or prompts, then run again',async({page,request,baseURL})=>{
+  const f=await fixture('stream',['First generation','Second generation']);
+  const headers={origin:baseURL!};
+  try {
+    const p=await (await request.post('/api/providers',{headers,data:{alias:'clear-browser',endpoint:f.endpoint,model:'fixture',stream:true}})).json() as {id:string};
+    const graph=await (await request.get('/api/examples/hello-intelligence')).json() as WorkflowRecord['definition'];
+    const w=await (await request.post('/api/workflows',{headers,data:{graph}})).json() as WorkflowRecord;
+    await request.put('/api/workflows/'+w.id+'/provider-bindings/demo-model',{headers,data:{providerId:p.id}});
+    await page.goto('/');
+    await page.getByRole('button',{name:'Workflows',exact:true}).click();
+    await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+'] .workflow-open').click();
+    await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toHaveAttribute('data-workflow-id',w.id);
+    const editor=page.locator('.document-editor.visible');
+    await expect(editor.getByRole('combobox',{name:'LLM Inference provider'})).toHaveValue(p.id);
+    await expect(editor.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
+    await editor.getByRole('button',{name:'Run',exact:true}).click();
+    await expect(editor.locator('.run-state')).toContainText('succeeded');
+    await expect(editor.locator('.viewer-scroll')).toContainText('First generation');
+    const path='/api/workflows/'+w.id;
+    const original=await (await request.get(path)).json() as WorkflowRecord;
+    const prompts=await (await request.get('/api/prompts')).json();
+    const runs=await (await request.get(path+'/runs')).json() as Run[];
+    expect(runs).toHaveLength(1);
+    await openWorkflowActions(editor);
+    await editor.getByRole('button',{name:'Clear execution data…'}).click();
+    let dialog=page.getByRole('dialog',{name:'Clear execution data'});
+    await expect(dialog.getByText(/1 runs/)).toBeVisible();
+    await dialog.getByRole('button',{name:'Cancel'}).click();
+    expect((await (await request.get(path+'/runs')).json() as Run[])).toHaveLength(1);
+    await openWorkflowActions(editor);
+    await editor.getByRole('button',{name:'Clear execution data…'}).click();
+    dialog=page.getByRole('dialog',{name:'Clear execution data'});
+    await expect(dialog.getByText(/1 runs/)).toBeVisible();
+    await dialog.getByRole('button',{name:'Clear execution data'}).click();
+    await expect(page.getByText('Execution data cleared. Workflow and prompts preserved.')).toBeVisible();
+    await expect(editor.locator('.viewer-scroll')).toHaveCount(0);
+    expect(await (await request.get(path)).json()).toEqual(original);
+    expect(await (await request.get('/api/prompts')).json()).toEqual(prompts);
+    const preview=await (await request.get(path+'/execution-data')).json() as ExecutionDataPreview;
+    expect(preview.runCount).toBe(0);
+    await openHistory(editor);
+    await expect(editor.getByText('No executions yet.')).toBeVisible();
+    await editor.getByRole('button',{name:'Close history'}).click();
+    await editor.getByRole('button',{name:'Run',exact:true}).click();
+    await expect(editor.locator('.run-state')).toContainText('succeeded');
+    await expect(editor.locator('.viewer-scroll')).toContainText('Second generation');
+    expect(f.requests).toHaveLength(2);
+    const plan=await (await request.post(path+'/plan',{headers,data:{}})).json() as RunPlan;
+    expect(plan.calls).toBe(1);
+  } finally {await f.close();}
+});

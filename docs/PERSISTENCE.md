@@ -1,5 +1,7 @@
 # Persistence
 
+Workflow execution history can be cleared independently of definitions and prompts. See [execution data clearing](EXECUTION_DATA_CLEARING.md) for transaction scope and deletion limitations.
+
 Store in apps/server/src/shared/store.ts opens node:sqlite DatabaseSync in a dedicated directory. It enforces directory ownership and mode, uses an instance PID lock, enables WAL and foreign keys, and creates a separate 32-byte vault.key. The default directory is ~/.thinking-circuits. Back up the entire stopped directory together with its key.
 
 ## Schema

@@ -1,5 +1,6 @@
 import {SurfaceDialog} from '../../shared/text-editor/index.tsx';
 import {KnowledgeWorkspace} from '../../features/knowledge/index.tsx';
+import {ClearExecutionData} from '../../features/execution-data-clear/index.tsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ReactFlow, Background, BackgroundVariant, MiniMap, useReactFlow, useStore, useNodesInitialized } from '@xyflow/react';
 import type { Connection, Edge, NodeChange, EdgeChange, NodeTypes } from '@xyflow/react';
@@ -138,6 +139,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   const [discovery,setDiscovery]=useState<(Discovery & {node:string;port:string;x:number;y:number;left:number;top:number})>();
   const [discoverySearch,setDiscoverySearch]=useState('');
   const [historyOpen,setHistoryOpen]=useState(false);
+  const [clearOpen,setClearOpen]=useState(false);
+  const executionEpoch=useRef(0);
   const [actionsOpen,setActionsOpen]=useState(false);
   const [actionPosition,setActionPosition]=useState<{left:number;top:number}>();
   const [newKey,setNewKey] = useState(0);
@@ -184,7 +187,11 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   const launchLock=useRef(false);
   const manifest = useCallback((type:string,version:string)=>catalog.find(m=>m.typeId===type && m.version===version),[catalog]);
   const loadProviders = useCallback(async()=>setProviders(await api<Provider[]>('/providers')),[]);
-  const loadRuns = useCallback(async(workflowId:string)=>setRuns(await api<Run[]>('/workflows/'+workflowId+'/runs')),[]);
+  const loadRuns = useCallback(async(workflowId:string)=>{
+    const epoch=executionEpoch.current;
+    const history=await api<Run[]>('/workflows/'+workflowId+'/runs');
+    if(epoch===executionEpoch.current) setRuns(history);
+  },[]);
   async function openRecord(r: WorkflowRecord, discard=false) {
     const request=++openRequest.current;
     try {
@@ -847,6 +854,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
                 <button onClick={()=>importFile.current?.click()}>Import</button>
                 <button onClick={()=>setExportDialog(true)}>Export</button>
                 <button onClick={()=>setBudgetEditor(true)}>Execution budgets</button>
+                <button onClick={()=>setClearOpen(true)}>Clear execution data…</button>
                 {!!graph.loops?.length && <label>Feedback scopes<select aria-label="Edit feedback scope" value="" onChange={e=>{
                   const loop=graph.loops?.find(l=>l.id===e.target.value);if(loop) setLoopEditor({id:loop.id,selection:loop.members});
                 }}><option value="">Select scope</option>{graph.loops.map(l=><option key={l.id} value={l.id}>{l.label}</option>)}</select></label>}
@@ -1138,6 +1146,13 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
         names={Object.fromEntries(graph.nodes.map(n=>[n.id,n.label]))} onFocus={focusEventNode}/>}
     </div>}
     {notice && <div className="toast" role="status">{notice}<button onClick={()=>setNotice('')} aria-label="Dismiss message">×</button></div>}
+    {clearOpen && <ClearExecutionData workflowId={initial.id} onClose={()=>setClearOpen(false)} onCleared={()=>{
+      executionEpoch.current++;
+      setRun(undefined);setRuns([]);setEvents([]);setExecution(undefined);setPins({});
+      setPlan(undefined);setPlanRevision(undefined);setActiveWaiting(undefined);
+      setFocusId(undefined);setFocusTarget(undefined);setHistoryOpen(false);setClearOpen(false);
+      setNotice('Execution data cleared. Workflow and prompts preserved.');
+    }}/>}
     {exportDialog && <div className="modal-backdrop"><section className="dialog" role="dialog" aria-label="Export workflow">
       <h2>Export workflow</h2><p>The JSON includes your embedded text and instructions, including any documents marked private. Review them before sharing. Provider credentials and bindings, pins and run history are excluded. Knowledge sources export references only.</p>
       {privateDocuments>0 && <p className="status-error">{privateDocuments} embedded private document{privateDocuments===1?' is':'s are'} included.</p>}
