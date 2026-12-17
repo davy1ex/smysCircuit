@@ -33,17 +33,17 @@ export function conversationProjection(graph:Workflow,run:Run|undefined,viewer:s
       const event=messages.findLast(e=>e.sender===participant.id);
       const addressed=messages.some(e=>e.recipients.includes(participant.id));
       const node=nodeFor(participant.id);
-      const attempt=event ? attempts.find(a=>a.id===event.source.invocationId) :
+      const attempt=event ? (event.source.invocationId ? attempts.find(a=>a.id===event.source.invocationId) : undefined) :
         attempts.findLast(a=>a.nodeId===node && a.iteration===turn);
       const status=event?'Completed':!addressed?'Not addressed':
         attempt?.status==='running'?'Generating':attempt?.status==='queued'?'Queued':
         attempt?.status==='failed'?'Failed':attempt?.status==='cancelled' || attempt?.status==='interrupted'?'Stopped':
-        attempt?.status==='limited'?'Stopped':run && ['running','queued'].includes(run.status)?'Queued':
-        run?.status==='failed'?'Failed':run?.status==='cancelled' || run?.status==='interrupted'?'Stopped':'Awaiting response';
+        attempt?.status==='limited'?'Stopped':attempt?.status==='skipped' || run?.status==='failed'?'Not run':
+        run?.status==='cancelled' || run?.status==='interrupted'?'Stopped':'Awaiting response';
       return {participant,event,attempt,status};
     });
     return {turn,events:messages,cells};
   });
-  return {state,privateState,rounds,participants,attempts,ancestors};
+  return {state,privateState,rounds,participants,attempts,ancestors,nodeFor};
 }
 export {participantColor} from '../../shared/participant-color.ts';

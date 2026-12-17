@@ -37,3 +37,9 @@ test('failed and cancelled attempts remain attached to their own turn',()=>{
     assert.equal(result.rounds[0]!.cells[1]!.status,'Completed');
   }
 });
+test('a failed run does not mark unexecuted participants as failed',()=>{
+  const r=run('failed');
+  r.status='failed';
+  r.attempts=r.attempts.filter(a=>a.nodeId!=='b');
+  assert.equal(conversationProjection(graph,r,'viewer').rounds[1]!.cells[1]!.status,'Not run');
+});

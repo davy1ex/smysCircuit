@@ -65,14 +65,16 @@ function LegacyHumanInteraction({interaction,history=[],onAction,renderOriginal,
   </section>;
 }
 
-type HumanProps={interaction:Interaction;history?:Interaction[];onAction:(a:HumanAction)=>Promise<void>;renderOriginal?:(text:string)=>React.ReactNode;focused?:boolean;inline?:boolean};
+type HumanProps={interaction:Interaction;history?:Interaction[];onAction:(a:HumanAction)=>Promise<void>;renderOriginal?:(text:string)=>React.ReactNode;focused?:boolean;inline?:boolean;conversationBusy?:boolean;onStop?:()=>void};
+export function isConversationComposerSpec(spec:InteractionSpec|undefined) {
+  return !!spec && spec.presentation==='conversation' && spec.fields.length===2 &&
+    spec.fields.some(f=>f.id==='text' && !f.options) && spec.fields.some(f=>f.id==='recipients' && f.options) &&
+    spec.actions.some(a=>a.id==='send') && spec.actions.every(a=>a.id==='send' || a.id==='end');
+}
 export function HumanInteraction(props:HumanProps) {
   if(props.interaction.request.profileReview) return <ProfileReviewInteraction {...props} proposal={props.interaction.request.profileReview}/>;
   const spec=props.interaction.request.specification;
-  if(spec?.presentation==='conversation' && spec.fields.length===2 &&
-    spec.fields.some(f=>f.id==='text' && !f.options) && spec.fields.some(f=>f.id==='recipients' && f.options) &&
-    spec.actions.some(a=>a.id==='send') && spec.actions.every(a=>a.id==='send' || a.id==='end'))
-    return <ConversationComposer {...props} spec={spec}/>;
+  if(spec && isConversationComposerSpec(spec)) return <ConversationComposer {...props} spec={spec}/>;
   return props.interaction.request.specification
     ? <AdaptiveHumanInteraction {...props} spec={props.interaction.request.specification}/>
     : <LegacyHumanInteraction {...props}/>;
@@ -171,9 +173,9 @@ function AdaptiveHumanInteraction({interaction,spec,history=[],onAction,focused=
   </section>;
 }
 
-function ConversationComposer({interaction,spec,onAction}:HumanProps & {spec:InteractionSpec}) {
+function ConversationComposer({interaction,spec,onAction,conversationBusy=false,onStop}:HumanProps & {spec:InteractionSpec}) {
   const drafts=useContext(Drafts);
-  const textKey=interaction.id+'/conversation-text';
+  const textKey=interaction.runId+'/'+interaction.nodeId+'/conversation-text';
   const selectionKey=interaction.runId+'/'+interaction.nodeId+'/recipients';
   const options=spec.fields.find(f=>f.id==='recipients')!.options!;
   const sendAction=spec.actions.find(a=>a.id==='send')!;
@@ -188,7 +190,7 @@ function ConversationComposer({interaction,spec,onAction}:HumanProps & {spec:Int
   const value=drafts.values[textKey] ?? '';
   const selection=(ids:string[])=>drafts.set(selectionKey,JSON.stringify(ids));
   async function submit(id:'send'|'end') {
-    if(lock.current || id==='send' && (!sendAction.enabled || !value.trim() || !selected.length)) return;
+    if(conversationBusy || lock.current || id==='send' && (!sendAction.enabled || !value.trim() || !selected.length)) return;
     if(id==='end' && !endAction?.enabled) return;
     lock.current=true;setSending(true);setError('');
     try {
@@ -210,16 +212,17 @@ function ConversationComposer({interaction,spec,onAction}:HumanProps & {spec:Int
     </div>}
     <div className="composer-input">
       <textarea aria-label={spec.fields.find(f=>f.id==='text')!.label} placeholder={spec.fields.find(f=>f.id==='text')!.placeholder ?? 'Write a message…'}
-        value={value} maxLength={spec.fields.find(f=>f.id==='text')!.maxLength} rows={2}
+        value={value} disabled={sending} maxLength={spec.fields.find(f=>f.id==='text')!.maxLength} rows={2}
         onChange={e=>drafts.set(textKey,e.target.value)} onKeyDown={e=>{
           if(e.key==='Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode!==229) {
-            e.preventDefault();if(!e.repeat) void submit('send');
+            e.preventDefault();if(!e.repeat && !conversationBusy) void submit('send');
           }
         }}/>
-      <button className="human-primary" disabled={sending || !sendAction.enabled || !value.trim() || !selected.length}
-        onClick={()=>void submit('send')}>Send</button>
+      {conversationBusy && onStop ? <button className="stop" onClick={onStop}>Stop run</button> :
+        <button className="human-primary" disabled={sending || !sendAction.enabled || !value.trim() || !selected.length}
+          onClick={()=>void submit('send')}>Send</button>}
     </div>
-    {endAction && <details className="composer-menu"><summary>Session actions</summary>
+    {endAction && !conversationBusy && <details className="composer-menu"><summary>Session actions</summary>
       <button disabled={sending || !endAction.enabled} onClick={()=>void submit('end')}>{endAction.label}</button></details>}
     {error && <p role="alert">{error}</p>}
   </section>;

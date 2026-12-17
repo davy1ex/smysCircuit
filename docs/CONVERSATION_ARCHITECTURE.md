@@ -27,3 +27,9 @@ The conversation workspace opens from the canvas toolbar, viewer card or Operato
 The template opening dialog binds the existing provider to the shared demo-model alias. Individual inference nodes remain editable. Group frames and graph positions are presentation metadata. The four portable files contain no provider credentials, runtime data or local knowledge references.
 
 The integration test captures actual requests to a loopback streaming fixture. It checks multi-turn memory, selected delivery, private knowledge isolation, shared responses, restart of a waiting interaction, cancellation and bounded completion. The browser test exercises template binding, editing, presentation switching and request inspection. These checks do not establish live model quality.
+
+## C005.1.1 presentation
+
+The browser reads the recorded run graph, selects committed conversation state from upstream attempts, and groups events by their recorded turn. Participant cells match responses by sender and attempts by node and iteration. The graph's explicit projection-to-inference connection identifies the model attempt. Historical events remain visible in sequence. The shared timeline uses the same state and renders actual partial attempts separately.
+
+The existing adaptive interaction submits the same action and values through the durable single-use endpoint. Drafts and recipient preferences live in the editor's transient UI state. Session selection is a presentation preference. None of these values modifies a workflow definition, request history or execution snapshot. The workspace and canvas share execution state. The compact composer applies to the recognized conversation specification shape and falls back to generic adaptive controls otherwise. Custom topologies without a direct projection-to-model wire may have limited per-participant attempt status attribution.

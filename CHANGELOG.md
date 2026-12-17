@@ -179,3 +179,7 @@ Added revisioned local profiles, explicit text-file copies, selected Context sou
 
 - Added a reusable four-call decision audit with independently disconnectable profile sections.
 - Added deterministic request isolation and browser comparison coverage, a fictional Russian recording profile, and acceptance guidance.
+
+## C005.1.1 — Conversation UX polish
+
+Added recorded round layouts, participant identities, a compact conversation composer, session navigation and scroll following. Conversation views share the existing execution and human interaction lifecycle.

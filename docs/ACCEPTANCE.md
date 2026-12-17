@@ -333,3 +333,23 @@ The [browser captures](images/c0051/) and [request trace](images/c0051/fixture-r
 | [10](images/c0051/10-message-history-inspection.png) | Recorded history |
 | [11](images/c0051/11-memory-disconnected.png) | Disconnected memory |
 | [12](images/c0051/12-provider-request-isolation.png) | Selected provider request |
+
+## C005.1.1 conversation UX polish
+
+1. Open Chat Reconstructed, bind a configured local provider and authorize the run. Send two messages with Enter, insert a newline with Shift+Enter, and check the streaming response. Switch to graph with an unsent draft and return.
+2. Open MultiChat and send to all. Follow the three columns, then send to Critic alone. Verify the second round shows Not addressed for the others and the first round stays readable. Expand a long response, copy it and locate its source.
+3. Review at 1280×800, 1440×900 and 1920×1080. Check long Markdown, tables, scrolling and the composer. Browse an older session and return to the active one without starting another run.
+4. Run Intellectual Conference and verify sender and recipient attribution. Run The Useless Messenger and verify sequential generation, no ongoing composer and automatic completion. Stop an active run to check cancellation.
+5. Inspect actual provider requests for selected delivery and explicit history. Use fictional content for private-context checks. Live calls require separate owner authorization.
+
+The [recording guide](WORKFLOW_DEMOS.md#c00511-conversation-recording) links fixture captures and the reproduction command. Split presentation is deferred.
+
+### C005.1.1 review questions
+
+- MultiChat presents chronological independent rounds with stable columns. The human message and actual recipients precede each response set.
+- Individual recipient chips retain selection. Single-participant chat hides recipient controls and uses a centered message timeline.
+- Shared discussions show recorded senders and recipients. Autonomous runs show the active speaker, round limit and termination without an ongoing composer.
+- Graph and conversation use the same execution and preserve the selected session and draft while the editor remains open.
+- Routing and isolation are covered by the existing request-level integration checks and the new browser tests. Owner review of live model behavior remains separate.
+
+The screenshot index and fixture reproduction are in [Workflow demos](WORKFLOW_DEMOS.md#c00511-conversation-recording). Split presentation and physical trackpad review remain outside the automated evidence.

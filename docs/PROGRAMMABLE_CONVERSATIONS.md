@@ -51,3 +51,17 @@ The [12 browser captures](images/c0051/) use deterministic loopback responses. T
 The two bounded group examples share an executable topology and differ in presentation. To change selective communication, edit the recipient IDs on a participant's Conversation Append node, then start a new run. Only explicitly delivered events enter another participant's projection.
 
 The [fictional private-knowledge request trace](images/c0051/fixture-knowledge-requests.json) shows the connected Engineer request alongside the independent Critic and Inventor requests. The captured follow-up addresses Critic alone.
+
+## C005.1.1 conversation workspace
+
+Open **Conversation** on the canvas toolbar, the viewer card, or the Operator Dock. The workspace shares the editor's run and durable interaction. **Back to graph** returns to the same circuit. Select a session to browse its recorded graph and events. Switching views does not run or resume anything. The selected session and unsent message remain available while switching within the open workflow.
+
+Set the Conversation Viewer presentation to **participants** for aligned response columns or **timeline** for chronological messages. Each round uses the recorded turn number and sender and recipient IDs. Previous rounds remain visible. A participant who was not addressed has a placeholder, and an addressed participant shows the status of that turn's attempt. Columns follow the recorded participant order. Large sets scroll horizontally at a minimum column width. Timeline presentation gives single-participant conversations a centered reading area and displays shared discussions in event order.
+
+Participant names and colors follow the recorded participant list. The response menu offers expansion, copying and canvas navigation. Session details expose technical status and call count. Private conversations and private partial outputs require disclosure. Streaming text remains uncommitted. The workspace follows new content near the bottom and offers **Jump to latest** when reading older content.
+
+For conversation-shaped adaptive interactions, recipient chips select all initially and retain the selection during the session. A single recipient is automatic. **Enter** sends, **Shift+Enter** inserts a newline, and composition input is respected. **Session actions** contains End session when the workflow declares it. **Stop run** cancels active execution. During generation, the composer accepts a draft for the next turn and replaces Send with Stop run. The next message can be sent when the workflow requests human input. Autonomous workflows show no composer after their initial human input.
+
+Custom workflows can reuse the registered viewer and the existing adaptive interaction presentation. The compact composer recognizes the supplied text, recipients, send and optional end action contract. Other adaptive specifications retain their general controls. Routing is still validated by Conversation Append. The presentation derives active attempts from connected Conversation Projection nodes. Split presentation is deferred. There is no separate conversation store or inference runtime.
+
+See the [recording walkthrough](WORKFLOW_DEMOS.md#c00511-conversation-recording) for fixture evidence and the owner procedure.

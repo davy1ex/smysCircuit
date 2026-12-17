@@ -20,12 +20,14 @@ export function ConversationView({graph,run,viewer,locate}:{graph:Workflow;run?:
   },[run?.id]);
   const recorded=run ? (snapshot?.runId===run.id ? snapshot.graph : undefined) : graph;
   const topology=recorded ?? {...graph,nodes:[],edges:[]};
-  const {state,privateState,rounds,participants,attempts,ancestors}=conversationProjection(topology,run,viewer);
+  const {state,privateState,rounds,participants,attempts,ancestors,nodeFor}=conversationProjection(topology,run,viewer);
   const panels=topology.nodes.find(n=>n.id===viewer)?.config.layout==='participants';
   const name=(id:string)=>state?.participants.find(p=>p.id===id)?.name ?? id;
   const color=(id:string)=>participantColor(Math.max(0,participants.findIndex(p=>p.id===id)));
   function actions(text:string,sender:string,nodeId?:string) {
-    return <details className="conversation-actions"><summary aria-label={'Actions for '+sender}>•••</summary>
+    return <details className="conversation-actions" onClick={e=>{
+      if((e.target as HTMLElement).closest('button')) e.currentTarget.open=false;
+    }}><summary aria-label={'Actions for '+sender}>•••</summary>
       <div><button onClick={()=>setExpanded({text,name:sender})}>Expand response</button>
         <button onClick={()=>void navigator.clipboard.writeText(text)}>Copy</button>
         {locate && nodeId && <button onClick={()=>locate(nodeId)}>Locate on canvas</button>}</div>
@@ -40,25 +42,33 @@ export function ConversationView({graph,run,viewer,locate}:{graph:Workflow;run?:
       <div className="conversation-reading"><Markdown text={e.content}/></div>
     </article>;
   }
-  function streamCard(a:Attempt,sender:string) {
+  function streamCard(a:Attempt) {
     const privateInput=Object.values(a.inputs).flat().some(v=>v.metadata?.sensitivity==='private');
     const body=<><strong>Streaming · uncommitted</strong><Markdown text={a.partial ?? ''}/></>;
     return <article className="conversation-message streaming">
       {privateInput?<details><summary>Private stream · reveal</summary>{body}</details>:body}
-      <small>{sender}</small>
     </article>;
   }
   const live=attempts.filter(a=>a.status==='running' && a.partial!==undefined);
-  const liveFor=(turn:number)=>live.filter(a=>a.iteration===turn).map(a=>{
+  const liveFor=(turn:number)=>live.filter(a=>(a.iteration ?? 1)===turn).map(a=>{
     const edge=topology.edges.find(e=>e.enabled && e.target===a.nodeId && e.targetPort==='input');
     const participant=topology.nodes.find(n=>n.id===edge?.source && ancestors.has(n.id))?.config.participant;
     return <div key={a.id ?? a.nodeId} style={{'--participant-color':color(String(participant))} as React.CSSProperties}>
       <strong className="conversation-speaker">{name(String(participant ?? a.label ?? a.nodeId))} · Generating</strong>
-      {streamCard(a,name(String(participant ?? a.label ?? a.nodeId)))}</div>;
+      {streamCard(a)}</div>;
   });
+  const status=run?.status==='waiting_for_human'?'Waiting for human input':
+    run?.status==='running'?(live.length?'Generating':'Running'):
+    run?.status==='queued'?'Queued':run?.status==='succeeded'?'Session ended':
+    run?.status==='cancelled' || run?.status==='interrupted'?'Stopped':
+    run?.status==='failed'?'Failed':run?.status==='limited'?'Limit reached':'Ready';
   const loop=Object.values(run?.loops ?? {})[0];
   const sessionInfo=!panels && participants.length>1 && <div className="conversation-participants">
-    {participants.map(p=><span key={p.id} style={{'--participant-color':color(p.id)} as React.CSSProperties}>{p.name}</span>)}
+    {participants.map(p=>{
+      const model=attempts.find(a=>a.nodeId===nodeFor(p.id) && a.provider?.model)?.provider?.model;
+      return <span key={p.id} style={{'--participant-color':color(p.id)} as React.CSSProperties}>
+        {p.name}{model && <small> · {model}</small>}</span>;
+    })}
     {loop && <small>Round {loop.iteration} / {loop.maxIterations}</small>}
   </div>;
   const content=panels ? <div className="conversation-rounds" style={{'--participant-count':participants.length} as React.CSSProperties}>
@@ -72,7 +82,7 @@ export function ConversationView({graph,run,viewer,locate}:{graph:Workflow;run?:
             <header><h4>{p.name}</h4>{event && actions(event.content,p.name,event.source.nodeId)}</header>
             <p className="conversation-status">{status}</p>
             {event && <div className="conversation-reading"><Markdown text={event.content}/></div>}
-            {attempt?.status==='running' && attempt.partial!==undefined && streamCard(attempt,p.name)}
+            {attempt?.status==='running' && attempt.partial!==undefined && streamCard(attempt)}
             {status==='Failed' && attempt?.error && <p className="status-error">{attempt.error}</p>}
           </>}
         </section>)}
@@ -84,13 +94,20 @@ export function ConversationView({graph,run,viewer,locate}:{graph:Workflow;run?:
       {round.events.map(eventCard)}
       {liveFor(round.turn)}
     </section>)}
-    {live.filter(a=>!rounds.some(r=>r.turn===a.iteration)).map(a=><div key={a.id ?? a.nodeId}>{streamCard(a,a.label ?? a.nodeId)}</div>)}
+    {[...new Set(live.map(a=>a.iteration ?? 1))].filter(turn=>!rounds.some(r=>r.turn===turn)).map(turn=>
+      <section className="conversation-timeline-round" key={turn}>
+        {participants.length>1 && <h3>Round {String(turn).padStart(2,'0')}</h3>}
+        {liveFor(turn)}
+      </section>)}
   </div>;
   return <section className={'conversation-view '+(panels?'round-layout':participants.length===1?'messenger-layout':'discussion-layout')} aria-label="Conversation">
     {snapshotError && <p role="alert">{snapshotError}</p>}
     {run && !recorded && !snapshotError && <p>Loading recorded conversation…</p>}
-    <p className="conversation-status" role="status">{run ? run.status.replaceAll('_',' ')+' · '+run.calls+' model calls' : 'Ready'}</p>
+    <p className="conversation-status" role="status">{status}</p>
     {privateState ? <details><summary>Private conversation · reveal</summary>{sessionInfo}{content}</details> : <>{sessionInfo}{content}</>}
+    {run && <details className="conversation-evidence"><summary>Session details</summary>
+      <p>{run.status.replaceAll('_',' ')} · {run.calls} model calls</p>
+    </details>}
     {state?.ended && <p>Session ended by the operator.</p>}
     {run?.status==='cancelled' && <p>Session stopped.</p>}
     {run?.status==='failed' && <p className="status-error">Session failed.{run.error?' '+run.error:''}</p>}

@@ -241,3 +241,25 @@ See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targete
 All four examples are available under **New → Examples**. Choose an existing provider in the opening dialog or open unbound. Each opening creates an independent editable workflow. The portable files are [Chat](../examples/workflows/21-chat-reconstructed.json), [MultiChat](../examples/workflows/22-multichat.json), [Conference](../examples/workflows/23-intellectual-conference.json) and [Useless Messenger](../examples/workflows/24-useless-messenger.json).
 
 Follow the [local model walkthrough and recording sequence](PROGRAMMABLE_CONVERSATIONS.md#local-model-walkthrough). The templates require no fixture resources or JSON editing.
+
+## C005.1.1 conversation recording
+
+Open the editable Chat Reconstructed, MultiChat, Intellectual Conference and The Useless Messenger templates from New. The [local model walkthrough](PROGRAMMABLE_CONVERSATIONS.md#local-model-walkthrough) explains provider binding. Obtain owner authorization before each live run. No probe or inference occurs when opening a template.
+
+For recording, show the graph and open Conversation. In Chat Reconstructed, send two messages and show the streaming response. In MultiChat, send to all, then toggle Engineer and Inventor off and address Critic alone. Expand the long response and locate a source on the canvas. In Conference, submit the topic and follow the attributed discussion. In The Useless Messenger, submit the topic once and observe the automatic stop. Show Session details or Node Focus for execution evidence. Avoid private material in recordings.
+
+[Conversation captures](images/c00511/) use a deterministic loopback fixture. The [request trace](images/c00511/fixture-requests.json) contains fixture traffic. Run `CAPTURE_C00511=1 npm run test:e2e -- tests/e2e/conversation-polish.spec.ts` to recreate the captures with the production build. Live LM Studio responses and timings can differ.
+
+| Capture | View |
+|---|---|
+| [01](images/c00511/01-chat-turns.png) | Chat turns |
+| [02](images/c00511/02-chat-streaming.png) | Chat streaming |
+| [03](images/c00511/03-multichat-round.png) | MultiChat responses |
+| [04](images/c00511/04-critic-followup.png) | Critic-only follow-up |
+| [05](images/c00511/05-multichat-long-markdown.png) | Expanded Markdown |
+| [06](images/c00511/06-multichat-generating.png) | Sequential generation |
+| [07](images/c00511/07-conference.png) | Shared discussion |
+| [08](images/c00511/08-autonomous-running.png) | Autonomous discussion running |
+| [09](images/c00511/09-autonomous-completed.png) | Automatic completion |
+| [10](images/c00511/10-graph-navigation.png) | Locate on canvas |
+| [12](images/c00511/12-multichat-laptop.png) | Laptop layout |
