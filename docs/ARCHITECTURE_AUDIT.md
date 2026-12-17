@@ -4,7 +4,7 @@ Baseline f611a62. This is an implementation review. The documentation checkpoint
 
 ## Executive summary
 
-Thinking Circuits is a local, single-operator visual DAG workbench. A React Flow presentation edits a portable graph. Fastify validates and persists it in SQLite, and a sequential engine dispatches registered handlers against a frozen run snapshot. Explicit wires supply committed values. An OpenAI-compatible adapter handles bounded inference and streaming. The browser observes persisted events and snapshots. No live provider was used in this audit.
+SMYS Circuits is a local, single-operator visual DAG workbench. A React Flow presentation edits a portable graph. Fastify validates and persists it in SQLite, and a sequential engine dispatches registered handlers against a frozen run snapshot. Explicit wires supply committed values. An OpenAI-compatible adapter handles bounded inference and streaming. The browser observes persisted events and snapshots. No live provider was used in this audit.
 
 Controlled Amnesia and Context Laboratory have working fixture-backed paths. Human Interlock and Copium Detector remain product targets. The implementation supports reviewed source extensions and generic controls, with limits around custom UI and new capabilities. The next workspace slice needs a state ownership change before adding tabs.
 

@@ -3,5 +3,6 @@ import '@xyflow/react/dist/style.css';
 import 'katex/dist/katex.min.css';
 import './theme.css';
 import './circuit-layout.css';
+import './workspace-shell.css';
 import { Workspace } from '../pages/workbench/index.tsx';
 createRoot(document.getElementById('root')!).render(<Workspace />);

@@ -1,7 +1,6 @@
 import { createContext, useContext, useEffect, useRef } from 'react';
 import { Handle, Position, NodeResizer, useUpdateNodeInternals } from '@xyflow/react';
 import type { NodeProps, Node } from '@xyflow/react';
-import {NUMBER,BOOLEAN,SAMPLING_CONFIG,INFERENCE_OPTIONS} from '@circuits/contracts';
 import type { Attempt, CircuitNode, Manifest, NodeStatus, Provider, HumanAction, Interaction } from '@circuits/contracts';
 
 import {HumanInteraction} from '../../entities/human-interaction/index.tsx';
@@ -11,6 +10,7 @@ import {TypedField,NumberSlider} from '../../shared/config-editors/typed.tsx';
 import {MessagesEditor,DocumentsEditor} from '../../shared/config-editors/index.tsx';
 import {useSemanticZoom} from '../../shared/semantic-zoom/index.ts';
 import type {FocusTarget} from '../../shared/focus-target.ts';
+import {componentAccent,portClass,portHelp,compactTypeLabel} from '../../shared/component-presentation/index.ts';
 
 export type CircuitFlowNode = Node<{node:CircuitNode; manifest:Manifest; attempt?:Attempt; preview?:string; connected?:Record<string,string>; pinned?:boolean; earlier?:boolean; executionStatus?:NodeStatus; stale?:boolean; canRespond?:boolean; readOnly?:boolean; connectedOutputs?:string[]}, 'circuit'>;
 export const NodeControls = createContext<{
@@ -25,13 +25,6 @@ export const NodeControls = createContext<{
   reorder:(nodeId:string,edgeId:string,offset:number)=>void;
 }>({ update:()=>{}, resize:()=>{}, inspect:()=>{}, focus:()=>{}, providers:[], bindings:{}, selectProvider:()=>{}, portAction:()=>{}, configs:{},respond:async()=>{},promptLibrary:()=>{},ordered:{},reorder:()=>{} });
 
-function typeLabel(type:string) {
-  return type===NUMBER?'number':type===BOOLEAN?'boolean':type===SAMPLING_CONFIG?'sampling':type===INFERENCE_OPTIONS?'options':type;
-}
-function typeClass(type:string) {
-  return type===NUMBER?'type-number':type===BOOLEAN?'type-boolean':
-    type===SAMPLING_CONFIG || type===INFERENCE_OPTIONS?'type-generation':'type-'+type;
-}
 export const NODE_MIN={width:230,height:150};
 export function defaultNodeWidth(manifest:Manifest) {
   return manifest.behavior==='human' ? 340 : manifest.renderer==='markdown' ? 340 : manifest.capabilities.includes('llm') ? 300 : 260;
@@ -108,7 +101,7 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
   return <>
     <NodeResizer isVisible={selected && !data.readOnly} minWidth={NODE_MIN.width} minHeight={Math.max(NODE_MIN.height,32+Math.max(manifest.inputs.length,manifest.outputs.length)*12+80)} maxWidth={1000} maxHeight={1000}
       onResizeEnd={(_,p)=>resize(node.id,{width:p.width,height:p.height})}/>
-    <article data-category={manifest.category.toLowerCase()} data-short={short} data-readonly={!!data.readOnly} className={['circuit-card',accent,status,selected?'selected':'',overview?'overview-node':''].join(' ')}>
+    <article data-category={manifest.category.toLowerCase()} data-accent={componentAccent(manifest)} data-short={short} data-readonly={!!data.readOnly} className={['circuit-card',accent,status,selected?'selected':'',overview?'overview-node':''].join(' ')}>
       <header className="node-header" onDoubleClick={e=>{e.stopPropagation();focus(node.id);}}>
         <span className={'state-dot '+status} title={status} role="img" aria-label={'Status: '+status}/>
         <strong title={node.label}>{node.label}</strong>
@@ -116,16 +109,16 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
           onClick={e=>{e.stopPropagation();inspect(node.id);}}>···</button>
       </header>
       {!!(manifest.inputs.length || manifest.outputs.length) && <div className="port-bank">
-        <div className="port-column">{manifest.inputs.map(p=><div className={'port-row input-port '+(connected?.[p.id]?'port-connected':'')} key={p.id}>
-          <Handle type="target" position={Position.Left} id={p.id} className={typeClass(p.type)}/>
-          <button disabled={data.readOnly} className="port-button nodrag" title={p.id+' · '+p.type} aria-label={'Connect input '+node.label+' '+p.id}
-            onClick={()=>portAction(node.id,p.id,'input')}>{p.id.startsWith('param.')?p.id.slice(6):p.id}</button>{p.id!==p.type && <small>{typeLabel(p.type)}</small>}
+        <div className="port-column">{manifest.inputs.map(p=><div className={'port-row input-port '+portClass(p.type)+' '+(connected?.[p.id]?'port-connected':'')} key={p.id}>
+          <Handle type="target" position={Position.Left} id={p.id} className={portClass(p.type)}/>
+          <button disabled={data.readOnly} className="port-button nodrag" title={portHelp(p,'input',p.id.startsWith('param.'))} aria-label={'Connect input '+node.label+' '+p.id}
+            onClick={()=>portAction(node.id,p.id,'input')}>{p.id.startsWith('param.')?p.id.slice(6):p.id}</button>{p.id!==p.type && <small>{compactTypeLabel(p.type)}</small>}
         </div>)}</div>
-        <div className="port-column outgoing">{manifest.outputs.map(p=><div className={'port-row output-port '+(data.connectedOutputs?.includes(p.id)?'port-connected':'')} key={p.id}>
-          {p.id!==p.type && <small>{typeLabel(p.type)}</small>}
-          <button disabled={data.readOnly} className="port-button nodrag" title={p.id+' · '+p.type} aria-label={'Connect output '+node.label+' '+p.id}
+        <div className="port-column outgoing">{manifest.outputs.map(p=><div className={'port-row output-port '+portClass(p.type)+' '+(data.connectedOutputs?.includes(p.id)?'port-connected':'')} key={p.id}>
+          {p.id!==p.type && <small>{compactTypeLabel(p.type)}</small>}
+          <button disabled={data.readOnly} className="port-button nodrag" title={portHelp(p,'output')} aria-label={'Connect output '+node.label+' '+p.id}
             onClick={()=>portAction(node.id,p.id,'output')}>{p.id}</button>
-          <Handle type="source" position={Position.Right} id={p.id} className={typeClass(p.type)}/>
+          <Handle type="source" position={Position.Right} id={p.id} className={portClass(p.type)}/>
         </div>)}</div>
       </div>}
       <div className="card-content nodrag nowheel">

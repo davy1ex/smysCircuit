@@ -98,3 +98,11 @@ Node Focus, result navigation and comparison consume the existing graph and run 
 ## C003.9 inference controls
 
 Use the shared versioned numeric, Boolean, sampling and inference types. Keep provider dialect selection explicit and generation fields validated through the existing registry and adapter. The legacy output limit remains a ceiling. Parameter inputs are opt-in and use committed artifacts. Preserve local fallbacks, historical evidence and explicit provider authorization. See [Inference configuration](docs/INFERENCE_CONFIGURATION.md). Stop at C003.9 for owner acceptance. C003.10 requires separate approval.
+
+## Branding & Application Shell checkpoint
+
+Use the official name SMYS Circuits in user-facing material. Keep internal identifiers, stored data and workflow formats compatible. The desktop shell shares the existing canvas, execution state and Operator Dock. Node Library previews and discovery derive from the component registry and exact port compatibility. Store library preferences locally. Never execute a component while previewing or inspecting it. Stop before C003.10.
+
+## Component documentation acceptance
+
+Every new component must provide meaningful manifest metadata for its display name, description, category, version, author, searchable tags, usage examples, side effects and limitations. Describe each port and any fallback or configurable exposure. Include a documentation reference where available. Verify discovery, previews, search, registration and compatibility. Legacy definitions remain valid with visibly incomplete documentation until their authors supply it. Follow the [component contract](docs/COMPONENT_CONTRACT.md) and [development guide](docs/COMPONENT_DEVELOPMENT.md).

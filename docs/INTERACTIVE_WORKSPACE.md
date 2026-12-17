@@ -48,3 +48,7 @@ The [refinement comparison](images/c0038-comparison.png) shows two actual fixtur
 ## C003.9 controls
 
 Number and Boolean edit typed values. Sampling and Inference Settings use the same editors in Focus and the Operator Dock. Focus exposes declared parameter inputs and displays connected sources. Recorded generation can be opened in result comparison.
+
+## Desktop shell integration
+
+The Node Library and contextual Actions menu use the same editor state as Node Focus. Direct expansion controls remain on component cards. Library details and previews never create executable nodes. Use the canvas presentation selector to switch Graph and Monitor while retaining selection and viewport.

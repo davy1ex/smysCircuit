@@ -1,3 +1,4 @@
+import {openHistory,setPresentation} from './helpers.ts';
 import {test,expect} from '@playwright/test';
 import type {Page,APIRequestContext} from '@playwright/test';
 import type {Workflow,WorkflowRecord,Run,Provider} from '@circuits/contracts';
@@ -108,9 +109,9 @@ for(const example of ['intellectual-department','brain-gym','chatgpt-disassemble
         await editor.getByRole('button',{name:'Toggle operator dock'}).click();
         await assertGeometry(editor);
         await editor.getByRole('button',{name:'Close operator dock'}).click();
-        await editor.getByRole('button',{name:'Monitor Mode',exact:true}).click();
+        await setPresentation(editor,'monitor');
         await assertGeometry(editor);
-        await editor.getByRole('button',{name:'Exit Monitor Mode'}).click();
+        await setPresentation(editor,'graph');
       }
     });
   }
@@ -168,6 +169,7 @@ test('streaming, historical, failed and waiting states retain card geometry',asy
         await expect.poll(async()=>((await (await request.get('/api/workflows/'+id+'/runs')).json()) as Run[])[0]?.status).toBe('failed');
         await assertGeometry(editor);
         const runs=await (await request.get('/api/workflows/'+id+'/runs')).json() as Run[];
+        await openHistory(editor);
         await editor.getByLabel('Run history').selectOption(runs[1]!.id);
         await assertGeometry(editor);
         f.setMode('stream');
@@ -198,7 +200,7 @@ test('completed and stale content in constrained cards',async({page,request})=>{
     if(await editor.locator('.operator-dock').isVisible()) await editor.getByRole('button',{name:'Toggle operator dock'}).click();
     for(const name of ['Toggle node inspector','Toggle execution console']) {
       const toggle=editor.getByRole('button',{name});
-      if((await toggle.getAttribute('class'))?.includes('rail-active')) await toggle.click();
+      if(await toggle.getAttribute('aria-pressed')==='true') await toggle.click();
     }
     await page.waitForTimeout(500);
     if(process.env.CAPTURE_LAYOUT_BEFORE) await page.screenshot({path:'docs/images/layout-before-results.png'});

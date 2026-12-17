@@ -50,3 +50,11 @@ All registered components use the shared circuit shell and Node Focus. Supported
 | Inference Settings | core.inference-options@1.0.0 | Token limit, stop, effort and optional typed inputs |
 
 LLM Inference accepts optional sampling and options inputs. See [Inference configuration](INFERENCE_CONFIGURATION.md).
+
+## Node Library and metadata
+
+Open Nodes on the navigation rail. Preview is the default view. List and Preview, bookmarks and expanded categories are stored in the browser. Search matches names, IDs, categories, descriptions, tags and registered port types. Select a preview to add a node, or drag it onto the canvas. The details button opens usage, author, version, effects, limitations and port information without adding anything. Hover a port for its purpose and fallback.
+
+Drag a port into empty canvas space to discover compatible components. Choose a specific port to add and connect it. Configurable ports are labeled and are exposed only after the explicit selection. Compatibility uses the exact registered wire type. No conversion is inserted automatically.
+
+The [component contract](COMPONENT_CONTRACT.md#component-metadata-and-discovery) defines the metadata and legacy fallback. The [development guide](COMPONENT_DEVELOPMENT.md#document-and-verify-a-component) describes registration and acceptance. The source example is manually registered and is outside the default catalog.

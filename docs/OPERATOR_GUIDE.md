@@ -1,6 +1,6 @@
 # Operator guide
 
-Thinking Circuits operates a saved circuit from the same workspace used to build it. Start with [workflow demos](WORKFLOW_DEMOS.md) or open **Workflows → Examples**. Examples do not run on opening. Configure and bind a trusted provider before an authorized run.
+SMYS Circuits operates a saved circuit from the same workspace used to build it. Start with [workflow demos](WORKFLOW_DEMOS.md) or open **Workflows → Examples**. Examples do not run on opening. Configure and bind a trusted provider before an authorized run.
 
 ## Workspace surfaces
 
@@ -99,3 +99,11 @@ Open Node Focus from a component header or the Node tab. Previous and Next brows
 ## Generation controls
 
 Open Node Focus on a settings component to expose numeric or Boolean inputs. Connect a source on the canvas. Local values remain editable as fallbacks. Operator Dock input controls for these fields can be exposed explicitly. See [Inference configuration](INFERENCE_CONFIGURATION.md).
+
+## Desktop shell and Node Library
+
+Use the navigation rail for Workflows, Nodes, Prompts, Models, History and Operator. The tab strip creates, closes and switches workflows. Its overflow menu lists hidden tabs. Choose Graph or Monitor Mode in the canvas selector. The adjacent fullscreen button retains the current workflow and run.
+
+Open Nodes to browse the registry. Preview is the default and List is available for compact browsing. Search by description, tag, category or port type as well as name. Expand categories, bookmark components and open Details to inspect usage and limits. Click a component to add it or drag it to the desired canvas position. Drag a handle to empty canvas and select a compatible port to create a wire. Configurable inputs require the labeled exposure action.
+
+Select a node or frame and open Actions, or right-click it for contextual operations. The canvas bottom-right controls handle zoom, fit and technical tools. Workflow actions contains import and export. Pending human actions remain available through the Operator Dock.

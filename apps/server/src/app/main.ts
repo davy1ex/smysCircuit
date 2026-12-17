@@ -9,7 +9,7 @@ const { app, engine } = createApp({
   devOrigin: process.env.CIRCUITS_DEV === '1' ? 'http://127.0.0.1:5173' : undefined
 });
 await app.listen({ host:'127.0.0.1', port });
-console.log('Thinking Circuits listening on http://127.0.0.1:' + port);
+console.log('SMYS Circuits listening on http://127.0.0.1:' + port);
 let closing = false;
 for (const sig of ['SIGINT','SIGTERM'] as const) process.on(sig, () => {
   if (closing) return;

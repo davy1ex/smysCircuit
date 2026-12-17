@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Branding & Application Shell
+
+- Standardized the SMYS Circuits identity and introduced compact navigation, workflow tabs, contextual actions and canvas controls.
+- Added registry-derived visual and list component browsing, bookmarks, compatible connection discovery and component documentation.
+- Enriched built-in component metadata while retaining legacy definitions and local execution behavior.
+
 ### C003.9
 
 - Added typed Number, Boolean, Sampling Settings and Inference Settings sources.

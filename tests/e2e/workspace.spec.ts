@@ -1,3 +1,4 @@
+import {openActions,openWorkflowActions} from './helpers.ts';
 import { test, expect } from '@playwright/test';
 import type { Page, APIRequestContext } from '@playwright/test';
 import { readFileSync } from 'node:fs';
@@ -90,6 +91,7 @@ test('background run stays with its document and connected nodes paste into anot
     await nodes.nth(0).locator('.node-header').click();
     await nodes.nth(1).locator('.node-header').click({modifiers:['Shift']});
     await page.keyboard.press('Control+c');
+    await openActions(editor(page));
     await expect(editor(page).getByRole('button',{name:'Copy 2 nodes'})).toBeVisible();
     await select(page,b.definition.name);
     await page.keyboard.press('Control+v');
@@ -155,6 +157,7 @@ test('export and import open a new unbound document without history',async({page
   const source=await create(request,'WS portable',true);
   await page.goto('/');await open(page,source.definition.name);
   const download=page.waitForEvent('download');
+  await openWorkflowActions(page);
   await page.getByRole('button',{name:'Export',exact:true}).click();
   await page.getByRole('button',{name:'Download JSON'}).click();
   const path=await (await download).path();

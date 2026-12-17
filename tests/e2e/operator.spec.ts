@@ -1,3 +1,4 @@
+import {openActions} from './helpers.ts';
 import {test,expect} from '@playwright/test';
 import type {APIRequestContext,Page} from '@playwright/test';
 import type {Run,Workflow,WorkflowRecord} from '@circuits/contracts';
@@ -56,7 +57,7 @@ test('Brain Gym legacy workflow runs beside the canvas through human response an
     const op=dock(page);
     await expect(canvas).toBeVisible();
     expect(await viewport.getAttribute('style')).toBe(transform);
-    await canvas.locator('.react-flow__controls-fitview').click();
+    await visible(page).getByRole('button',{name:'Fit View'}).click();
     await expect(op.getByRole('textbox',{name:'Learning Topic'})).toBeVisible();
     await expect(op.getByText('System instructions')).toHaveCount(0);
     await op.getByRole('textbox',{name:'Learning Topic'}).fill('Linear equations');
@@ -97,6 +98,7 @@ test('Brain Gym legacy workflow runs beside the canvas through human response an
     const duplicate=await request.post('/api/workflows/'+brain.id+'/runs/'+waiting.id+'/interactions/'+interaction.id,{headers:{origin},data:{action:'submit',value:'again'}});
     expect(duplicate.ok()).toBeFalsy();
     await select(page,'evaluate');
+    await openActions(visible(page));
     await visible(page).getByRole('button',{name:'Inspect',exact:true}).click();
     await visible(page).getByRole('button',{name:'Raw',exact:true}).click();
     await expect(visible(page).locator('.inspector-content')).toContainText('Subtract 5 and divide by 3. x = 5.');

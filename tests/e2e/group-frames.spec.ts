@@ -1,3 +1,4 @@
+import {openActions,openWorkflowActions} from './helpers.ts';
 import {test,expect} from '@playwright/test';
 import type {Workflow,WorkflowRecord} from '@circuits/contracts';
 import {readFileSync} from 'node:fs';
@@ -22,6 +23,7 @@ test('group editing, persistence and cross-workflow clipboard',async({page,reque
   const editor=page.locator('.document-editor.visible');
   const headers=editor.locator('.node-header');
   await headers.nth(0).click();await headers.nth(1).click({modifiers:['Shift']});
+  await openActions(editor);
   await editor.getByRole('button',{name:'Group Selection'}).click();
   await expect(editor.locator('.group-header')).toBeVisible();
   await editor.getByLabel('Title',{exact:true}).fill('Input section');
@@ -47,6 +49,7 @@ test('group editing, persistence and cross-workflow clipboard',async({page,reque
     expect(after.x).toBeCloseTo(before.x+dx);expect(after.y).toBeCloseTo(before.y+dy);
   }
   await editor.locator('.group-header').click();
+  await openActions(editor);
   await editor.getByRole('button',{name:'Copy group'}).click();
   await open(b.definition.name);
   await expect(page.getByRole('tab',{name:b.definition.name,selected:true})).toBeVisible();
@@ -61,6 +64,7 @@ test('group editing, persistence and cross-workflow clipboard',async({page,reque
     await page.getByRole('button',{name:'Fit View'}).click();await page.waitForTimeout(500);
     await page.screenshot({path:'docs/images/c0036-group-copy.png'});
   }
+  await openWorkflowActions(page);
   await page.getByRole('button',{name:'Export',exact:true}).click();
   const download=page.waitForEvent('download');
   await page.getByRole('button',{name:'Download JSON'}).click();
@@ -68,6 +72,7 @@ test('group editing, persistence and cross-workflow clipboard',async({page,reque
   const exported=JSON.parse(readFileSync(path!,'utf8')) as Workflow;
   expect(exported.groups).toEqual(pasted.definition.groups);
   await editor.locator('.group-header').click();
+  await openActions(editor);
   await editor.getByRole('button',{name:'Ungroup'}).click();
   await expect(editor.locator('.group-header')).toHaveCount(0);
   await expect(editor.locator('.node-header')).toHaveCount(template.nodes.length+2);
@@ -99,11 +104,14 @@ test('empty frames support membership, resizing and fit',async({page,request})=>
   await page.mouse.down();await page.mouse.move(box!.x+box!.width/2+40,box!.y+box!.height/2+25,{steps:10});await page.mouse.up();
   await expect.poll(async()=>((await (await request.get('/api/workflows/'+w.id)).json()) as WorkflowRecord).definition.groups?.[0]?.size.width).toBeGreaterThan(600);
   await editor.locator('.node-header').first().click();
+  await openActions(editor);
   await editor.getByLabel('Move selection to group').selectOption({label:'Group Frame'});
   await expect.poll(async()=>((await (await request.get('/api/workflows/'+w.id)).json()) as WorkflowRecord).definition.groups?.[0]?.members.length).toBe(1);
   await editor.locator('.group-header').click();
+  await openActions(editor);
   await editor.getByRole('button',{name:'Fit to Contents'}).click();
   await editor.locator('.node-header').first().click();
+  await openActions(editor);
   await editor.getByRole('button',{name:'Remove from group'}).click();
   await expect.poll(async()=>((await (await request.get('/api/workflows/'+w.id)).json()) as WorkflowRecord).definition.groups?.[0]?.members.length).toBe(0);
 });

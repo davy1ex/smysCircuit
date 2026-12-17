@@ -1,3 +1,4 @@
+import {setPresentation} from './helpers.ts';
 import {test,expect} from '@playwright/test';
 import type {APIRequestContext,Page} from '@playwright/test';
 import type {Provider,Run,Workflow,WorkflowRecord} from '@circuits/contracts';
@@ -58,6 +59,9 @@ test('write, run, read, refine and compare stored results without extra calls',a
     await done(request,w.id);
     dialog=await focus(page,'llm');
     await expect(dialog).toContainText('First response');
+    const systemBox=await dialog.getByRole('textbox',{name:'LLM Inference System instructions'}).boundingBox();
+    const samplingBox=await dialog.getByRole('heading',{name:'Sampling parameters'}).boundingBox();
+    expect(systemBox && samplingBox && systemBox.y+systemBox.height<=samplingBox.y).toBeTruthy();
     await shot(page,'fullscreen-llm');
     await dialog.getByRole('textbox',{name:'LLM Inference System instructions'}).fill('Answer with counterexamples.');
     await dialog.getByRole('button',{name:'Close expanded view'}).click();
@@ -144,7 +148,7 @@ test('controlled comparison and monitoring use recorded fixture results',async({
     await shot(page,'department-working');
     const genesis=await create(request,'genesis-machine',f.endpoint,'ux-genesis');
     await open(page,genesis);
-    await page.getByRole('button',{name:'Monitor Mode',exact:true}).click();
+    await setPresentation(page,'monitor');
     await editor(page).getByRole('button',{name:'Fit View'}).click();
     await page.getByRole('button',{name:'Run',exact:true}).click();
     await expect(editor(page).locator('.monitor-stream').first()).toBeVisible();

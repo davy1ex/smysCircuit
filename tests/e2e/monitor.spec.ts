@@ -1,3 +1,4 @@
+import {setPresentation} from './helpers.ts';
 import {test,expect} from '@playwright/test';
 import type {Workflow,WorkflowRecord,Provider} from '@circuits/contracts';
 import {fixture} from '../fixtures/provider.ts';
@@ -19,24 +20,24 @@ test('monitoring preserves the running workflow and prevents graph edits',async(
     await expect(editor.locator('.group-header')).toHaveCount(5);
     await page.getByRole('button',{name:'Run',exact:true}).click();
     await expect(editor.locator('.circuit-card.running').first()).toBeVisible();
-    await page.getByRole('button',{name:'Monitor Mode',exact:true}).click();
-    await expect(editor.locator('.tool-rail')).toHaveCount(0);
+    await setPresentation(page,'monitor');
+    await expect(editor.locator('.workspace-rail')).toBeVisible();
     await expect(editor.locator('.react-flow__node-draggable')).toHaveCount(0);
     await expect(editor.locator('.monitor-status')).toContainText('running');
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
     await page.getByRole('region',{name:'Workflow library'}).locator('.workflow-open').filter({hasText:'Monitor other'}).click();
     await expect(page.getByRole('tab',{name:'Monitor other',selected:true})).toBeVisible();
-    await expect(page.getByRole('button',{name:'Monitor Mode',exact:true})).toBeVisible();
+    await expect(page.locator('select[aria-label="Canvas presentation"]:visible')).toHaveValue('graph');
     await expect(page.getByRole('button',{name:'Stop',exact:true})).toBeDisabled();
     await page.getByRole('tab',{name:'Monitor test',exact:true}).click();
     await expect(editor.locator('.monitor-status')).toContainText('running');
-    await page.getByRole('button',{name:'Exit Monitor Mode'}).click();
+    await setPresentation(page,'graph');
     await page.getByRole('button',{name:'Toggle operator dock'}).click();
     await expect(editor.getByRole('complementary',{name:'Operator dock'})).toBeVisible();
     expect((await (await request.get('/api/workflows/'+w.id+'/runs')).json()) as unknown[]).toHaveLength(1);
-    await page.getByRole('button',{name:'Monitor Mode',exact:true}).click();
+    await setPresentation(page,'monitor');
     await page.reload();
-    await expect(page.getByRole('button',{name:'Exit Monitor Mode'})).toBeVisible();
+    await expect(page.locator('select[aria-label="Canvas presentation"]:visible')).toHaveValue('monitor');
     await page.getByRole('button',{name:'Stop',exact:true}).first().click();
     await expect(editor.locator('.monitor-status')).toContainText('cancelled');
   } finally {await f.close();}
@@ -55,7 +56,7 @@ test('monitoring exposes human waiting and failure through the existing dock',as
     await page.getByRole('region',{name:'Workflow library'}).locator('.workflow-open').filter({hasText:'Monitor human'}).click();
     await expect(page.getByRole('tab',{name:'Monitor human',selected:true})).toBeVisible();
     const editor=page.locator('.document-editor.visible');
-    await editor.getByRole('button',{name:'Monitor Mode'}).click();
+    await setPresentation(editor,'monitor');
     await editor.getByRole('button',{name:'Run',exact:true}).click();
     await expect(editor.locator('.monitor-status')).toContainText('Waiting');
     const dock=editor.getByRole('complementary',{name:'Operator dock'});

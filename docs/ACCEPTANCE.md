@@ -142,7 +142,7 @@ For approval, open I Didn't Ask You To and test original approval and edited app
 
 ## C003.5.3 manual owner review
 
-1. Start the workbench with Node 24 using `npm run build && npm start`. Open [the workbench](http://127.0.0.1:4317).
+1. Start SMYS Circuits with Node 24 using `npm run build && npm start`. Open [SMYS Circuits](http://127.0.0.1:4317).
 2. In Providers, select the existing LM Studio profile. Expand Advanced · Runtime limits. Review the endpoint and model. For a starting configuration set 300 seconds, 120 seconds and leave maximum output tokens empty. Save.
 3. Open Hello Intelligence and bind the profile. Opening and saving make no inference call. When ready, explicitly authorize the single model call with Run. Observe streaming and the committed result, or inspect the diagnostic and uncommitted partial output if it fails.
 4. For a separately authorized cancellation check, run again and press Stop while streaming. Verify downstream nodes do not receive partial output. Review the Operator Dock, Inspector and execution events.
@@ -200,3 +200,15 @@ Run `npm run build` and `npm run test:e2e -- tests/e2e/layout-regression.spec.ts
 ## C003.9 owner review
 
 Follow the [manual LM Studio procedure](INFERENCE_CONFIGURATION.md#manual-lm-studio-verification). Check direct numeric editing and slider movement, optional port exposure, wire disable and fallback, three side-by-side results and historical generation comparison. Confirm editing never runs inference. Review keyboard and physical trackpad behavior on actual hardware.
+
+## Branding & Application Shell acceptance
+
+1. Open Hello Intelligence at 1280 × 800, 1440 × 900, 1920 × 1080 and 2560 × 1440. Check the brand, tab strip, navigation, execution controls and canvas. Open a wide and narrow Operator Dock and inspect the technical panels.
+2. Open several long-titled workflows. Use tab overflow, close and reopen a tab, and verify background execution indicators. Switch Graph and Monitor and check selection and viewport.
+3. Open Nodes. Search by description, tag, category and type. Collapse a category, bookmark a component, switch List and Preview, then reload. Inspect port help and Details without adding a node.
+4. Click to add and drag a component onto the canvas. Drag a compatible output into empty space and choose a component. Repeat with a configurable input and verify the explicit exposure. Incompatible types must remain unavailable.
+5. Right-click a node and review Run Node, Run Upstream, replay, pin, duplicate, copy, delete and group actions where applicable. Open Workflow actions for import and export.
+6. Review Intellectual Department, Genesis Machine, Brain Gym and Temperature Bench. Use local fixtures for automated evidence and obtain owner approval before any live calls. Check physical trackpad behavior and recording framing manually.
+7. Open an inference node in Node Focus. Check that the system editor, sampling controls and inference options remain separated when the configuration pane scrolls.
+
+See [shell screenshots](images/shell/) and [Node Library contract](COMPONENT_CONTRACT.md#component-metadata-and-discovery). Owner visual and hardware acceptance remain pending.

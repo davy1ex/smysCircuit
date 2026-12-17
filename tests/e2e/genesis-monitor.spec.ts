@@ -1,3 +1,4 @@
+import {setPresentation} from './helpers.ts';
 import {test,expect} from '@playwright/test';
 import type {Workflow,WorkflowRecord,Provider} from '@circuits/contracts';
 import {fixture} from '../fixtures/provider.ts';
@@ -17,8 +18,8 @@ test('Genesis monitoring shows real fixture streaming, stable inspection and com
     await page.getByRole('region',{name:'Workflow library'}).locator('.workflow-open').filter({hasText:graph.name}).click();
     await expect(page.getByRole('tab',{name:graph.name,selected:true,exact:true})).toBeVisible();
     const editor=page.locator('.document-editor.visible');
-    await editor.getByRole('button',{name:'Monitor Mode',exact:true}).click();
-    await expect(editor.getByRole('button',{name:'Exit Monitor Mode'})).toBeVisible();
+    await setPresentation(editor,'monitor');
+    await expect(editor.getByLabel('Canvas presentation')).toHaveValue('monitor');
     await page.getByRole('button',{name:'Fit View'}).click();
     await page.waitForTimeout(500);
     await expect(editor.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
@@ -27,11 +28,12 @@ test('Genesis monitoring shows real fixture streaming, stable inspection and com
     await page.getByRole('button',{name:'Run',exact:true}).click();
     await expect(editor.locator('.monitor-stream').first()).toBeVisible();
     await expect(editor.locator('.group-frame.running').first()).toBeVisible();
+    if(process.env.CAPTURE_SMYS_SHELL) await page.screenshot({path:'docs/images/shell/genesis-monitor.png'});
     if(process.env.CAPTURE_C0037) await page.screenshot({path:'docs/images/c0037-genesis-streaming.png'});
-    await page.getByRole('button',{name:'Exit Monitor Mode'}).click();
+    await setPresentation(page,'graph');
     await editor.getByRole('button',{name:'Toggle operator dock'}).click();
     if(process.env.CAPTURE_C0037) await page.screenshot({path:'docs/images/c0037-mode-switch.png'});
-    await page.getByRole('button',{name:'Monitor Mode',exact:true}).click();
+    await setPresentation(page,'monitor');
     await editor.getByRole('tab',{name:'Results',exact:true}).click();
     await expect(editor.locator('.monitor-status')).toContainText('succeeded',{timeout:30000});
     await expect(editor.locator('.monitor-status')).toContainText('8 calls started · 8 completed');

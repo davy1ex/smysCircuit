@@ -34,6 +34,8 @@ test('recording examples open independently with one local model selection and n
       await expect(editor.locator('.react-flow__node-circuit')).toHaveCount(template.nodes.length);
       await expect(editor.locator('.react-flow__edge')).toHaveCount(template.edges.length);
       const providerLabel=id==='hello-intelligence'?'LLM Inference provider':'Shared model provider';
+      const providerNode=template.nodes.find(n=>n.type===(id==='hello-intelligence'?'core.llm':'core.provider'));
+      if(providerNode) await editor.locator('.react-flow__node').filter({has:page.locator('.node-header strong',{hasText:providerNode.label})}).hover();
       await editor.getByRole('combobox',{name:providerLabel,exact:true}).selectOption({label:'layout-preview · fixture'});
       await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
       const bindings=await (await request.get('/api/workflows/'+workflowId+'/provider-bindings')).json();

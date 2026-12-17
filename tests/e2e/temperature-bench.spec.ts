@@ -66,7 +66,8 @@ test('Temperature Bench edits typed inputs, inspects requests and compares histo
     await done(request,w.id,1);
     expect(f.requests).toHaveLength(3);
     expect(f.requests.map(r=>r.body.temperature).sort()).toEqual([0.1,0.5,1].sort());
-    await page.getByRole('button',{name:'Toggle execution console'}).click();
+    const consoleToggle=page.getByRole('button',{name:'Toggle execution console'});
+    if(await consoleToggle.getAttribute('aria-pressed')==='true') await consoleToggle.click();
     await page.locator('.document-editor.visible').getByRole('button',{name:'Fit View'}).click();
     await page.waitForTimeout(500);
     await shot(page,'bench');
