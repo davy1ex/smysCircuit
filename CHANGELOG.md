@@ -127,3 +127,7 @@ Added validated structured inference, typed logic, conditional routing, bounded 
 ## C003.10.1 — Adaptive human interaction
 
 Added workflow-defined human actions, structured results, shared interaction presentation and explicit state operations. Added Brain Gym v3 and Adaptive Interview portable examples. See [Adaptive interaction](docs/ADAPTIVE_INTERACTION.md).
+
+## C003.10.1 — Live acceptance correction
+
+Corrected the Brain Gym v3 and Adaptive Interview compositions. Both use a single input with Continue and End session, interpret mixed intentions, and carry accepted language changes into subsequent presentations. The canonical exercise and numeric criterion remain explicit. Adaptive Interview now requires a configured provider for interpretation and presentation. The generic action contract remains configurable.

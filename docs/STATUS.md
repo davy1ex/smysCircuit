@@ -495,3 +495,20 @@ The first full browser run exposed a library selector ambiguity and a result-key
 The initial local test environment denied loopback connections with EPERM. The authorized test run succeeded. Browser review also exposed a Node Focus spacing issue, corrected and covered by the final browser regression. The default browser run skips only the opt-in branding capture described above.
 
 [Adaptive interaction](ADAPTIVE_INTERACTION.md) documents the contracts and limits. [Acceptance](ACCEPTANCE.md#c003101-adaptive-interaction) links screenshots, execution traces and the manual LM Studio procedure. Live model quality, LM Studio interoperability and physical trackpad behavior await owner verification.
+
+## C003.10.1 — Live acceptance correction
+
+**IMPLEMENTED / OWNER REVIEW PENDING.** Node 24.24.0 on macOS. No live inference or provider probe was performed.
+
+| Command | Actual result |
+|---|---|
+| `npm ci --offline` | PASS, 327 packages, zero vulnerabilities. npm warned about esbuild and fsevents install scripts. |
+| `npm run check` | PASS, lint, typecheck and 91 unit, integration and architecture tests. |
+| `npm run build` | PASS, existing Vite chunk-size warning. |
+| `CAPTURE_C003101_CORRECTION=1 node --import tsx --test tests/integration/adaptive-interaction.test.ts` | PASS, 8 tests. Captured the corrected tutor and interview requests and state transitions. |
+| `CAPTURE_C003101=1 npm run test:e2e -- tests/e2e/adaptive-interaction.spec.ts` | PASS, 3 production browser tests. Captured the simplified interaction and inspected the Russian task and interview focus. |
+| `npm run test:e2e -- --max-failures=5` | Final run PASS, 78 passed and 1 opt-in branding capture skipped. |
+
+The first full browser run had one timeout in the unrelated controlled comparison and monitoring test while other checks were running. That test passed in isolation and the full suite passed on repetition without concurrent checks. The skipped branding capture refreshes existing recording images.
+
+[Diagnosis](C003_10_1_LIVE_DIAGNOSIS.md) records the observed owner interaction and the correction. Live classification, translation fidelity, reasoning quality and physical trackpad behavior await owner verification. Adaptive Interview now requires a configured provider. No later slice has started.

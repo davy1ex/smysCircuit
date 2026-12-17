@@ -106,7 +106,7 @@ function AdaptiveHumanInteraction({interaction,spec,history=[],onAction,focused=
       className={action.presentation==='primary'?'human-primary':action.presentation==='danger'?'human-danger':''}
       title={action.description} disabled={sending || !action.enabled || [...spec.fields.filter(f=>f.required).map(f=>f.id),...action.requiredFields].some(id=>!values[id]?.trim())}
       onClick={()=>void send({action:'choose',id:action.id,values})}>{action.label}</button>)}
-      <button disabled={sending} onClick={()=>void send({action:'cancel'})}>Cancel run</button>
+      {spec.showCancel!==false && <button disabled={sending} onClick={()=>void send({action:'cancel'})}>Cancel run</button>}
     </div>
     {error && <p role="alert" className="status-error">{error}</p>}
   </section>;

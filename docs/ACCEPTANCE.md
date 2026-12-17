@@ -229,24 +229,16 @@ Run the fixture evidence with `CAPTURE_C00310=1 npm test` and `CAPTURE_C00310=1 
 
 Owner review remains pending. Automated captures use a deterministic loopback fixture and do not establish live model quality.
 
-1. Open New → Brain Gym v3 — Adaptive Tutor. Select a configured trusted provider and run. The initial task appears in the Operator Dock.
-2. Enter 9 and choose Check answer. Inspect corrective feedback. Enter x = 5 and check again to review the request for reasoning.
-3. Request a hint and clarification. Expand Session state and confirm that answers remain at two while assistance increases.
-4. Enter a language change and choose Interpret free text. Confirm the next task and feedback use the accepted language. Submit unrelated text and confirm the answer count stays unchanged.
-5. Submit a correct answer with reasoning. Inspect the final state and previous interactions. On a new run choose End session and inspect the termination reason.
-6. Reduce the workflow model-call budget and request assistance after the budget is used. Confirm the run becomes limited. Restart the server during a pending interaction and confirm the same request returns without another upstream call.
-7. Open Adaptive Interview. Record an answer, correct it, clarify, continue and end. Inspect the structured summary. Check canvas navigation, Node Focus, dock resizing, keyboard access, long content, switching workflows and reload.
-8. Export and import both examples. Verify that local provider bindings and run history do not travel with the definition.
+1. Open New → Brain Gym v3 — Adaptive Tutor. Bind a configured trusted provider. Obtain owner approval for the destination, input and maximum 17 calls before running.
+2. Enter `пиши на русском и поясни вопрос` and choose Continue. Confirm that the next task and useful clarification are in Russian and retain the original equation. Expand Session state and verify the language is Russian.
+3. Ask another clarification. Confirm that the next request still uses Russian and that answer attempts have not increased. Submit an answer with reasoning and a hint request together. Inspect the independent counters.
+4. Submit a correct answer with reasoning. Inspect the final state. In a separate run choose End session and confirm no further model call occurs.
+5. Reduce the model-call budget and confirm the run stops when exhausted. Restart the server during a pending interaction and confirm the same request returns without another upstream call.
+6. Open Adaptive Interview and bind a trusted provider. Obtain approval for up to 20 calls. Request a language change and clarification, answer and advance, correct the first answer, then answer the second question. Inspect the summary.
+7. Check canvas navigation, Node Focus, dock resizing, keyboard access, long content, switching workflows and reload. The input, Continue and End session remain available. History and state start collapsed.
+8. Export and import both examples. Local provider bindings and run history must not travel with the definition.
 
-For manual LM Studio acceptance, configure a local OpenAI-compatible endpoint and select its model. Obtain owner approval for the exact provider, input and call limit before running. Verify generation, classification, feedback and reasoning with the actual model. Record observed requests and limitations. No live inference or probe was performed for this checkpoint.
-
-### Fixture evidence
-
-[Initial desktop](images/c003101/01-initial-desktop.png) · [Correction](images/c003101/02-correction-laptop.png) · [Incomplete reasoning](images/c003101/05-incomplete-reasoning.png) · [Hint](images/c003101/06-hint.png) · [Clarification](images/c003101/07-clarification.png) · [Language](images/c003101/03-language-and-counters.png) · [Off-topic](images/c003101/08-off-topic.png) · [Completed](images/c003101/09-completed.png) · [Interview](images/c003101/04-interview.png)
-
-[Pending and result trace](images/c003101/tutor-trace.json) · [Interview trace](images/c003101/interview-trace.json) · [Termination and budget](images/c003101/budget-and-termination.json)
-
-[Session counters](images/c003101/10-session-counters.png) · [Interview Node Focus](images/c003101/11-interview-focus.png)
+The corrected [tutor trace](images/c003101/correction-tutor-trace.json) and [interview trace](images/c003101/correction-interview-trace.json) use deterministic loopback fixtures. Review the [Russian task](images/c003101/correction-tutor-russian.png) and [interview focus](images/c003101/correction-interview-focus.png). Earlier C003.10.1 evidence below records the previous action-based examples.
 
 ### Manual LM Studio procedure
 
@@ -254,4 +246,4 @@ For manual LM Studio acceptance, configure a local OpenAI-compatible endpoint an
 2. In SMYS Circuits configure the local OpenAI-compatible provider with that URL, the model identifier and the appropriate LM Studio dialect. Review the trust destination and generation settings.
 3. Obtain owner approval for the destination, exact exercise input and maximum of 17 calls before running Brain Gym v3. Opening the example does not call the provider.
 4. Run once. Check the generated exercise, submit an incorrect answer, request a hint, then enter a correct answer with reasoning. Inspect the observed feedback, classification, call count and final state. Record any malformed output or timeouts. Do not retry automatically.
-5. On a separate approved run, request a language change and submit off-topic text. Compare actual behavior with the deterministic evidence. Record the model and observed limitations without recording credentials.
+5. On a separate approved run, request a language change and clarification in the same submission, then submit off-topic text. Compare actual behavior with the deterministic evidence. Record the model and observed limitations without recording credentials.

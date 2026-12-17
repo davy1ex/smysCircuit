@@ -81,7 +81,7 @@ The registry also exposes the versioned core.structured-json@1.0.0 type. Existin
 
 | Type | Ports and behavior |
 |---|---|
-| `core.adaptive-interaction` | Structured spec and optional task, feedback and state → structured choice result. Suspends for a validated workflow-defined action. Optional configuration selects visible state fields and progress. |
+| `core.adaptive-interaction` | Structured spec and optional task, feedback and state → structured choice result. Suspends for a validated workflow-defined action. Optional configuration selects visible state fields and progress. The spec can hide the redundant Cancel run button with `showCancel` while retaining workspace Stop. |
 | `core.structured-to-text` | Structured data → serialized text. Includes the entire input. |
 | `core.text-equals` | Text → Boolean equality against a configured literal. Case sensitive. |
 | `core.object-update` | Structured state and optional event, patch and Boolean match → updated structured state. Applies bounded ordered scalar rules. |

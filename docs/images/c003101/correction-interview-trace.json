@@ -1,0 +1,839 @@
+{
+  "source": "Deterministic loopback fixture; observed execution and provider requests",
+  "status": "succeeded",
+  "calls": 8,
+  "final": {
+    "questionOne": "What are you trying to achieve?",
+    "questionTwo": "How would you recognize success?",
+    "canonicalTask": "How would you recognize success?",
+    "task": "Как вы поймёте, что достигли успеха?",
+    "feedback": "Спасибо.",
+    "language": "Russian",
+    "step": 2,
+    "answerOne": "Создать интервью",
+    "answerTwo": "Есть результат",
+    "interactions": 4,
+    "answers": 2,
+    "incorrect": 0,
+    "assistance": 1,
+    "endNote": "",
+    "done": true,
+    "reason": "interview completed"
+  },
+  "requests": [
+    {
+      "input": "{\n  \"questionOne\": \"What are you trying to achieve?\",\n  \"questionTwo\": \"How would you recognize success?\",\n  \"canonicalTask\": \"What are you trying to achieve?\",\n  \"task\": \"What are you trying to achieve?\",\n  \"feedback\": \"\",\n  \"language\": \"English\",\n  \"step\": 1,\n  \"answerOne\": \"\",\n  \"answerTwo\": \"\",\n  \"interactions\": 0,\n  \"answers\": 0,\n  \"incorrect\": 0,\n  \"assistance\": 0,\n  \"endNote\": \"\",\n  \"done\": false,\n  \"reason\": \"\"\n}\n\n{\n  \"action\": \"continue\",\n  \"values\": {\n    \"text\": \"Пиши на русском и уточни вопрос\"\n  },\n  \"text\": \"Пиши на русском и уточни вопрос\",\n  \"interactionId\": \"6c395947-f357-44d8-9431-37107ef4d377\"\n}"
+    },
+    {
+      "input": "{\n  \"questionOne\": \"What are you trying to achieve?\",\n  \"questionTwo\": \"How would you recognize success?\",\n  \"canonicalTask\": \"What are you trying to achieve?\",\n  \"task\": \"What are you trying to achieve?\",\n  \"feedback\": \"\",\n  \"language\": \"English\",\n  \"step\": 1,\n  \"answerOne\": \"\",\n  \"answerTwo\": \"\",\n  \"interactions\": 0,\n  \"answers\": 0,\n  \"incorrect\": 0,\n  \"assistance\": 0,\n  \"endNote\": \"\",\n  \"done\": false,\n  \"reason\": \"\"\n}\n\n{\n  \"hasAnswer\": false,\n  \"answer\": \"\",\n  \"assistance\": \"clarify\",\n  \"language\": \"Russian\",\n  \"difficulty\": \"\",\n  \"topic\": \"\",\n  \"changeLanguage\": true,\n  \"changeDifficulty\": false,\n  \"changeTopic\": false,\n  \"advance\": false,\n  \"correctPrior\": false,\n  \"end\": false,\n  \"offTopic\": false,\n  \"directEnd\": false\n}\n\n{\n  \"action\": \"continue\",\n  \"values\": {\n    \"text\": \"Пиши на русском и уточни вопрос\"\n  },\n  \"text\": \"Пиши на русском и уточни вопрос\",\n  \"interactionId\": \"6c395947-f357-44d8-9431-37107ef4d377\"\n}"
+    },
+    {
+      "input": "{\n  \"questionOne\": \"What are you trying to achieve?\",\n  \"questionTwo\": \"How would you recognize success?\",\n  \"canonicalTask\": \"What are you trying to achieve?\",\n  \"task\": \"Что вы хотите достичь?\",\n  \"feedback\": \"Опишите желаемый результат.\",\n  \"language\": \"Russian\",\n  \"step\": 1,\n  \"answerOne\": \"\",\n  \"answerTwo\": \"\",\n  \"interactions\": 1,\n  \"answers\": 0,\n  \"incorrect\": 0,\n  \"assistance\": 1,\n  \"endNote\": \"\",\n  \"done\": false,\n  \"reason\": \"\"\n}\n\n{\n  \"action\": \"continue\",\n  \"values\": {\n    \"text\": \"Создать схему. Перейдём дальше.\"\n  },\n  \"text\": \"Создать схему. Перейдём дальше.\",\n  \"interactionId\": \"a6b04b2c-5965-485d-b035-2ecfaf7ec6be\"\n}"
+    },
+    {
+      "input": "{\n  \"questionOne\": \"What are you trying to achieve?\",\n  \"questionTwo\": \"How would you recognize success?\",\n  \"canonicalTask\": \"What are you trying to achieve?\",\n  \"task\": \"Что вы хотите достичь?\",\n  \"feedback\": \"Опишите желаемый результат.\",\n  \"language\": \"Russian\",\n  \"step\": 1,\n  \"answerOne\": \"\",\n  \"answerTwo\": \"\",\n  \"interactions\": 1,\n  \"answers\": 0,\n  \"incorrect\": 0,\n  \"assistance\": 1,\n  \"endNote\": \"\",\n  \"done\": false,\n  \"reason\": \"\"\n}\n\n{\n  \"hasAnswer\": true,\n  \"answer\": \"Создать схему\",\n  \"assistance\": \"none\",\n  \"language\": \"\",\n  \"difficulty\": \"\",\n  \"topic\": \"\",\n  \"changeLanguage\": false,\n  \"changeDifficulty\": false,\n  \"changeTopic\": false,\n  \"advance\": true,\n  \"correctPrior\": false,\n  \"end\": false,\n  \"offTopic\": false,\n  \"directEnd\": false\n}\n\n{\n  \"action\": \"continue\",\n  \"values\": {\n    \"text\": \"Создать схему. Перейдём дальше.\"\n  },\n  \"text\": \"Создать схему. Перейдём дальше.\",\n  \"interactionId\": \"a6b04b2c-5965-485d-b035-2ecfaf7ec6be\"\n}"
+    },
+    {
+      "input": "{\n  \"questionOne\": \"What are you trying to achieve?\",\n  \"questionTwo\": \"How would you recognize success?\",\n  \"canonicalTask\": \"How would you recognize success?\",\n  \"task\": \"Как вы поймёте, что достигли успеха?\",\n  \"feedback\": \"Ответ записан.\",\n  \"language\": \"Russian\",\n  \"step\": 2,\n  \"answerOne\": \"Создать схему\",\n  \"answerTwo\": \"\",\n  \"interactions\": 2,\n  \"answers\": 1,\n  \"incorrect\": 0,\n  \"assistance\": 1,\n  \"endNote\": \"\",\n  \"done\": false,\n  \"reason\": \"\"\n}\n\n{\n  \"action\": \"continue\",\n  \"values\": {\n    \"text\": \"Исправь первый ответ на «Создать интервью»\"\n  },\n  \"text\": \"Исправь первый ответ на «Создать интервью»\",\n  \"interactionId\": \"68bba775-ab7f-4c66-8c44-d00917421a93\"\n}"
+    },
+    {
+      "input": "{\n  \"questionOne\": \"What are you trying to achieve?\",\n  \"questionTwo\": \"How would you recognize success?\",\n  \"canonicalTask\": \"How would you recognize success?\",\n  \"task\": \"Как вы поймёте, что достигли успеха?\",\n  \"feedback\": \"Ответ записан.\",\n  \"language\": \"Russian\",\n  \"step\": 2,\n  \"answerOne\": \"Создать схему\",\n  \"answerTwo\": \"\",\n  \"interactions\": 2,\n  \"answers\": 1,\n  \"incorrect\": 0,\n  \"assistance\": 1,\n  \"endNote\": \"\",\n  \"done\": false,\n  \"reason\": \"\"\n}\n\n{\n  \"hasAnswer\": false,\n  \"answer\": \"Создать интервью\",\n  \"assistance\": \"none\",\n  \"language\": \"\",\n  \"difficulty\": \"\",\n  \"topic\": \"\",\n  \"changeLanguage\": false,\n  \"changeDifficulty\": false,\n  \"changeTopic\": false,\n  \"advance\": false,\n  \"correctPrior\": true,\n  \"end\": false,\n  \"offTopic\": false,\n  \"directEnd\": false\n}\n\n{\n  \"action\": \"continue\",\n  \"values\": {\n    \"text\": \"Исправь первый ответ на «Создать интервью»\"\n  },\n  \"text\": \"Исправь первый ответ на «Создать интервью»\",\n  \"interactionId\": \"68bba775-ab7f-4c66-8c44-d00917421a93\"\n}"
+    },
+    {
+      "input": "{\n  \"questionOne\": \"What are you trying to achieve?\",\n  \"questionTwo\": \"How would you recognize success?\",\n  \"canonicalTask\": \"How would you recognize success?\",\n  \"task\": \"Как вы поймёте, что достигли успеха?\",\n  \"feedback\": \"Первый ответ исправлен.\",\n  \"language\": \"Russian\",\n  \"step\": 2,\n  \"answerOne\": \"Создать интервью\",\n  \"answerTwo\": \"\",\n  \"interactions\": 3,\n  \"answers\": 1,\n  \"incorrect\": 0,\n  \"assistance\": 1,\n  \"endNote\": \"\",\n  \"done\": false,\n  \"reason\": \"\"\n}\n\n{\n  \"action\": \"continue\",\n  \"values\": {\n    \"text\": \"Есть результат. Закончим.\"\n  },\n  \"text\": \"Есть результат. Закончим.\",\n  \"interactionId\": \"dd64002b-f3bf-4995-8b4e-ff875d3be41f\"\n}"
+    },
+    {
+      "input": "{\n  \"questionOne\": \"What are you trying to achieve?\",\n  \"questionTwo\": \"How would you recognize success?\",\n  \"canonicalTask\": \"How would you recognize success?\",\n  \"task\": \"Как вы поймёте, что достигли успеха?\",\n  \"feedback\": \"Первый ответ исправлен.\",\n  \"language\": \"Russian\",\n  \"step\": 2,\n  \"answerOne\": \"Создать интервью\",\n  \"answerTwo\": \"\",\n  \"interactions\": 3,\n  \"answers\": 1,\n  \"incorrect\": 0,\n  \"assistance\": 1,\n  \"endNote\": \"\",\n  \"done\": false,\n  \"reason\": \"\"\n}\n\n{\n  \"hasAnswer\": true,\n  \"answer\": \"Есть результат\",\n  \"assistance\": \"none\",\n  \"language\": \"\",\n  \"difficulty\": \"\",\n  \"topic\": \"\",\n  \"changeLanguage\": false,\n  \"changeDifficulty\": false,\n  \"changeTopic\": false,\n  \"advance\": true,\n  \"correctPrior\": false,\n  \"end\": false,\n  \"offTopic\": false,\n  \"directEnd\": false\n}\n\n{\n  \"action\": \"continue\",\n  \"values\": {\n    \"text\": \"Есть результат. Закончим.\"\n  },\n  \"text\": \"Есть результат. Закончим.\",\n  \"interactionId\": \"dd64002b-f3bf-4995-8b4e-ff875d3be41f\"\n}"
+    }
+  ],
+  "transitions": [
+    {
+      "node": "human",
+      "iteration": 1,
+      "output": {
+        "result": {
+          "type": "core.structured-json@1.0.0",
+          "value": {
+            "action": "continue",
+            "values": {
+              "text": "Пиши на русском и уточни вопрос"
+            },
+            "text": "Пиши на русском и уточни вопрос",
+            "interactionId": "6c395947-f357-44d8-9431-37107ef4d377"
+          },
+          "id": "b12fa538-099f-4e62-984f-ee6b2e3e785e",
+          "source": {
+            "nodeId": "human",
+            "port": "result",
+            "runId": "9ab04be2-7a37-47f2-9b11-fcffbdeadb88",
+            "attemptId": "762e819e-fd6f-4369-aca5-7949bfd8ea88",
+            "loopId": "interview-loop",
+            "iteration": 1
+          },
+          "metadata": {
+            "sensitivity": "normal",
+            "derivedFrom": [
+              "50d5ea55-3bb8-4b70-af08-4fd912d508b3",
+              "d8bc16ca-ee65-4d86-a219-6ccd6f959685",
+              "ab7b70f0-06ad-4a78-8c26-26c26ebf2a35",
+              "5a08044b-9c99-40e7-a216-4cd06cff574c"
+            ]
+          }
+        }
+      },
+      "action": {
+        "action": "choose",
+        "id": "continue",
+        "values": {
+          "text": "Пиши на русском и уточни вопрос"
+        }
+      },
+      "specification": {
+        "title": "Adaptive Interview",
+        "task": "What are you trying to achieve?",
+        "showCancel": false,
+        "feedback": "",
+        "progress": {
+          "current": 1,
+          "total": 2,
+          "label": "Question"
+        },
+        "state": {
+          "language": "English",
+          "step": 1,
+          "interactions": 0
+        },
+        "fields": [
+          {
+            "id": "text",
+            "label": "Your input",
+            "required": false,
+            "placeholder": "Answer, ask a question or change a preference",
+            "maxLength": 20000
+          }
+        ],
+        "actions": [
+          {
+            "id": "continue",
+            "label": "Continue",
+            "enabled": true,
+            "requiredFields": [
+              "text"
+            ],
+            "presentation": "primary"
+          },
+          {
+            "id": "end",
+            "label": "End session",
+            "enabled": true,
+            "requiredFields": [],
+            "presentation": "danger"
+          }
+        ]
+      }
+    },
+    {
+      "node": "classify",
+      "iteration": 1,
+      "output": {
+        "result": {
+          "type": "core.structured-json@1.0.0",
+          "value": {
+            "hasAnswer": false,
+            "answer": "",
+            "assistance": "clarify",
+            "language": "Russian",
+            "difficulty": "",
+            "topic": "",
+            "changeLanguage": true,
+            "changeDifficulty": false,
+            "changeTopic": false,
+            "advance": false,
+            "correctPrior": false,
+            "end": false,
+            "offTopic": false
+          },
+          "id": "7efceb58-1c5b-449e-9f0e-0fe8c8850c45",
+          "source": {
+            "nodeId": "classify",
+            "port": "result",
+            "runId": "9ab04be2-7a37-47f2-9b11-fcffbdeadb88",
+            "attemptId": "d86007b0-6203-43c0-8fa6-fe2f3ca0c8c0",
+            "loopId": "interview-loop",
+            "iteration": 1
+          },
+          "metadata": {
+            "sensitivity": "normal",
+            "derivedFrom": [
+              "85e87df2-e4f0-45f8-9261-c5c52d5721b6"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "node": "evaluate",
+      "iteration": 1,
+      "output": {
+        "result": {
+          "type": "core.structured-json@1.0.0",
+          "value": {
+            "task": "Что вы хотите достичь?",
+            "feedback": "Опишите желаемый результат.",
+            "acceptLanguage": true
+          },
+          "id": "159d26be-d6ce-4a7a-9111-473fa8c42fde",
+          "source": {
+            "nodeId": "evaluate",
+            "port": "result",
+            "runId": "9ab04be2-7a37-47f2-9b11-fcffbdeadb88",
+            "attemptId": "859d3dba-c3db-4575-a96a-d67b693161b6",
+            "loopId": "interview-loop",
+            "iteration": 1
+          },
+          "metadata": {
+            "sensitivity": "normal",
+            "derivedFrom": [
+              "8c9c227d-6be3-4ba3-b183-e24e673f011e"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "node": "update",
+      "iteration": 1,
+      "output": {
+        "result": {
+          "type": "core.structured-json@1.0.0",
+          "value": {
+            "questionOne": "What are you trying to achieve?",
+            "questionTwo": "How would you recognize success?",
+            "canonicalTask": "What are you trying to achieve?",
+            "task": "Что вы хотите достичь?",
+            "feedback": "Опишите желаемый результат.",
+            "language": "Russian",
+            "step": 1,
+            "answerOne": "",
+            "answerTwo": "",
+            "interactions": 1,
+            "answers": 0,
+            "incorrect": 0,
+            "assistance": 1,
+            "endNote": "",
+            "done": false,
+            "reason": ""
+          },
+          "id": "1b1443b0-fc1b-49fc-9a64-e70e04773dcf",
+          "source": {
+            "nodeId": "update",
+            "port": "result",
+            "runId": "9ab04be2-7a37-47f2-9b11-fcffbdeadb88",
+            "attemptId": "6b834ad5-c552-423a-a523-aba04ff4ca9c",
+            "loopId": "interview-loop",
+            "iteration": 1
+          },
+          "metadata": {
+            "sensitivity": "normal",
+            "derivedFrom": [
+              "d8bc16ca-ee65-4d86-a219-6ccd6f959685",
+              "7c2ad312-3527-45be-ad9e-882d4db59b14",
+              "db76b1fe-3a7b-44a8-bcb5-8c200156e7c3"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "node": "human",
+      "iteration": 2,
+      "output": {
+        "result": {
+          "type": "core.structured-json@1.0.0",
+          "value": {
+            "action": "continue",
+            "values": {
+              "text": "Создать схему. Перейдём дальше."
+            },
+            "text": "Создать схему. Перейдём дальше.",
+            "interactionId": "a6b04b2c-5965-485d-b035-2ecfaf7ec6be"
+          },
+          "id": "ffde4076-49d2-4af3-a5e5-3ba9af74a9a8",
+          "source": {
+            "nodeId": "human",
+            "port": "result",
+            "runId": "9ab04be2-7a37-47f2-9b11-fcffbdeadb88",
+            "attemptId": "a2bdf2f1-8a29-4c5c-bc35-f97abc99fe50",
+            "loopId": "interview-loop",
+            "iteration": 2
+          },
+          "metadata": {
+            "sensitivity": "normal",
+            "derivedFrom": [
+              "50d5ea55-3bb8-4b70-af08-4fd912d508b3",
+              "9fffc96e-72a0-4080-bc8b-98bf0e3b1a23",
+              "29e7a1d5-ae22-4a8d-82fb-4cad6b64b963",
+              "23c0abe8-8ad5-4620-8780-19e3bff05ff3"
+            ]
+          }
+        }
+      },
+      "action": {
+        "action": "choose",
+        "id": "continue",
+        "values": {
+          "text": "Создать схему. Перейдём дальше."
+        }
+      },
+      "specification": {
+        "title": "Adaptive Interview",
+        "task": "Что вы хотите достичь?",
+        "showCancel": false,
+        "feedback": "Опишите желаемый результат.",
+        "progress": {
+          "current": 1,
+          "total": 2,
+          "label": "Question"
+        },
+        "state": {
+          "language": "Russian",
+          "step": 1,
+          "interactions": 1
+        },
+        "fields": [
+          {
+            "id": "text",
+            "label": "Your input",
+            "required": false,
+            "placeholder": "Answer, ask a question or change a preference",
+            "maxLength": 20000
+          }
+        ],
+        "actions": [
+          {
+            "id": "continue",
+            "label": "Continue",
+            "enabled": true,
+            "requiredFields": [
+              "text"
+            ],
+            "presentation": "primary"
+          },
+          {
+            "id": "end",
+            "label": "End session",
+            "enabled": true,
+            "requiredFields": [],
+            "presentation": "danger"
+          }
+        ]
+      }
+    },
+    {
+      "node": "classify",
+      "iteration": 2,
+      "output": {
+        "result": {
+          "type": "core.structured-json@1.0.0",
+          "value": {
+            "hasAnswer": true,
+            "answer": "Создать схему",
+            "assistance": "none",
+            "language": "",
+            "difficulty": "",
+            "topic": "",
+            "changeLanguage": false,
+            "changeDifficulty": false,
+            "changeTopic": false,
+            "advance": true,
+            "correctPrior": false,
+            "end": false,
+            "offTopic": false
+          },
+          "id": "5e7fbeb7-e1aa-4db3-9493-6d5f24843817",
+          "source": {
+            "nodeId": "classify",
+            "port": "result",
+            "runId": "9ab04be2-7a37-47f2-9b11-fcffbdeadb88",
+            "attemptId": "91c44ca8-7ef8-45fe-a8fe-2d33c3a1e017",
+            "loopId": "interview-loop",
+            "iteration": 2
+          },
+          "metadata": {
+            "sensitivity": "normal",
+            "derivedFrom": [
+              "71af1c98-7087-4a34-923e-7375ead9e516"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "node": "evaluate",
+      "iteration": 2,
+      "output": {
+        "result": {
+          "type": "core.structured-json@1.0.0",
+          "value": {
+            "task": "Как вы поймёте, что достигли успеха?",
+            "feedback": "Ответ записан.",
+            "acceptLanguage": false
+          },
+          "id": "4f67fd80-b9e0-4d86-8d8a-a7c2de47061c",
+          "source": {
+            "nodeId": "evaluate",
+            "port": "result",
+            "runId": "9ab04be2-7a37-47f2-9b11-fcffbdeadb88",
+            "attemptId": "200a3299-8a40-44bc-a8b6-156933103a3f",
+            "loopId": "interview-loop",
+            "iteration": 2
+          },
+          "metadata": {
+            "sensitivity": "normal",
+            "derivedFrom": [
+              "1c5a5f29-0789-4631-aed5-7d16a98c0bff"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "node": "update",
+      "iteration": 2,
+      "output": {
+        "result": {
+          "type": "core.structured-json@1.0.0",
+          "value": {
+            "questionOne": "What are you trying to achieve?",
+            "questionTwo": "How would you recognize success?",
+            "canonicalTask": "How would you recognize success?",
+            "task": "Как вы поймёте, что достигли успеха?",
+            "feedback": "Ответ записан.",
+            "language": "Russian",
+            "step": 2,
+            "answerOne": "Создать схему",
+            "answerTwo": "",
+            "interactions": 2,
+            "answers": 1,
+            "incorrect": 0,
+            "assistance": 1,
+            "endNote": "",
+            "done": false,
+            "reason": ""
+          },
+          "id": "397c694e-79fb-4e0f-81cf-f86df6cf8085",
+          "source": {
+            "nodeId": "update",
+            "port": "result",
+            "runId": "9ab04be2-7a37-47f2-9b11-fcffbdeadb88",
+            "attemptId": "d8bed718-ebdb-45c5-9c5c-823c05d01818",
+            "loopId": "interview-loop",
+            "iteration": 2
+          },
+          "metadata": {
+            "sensitivity": "normal",
+            "derivedFrom": [
+              "9fffc96e-72a0-4080-bc8b-98bf0e3b1a23",
+              "928565a6-2095-4d56-88cb-0e0ecdfd0128",
+              "c2be7bbd-c209-440f-9126-4073e135bcd8"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "node": "human",
+      "iteration": 3,
+      "output": {
+        "result": {
+          "type": "core.structured-json@1.0.0",
+          "value": {
+            "action": "continue",
+            "values": {
+              "text": "Исправь первый ответ на «Создать интервью»"
+            },
+            "text": "Исправь первый ответ на «Создать интервью»",
+            "interactionId": "68bba775-ab7f-4c66-8c44-d00917421a93"
+          },
+          "id": "e012cf22-32d9-4273-a44a-84f4106c7e82",
+          "source": {
+            "nodeId": "human",
+            "port": "result",
+            "runId": "9ab04be2-7a37-47f2-9b11-fcffbdeadb88",
+            "attemptId": "274c46c0-ce06-4c43-bccf-b5eefa01ff49",
+            "loopId": "interview-loop",
+            "iteration": 3
+          },
+          "metadata": {
+            "sensitivity": "normal",
+            "derivedFrom": [
+              "50d5ea55-3bb8-4b70-af08-4fd912d508b3",
+              "31da9c7d-8ab3-40d1-8217-6a7480a8499d",
+              "5639c673-9ccc-4250-adb9-d84962d2cd2b",
+              "1322f2f7-0f50-44fa-8481-5af9a046b2fb"
+            ]
+          }
+        }
+      },
+      "action": {
+        "action": "choose",
+        "id": "continue",
+        "values": {
+          "text": "Исправь первый ответ на «Создать интервью»"
+        }
+      },
+      "specification": {
+        "title": "Adaptive Interview",
+        "task": "Как вы поймёте, что достигли успеха?",
+        "showCancel": false,
+        "feedback": "Ответ записан.",
+        "progress": {
+          "current": 2,
+          "total": 2,
+          "label": "Question"
+        },
+        "state": {
+          "language": "Russian",
+          "step": 2,
+          "interactions": 2
+        },
+        "fields": [
+          {
+            "id": "text",
+            "label": "Your input",
+            "required": false,
+            "placeholder": "Answer, ask a question or change a preference",
+            "maxLength": 20000
+          }
+        ],
+        "actions": [
+          {
+            "id": "continue",
+            "label": "Continue",
+            "enabled": true,
+            "requiredFields": [
+              "text"
+            ],
+            "presentation": "primary"
+          },
+          {
+            "id": "end",
+            "label": "End session",
+            "enabled": true,
+            "requiredFields": [],
+            "presentation": "danger"
+          }
+        ]
+      }
+    },
+    {
+      "node": "classify",
+      "iteration": 3,
+      "output": {
+        "result": {
+          "type": "core.structured-json@1.0.0",
+          "value": {
+            "hasAnswer": false,
+            "answer": "Создать интервью",
+            "assistance": "none",
+            "language": "",
+            "difficulty": "",
+            "topic": "",
+            "changeLanguage": false,
+            "changeDifficulty": false,
+            "changeTopic": false,
+            "advance": false,
+            "correctPrior": true,
+            "end": false,
+            "offTopic": false
+          },
+          "id": "dedef8f1-e209-4d2d-8127-69b1cae6c6bd",
+          "source": {
+            "nodeId": "classify",
+            "port": "result",
+            "runId": "9ab04be2-7a37-47f2-9b11-fcffbdeadb88",
+            "attemptId": "f11b5d1f-c91c-443e-9fb9-4e012e7ed9ab",
+            "loopId": "interview-loop",
+            "iteration": 3
+          },
+          "metadata": {
+            "sensitivity": "normal",
+            "derivedFrom": [
+              "2c403938-c4fe-42ce-833d-e92ef8619b4b"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "node": "evaluate",
+      "iteration": 3,
+      "output": {
+        "result": {
+          "type": "core.structured-json@1.0.0",
+          "value": {
+            "task": "Как вы поймёте, что достигли успеха?",
+            "feedback": "Первый ответ исправлен.",
+            "acceptLanguage": false
+          },
+          "id": "37f87a66-9e02-41e5-9360-a415307026d4",
+          "source": {
+            "nodeId": "evaluate",
+            "port": "result",
+            "runId": "9ab04be2-7a37-47f2-9b11-fcffbdeadb88",
+            "attemptId": "1e79fe53-80a2-42b8-8f22-4f7fad61fbf1",
+            "loopId": "interview-loop",
+            "iteration": 3
+          },
+          "metadata": {
+            "sensitivity": "normal",
+            "derivedFrom": [
+              "f4b9bd78-330f-4b01-b737-0ef6197194e2"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "node": "update",
+      "iteration": 3,
+      "output": {
+        "result": {
+          "type": "core.structured-json@1.0.0",
+          "value": {
+            "questionOne": "What are you trying to achieve?",
+            "questionTwo": "How would you recognize success?",
+            "canonicalTask": "How would you recognize success?",
+            "task": "Как вы поймёте, что достигли успеха?",
+            "feedback": "Первый ответ исправлен.",
+            "language": "Russian",
+            "step": 2,
+            "answerOne": "Создать интервью",
+            "answerTwo": "",
+            "interactions": 3,
+            "answers": 1,
+            "incorrect": 0,
+            "assistance": 1,
+            "endNote": "",
+            "done": false,
+            "reason": ""
+          },
+          "id": "76739089-c101-4645-9444-7d806abeb2b4",
+          "source": {
+            "nodeId": "update",
+            "port": "result",
+            "runId": "9ab04be2-7a37-47f2-9b11-fcffbdeadb88",
+            "attemptId": "57e285fb-4946-425a-b52a-71cb8ef4c73e",
+            "loopId": "interview-loop",
+            "iteration": 3
+          },
+          "metadata": {
+            "sensitivity": "normal",
+            "derivedFrom": [
+              "31da9c7d-8ab3-40d1-8217-6a7480a8499d",
+              "bf7ac8cb-c127-45b0-9e4e-c39d10e6d443",
+              "a77add17-0e5a-4213-be86-a42803c05680"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "node": "human",
+      "iteration": 4,
+      "output": {
+        "result": {
+          "type": "core.structured-json@1.0.0",
+          "value": {
+            "action": "continue",
+            "values": {
+              "text": "Есть результат. Закончим."
+            },
+            "text": "Есть результат. Закончим.",
+            "interactionId": "dd64002b-f3bf-4995-8b4e-ff875d3be41f"
+          },
+          "id": "a29aea0a-01b5-473f-b0ac-c71c895664ea",
+          "source": {
+            "nodeId": "human",
+            "port": "result",
+            "runId": "9ab04be2-7a37-47f2-9b11-fcffbdeadb88",
+            "attemptId": "34e0e3c8-41a2-4c63-9746-8087d6b71813",
+            "loopId": "interview-loop",
+            "iteration": 4
+          },
+          "metadata": {
+            "sensitivity": "normal",
+            "derivedFrom": [
+              "50d5ea55-3bb8-4b70-af08-4fd912d508b3",
+              "3cd60e89-962b-4cd6-b435-76fa966769b2",
+              "887c0743-af44-4d8c-b0d2-af33dd56da97",
+              "cdc771d3-3bce-4885-aba3-beb1cc96aebf"
+            ]
+          }
+        }
+      },
+      "action": {
+        "action": "choose",
+        "id": "continue",
+        "values": {
+          "text": "Есть результат. Закончим."
+        }
+      },
+      "specification": {
+        "title": "Adaptive Interview",
+        "task": "Как вы поймёте, что достигли успеха?",
+        "showCancel": false,
+        "feedback": "Первый ответ исправлен.",
+        "progress": {
+          "current": 2,
+          "total": 2,
+          "label": "Question"
+        },
+        "state": {
+          "language": "Russian",
+          "step": 2,
+          "interactions": 3
+        },
+        "fields": [
+          {
+            "id": "text",
+            "label": "Your input",
+            "required": false,
+            "placeholder": "Answer, ask a question or change a preference",
+            "maxLength": 20000
+          }
+        ],
+        "actions": [
+          {
+            "id": "continue",
+            "label": "Continue",
+            "enabled": true,
+            "requiredFields": [
+              "text"
+            ],
+            "presentation": "primary"
+          },
+          {
+            "id": "end",
+            "label": "End session",
+            "enabled": true,
+            "requiredFields": [],
+            "presentation": "danger"
+          }
+        ]
+      }
+    },
+    {
+      "node": "classify",
+      "iteration": 4,
+      "output": {
+        "result": {
+          "type": "core.structured-json@1.0.0",
+          "value": {
+            "hasAnswer": true,
+            "answer": "Есть результат",
+            "assistance": "none",
+            "language": "",
+            "difficulty": "",
+            "topic": "",
+            "changeLanguage": false,
+            "changeDifficulty": false,
+            "changeTopic": false,
+            "advance": true,
+            "correctPrior": false,
+            "end": false,
+            "offTopic": false
+          },
+          "id": "f79b953f-fbcd-4921-83d8-197d61fe90af",
+          "source": {
+            "nodeId": "classify",
+            "port": "result",
+            "runId": "9ab04be2-7a37-47f2-9b11-fcffbdeadb88",
+            "attemptId": "e59d4e33-8324-4db1-a9fa-77fdcef595ac",
+            "loopId": "interview-loop",
+            "iteration": 4
+          },
+          "metadata": {
+            "sensitivity": "normal",
+            "derivedFrom": [
+              "4f9b1050-a452-47e5-ad18-7db07dd52f02"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "node": "evaluate",
+      "iteration": 4,
+      "output": {
+        "result": {
+          "type": "core.structured-json@1.0.0",
+          "value": {
+            "task": "Как вы поймёте, что достигли успеха?",
+            "feedback": "Спасибо.",
+            "acceptLanguage": false
+          },
+          "id": "60ea11fd-633f-49be-89cd-adc9d4b7dbef",
+          "source": {
+            "nodeId": "evaluate",
+            "port": "result",
+            "runId": "9ab04be2-7a37-47f2-9b11-fcffbdeadb88",
+            "attemptId": "07a21354-6aa6-4236-94a0-d35dea6cde7b",
+            "loopId": "interview-loop",
+            "iteration": 4
+          },
+          "metadata": {
+            "sensitivity": "normal",
+            "derivedFrom": [
+              "6c59a657-f81f-42df-a1c3-b70f2f1adc56"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "node": "update",
+      "iteration": 4,
+      "output": {
+        "result": {
+          "type": "core.structured-json@1.0.0",
+          "value": {
+            "questionOne": "What are you trying to achieve?",
+            "questionTwo": "How would you recognize success?",
+            "canonicalTask": "How would you recognize success?",
+            "task": "Как вы поймёте, что достигли успеха?",
+            "feedback": "Спасибо.",
+            "language": "Russian",
+            "step": 2,
+            "answerOne": "Создать интервью",
+            "answerTwo": "Есть результат",
+            "interactions": 4,
+            "answers": 2,
+            "incorrect": 0,
+            "assistance": 1,
+            "endNote": "",
+            "done": true,
+            "reason": "interview completed"
+          },
+          "id": "0b6bcebb-8386-45aa-9d23-16644cbf8816",
+          "source": {
+            "nodeId": "update",
+            "port": "result",
+            "runId": "9ab04be2-7a37-47f2-9b11-fcffbdeadb88",
+            "attemptId": "aa005e93-01a3-4938-93e6-48261ac552bb",
+            "loopId": "interview-loop",
+            "iteration": 4
+          },
+          "metadata": {
+            "sensitivity": "normal",
+            "derivedFrom": [
+              "3cd60e89-962b-4cd6-b435-76fa966769b2",
+              "84bdd8b1-de79-4f9a-a58a-4e8eb3647df1",
+              "b26679fb-5c3b-4356-82e5-ebbab1e74133"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
