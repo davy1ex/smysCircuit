@@ -6,7 +6,8 @@
 .workspace-tabs {height:44px; padding:0 10px 0 8px; gap:8px; background:var(--shell); border-color:var(--shell-line)}
 .shell-brand {display:flex; align-items:center; gap:9px; flex:none; padding-right:12px; border-right:1px solid var(--shell-line)}
 .shell-brand strong {font-size:15px; letter-spacing:-.025em; white-space:nowrap}
-.shell-brand .brand-icon {width:30px;height:30px;border-radius:6px;box-shadow:none}
+.shell-brand .brand-icon {width:30px;height:30px;border-radius:6px;box-shadow:none;background:#101421;border-color:#39304e}
+.shell-brand .brand-icon img {display:block;width:24px;height:25px}
 .workspace-tabs .new-circuit {padding:0 8px; border:1px solid var(--shell-line); border-radius:5px; height:28px; align-self:center; color:var(--text); background:var(--shell-raised)}
 .workspace-tab-strip {height:100%; scrollbar-width:none}
 .workspace-tab {max-width:245px; min-width:90px; border-top:0; border-right:1px solid var(--shell-line); position:relative}

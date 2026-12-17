@@ -1,5 +1,18 @@
 # Status
 
+## Brand assets
+
+The lavender S-circuit mark is used in the header, browser icons and README. Source artwork and usage are documented in [Brand assets](branding/README.md).
+
+| Check | Result |
+|---|---|
+| `npm run lint` and `npm run typecheck` | PASS |
+| `npm test` | PASS, 81 tests in the current workspace |
+| `npm run build` | PASS, existing Vite chunk-size warning |
+| `npm run test:e2e -- tests/e2e/brand-assets.spec.ts` | PASS using a temporary configuration on port 4499 because port 4399 was occupied |
+
+The focused browser test used an isolated database. Browser tab appearance and owner visual acceptance remain for manual review.
+
 ## Branding & Application Shell
 
 **IMPLEMENTED / OWNER REVIEW PENDING.** Node 24.24.0 on macOS. No live inference or provider probe was performed. C003.10 has not started.

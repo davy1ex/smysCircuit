@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Brand assets
+
+- Removed the favicon background and darkened the violet mark for contrast on light tab bars.
+
+- Switched browser tabs to PNG favicons with a larger, heavier S-circuit mark.
+
+- Added the lavender S-circuit mark to the workspace header, browser icons and README.
+- Included source artwork, scalable and raster assets, a web manifest and regeneration instructions.
+
 ### Branding & Application Shell
 
 - Standardized the SMYS Circuits identity and introduced compact navigation, workflow tabs, contextual actions and canvas controls.
