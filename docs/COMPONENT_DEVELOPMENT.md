@@ -151,3 +151,7 @@ Test registration, port compatibility, preview, search and details. Verify defau
 ## Conditional components
 
 Register any new type and its exact ports in source. A component with `inputPolicy: 'one-active'` receives only available connected inputs and must reject multiple active values. Optional outputs declared with `required: false` may be absent. A component marked `loopState` is reserved for the declared state boundary. Keep control decisions deterministic and declare all capabilities. Test missing values, inactive paths and output validation. See [Conditional execution](CONDITIONAL_EXECUTION.md).
+
+## Adaptive human components
+
+Use the registered Adaptive Interaction for workflow-authored tasks and actions. A trusted source extension can return a specification validated by `interactionSpecSchema` and implement resume with the runtime-assigned interaction ID. Keep execution and permissions in the existing runtime. Test unknown actions, required fields, stale requests, cancellation and restart. See [Adaptive interaction](ADAPTIVE_INTERACTION.md).

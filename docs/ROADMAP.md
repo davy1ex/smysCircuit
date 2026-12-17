@@ -77,3 +77,7 @@ Typed inference controls and Temperature Bench await owner acceptance. C003.10 c
 ## C003.10
 
 Conditional execution and bounded feedback are implemented for owner review. Brain Gym v2 demonstrates adaptive training with explicit state and finite budgets. C004 requires separate approval.
+
+## C003.10.1
+
+Adaptive human interaction adds workflow-defined actions, shared presentation and two portable examples. Owner acceptance remains pending. C003.11 and C004 require separate approval.

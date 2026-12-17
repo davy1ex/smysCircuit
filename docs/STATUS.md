@@ -478,3 +478,20 @@ The initial full browser run exposed a provider dialog selector collision. The d
 | `npm run test:e2e -- --max-failures=5` | PASS, 74 passed and 1 recording-only test skipped. |
 
 The first full browser run exposed a library selector ambiguity and a result-key compatibility issue. Both were corrected and the affected browser tests passed. [Brain Gym evidence](images/c00310/evidence.json) and [restart evidence](images/c00310/restart-evidence.json) use a deterministic loopback provider. See [acceptance](ACCEPTANCE.md#c00310-owner-review) for live review and physical trackpad checks.
+
+## C003.10.1 — Adaptive human interaction
+
+**IMPLEMENTED / OWNER REVIEW PENDING.** Node 24.24.0 on macOS. All provider behavior below uses deterministic loopback fixtures. No live inference or probe was performed.
+
+| Command | Actual result |
+|---|---|
+| `npm ci --offline` | PASS, 327 packages, zero vulnerabilities. npm warned about esbuild and fsevents install scripts. |
+| `npm run check` | PASS, lint, typecheck and 87 unit, integration and architecture tests. |
+| `npm run build` | PASS, Vite reported the existing chunk-size warning. |
+| `npm run test:e2e -- --max-failures=5` | PASS, 78 passed and 1 skipped. Final run completed in 4.0 minutes. |
+| `CAPTURE_SMYS_SHELL=1 npm run test:e2e -- tests/e2e/branding-shell.spec.ts -g 'capture recording views'` | PASS, 1 passed in an isolated checkout. The default skip is an opt-in branding screenshot refresh. |
+| `CAPTURE_C003101=1 npm run test:e2e -- tests/e2e/adaptive-interaction.spec.ts --max-failures=3` | PASS, 3 passed. Captured desktop and laptop views were visually inspected. |
+
+The initial local test environment denied loopback connections with EPERM. The authorized test run succeeded. Browser review also exposed a Node Focus spacing issue, corrected and covered by the final browser regression. The default browser run skips only the opt-in branding capture described above.
+
+[Adaptive interaction](ADAPTIVE_INTERACTION.md) documents the contracts and limits. [Acceptance](ACCEPTANCE.md#c003101-adaptive-interaction) links screenshots, execution traces and the manual LM Studio procedure. Live model quality, LM Studio interoperability and physical trackpad behavior await owner verification.

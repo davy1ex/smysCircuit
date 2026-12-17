@@ -76,3 +76,14 @@ All components below are registered at version 1.0.0. Their manifest description
 | Loop State | Initial structured value → current state, one-based index and index text. Requires a declared feedback scope. |
 
 The registry also exposes the versioned core.structured-json@1.0.0 type. Existing wire IDs remain unchanged.
+
+## C003.10.1 adaptive components
+
+| Type | Ports and behavior |
+|---|---|
+| `core.adaptive-interaction` | Structured spec and optional task, feedback and state → structured choice result. Suspends for a validated workflow-defined action. Optional configuration selects visible state fields and progress. |
+| `core.structured-to-text` | Structured data → serialized text. Includes the entire input. |
+| `core.text-equals` | Text → Boolean equality against a configured literal. Case sensitive. |
+| `core.object-update` | Structured state and optional event, patch and Boolean match → updated structured state. Applies bounded ordered scalar rules. |
+
+All are version 1.0.0. See [Adaptive interaction](ADAPTIVE_INTERACTION.md) for authoring and limitations.

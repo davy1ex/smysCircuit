@@ -134,3 +134,7 @@ Connect Number to an exposed Sampling Settings field, then connect its sampling 
 ## Conditional and feedback workflows
 
 Use Conditional Route and Branch Merge for mutually exclusive paths. Select Loop State and its dependent body nodes, then choose Create feedback scope from Node actions. Specify the state output, Boolean completion output and finite iteration limit. Connect initial state from outside the scope. Use Workflow actions to edit budgets. See [Conditional execution](CONDITIONAL_EXECUTION.md) for valid boundaries and examples.
+
+## Adaptive interaction workflows
+
+Open Brain Gym v3 or Adaptive Interview from New → Examples. Edit the Structured Value containing the action specification, then connect it to Adaptive Interaction. Route the structured result by its action field. Carry explicit state through a bounded feedback scope. The tutor requires a configured provider, while the interview runs without inference. See [Adaptive interaction](ADAPTIVE_INTERACTION.md) for the full pattern and validation rules.

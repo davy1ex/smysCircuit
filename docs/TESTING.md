@@ -54,3 +54,7 @@ Run the standard clean install, check, build and browser suite on Node 24. The [
 ## C003.10 checks
 
 Structured validation, routing, graph boundaries, budgets and iteration recovery are covered by unit and integration tests. The Brain Gym v2 browser test checks genuine retries, historical inspection and exhaustion. Set CAPTURE_C00310=1 for sanitized fixture evidence and screenshots. Run the full standard gates after building.
+
+## C003.10.1 verification
+
+[Unit tests](../tests/unit/adaptive-interaction.test.ts) cover specification and action validation and deterministic state updates. [Integration tests](../tests/integration/adaptive-interaction.test.ts) cover fixture-driven tutoring, restart, independent counters, termination, limits and interview state. [Production browser tests](../tests/e2e/adaptive-interaction.spec.ts) cover the shared dock and presentation. Set `CAPTURE_C003101=1` for screenshots and fixture traces. No live model is used.

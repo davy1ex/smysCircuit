@@ -180,3 +180,12 @@ Enter 9, read the hint and submit 5 with reasoning. The loop ends after the corr
 The portable definition is [12-brain-gym-v2.json](../examples/workflows/12-brain-gym-v2.json). It uses the configured local provider binding and contains no fixture provider or execution history. The original Brain Gym remains available.
 
 [Second attempt](images/c00310/second-attempt.png) · [Evaluator history](images/c00310/iteration-history.png) · [Fixture trace and requests](images/c00310/evidence.json) · [Restart evidence](images/c00310/restart-evidence.json)
+
+## C003.10.1
+
+| Example | Usage |
+|---|---|
+| [Brain Gym v3 — Adaptive Tutor](../examples/workflows/13-brain-gym-v3.json) | Bind a trusted provider, run, and use the authored actions. Eight bounded interactions include separate answer and assistance counters. |
+| [Adaptive Interview](../examples/workflows/14-adaptive-interview.json) | Run without a provider. Record, correct, clarify, continue or end. Inspect the structured summary. |
+
+Both examples use the same [adaptive interaction contract](ADAPTIVE_INTERACTION.md).

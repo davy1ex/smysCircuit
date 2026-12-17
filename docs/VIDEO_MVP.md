@@ -59,3 +59,7 @@ Show the shared inputs, change a typed temperature source and inspect the record
 ## Adaptive training
 
 Brain Gym v2 demonstrates an incorrect answer, a useful hint, a second human interaction and a successful result. Capture the feedback scope and use Node Focus to inspect both evaluator attempts. See [recording plan](RECORDING_PLAN.md).
+
+## Adaptive interaction demonstration
+
+Brain Gym v3 shows direct actions, feedback, independent counters and language changes. Adaptive Interview demonstrates the same contract without inference. Use the [manual acceptance procedure](ACCEPTANCE.md#c003101-adaptive-interaction) and obtain owner approval before any live provider calls.

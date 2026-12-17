@@ -123,3 +123,7 @@ Close event streams safely when their completed workflow is deleted.
 ## C003.10
 
 Added validated structured inference, typed logic, conditional routing, bounded feedback scopes, durable iteration history and the Brain Gym v2 adaptive training example.
+
+## C003.10.1 — Adaptive human interaction
+
+Added workflow-defined human actions, structured results, shared interaction presentation and explicit state operations. Added Brain Gym v3 and Adaptive Interview portable examples. See [Adaptive interaction](docs/ADAPTIVE_INTERACTION.md).

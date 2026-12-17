@@ -44,3 +44,7 @@ Generation fields use a strict allowlist. They cannot replace messages, model, c
 ## Bounded execution
 
 Conditional routing suppresses inactive components. Loops require finite iteration limits, and model dispatch and active duration have run budgets. Human waits do not authorize future interactions. Private transfer checks and provider deadlines apply to every call. No automatic retries or new network capabilities are introduced.
+
+## Adaptive interaction
+
+Workflow-defined labels and task content are untrusted presentation data. Choices are validated against the persisted request and cannot authorize provider destinations or change runtime budgets. Human input sent to a model follows the existing provider authorization boundary. See [Adaptive interaction](ADAPTIVE_INTERACTION.md).

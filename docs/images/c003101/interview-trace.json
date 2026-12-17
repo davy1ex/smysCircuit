@@ -1,0 +1,928 @@
+{
+  "source": "Deterministic local execution",
+  "state": {
+    "task": "How would you recognize success?",
+    "feedback": "Answer recorded.",
+    "step": 2,
+    "answerOne": "Build an interview",
+    "answerTwo": "A useful summary",
+    "interactions": 6,
+    "done": true,
+    "reason": "interview completed"
+  },
+  "calls": 0,
+  "interactions": [
+    {
+      "id": "5420d2c2-8a3f-4516-8aa3-7faf34c20d4a",
+      "workflowId": "f67b141d-f52d-4c64-8a54-4f66984c6446",
+      "runId": "9f4ad4ff-35bf-462f-9a6b-dd85b90e6019",
+      "nodeId": "human",
+      "attemptId": "25942b5c-987c-48c3-8279-d8130c5de782",
+      "loopId": "interview-loop",
+      "iteration": 1,
+      "request": {
+        "kind": "human",
+        "mode": "response",
+        "value": {
+          "type": "core.structured-json@1.0.0",
+          "value": {
+            "title": "Adaptive Interview",
+            "instructions": "Choose an action or enter a response.",
+            "task": "What are you trying to achieve?",
+            "feedback": "",
+            "progress": {
+              "current": 1,
+              "total": 2,
+              "label": "Question"
+            },
+            "state": {
+              "step": 1,
+              "interactions": 0
+            },
+            "fields": [
+              {
+                "id": "text",
+                "label": "Your input",
+                "required": false,
+                "maxLength": 20000
+              }
+            ],
+            "actions": [
+              {
+                "id": "answer",
+                "label": "Record answer",
+                "enabled": true,
+                "requiredFields": [
+                  "text"
+                ],
+                "presentation": "primary"
+              },
+              {
+                "id": "clarify",
+                "label": "Clarify question",
+                "enabled": true,
+                "requiredFields": [],
+                "presentation": "secondary"
+              },
+              {
+                "id": "correct",
+                "label": "Correct first answer",
+                "enabled": true,
+                "requiredFields": [
+                  "text"
+                ],
+                "presentation": "secondary"
+              },
+              {
+                "id": "continue",
+                "label": "Continue",
+                "enabled": true,
+                "requiredFields": [],
+                "presentation": "secondary"
+              },
+              {
+                "id": "end",
+                "label": "End interview",
+                "enabled": true,
+                "requiredFields": [],
+                "presentation": "danger"
+              }
+            ]
+          }
+        },
+        "specification": {
+          "title": "Adaptive Interview",
+          "instructions": "Choose an action or enter a response.",
+          "task": "What are you trying to achieve?",
+          "feedback": "",
+          "progress": {
+            "current": 1,
+            "total": 2,
+            "label": "Question"
+          },
+          "state": {
+            "step": 1,
+            "interactions": 0
+          },
+          "fields": [
+            {
+              "id": "text",
+              "label": "Your input",
+              "required": false,
+              "maxLength": 20000
+            }
+          ],
+          "actions": [
+            {
+              "id": "answer",
+              "label": "Record answer",
+              "enabled": true,
+              "requiredFields": [
+                "text"
+              ],
+              "presentation": "primary"
+            },
+            {
+              "id": "clarify",
+              "label": "Clarify question",
+              "enabled": true,
+              "requiredFields": [],
+              "presentation": "secondary"
+            },
+            {
+              "id": "correct",
+              "label": "Correct first answer",
+              "enabled": true,
+              "requiredFields": [
+                "text"
+              ],
+              "presentation": "secondary"
+            },
+            {
+              "id": "continue",
+              "label": "Continue",
+              "enabled": true,
+              "requiredFields": [],
+              "presentation": "secondary"
+            },
+            {
+              "id": "end",
+              "label": "End interview",
+              "enabled": true,
+              "requiredFields": [],
+              "presentation": "danger"
+            }
+          ]
+        }
+      },
+      "at": "2026-12-17T08:51:43.426Z",
+      "action": {
+        "action": "choose",
+        "id": "answer",
+        "values": {
+          "text": "Build a circuit"
+        }
+      },
+      "actedAt": "2026-12-17T08:51:43.429Z"
+    },
+    {
+      "id": "f364ed78-387d-4936-8ff3-f55dd283112a",
+      "workflowId": "f67b141d-f52d-4c64-8a54-4f66984c6446",
+      "runId": "9f4ad4ff-35bf-462f-9a6b-dd85b90e6019",
+      "nodeId": "human",
+      "attemptId": "05eb4aab-98b8-4229-b356-c3cb58ae4d9d",
+      "loopId": "interview-loop",
+      "iteration": 2,
+      "request": {
+        "kind": "human",
+        "mode": "response",
+        "value": {
+          "type": "core.structured-json@1.0.0",
+          "value": {
+            "title": "Adaptive Interview",
+            "instructions": "Choose an action or enter a response.",
+            "task": "What are you trying to achieve?",
+            "feedback": "Answer recorded.",
+            "progress": {
+              "current": 1,
+              "total": 2,
+              "label": "Question"
+            },
+            "state": {
+              "step": 1,
+              "interactions": 1
+            },
+            "fields": [
+              {
+                "id": "text",
+                "label": "Your input",
+                "required": false,
+                "maxLength": 20000
+              }
+            ],
+            "actions": [
+              {
+                "id": "answer",
+                "label": "Record answer",
+                "enabled": true,
+                "requiredFields": [
+                  "text"
+                ],
+                "presentation": "primary"
+              },
+              {
+                "id": "clarify",
+                "label": "Clarify question",
+                "enabled": true,
+                "requiredFields": [],
+                "presentation": "secondary"
+              },
+              {
+                "id": "correct",
+                "label": "Correct first answer",
+                "enabled": true,
+                "requiredFields": [
+                  "text"
+                ],
+                "presentation": "secondary"
+              },
+              {
+                "id": "continue",
+                "label": "Continue",
+                "enabled": true,
+                "requiredFields": [],
+                "presentation": "secondary"
+              },
+              {
+                "id": "end",
+                "label": "End interview",
+                "enabled": true,
+                "requiredFields": [],
+                "presentation": "danger"
+              }
+            ]
+          }
+        },
+        "specification": {
+          "title": "Adaptive Interview",
+          "instructions": "Choose an action or enter a response.",
+          "task": "What are you trying to achieve?",
+          "feedback": "Answer recorded.",
+          "progress": {
+            "current": 1,
+            "total": 2,
+            "label": "Question"
+          },
+          "state": {
+            "step": 1,
+            "interactions": 1
+          },
+          "fields": [
+            {
+              "id": "text",
+              "label": "Your input",
+              "required": false,
+              "maxLength": 20000
+            }
+          ],
+          "actions": [
+            {
+              "id": "answer",
+              "label": "Record answer",
+              "enabled": true,
+              "requiredFields": [
+                "text"
+              ],
+              "presentation": "primary"
+            },
+            {
+              "id": "clarify",
+              "label": "Clarify question",
+              "enabled": true,
+              "requiredFields": [],
+              "presentation": "secondary"
+            },
+            {
+              "id": "correct",
+              "label": "Correct first answer",
+              "enabled": true,
+              "requiredFields": [
+                "text"
+              ],
+              "presentation": "secondary"
+            },
+            {
+              "id": "continue",
+              "label": "Continue",
+              "enabled": true,
+              "requiredFields": [],
+              "presentation": "secondary"
+            },
+            {
+              "id": "end",
+              "label": "End interview",
+              "enabled": true,
+              "requiredFields": [],
+              "presentation": "danger"
+            }
+          ]
+        }
+      },
+      "at": "2026-12-17T08:51:43.436Z",
+      "action": {
+        "action": "choose",
+        "id": "correct",
+        "values": {
+          "text": "Build an interview"
+        }
+      },
+      "actedAt": "2026-12-17T08:51:43.438Z"
+    },
+    {
+      "id": "7a2bc241-7d88-420b-9e23-f332a66dcc3a",
+      "workflowId": "f67b141d-f52d-4c64-8a54-4f66984c6446",
+      "runId": "9f4ad4ff-35bf-462f-9a6b-dd85b90e6019",
+      "nodeId": "human",
+      "attemptId": "e9eeb6a4-909c-4d2b-b59c-12378a7225e6",
+      "loopId": "interview-loop",
+      "iteration": 3,
+      "request": {
+        "kind": "human",
+        "mode": "response",
+        "value": {
+          "type": "core.structured-json@1.0.0",
+          "value": {
+            "title": "Adaptive Interview",
+            "instructions": "Choose an action or enter a response.",
+            "task": "What are you trying to achieve?",
+            "feedback": "The first answer has been corrected.",
+            "progress": {
+              "current": 1,
+              "total": 2,
+              "label": "Question"
+            },
+            "state": {
+              "step": 1,
+              "interactions": 2
+            },
+            "fields": [
+              {
+                "id": "text",
+                "label": "Your input",
+                "required": false,
+                "maxLength": 20000
+              }
+            ],
+            "actions": [
+              {
+                "id": "answer",
+                "label": "Record answer",
+                "enabled": true,
+                "requiredFields": [
+                  "text"
+                ],
+                "presentation": "primary"
+              },
+              {
+                "id": "clarify",
+                "label": "Clarify question",
+                "enabled": true,
+                "requiredFields": [],
+                "presentation": "secondary"
+              },
+              {
+                "id": "correct",
+                "label": "Correct first answer",
+                "enabled": true,
+                "requiredFields": [
+                  "text"
+                ],
+                "presentation": "secondary"
+              },
+              {
+                "id": "continue",
+                "label": "Continue",
+                "enabled": true,
+                "requiredFields": [],
+                "presentation": "secondary"
+              },
+              {
+                "id": "end",
+                "label": "End interview",
+                "enabled": true,
+                "requiredFields": [],
+                "presentation": "danger"
+              }
+            ]
+          }
+        },
+        "specification": {
+          "title": "Adaptive Interview",
+          "instructions": "Choose an action or enter a response.",
+          "task": "What are you trying to achieve?",
+          "feedback": "The first answer has been corrected.",
+          "progress": {
+            "current": 1,
+            "total": 2,
+            "label": "Question"
+          },
+          "state": {
+            "step": 1,
+            "interactions": 2
+          },
+          "fields": [
+            {
+              "id": "text",
+              "label": "Your input",
+              "required": false,
+              "maxLength": 20000
+            }
+          ],
+          "actions": [
+            {
+              "id": "answer",
+              "label": "Record answer",
+              "enabled": true,
+              "requiredFields": [
+                "text"
+              ],
+              "presentation": "primary"
+            },
+            {
+              "id": "clarify",
+              "label": "Clarify question",
+              "enabled": true,
+              "requiredFields": [],
+              "presentation": "secondary"
+            },
+            {
+              "id": "correct",
+              "label": "Correct first answer",
+              "enabled": true,
+              "requiredFields": [
+                "text"
+              ],
+              "presentation": "secondary"
+            },
+            {
+              "id": "continue",
+              "label": "Continue",
+              "enabled": true,
+              "requiredFields": [],
+              "presentation": "secondary"
+            },
+            {
+              "id": "end",
+              "label": "End interview",
+              "enabled": true,
+              "requiredFields": [],
+              "presentation": "danger"
+            }
+          ]
+        }
+      },
+      "at": "2026-12-17T08:51:43.446Z",
+      "action": {
+        "action": "choose",
+        "id": "clarify",
+        "values": {}
+      },
+      "actedAt": "2026-12-17T08:51:43.449Z"
+    },
+    {
+      "id": "b04d7126-8da7-40e4-a835-4b8c53fcd425",
+      "workflowId": "f67b141d-f52d-4c64-8a54-4f66984c6446",
+      "runId": "9f4ad4ff-35bf-462f-9a6b-dd85b90e6019",
+      "nodeId": "human",
+      "attemptId": "3eb8ab60-9f46-4e20-94d6-3f28ad3aff6b",
+      "loopId": "interview-loop",
+      "iteration": 4,
+      "request": {
+        "kind": "human",
+        "mode": "response",
+        "value": {
+          "type": "core.structured-json@1.0.0",
+          "value": {
+            "title": "Adaptive Interview",
+            "instructions": "Choose an action or enter a response.",
+            "task": "What are you trying to achieve?",
+            "feedback": "Describe the outcome in your own words. You can revise your first answer.",
+            "progress": {
+              "current": 1,
+              "total": 2,
+              "label": "Question"
+            },
+            "state": {
+              "step": 1,
+              "interactions": 3
+            },
+            "fields": [
+              {
+                "id": "text",
+                "label": "Your input",
+                "required": false,
+                "maxLength": 20000
+              }
+            ],
+            "actions": [
+              {
+                "id": "answer",
+                "label": "Record answer",
+                "enabled": true,
+                "requiredFields": [
+                  "text"
+                ],
+                "presentation": "primary"
+              },
+              {
+                "id": "clarify",
+                "label": "Clarify question",
+                "enabled": true,
+                "requiredFields": [],
+                "presentation": "secondary"
+              },
+              {
+                "id": "correct",
+                "label": "Correct first answer",
+                "enabled": true,
+                "requiredFields": [
+                  "text"
+                ],
+                "presentation": "secondary"
+              },
+              {
+                "id": "continue",
+                "label": "Continue",
+                "enabled": true,
+                "requiredFields": [],
+                "presentation": "secondary"
+              },
+              {
+                "id": "end",
+                "label": "End interview",
+                "enabled": true,
+                "requiredFields": [],
+                "presentation": "danger"
+              }
+            ]
+          }
+        },
+        "specification": {
+          "title": "Adaptive Interview",
+          "instructions": "Choose an action or enter a response.",
+          "task": "What are you trying to achieve?",
+          "feedback": "Describe the outcome in your own words. You can revise your first answer.",
+          "progress": {
+            "current": 1,
+            "total": 2,
+            "label": "Question"
+          },
+          "state": {
+            "step": 1,
+            "interactions": 3
+          },
+          "fields": [
+            {
+              "id": "text",
+              "label": "Your input",
+              "required": false,
+              "maxLength": 20000
+            }
+          ],
+          "actions": [
+            {
+              "id": "answer",
+              "label": "Record answer",
+              "enabled": true,
+              "requiredFields": [
+                "text"
+              ],
+              "presentation": "primary"
+            },
+            {
+              "id": "clarify",
+              "label": "Clarify question",
+              "enabled": true,
+              "requiredFields": [],
+              "presentation": "secondary"
+            },
+            {
+              "id": "correct",
+              "label": "Correct first answer",
+              "enabled": true,
+              "requiredFields": [
+                "text"
+              ],
+              "presentation": "secondary"
+            },
+            {
+              "id": "continue",
+              "label": "Continue",
+              "enabled": true,
+              "requiredFields": [],
+              "presentation": "secondary"
+            },
+            {
+              "id": "end",
+              "label": "End interview",
+              "enabled": true,
+              "requiredFields": [],
+              "presentation": "danger"
+            }
+          ]
+        }
+      },
+      "at": "2026-12-17T08:51:43.458Z",
+      "action": {
+        "action": "choose",
+        "id": "continue",
+        "values": {}
+      },
+      "actedAt": "2026-12-17T08:51:43.460Z"
+    },
+    {
+      "id": "ac84edf7-de0a-4305-bb4f-e6c927598b22",
+      "workflowId": "f67b141d-f52d-4c64-8a54-4f66984c6446",
+      "runId": "9f4ad4ff-35bf-462f-9a6b-dd85b90e6019",
+      "nodeId": "human",
+      "attemptId": "fa10730e-b10c-481b-8217-ea3bd14bc455",
+      "loopId": "interview-loop",
+      "iteration": 5,
+      "request": {
+        "kind": "human",
+        "mode": "response",
+        "value": {
+          "type": "core.structured-json@1.0.0",
+          "value": {
+            "title": "Adaptive Interview",
+            "instructions": "Choose an action or enter a response.",
+            "task": "How would you recognize success?",
+            "feedback": "Continue with the next question.",
+            "progress": {
+              "current": 2,
+              "total": 2,
+              "label": "Question"
+            },
+            "state": {
+              "step": 2,
+              "interactions": 4
+            },
+            "fields": [
+              {
+                "id": "text",
+                "label": "Your input",
+                "required": false,
+                "maxLength": 20000
+              }
+            ],
+            "actions": [
+              {
+                "id": "answer",
+                "label": "Record answer",
+                "enabled": true,
+                "requiredFields": [
+                  "text"
+                ],
+                "presentation": "primary"
+              },
+              {
+                "id": "clarify",
+                "label": "Clarify question",
+                "enabled": true,
+                "requiredFields": [],
+                "presentation": "secondary"
+              },
+              {
+                "id": "correct",
+                "label": "Correct first answer",
+                "enabled": true,
+                "requiredFields": [
+                  "text"
+                ],
+                "presentation": "secondary"
+              },
+              {
+                "id": "continue",
+                "label": "Continue",
+                "enabled": true,
+                "requiredFields": [],
+                "presentation": "secondary"
+              },
+              {
+                "id": "end",
+                "label": "End interview",
+                "enabled": true,
+                "requiredFields": [],
+                "presentation": "danger"
+              }
+            ]
+          }
+        },
+        "specification": {
+          "title": "Adaptive Interview",
+          "instructions": "Choose an action or enter a response.",
+          "task": "How would you recognize success?",
+          "feedback": "Continue with the next question.",
+          "progress": {
+            "current": 2,
+            "total": 2,
+            "label": "Question"
+          },
+          "state": {
+            "step": 2,
+            "interactions": 4
+          },
+          "fields": [
+            {
+              "id": "text",
+              "label": "Your input",
+              "required": false,
+              "maxLength": 20000
+            }
+          ],
+          "actions": [
+            {
+              "id": "answer",
+              "label": "Record answer",
+              "enabled": true,
+              "requiredFields": [
+                "text"
+              ],
+              "presentation": "primary"
+            },
+            {
+              "id": "clarify",
+              "label": "Clarify question",
+              "enabled": true,
+              "requiredFields": [],
+              "presentation": "secondary"
+            },
+            {
+              "id": "correct",
+              "label": "Correct first answer",
+              "enabled": true,
+              "requiredFields": [
+                "text"
+              ],
+              "presentation": "secondary"
+            },
+            {
+              "id": "continue",
+              "label": "Continue",
+              "enabled": true,
+              "requiredFields": [],
+              "presentation": "secondary"
+            },
+            {
+              "id": "end",
+              "label": "End interview",
+              "enabled": true,
+              "requiredFields": [],
+              "presentation": "danger"
+            }
+          ]
+        }
+      },
+      "at": "2026-12-17T08:51:43.468Z",
+      "action": {
+        "action": "choose",
+        "id": "answer",
+        "values": {
+          "text": "A useful summary"
+        }
+      },
+      "actedAt": "2026-12-17T08:51:43.471Z"
+    },
+    {
+      "id": "e6e8256a-456f-4d24-8e61-a44fffbea832",
+      "workflowId": "f67b141d-f52d-4c64-8a54-4f66984c6446",
+      "runId": "9f4ad4ff-35bf-462f-9a6b-dd85b90e6019",
+      "nodeId": "human",
+      "attemptId": "e6b23209-8486-4b09-a83f-38c7d867a614",
+      "loopId": "interview-loop",
+      "iteration": 6,
+      "request": {
+        "kind": "human",
+        "mode": "response",
+        "value": {
+          "type": "core.structured-json@1.0.0",
+          "value": {
+            "title": "Adaptive Interview",
+            "instructions": "Choose an action or enter a response.",
+            "task": "How would you recognize success?",
+            "feedback": "Answer recorded.",
+            "progress": {
+              "current": 2,
+              "total": 2,
+              "label": "Question"
+            },
+            "state": {
+              "step": 2,
+              "interactions": 5
+            },
+            "fields": [
+              {
+                "id": "text",
+                "label": "Your input",
+                "required": false,
+                "maxLength": 20000
+              }
+            ],
+            "actions": [
+              {
+                "id": "answer",
+                "label": "Record answer",
+                "enabled": true,
+                "requiredFields": [
+                  "text"
+                ],
+                "presentation": "primary"
+              },
+              {
+                "id": "clarify",
+                "label": "Clarify question",
+                "enabled": true,
+                "requiredFields": [],
+                "presentation": "secondary"
+              },
+              {
+                "id": "correct",
+                "label": "Correct first answer",
+                "enabled": true,
+                "requiredFields": [
+                  "text"
+                ],
+                "presentation": "secondary"
+              },
+              {
+                "id": "continue",
+                "label": "Continue",
+                "enabled": true,
+                "requiredFields": [],
+                "presentation": "secondary"
+              },
+              {
+                "id": "end",
+                "label": "End interview",
+                "enabled": true,
+                "requiredFields": [],
+                "presentation": "danger"
+              }
+            ]
+          }
+        },
+        "specification": {
+          "title": "Adaptive Interview",
+          "instructions": "Choose an action or enter a response.",
+          "task": "How would you recognize success?",
+          "feedback": "Answer recorded.",
+          "progress": {
+            "current": 2,
+            "total": 2,
+            "label": "Question"
+          },
+          "state": {
+            "step": 2,
+            "interactions": 5
+          },
+          "fields": [
+            {
+              "id": "text",
+              "label": "Your input",
+              "required": false,
+              "maxLength": 20000
+            }
+          ],
+          "actions": [
+            {
+              "id": "answer",
+              "label": "Record answer",
+              "enabled": true,
+              "requiredFields": [
+                "text"
+              ],
+              "presentation": "primary"
+            },
+            {
+              "id": "clarify",
+              "label": "Clarify question",
+              "enabled": true,
+              "requiredFields": [],
+              "presentation": "secondary"
+            },
+            {
+              "id": "correct",
+              "label": "Correct first answer",
+              "enabled": true,
+              "requiredFields": [
+                "text"
+              ],
+              "presentation": "secondary"
+            },
+            {
+              "id": "continue",
+              "label": "Continue",
+              "enabled": true,
+              "requiredFields": [],
+              "presentation": "secondary"
+            },
+            {
+              "id": "end",
+              "label": "End interview",
+              "enabled": true,
+              "requiredFields": [],
+              "presentation": "danger"
+            }
+          ]
+        }
+      },
+      "at": "2026-12-17T08:51:43.483Z",
+      "action": {
+        "action": "choose",
+        "id": "continue",
+        "values": {}
+      },
+      "actedAt": "2026-12-17T08:51:43.488Z"
+    }
+  ]
+}

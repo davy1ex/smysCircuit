@@ -82,3 +82,7 @@ Typed primitives, provider-aware settings, optional parameter ports and Temperat
 ## C003.10
 
 Structured inference, typed logic, Boolean routing, branch merge, bounded feedback, durable repeated human interaction and iteration history are implemented. Brain Gym v2 is the editable acceptance example. Nested loops, arbitrary cycles and external tools remain outside scope.
+
+## C003.10.1
+
+Workflow-defined human actions, structured results, explicit session state and shared interaction presentation are implemented. Text fields, buttons, scalar state and progress are supported. Specialized widgets and persistent human profiles remain outside this slice. See [Adaptive interaction](ADAPTIVE_INTERACTION.md).

@@ -56,3 +56,7 @@ The Node Library and contextual Actions menu use the same editor state as Node F
 ## Iteration history
 
 Node Focus offers an Iteration history selector for repeated invocations. Each entry reads the committed artifacts and recorded inputs of that invocation. Results and Compare results use the same stored evidence. Loop-dependent nodes require a complete workflow run for execution.
+
+## Adaptive interaction surfaces
+
+Canvas, Operator Dock and Node Focus render the same pending specification and share drafts. Action submission is explicit. Long task and feedback content scrolls, and action controls remain reachable. Previous interactions show recorded choices. See [Adaptive interaction](ADAPTIVE_INTERACTION.md).

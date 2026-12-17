@@ -373,3 +373,45 @@ Use Node 24 on macOS and run `npm ci`, `npm run build` and `npm start`. Open [th
 Native structured output is available for the explicit OpenAI dialect. Other configured dialects use local schema instructions and validation. There are no automatic repairs or retries. Numeric answer checking supports a leading number or an x assignment. Reasoning assessment can be wrong. Live provider behavior, visual owner acceptance and physical trackpad interaction remain unverified.
 
 Know Thyself and Deep Query can reuse typed state, conditional paths and durable human interactions. Their data sources, privacy rules and any external capabilities require separate design and approval. No live inference, push, publication or tag was performed. C004 has not started.
+
+## C003.10.1 — Adaptive Human Interaction
+
+**Implemented, awaiting owner acceptance.** Start with [Adaptive interaction](docs/ADAPTIVE_INTERACTION.md) and [manual acceptance](docs/ACCEPTANCE.md#c003101-adaptive-interaction).
+
+### Review
+
+Run Node 24 with `npm ci`, `npm run build` and `npm start`. Open the loopback workbench, then choose Brain Gym v3 or Adaptive Interview from New. The tutor requires a configured trusted provider. Obtain owner approval before any live inference. The interview needs no provider.
+
+The existing registry executor and SQLite suspension own execution and identity. The new specification declares task content, fields, actions and optional progress. The runtime validates choices and commits a structured result. The same request is displayed on canvas, in the dock and in Node Focus. Explicit loop state carries session data and independent counters.
+
+### Evidence
+
+- [Tutor execution trace](docs/images/c003101/tutor-trace.json) includes the restored pending interaction, actual fixture requests, actions and final state.
+- [Interview trace](docs/images/c003101/interview-trace.json) and [budget and termination](docs/images/c003101/budget-and-termination.json) record deterministic executions.
+- [Screenshots and manual review](docs/ACCEPTANCE.md#c003101-adaptive-interaction) cover desktop and laptop views.
+- [Tutor JSON](examples/workflows/13-brain-gym-v3.json) and [interview JSON](examples/workflows/14-adaptive-interview.json) remain portable.
+
+### Acceptance question
+
+Yes. A community developer can compose a different adaptive interaction using the existing specification, actions, typed state, routing and bounded loops without application-specific frontend or scheduler code. The built-in surface supports text fields, buttons, scalar state and progress. Specialized widgets, persistent profiles and external actions require separate design and approval.
+
+### Remaining limitations
+
+Live model quality and LM Studio interoperability remain unverified. Reasoning evaluation and intent classification depend on model quality. Unsent drafts survive view switching and are discarded on browser reload. Physical trackpad and owner product acceptance remain pending. No live inference, push, publication or release tag was performed. C003.11 and C004 remain outside scope.
+
+### Checkpoints and contract details
+
+- `cbb457c` adds the registered Adaptive Interaction component, bounded specification and structured result. The existing Human Interlock contract remains available. The runtime validates action IDs, field values and request identity before resuming the durable continuation.
+- `7bd3907` renders workflow-defined controls in the shared canvas, Operator Dock and Node Focus. Presentation metadata never invokes a component or grants authority.
+- `8bdfa17` adds portable Brain Gym v3 and Adaptive Interview workflows and the final Node Focus spacing fix. Deterministic Object Update, Text Equals and Structured to Text operations support explicit state and routing.
+- The documentation checkpoint contains the architecture reference, evidence and acceptance instructions. Its hash is available from `git log -1 --oneline`.
+
+The specification contains title, task, optional instructions, context, feedback, progress and scalar state, plus bounded fields and actions. Each action has a stable ID, label, enabled flag, presentation and optional required field IDs. The result carries the selected action, submitted values, optional text and runtime-assigned interaction ID. See [the reference](docs/ADAPTIVE_INTERACTION.md) for valid and invalid examples.
+
+The tutor carries task, feedback, language, difficulty and independent answer, incorrect, assistance and interaction counters through explicit loop state. Its limit is eight interactions and at most 17 model calls. The interview has a ten-iteration ceiling and makes no model calls. Runtime call and active-time budgets remain independent, and human waiting is excluded from active time. Restart restores the same pending request without repeating inference. Legacy workflows and artifacts retain their existing formats.
+
+The source of the action choices in both examples is the workflow specification. Free text can be classified on a separately routed branch. Future interactive workflows can reuse these contracts with different tasks, actions, state and routing. Specialized widgets, persistent profiles and external tool actions remain outside this slice.
+
+### Verification
+
+`npm ci --offline`, `npm run check` (87 tests) and `npm run build` passed. The full production browser suite passed 78 tests with one opt-in branding capture skipped. That capture passed separately in an isolated checkout. The three adaptive browser tests passed with screenshot capture enabled. See [Status](docs/STATUS.md#c003101--adaptive-human-interaction) for commands, warnings and limitations.

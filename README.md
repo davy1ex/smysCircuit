@@ -81,3 +81,7 @@ Open Nodes on the navigation rail to browse registry-derived previews or a compa
 ## Conditional execution
 
 Use Conditional Route, Branch Merge and bounded Feedback Scopes for explicit branching and repetition. Brain Gym v2 demonstrates durable retries and iteration history. See [Conditional execution](docs/CONDITIONAL_EXECUTION.md) and [workflow demos](docs/WORKFLOW_DEMOS.md).
+
+## Adaptive interaction
+
+Open **New → Brain Gym v3 — Adaptive Tutor** or **Adaptive Interview** to explore workflow-defined human actions. The tutor requires a configured provider. The interview runs locally without inference. See [Adaptive interaction](docs/ADAPTIVE_INTERACTION.md) and [C003.10.1 acceptance](docs/ACCEPTANCE.md#c003101-adaptive-interaction).

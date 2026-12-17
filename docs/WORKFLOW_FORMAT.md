@@ -48,3 +48,7 @@ A node may carry an exposedInputs array of declared parameter port IDs, such as 
 ## C003.10 optional fields
 
 Format version 1 accepts optional `loops` and `budget` fields. A loop has id, label, members, stateNode, stateSource and condition output references, and maxIterations. A budget contains maxModelCalls and activeSeconds. Both are portable definition data. Existing definitions without these fields retain DAG execution and finite defaults. See [Conditional execution](CONDITIONAL_EXECUTION.md) for validation rules.
+
+## Adaptive examples
+
+The portable format remains version 1. Adaptive specifications and update rules are ordinary component configuration or structured values. Run requests, choices and local drafts are excluded from exports. See [Adaptive interaction](ADAPTIVE_INTERACTION.md).

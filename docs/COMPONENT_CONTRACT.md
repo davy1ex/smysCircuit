@@ -85,3 +85,7 @@ The library renders manifests as lightweight read-only markup. It includes decla
 ## C003.10 control metadata
 
 An optional `inputPolicy: 'one-active'` permits a merge to receive only the connected inputs that produced values. The handler must reject more than one active value. Optional output ports use `required: false`. A `loopState` manifest identifies the state boundary for a declared scope. The scheduler retains execution authority. See [Conditional execution](CONDITIONAL_EXECUTION.md).
+
+## C003.10.1 adaptive interaction
+
+Human components may return a validated optional `specification` with the existing request. The runtime validates `choose` actions against the persisted specification before calling resume. The component context supplies the runtime interaction ID on resume. The legacy Human Interlock contract remains unchanged. See [Adaptive interaction](ADAPTIVE_INTERACTION.md) for the schema, limits and examples.

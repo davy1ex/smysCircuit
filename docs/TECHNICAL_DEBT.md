@@ -57,3 +57,7 @@ Provider capabilities are manually selected assumptions and may vary by model or
 ## C003.10 limits
 
 Loop bodies are disjoint and sequential. State is one structured JSON value, and loop-dependent partial runs and pins are disabled. The numeric answer check recognizes a limited leading-number syntax. Model evaluation can misjudge reasoning. Native structured output requires a compatible OpenAI-dialect endpoint. Physical trackpad and live provider acceptance remain owner checks.
+
+## C003.10.1 limits
+
+Adaptive presentation supports text fields and action buttons. Free-text intent and conceptual assessment depend on the configured model. Live quality remains unverified. Drafts are in memory until reload. See [Adaptive interaction](ADAPTIVE_INTERACTION.md).

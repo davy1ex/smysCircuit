@@ -62,3 +62,7 @@ The [shell captures](images/shell/) include the baseline, desktop sizes, library
 ## C003.10 recording
 
 Open Brain Gym v2, focus the feedback scope and run with an owner-approved provider. Record answer 9, the hint and answer 5 with reasoning. Show the final outcome and evaluator iteration history. Capture a separate five-incorrect-answer run for the limit outcome. Live calls require explicit owner approval.
+
+## C003.10.1 recording
+
+Show the current task in the Operator Dock, submit an incorrect answer, request a hint, change language, and inspect the resulting counters. Then open Adaptive Interview and record a correction. Fixture screenshots are labeled in the [acceptance guide](ACCEPTANCE.md#c003101-adaptive-interaction). Live calls require owner authorization.
