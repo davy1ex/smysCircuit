@@ -25,11 +25,13 @@ test('canvas follow tracks a second loop interaction and stops on termination',a
     let release!:()=>void;
     const held=new Promise<void>(resolve=>{release=resolve;});
     await page.route('**/api/workflows/*/viewport',async route=>{await held;await route.continue();});
+    const completed=page.waitForResponse(r=>r.url().endsWith('/viewport'));
     try {
       const saving=page.waitForRequest(r=>r.url().endsWith('/viewport'));
       await editor.getByRole('button',{name:'Zoom out'}).click();await saving;
       await expect(editor.getByText('Earlier workflow revision')).toHaveCount(0);
     } finally {release();}
+    await completed;
     await page.unroute('**/api/workflows/*/viewport');
     await expect(editor.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
     await editor.getByRole('button',{name:'Navigate',exact:true}).click();

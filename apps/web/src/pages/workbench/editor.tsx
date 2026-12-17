@@ -690,18 +690,25 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   const selectedEdge=graph?.edges.find(e=>e.id===edgeSelected);
   const focusEventNode=useCallback((nodeId:string)=>navigateNode(nodeId),[navigateNode]);
   const liveRun=!!run && ['queued','running','waiting_for_human'].includes(run.status) && activeRun?.id===run.id;
-  const liveAttempt=liveRun ? run?.attempts.find(a=>a.status==='waiting_for_human' || a.status==='running') : undefined;
+  const observedActive=liveRun && execution && execution.runId===run?.id
+    ? Object.entries(execution.nodes).find(([,s])=>s==='waiting_for_human' || s==='running') : undefined;
+  const snapshotActive=liveRun && execution?.runId!==run?.id
+    ? run?.attempts.find(a=>a.status==='waiting_for_human' || a.status==='running') : undefined;
+  const liveNodeId=observedActive?.[0] ?? snapshotActive?.nodeId;
+  const liveStatus=observedActive?.[1] ?? snapshotActive?.status;
+  const liveActivity=liveNodeId && (liveStatus==='running' || liveStatus==='waiting_for_human')
+    ? {nodeId:liveNodeId,label:graph?.nodes.find(n=>n.id===liveNodeId)?.label,status:liveStatus} : null;
   const failedAttempt=run?.attempts.find(a=>a.status==='failed');
-  const activeKey=liveAttempt ? liveAttempt.nodeId+':'+(liveAttempt.id ?? liveAttempt.iteration ?? '') : undefined;
+  const activeKey=liveNodeId ? liveNodeId+':'+(execution?.attempts?.[liveNodeId] ?? '') : undefined;
   useEffect(()=>{
     if(!liveRun) {setCanvasFollow(false);lastFollow.current=undefined;return;}
-    if(!canvasFollow || !liveAttempt || lastFollow.current===activeKey) return;
+    if(!canvasFollow || !liveNodeId || lastFollow.current===activeKey) return;
     lastFollow.current=activeKey;
-    const n=flow.getNode(liveAttempt.nodeId), rect=canvas.current?.getBoundingClientRect();
+    const n=flow.getNode(liveNodeId), rect=canvas.current?.getBoundingClientRect();
     if(!n || !rect) return;
     const bounds={...n.position,width:n.measured?.width ?? 300,height:n.measured?.height ?? 350};
     if(!comfortablyVisible(bounds,flow.getViewport(),rect.width,rect.height)) navigateNode(n.id,true);
-  },[liveRun,canvasFollow,activeKey,liveAttempt,flow,navigateNode]);
+  },[liveRun,canvasFollow,activeKey,liveNodeId,flow,navigateNode]);
   useEffect(()=>{setCanvasFollow(false);setFocusedGroup(undefined);previousViews.current=[];setHasPrevious(false);},[record?.id]);
   useEffect(()=>{
     const el=canvas.current;if(!el || !dock.open) return;
@@ -897,9 +904,9 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
             <HumanInteraction key={pending.id} interaction={pending} onAction={a=>respond(pending,a)}/></div>}
         {monitor && <div className="monitor-status">
           <span>{run?.status.replaceAll('_',' ') ?? 'Ready'}</span>
-          <MonitorMetrics run={run} catalog={catalog} nodeCount={graph.nodes.length}/>
-          {liveAttempt && <button onClick={()=>navigateNode(liveAttempt.nodeId)}>Locate active</button>}
-          {liveAttempt && run?.groups?.filter(g=>g.members.includes(liveAttempt.nodeId)).map(g=><button key={g.id} onClick={()=>focusGroup(g.id)}>{g.title}</button>)}
+          <MonitorMetrics run={run} catalog={catalog} nodeCount={graph.nodes.length} activity={liveActivity}/>
+          {liveNodeId && <button onClick={()=>navigateNode(liveNodeId)}>Locate active</button>}
+          {liveNodeId && run?.groups?.filter(g=>g.members.includes(liveNodeId)).map(g=><button key={g.id} onClick={()=>focusGroup(g.id)}>{g.title}</button>)}
           {failedAttempt && <button onClick={()=>navigateNode(failedAttempt.nodeId)}>Locate failure</button>}
           {liveRun && <label className="dock-follow"><input type="checkbox" checked={canvasFollow} onChange={e=>{setCanvasFollow(e.target.checked);lastFollow.current=undefined;}}/> Follow canvas</label>}
           {pending && <button onClick={()=>onDock(initial.id,{open:true,mode:'operate',maximized:false})}>Human input required</button>}
@@ -1029,7 +1036,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
         {(navigationOpen || focusedGroup) && <div className="canvas-navigation" aria-label="Canvas navigation">
           {focusedGroup && <span>Group · {graph.groups?.find(g=>g.id===focusedGroup)?.title}</span>}
           {navigationOpen && <>
-            <button disabled={!liveAttempt} onClick={()=>{if(liveAttempt) navigateNode(liveAttempt.nodeId);}}>Locate active</button>
+            <button disabled={!liveNodeId} onClick={()=>{if(liveNodeId) navigateNode(liveNodeId);}}>Locate active</button>
             <button disabled={!pending} onClick={()=>{if(pending) navigateNode(pending.nodeId);}}>Locate waiting</button>
             <button disabled={!failedAttempt} onClick={()=>{if(failedAttempt) navigateNode(failedAttempt.nodeId);}}>Locate failure</button>
             <button disabled={!selected} onClick={()=>{if(selected) navigateNode(selected);}}>Focus selected</button>
