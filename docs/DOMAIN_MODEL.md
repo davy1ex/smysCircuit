@@ -32,3 +32,7 @@ An attempt may retain a generation resolution with requested and effective value
 ## C003.10 invocation identity
 
 A run may contain multiple attempts for the same node. Each new attempt has its own ID and optional loop ID and iteration. Artifact provenance includes the attempt identity. Human interactions reference the exact attempt. Optional workflow loop scopes and budgets are portable definition data.
+
+## Adaptive interaction
+
+An Interaction may carry a workflow-defined specification and a single recorded choice. The result is a structured artifact with runtime-assigned interaction identity. Session state remains an explicit workflow artifact. See [Adaptive interaction](ADAPTIVE_INTERACTION.md).

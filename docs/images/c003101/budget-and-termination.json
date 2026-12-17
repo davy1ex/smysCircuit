@@ -1,0 +1,26 @@
+{
+  "source": "Deterministic loopback fixture",
+  "ended": {
+    "status": "succeeded",
+    "calls": 1,
+    "state": {
+      "task": "Solve 3x + 5 = 20. Explain your reasoning.",
+      "feedback": "Session ended by operator.",
+      "expected": 5,
+      "topic": "Linear equations",
+      "language": "English",
+      "difficulty": "standard",
+      "interactions": 1,
+      "answers": 0,
+      "incorrect": 0,
+      "assistance": 0,
+      "done": true,
+      "reason": "operator ended session"
+    }
+  },
+  "limited": {
+    "status": "limited",
+    "calls": 1,
+    "termination": "budget_exhausted"
+  }
+}

@@ -134,3 +134,7 @@ The shared type registry and component registry remain authoritative. Optional p
 ## C003.10 execution scopes
 
 The existing sequential engine schedules disjoint bounded regions as collapsed DAG vertices and executes each body in topological order. Registry-declared routing emits only active outputs. Iteration attempts and artifacts retain separate identities. The same SQLite run body and durable interaction continuation store the iteration state. No additional executor or database table is introduced. See [Conditional execution](CONDITIONAL_EXECUTION.md).
+
+## C003.10.1 adaptive interaction
+
+The registered Adaptive Interaction component uses the existing human suspension boundary. Shared presentation renders the specification across the canvas, Operator Dock and Node Focus. Explicit state and conditional routing remain ordinary graph operations. No conversation engine or application-specific action dispatcher is introduced. See [Adaptive interaction](ADAPTIVE_INTERACTION.md).

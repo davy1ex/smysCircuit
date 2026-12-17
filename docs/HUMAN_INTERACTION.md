@@ -36,3 +36,7 @@ Local execution records contain plaintext human responses, like other artifact v
 ## Repeated interaction
 
 Each loop iteration creates a fresh interaction ID tied to its invocation. A previous action cannot resolve a later request. The pending interaction and continuation survive restart. Previous questions and answers remain available in the human view and Node Focus. No human action is submitted automatically.
+
+## Workflow-defined actions
+
+Adaptive Interaction extends the same durable lifecycle with validated action specifications and structured results. See [Adaptive interaction](ADAPTIVE_INTERACTION.md) for action validation, state, budgets and authoring.

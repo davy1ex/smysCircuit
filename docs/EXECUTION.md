@@ -89,3 +89,7 @@ The inference service resolves profile, local and connected settings against the
 ## C003.10
 
 Conditional routes emit one output. Missing connected values make ordinary downstream nodes inactive. Branch Merge accepts exactly one active input. Bounded feedback scopes carry one declared structured artifact, check a Boolean after the body, and stop at the finite limit. Waiting excludes human time from the active budget. See [Conditional execution](CONDITIONAL_EXECUTION.md).
+
+## Adaptive human requests
+
+The existing durable suspension lifecycle also accepts a validated interaction specification. Choices are checked against the persisted request before the component resumes. The output records the selected action, values and runtime interaction identity. See [Adaptive interaction](ADAPTIVE_INTERACTION.md) for budgets and lifecycle details.

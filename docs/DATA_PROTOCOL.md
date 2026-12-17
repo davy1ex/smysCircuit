@@ -50,3 +50,7 @@ The registry adds `core.number@1.0.0`, `core.boolean@1.0.0`, `core.sampling-conf
 ## C003.10
 
 The versioned structured JSON type is bounded and validated without coercion. Structured Inference supports a documented JSON schema subset and retains original responses on validation failure. See [Conditional execution](CONDITIONAL_EXECUTION.md) for schema and serialization limits.
+
+## Adaptive interaction data
+
+The specification and result travel as bounded `core.structured-json@1.0.0` artifacts. Their additional schemas are defined in [adaptive contracts](../packages/contracts/src/adaptive.ts). The runtime assigns identity and validates choices against the pending specification. See [Adaptive interaction](ADAPTIVE_INTERACTION.md).

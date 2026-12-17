@@ -110,3 +110,7 @@ Every new component must provide meaningful manifest metadata for its display na
 ## C003.10 checkpoint
 
 Conditional routing and bounded feedback use the existing sequential registry executor. Keep loop membership explicit, state typed, iterations finite and human actions single-use. Consult [Conditional execution](docs/CONDITIONAL_EXECUTION.md). Brain Gym v2 uses a numeric check alongside model evaluation. Stop for owner acceptance before C004.
+
+## C003.10.1 adaptive interaction
+
+Use [Adaptive interaction](docs/ADAPTIVE_INTERACTION.md) for workflow-defined actions, explicit state and shared human presentation. Preserve the existing durable interlock lifecycle and bounded execution. Direct actions require no intent classification. Stop for owner acceptance before C003.11 or C004.

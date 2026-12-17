@@ -111,3 +111,7 @@ Select a node or frame and open Actions, or right-click it for contextual operat
 ## Feedback and attempts
 
 Use Focus scope on a dashed Feedback Loop frame to inspect its body. The header shows the current iteration and limit. Respond through the Operator Dock or the existing human view. Previous answers are expandable. Open an evaluator in Node Focus and choose Iteration history to inspect each recorded result. See [Brain Gym v2](WORKFLOW_DEMOS.md#brain-gym-v2--adaptive-training).
+
+## Adaptive human interaction
+
+When a run waits, the Operator Dock opens the current task, feedback, available actions and any configured input fields. Choose an enabled action to continue. Required fields must be filled first. Use Go to waiting node or Node Focus to inspect the same request on the canvas. Previous interactions remain expandable. Closing a view leaves the run waiting. Unsent drafts survive view switching and are discarded on browser reload. See [Adaptive interaction](ADAPTIVE_INTERACTION.md).
