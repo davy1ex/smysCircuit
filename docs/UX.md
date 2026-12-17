@@ -171,3 +171,9 @@ Overview hides fine content while preserving node dimensions and handle position
 SMYS Circuits uses a compact workflow tab strip, a graphite navigation rail, a dominant circuit canvas and the existing contextual Operator Dock. The canvas has a Graph/Monitor selector and fullscreen control. Run, Stop and execution state stay at the upper right. The lower right groups zoom, fit, save status, Inspector and Console. Workflow import and export are in Workflow actions. Component actions open from the selected node's Actions control or its context menu.
 
 Nodes opens a floating library with Preview and List views. Previews reuse the canvas accent and port colors and show declared types, required and optional inputs and configurable ports. Bookmarks and view preferences persist locally. Details and port tooltips provide usage and fallback information. Drag onto the canvas or click to add. Drag a connection to empty canvas to choose a compatible component and port explicitly.
+
+## C004.1.1 Knowledge workspace
+
+Knowledge uses the existing rail and a dismissible library panel. Search, compact resource cards and contextual menus keep browsing beside the canvas. Drag a document or individual profile section onto the canvas, or use its keyboard-accessible add action. Insertion creates a configured source with no automatic connection or execution.
+
+Profiles open in an expanded overview with optional section completion indicators. Section navigation leads to a spacious Markdown editor with preview, explicit save feedback and private-content reveal. Documents open in a readable Markdown surface with technical details collapsed. Private content stays concealed until the user reveals it. These surfaces share the existing theme and resource lifecycle.

@@ -1,5 +1,17 @@
 # Status
 
+## C004.1.1 — Knowledge Workspace UX
+
+**IMPLEMENTED / OWNER ACCEPTANCE PENDING.** The Knowledge library, profile editor and document reader share the existing resource APIs and canvas insertion path. No live inference was performed.
+
+| Command | Actual result |
+|---|---|
+| `npm run check` | PASS, lint, typecheck and 112 deterministic tests. |
+| `npm run build` | PASS, existing Vite chunk-size warning. |
+| `CAPTURE_C00411=1 npm run test:e2e -- --max-failures=5` | PASS, 90 production browser tests. One optional capture test skipped. |
+
+The browser suite covers resource management, profile editing, private reveal, document reading, drag insertion and existing workflows. An earlier run exposed a test that changed the seeded workflow. The test now uses its own workflow, and the complete suite passed. The [screenshots](PERSONAL_KNOWLEDGE.md#workspace-screenshots) use fictional resources. Owner visual acceptance remains pending.
+
 ## C004.1 — Human Profile & File Context
 
 **IMPLEMENTED / OWNER ACCEPTANCE PENDING.** Verified with Node 24.24.0 on macOS. No live inference or provider probe was performed. C003.11 remains deferred and C004.2 has not started.

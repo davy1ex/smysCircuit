@@ -1,3 +1,13 @@
+# C004.1.1 Knowledge workspace handoff
+
+Open Knowledge from the rail to search profiles and documents beside the canvas. Expand sections to add or drag a source, and use the resource menus for management. Profile editing and Markdown reading open in expanded surfaces. Private content requires explicit reveal, and inserted private sources require separate selection in Node Focus.
+
+The existing persistence, revision, Context and execution contracts remain unchanged. The profile overview can open a referencing workflow through the existing workspace navigation. A future approved Know Thyself workflow can use that entry point and the existing human-review lifecycle. No interview or write component was added.
+
+Launch with Node 24 using `npm ci && npm run build && npm start`, then open [SMYS Circuits](http://127.0.0.1:4317). Review the [Personal Knowledge guide and screenshots](docs/PERSONAL_KNOWLEDGE.md#workspace-screenshots), [manual acceptance procedure](docs/ACCEPTANCE.md#c00411-knowledge-workspace-acceptance) and [verification status](docs/STATUS.md). Owner acceptance remains pending. C004.2 has not started.
+
+---
+
 # Branding & Application Shell handoff
 
 SMYS Circuits now uses a compact navigation rail, workflow tabs, contextual actions and a shared canvas control cluster. Nodes opens a searchable registry-based library with visual previews by default, a compact list, bookmarks, details and explicit compatible connection discovery. Component metadata and legacy fallback are documented in [Component contract](docs/COMPONENT_CONTRACT.md) and [Component development](docs/COMPONENT_DEVELOPMENT.md).

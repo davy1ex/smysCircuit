@@ -611,3 +611,65 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 var(--mono) }
 .knowledge-source-preview pre {white-space:pre-wrap;overflow-wrap:anywhere;max-height:22rem;overflow:auto;line-height:1.55}
 .surface-dialog[aria-label="Authorize private context transfer"] {height:auto;max-height:85vh}
 .focus-json {white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+
+/* Knowledge library and expanded reading surfaces */
+.knowledge-library {width:min(330px,calc(100vw - 85px));padding:14px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.knowledge-library>.library-top,.knowledge-library>.library-search,.knowledge-create {flex:none}
+.knowledge-results {min-height:0;overflow:auto;scrollbar-width:thin}
+.knowledge-library .library-top,.knowledge-create,.knowledge-card-head,.knowledge-section-row,.reading-toolbar,.profile-status,.profile-fields {display:flex;align-items:center;gap:8px}
+.knowledge-library .library-top,.reading-toolbar,.profile-status {justify-content:space-between}
+.knowledge-library .library-top strong {font-size:17px}
+.knowledge-library .library-search {width:100%;margin:0}
+.knowledge-create {flex-wrap:wrap}
+.knowledge-create button {font-size:12px}
+.knowledge-library section {margin:0}
+.knowledge-library h3 {font:600 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;margin:4px 0 8px}
+.knowledge-empty {padding:20px 10px 24px;border:1px dashed var(--border);border-radius:8px;display:flex;flex-direction:column;align-items:flex-start;gap:10px;color:var(--muted);line-height:1.55}
+.knowledge-empty svg {color:var(--signal-pink)}
+.knowledge-empty h3 {font-size:15px;font-weight:600;text-transform:none;letter-spacing:normal;color:var(--text);margin:0}
+.knowledge-card {border:1px solid var(--border);background:var(--node);border-radius:8px;padding:8px;margin-bottom:8px}
+.knowledge-card-head {align-items:flex-start;justify-content:space-between}
+.knowledge-card-title {flex:1;min-width:0;justify-content:flex-start;text-align:left;white-space:normal;border:0;background:transparent;padding:4px;gap:9px}
+.knowledge-card-title svg {flex:none;color:var(--signal-pink)}
+.knowledge-card-title span,.knowledge-section-row span {min-width:0;overflow-wrap:anywhere}
+.knowledge-card-title small,.knowledge-section-row small,.reading-toolbar small {display:block;font-size:11px;margin-top:3px}
+.knowledge-menu {position:relative;flex:none}
+.knowledge-menu summary {list-style:none;cursor:pointer;border:1px solid var(--border);border-radius:5px;padding:5px;display:grid;place-items:center}
+.knowledge-menu summary::-webkit-details-marker {display:none}
+.knowledge-menu>div {position:absolute;right:0;top:100%;z-index:12;min-width:145px;background:var(--panel);border:1px solid var(--border);border-radius:6px;box-shadow:0 6px 20px #0008;padding:4px;display:flex;flex-direction:column}
+.knowledge-menu>div button {justify-content:flex-start;border:0;background:transparent}
+.knowledge-expand {border:0;background:transparent;color:var(--muted);font-size:12px;padding:5px}
+.knowledge-section-list {border-top:1px solid var(--border);margin-top:5px}
+.knowledge-section-row {justify-content:space-between;padding:7px 4px;border-bottom:1px solid var(--line);font-size:13px}
+.knowledge-section-row[draggable=true],.knowledge-card-title[draggable=true] {cursor:grab}
+.resource-excerpt {display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--muted);font-size:12px;line-height:1.4;padding:3px 4px;white-space:normal}
+.profile-workspace {display:flex;gap:clamp(20px,4vw,70px);flex:1;min-height:0;max-width:1400px;width:100%;margin:0 auto}
+.profile-nav {width:clamp(190px,22vw,280px);flex:none;display:flex;flex-direction:column;gap:4px;overflow:auto;border-right:1px solid var(--border);padding:8px 14px 8px 0}
+.profile-nav button {justify-content:space-between;text-align:left;white-space:normal;background:transparent;border-color:transparent}
+.profile-nav button.active {background:#1b3037;color:var(--signal-cyan);border-color:#38616b}
+.profile-nav>small {padding:12px 10px 3px;text-transform:uppercase;letter-spacing:.12em;font-size:10px}
+.profile-main {flex:1;min-width:0;overflow:auto;max-width:960px;padding:8px 8px 30px}
+.profile-main h1 {font-size:clamp(23px,3vw,34px);margin:18px 0 6px}
+.profile-main h2 {margin:24px 0 10px;font-size:18px}
+.profile-main>label,.profile-fields label {display:flex;flex-direction:column;gap:5px;color:var(--muted)}
+.profile-main>label {margin:18px 0;max-width:460px}
+.profile-status {position:sticky;top:0;background:var(--screen);border-bottom:1px solid var(--border);padding:6px 0;z-index:2;color:var(--muted)}
+.profile-summary,.private-reveal {border:1px solid var(--border);border-radius:8px;background:var(--panel);padding:16px;margin:16px 0;display:flex;flex-direction:column;align-items:flex-start;gap:7px}
+.profile-section-cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px}
+.profile-section-cards button {white-space:normal;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;gap:6px;padding:12px;background:var(--panel)}
+.profile-section-cards button span,.muted {color:var(--muted);line-height:1.5}
+.profile-fields {align-items:flex-end;flex-wrap:wrap;margin:18px 0}
+.back-link {border:0;background:transparent;padding:6px 0;color:var(--signal-cyan)}
+.profile-writing {width:100%;min-height:clamp(230px,48vh,650px);padding:18px;font:16px/1.65 var(--mono);background:var(--panel)}
+.reading-toolbar {margin:12px 0;flex-wrap:wrap}
+.reading-toolbar>div {display:flex;gap:6px;align-items:center}
+.reading-toolbar button[aria-pressed=true] {color:var(--signal-cyan);border-color:#38616b}
+.knowledge-reading {font-size:16px;line-height:1.7;overflow-wrap:anywhere}
+.document-reader {width:min(900px,100%);margin:0 auto;padding:10px 0 30px}
+.document-reader .knowledge-reading {padding:20px clamp(14px,3vw,36px);border:1px solid var(--border);border-radius:8px;background:var(--panel);min-height:180px}
+.knowledge-technical {color:var(--muted);font-size:12px;margin:18px 0}
+.knowledge-technical dl {display:grid;grid-template-columns:max-content 1fr;gap:5px 12px}
+.knowledge-technical dd {margin:0;overflow-wrap:anywhere;font-family:var(--mono)}
+.surface-dialog[aria-label="Create profile"],.surface-dialog[aria-label="Rename resource"] {width:min(440px,90vw);height:auto;min-height:0;resize:none}
+.surface-dialog[aria-label="Create document"] {width:min(640px,90vw);height:auto;min-height:0;resize:none}
+.surface-dialog[aria-label="Create profile"] label,.surface-dialog[aria-label="Rename resource"] label,.surface-dialog[aria-label="Create document"] label {display:flex;flex-direction:column;gap:6px}

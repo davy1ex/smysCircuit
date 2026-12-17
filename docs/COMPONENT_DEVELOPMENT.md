@@ -163,3 +163,9 @@ Component manifests continue to define ports and controls. Shared semantic zoom 
 ## Knowledge source extensions
 
 Use the registered Context type and preserve source identity, sensitivity and revision provenance. A new resource kind requires reviewed resolver and authorization changes. Do not add general filesystem access or profile writes to a pure component. See [Personal Knowledge](PERSONAL_KNOWLEDGE.md).
+
+## Knowledge library insertion
+
+The Knowledge library discovers the registered source manifest by its `resourceSource` declaration. It creates nodes through the existing canvas insertion path using a validated resource reference and the source's ordinary configuration. The drag payload contains IDs only. Private selection remains disabled until the operator explicitly enables it in Node Focus.
+
+A new resource kind needs an approved resolver, manifest and configuration contract before the library can offer it. Extend the library's selection validation and creation mapping alongside those contracts. Keep execution and authorization in the existing registry and engine. Test keyboard insertion, drag and drop, missing resources and private selection without running inference.
