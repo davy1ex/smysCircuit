@@ -31,10 +31,26 @@ const reconcileRun = (runs:Run[],run:Run) => runs.some(r=>r.id===run.id)
   ? runs.map(r=>r.id===run.id ? run : r) : [run,...runs];
 const id = () => crypto.randomUUID();
 
-export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onRunStarted,onRunFinished,onStatus,tabBar,clipboard,editorRef,dock,onDock}:EditorProps) {
+export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onRunStarted,onRunFinished,onStatus,tabBar,clipboard,editorRef,dock,onDock,monitor,onMonitor}:EditorProps) {
   const flow = useReactFlow();
   const {zoom} = useViewport();
   const canvas = useRef<HTMLDivElement>(null);
+  const benchRef=useRef<HTMLDivElement>(null);
+  const [fullscreen,setFullscreen]=useState(false);
+  const [monitorFeed,setMonitorFeed]=useState(false);
+  const [fullscreenError,setFullscreenError]=useState('');
+  useEffect(()=>{
+    const sync=()=>setFullscreen(document.fullscreenElement===benchRef.current);
+    document.addEventListener('fullscreenchange',sync);
+    return ()=>document.removeEventListener('fullscreenchange',sync);
+  },[]);
+  async function toggleFullscreen() {
+    try {
+      if(document.fullscreenElement===benchRef.current) await document.exitFullscreen();
+      else if(benchRef.current?.requestFullscreen) await benchRef.current.requestFullscreen();
+      else setFullscreenError('Fullscreen is unavailable in this browser.');
+    } catch {setFullscreenError('Fullscreen is unavailable in this browser.');}
+  }
 
   const [catalog,setCatalog] = useState<Manifest[]>([]);
   const [types,setTypes]=useState<DataTypeDescriptor[]>([]);
@@ -152,8 +168,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
   const update = useCallback((nodeId:string,config:Record<string,unknown>)=>{
     edit(g=>({...g,nodes:g.nodes.map(n=>n.id===nodeId ? {...n,config:{...n.config,...config}}:n)}));
   },[edit]);
-  const inspect = useCallback((nodeId:string)=>{setSelected(nodeId);setSelectedIds([nodeId]);setEdgeSelected(undefined);setInspector(true);
-    if(dock.open) onDock(initial.id,{mode:'node'});},[dock.open,onDock,initial.id]);
+  const inspect = useCallback((nodeId:string)=>{setSelected(nodeId);setSelectedIds([nodeId]);setEdgeSelected(undefined);if(monitor) onDock(initial.id,{open:true,mode:'node',maximized:false}); else setInspector(true);
+    if(dock.open && !monitor) onDock(initial.id,{mode:'node'});},[dock.open,onDock,initial.id,monitor]);
   const resize = useCallback((nodeId:string,size:{width:number;height:number})=>{
     edit(g=>({...g,nodes:g.nodes.map(n=>n.id===nodeId ? {...n,size}:n)}));
   },[edit]);
@@ -241,17 +257,17 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
     const upstream=incoming ? run?.attempts.find(a=>a.nodeId===incoming.source) : undefined;
     return [{id:n.id,type:'circuit' as const,position:n.position,selected:selectedIds.includes(n.id),dragHandle:'.node-header',
       style:{width:n.size?.width ?? defaultNodeWidth(m), ...(n.size ? {height:n.size.height} : {})},
-      data:{node:n,manifest:m,attempt:a,canRespond:!dock.open && !!pending && pending.nodeId===n.id && a?.interaction?.id===pending.id && a?.component?.type===n.type && a?.component?.version===n.version,pinned:!!pins[n.id],earlier,
+      data:{node:n,manifest:m,readOnly:monitor,attempt:a,canRespond:!dock.open && !!pending && pending.nodeId===n.id && a?.interaction?.id===pending.id && a?.component?.type===n.type && a?.component?.version===n.version,pinned:!!pins[n.id],earlier,
         executionStatus:execution?.runId===run?.id ? execution?.nodes[n.id] : currentAttempt?.status,
         stale:!!currentAttempt && (dirty || run?.revision!==record?.revision),
         connected:Object.fromEntries(graph.edges.filter(e=>e.enabled && e.target===n.id).map(e=>[e.targetPort,(graph.nodes.find(s=>s.id===e.source)?.label ?? e.source)+' / '+e.sourcePort])),
         preview:upstream?.status==='running' ? upstream.partial : undefined}}];
-  }) ?? [],[graph,manifest,run,selected,selectedIds,pins,runs,execution,dirty,record?.revision,pending,dock.open]);
+  }) ?? [],[graph,manifest,run,selected,selectedIds,pins,runs,execution,dirty,record?.revision,pending,dock.open,monitor]);
   const frames:FrameFlowNode[] = useMemo(()=>(graph?.groups ?? []).map(f=>({
     id:f.id,type:'frame',position:f.position,selected:selectedGroups.includes(f.id),dragHandle:'.group-header',
     style:{width:f.size.width,height:f.size.height},zIndex:-1,
-    data:{frame:f,summary:groupSummary(f,run),resize:resizeFrame}
-  })),[graph,selectedGroups,run,resizeFrame]);
+    data:{frame:f,readOnly:monitor,summary:groupSummary(f,run),resize:resizeFrame}
+  })),[graph,selectedGroups,run,resizeFrame,monitor]);
   const edges: SignalEdge[] = useMemo(()=>graph?.edges.map(e=>({id:e.id,source:e.source,target:e.target,sourceHandle:e.sourcePort,targetHandle:e.targetPort,
     selected:edgeSelected===e.id, type:'signal' as const,
     data:{signalType:(()=>{const n=graph.nodes.find(n=>n.id===e.source);return n && manifest(n.type,n.version)?.outputs.find(p=>p.id===e.sourcePort)?.type;})(),
@@ -437,6 +453,10 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
     const key=(e:KeyboardEvent)=>{
       if(!active) return;
       if(document.querySelector('[role=dialog]') && e.key!=='Escape') return;
+      if(monitor) {
+        if((e.metaKey || e.ctrlKey) && e.key==='Enter' && !settings) {e.preventDefault();if(!e.repeat) void start();}
+        return;
+      }
       if((e.metaKey || e.ctrlKey) && e.key.toLowerCase()==='a' &&
         !(e.target as HTMLElement).closest('input,textarea,select,[contenteditable=true]') && !document.querySelector('[role=dialog]')) {
         e.preventDefault();const ids=graphRef.current?.nodes.map(n=>n.id) ?? [];
@@ -518,7 +538,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
     } catch(e) {setNotice(message(e));}
   }
   useEffect(()=>{
-    if(!active) return;
+    if(!active || monitor) return;
     const copy=(e:ClipboardEvent)=>{
       if((e.target as HTMLElement).closest('input,textarea,select,[contenteditable=true]')) return;
       const text=copySelection();if(text && e.clipboardData) {e.preventDefault();e.clipboardData.setData('text/plain',text);}
@@ -537,17 +557,23 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
     edit(g=>({...g,edges:g.edges.map(e=>e.id===edgeSelected ? {...e,enabled:!e.enabled}:e)}));
   }
   if(!graph || !record) return <div className="loading">{notice || 'Loading workspace…'}</div>;
-  return <HumanDraftProvider><div className="bench">
+  return <HumanDraftProvider><div ref={benchRef} className={'bench '+(monitor?'monitor-mode':'')}>
     <header className="topbar">
       <span className="brand-icon" role="img" aria-label="Thinking Circuits"><Icon name="scope" size={27}/></span>
-      <button className="new-circuit" onClick={onNew} title="New circuit"><Icon name="plus" size={15}/> New</button>
+      {!monitor && <button className="new-circuit" onClick={onNew} title="New circuit"><Icon name="plus" size={15}/> New</button>}
       <div className="toolbar-spacer" />
+      <button aria-pressed={monitor} onClick={()=>{
+        onMonitor(initial.id,!monitor);setPalette(undefined);setLibrary(false);setInspector(false);setConsoleOpen(false);
+        setGroupEditor(false);setPendingPort(undefined);setPromptDialog(undefined);setExportDialog(false);setSettings(false);
+      }}>{monitor?'Exit Monitor Mode':'Monitor Mode'}</button>
+      {monitor && <button onClick={()=>void toggleFullscreen()}>{fullscreen?'Exit fullscreen':'Fullscreen'}</button>}
       <span className="local-badge"><i /> LOCAL</span>
       <button className="toolbar-action save-indicator" data-state={saveState} title={saveError || 'Save workflow (Cmd/Ctrl+S)'} onClick={()=>void flush(true)} aria-live="polite">
         <Icon name="save" size={16}/> {saveState==='saving' ? 'Saving' : saveState==='failed' || saveState==='conflict' ? 'Save failed' : saveState==='pending' ? 'Saving' : 'Saved'}
       </button>
       <button className="primary" title={activeRun?.status==='waiting_for_human' ? 'A run is waiting for human input' : activeRun ? 'One execution is already active' : probing ? 'Provider probe is active' : 'Run workflow (Cmd/Ctrl+Enter)'} onClick={()=>void start()} disabled={busy || !!activeRun || probing || (!!run && !terminal(run))}><Icon name="play" size={16}/> Run</button>
       <button className="stop" onClick={()=>void stop()} disabled={activeRun?.workflowId!==initial.id}><Icon name="stop" size={16}/> Stop</button>
+      {!monitor && <>
       <button className="toolbar-action" onClick={()=>setPromptDialog({})}>Prompts</button>
       <button className="toolbar-action" onClick={()=>importFile.current?.click()}>Import</button>
       <input hidden ref={importFile} type="file" accept=".json,application/json" onChange={e=>{
@@ -555,20 +581,20 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
         if(file) void file.text().then(text=>{if(file.size>1048576) throw new Error('Workflow exceeds 1 MiB');return importGraph(JSON.parse(text));}).catch(err=>setNotice(message(err)));
       }}/>
       <button className="toolbar-action" onClick={()=>setExportDialog(true)}>Export</button>
-      <button className="toolbar-action" onClick={()=>setSettings(true)}><Icon name="settings" size={16}/> Providers</button>
+      <button className="toolbar-action" onClick={()=>setSettings(true)}><Icon name="settings" size={16}/> Providers</button></>}
     </header>
     {tabBar}
     <div className="workspace">
       <div className="editor-workspace">
-        <nav className="tool-rail" aria-label="Workbench tools">
+        {!monitor && <nav className="tool-rail" aria-label="Workbench tools">
           <button title="Component library" aria-label="Components" className={library?'rail-active':''} onClick={()=>setLibrary(!library)}><Icon name="layers"/></button>
           <span className="rail-divider"/>
           <button title="Node inspector" aria-label="Toggle node inspector" className={inspector?'rail-active':''} onClick={()=>setInspector(!inspector)}><Icon name="inspect"/></button>
           <button title="Operator dock" aria-label="Toggle operator dock" aria-pressed={dock.open} className={dock.open?'rail-active':''} onClick={()=>onDock(initial.id,{open:!dock.open,maximized:false})}>
             <Icon name="panel"/>{pending && <i className="rail-pending"/>}</button>
           <button title="Execution console" aria-label="Toggle execution console" className={consoleOpen?'rail-active':''} onClick={()=>setConsoleOpen(!consoleOpen)}><Icon name="terminal"/></button>
-        </nav>
-      {library && <aside className="library floating-panel">
+        </nav>}
+      {library && !monitor && <aside className="library floating-panel">
         <div className="side-heading"><span className="eyebrow">Component library</span><button aria-label="Collapse library" onClick={()=>setLibrary(false)}>‹</button></div>
         <input aria-label="Search components" placeholder="Search nodes…" value={search} onChange={e=>setSearch(e.target.value)} />
         {'group frame'.includes(search.toLowerCase()) && <button className="library-item" onClick={emptyGroup}>＋ Group Frame</button>}
@@ -598,8 +624,19 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
           a.interaction?.id===pending.id && a.component?.type===n.type && a.component?.version===n.version)) &&
           <div className="pending-fallback"><p>Waiting in the saved execution snapshot</p>
             <HumanInteraction key={pending.id} interaction={pending} onAction={a=>respond(pending,a)}/></div>}
+        {monitor && <div className="monitor-status">
+          <strong>{graph.name}</strong><span>{run?.status.replaceAll('_',' ') ?? 'Ready'}</span>
+          <span>{run?.attempts.filter(a=>a.status==='succeeded').length ?? 0}/{run?.attempts.length ?? graph.nodes.length} completed</span>
+          <span>{run?.calls ?? 0} calls</span>
+          <button onClick={()=>onDock(initial.id,{open:!dock.open,maximized:false})}>Operator dock</button>
+          {pending && <button onClick={()=>onDock(initial.id,{open:true,mode:'operate',maximized:false})}>Human input required</button>}
+          <button aria-pressed={monitorFeed} onClick={()=>setMonitorFeed(v=>!v)}>Events</button>
+          {fullscreenError && <span role="status">{fullscreenError}</span>}
+        </div>}
+        {monitor && monitorFeed && <div className="monitor-feed"><ExecutionConsole events={events} run={run}
+          names={Object.fromEntries(graph.nodes.map(n=>[n.id,n.label]))} onFocus={focusEventNode}/></div>}
         <NodeControls.Provider value={controls}>
-          <ReactFlow<BenchFlowNode> key={newKey} nodes={renderedNodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} onNodesChange={handleNodes}
+          <ReactFlow<BenchFlowNode> nodesDraggable={!monitor} nodesConnectable={!monitor} selectionOnDrag={!monitor} key={newKey} nodes={renderedNodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} onNodesChange={handleNodes}
             multiSelectionKeyCode={['Meta','Control']}
             onEdgesChange={(changes:EdgeChange[])=>{for(const c of changes) if(c.type==='select' && c.selected) {setEdgeSelected(c.id);setSelected(undefined);}}}
             onConnect={connect} isValidConnection={valid} onPaneClick={()=>{setSelected(undefined);setSelectedIds([]);setSelectedGroups([]);setGroupEditor(false);setEdgeSelected(undefined);}}
@@ -616,6 +653,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
             }}
             onNodeClick={(e,n)=>{
               if(n.type==='frame') {
+                if(monitor) return;
                 setSelectedGroups(old=>e.shiftKey || e.metaKey || e.ctrlKey ? old.includes(n.id) ? old.filter(id=>id!==n.id) : [...old,n.id] : [n.id]);
                 if(!(e.shiftKey || e.metaKey || e.ctrlKey)) {setSelected(undefined);setSelectedIds([]);}
                 setEdgeSelected(undefined);return;
@@ -629,7 +667,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
                 onDock(initial.id,{open:true,mode:'node'});
               setEdgeSelected(undefined);
             }} onEdgeClick={(_,e)=>{setEdgeSelected(e.id);setSelected(undefined);setSelectedIds([]);setSelectedGroups([]);}}
-            onNodeDoubleClick={(_,n)=>{if(n.type==='frame') setGroupEditor(true);else inspect(n.id);}}
+            onNodeDoubleClick={(_,n)=>{if(n.type==='frame') {if(!monitor) setGroupEditor(true);} else inspect(n.id);}}
             onMoveStart={(event,v)=>{moveStart.current=event || userViewChange.current ? v : undefined;}}
             onMoveEnd={(event,v)=>{
               const start=moveStart.current;moveStart.current=undefined;userViewChange.current=false;
@@ -639,7 +677,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
             }}
             defaultViewport={graph.viewport} fitView={graph.viewport.x===0 && graph.viewport.y===0 && graph.nodes.length>0}
             fitViewOptions={{padding:0.15,maxZoom:1.15}} minZoom={0.2} maxZoom={2} deleteKeyCode={null}
-            onDoubleClick={e=>{if((e.target as HTMLElement).classList.contains('react-flow__pane')) {
+            onDoubleClick={e=>{if(!monitor && (e.target as HTMLElement).classList.contains('react-flow__pane')) {
               const rect=canvas.current!.getBoundingClientRect();
               const pos=flow.screenToFlowPosition({x:e.clientX,y:e.clientY});
               setPalette({...pos,left:Math.min(e.clientX-rect.left,rect.width-220),top:Math.min(e.clientY-rect.top,rect.height-220)});setSearch('');
@@ -649,7 +687,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
             <Controls position="bottom-right" showInteractive={false} />
           </ReactFlow>
         </NodeControls.Provider>
-        {palette && <div className="canvas-palette" style={{left:palette.left,top:palette.top}}>
+        {!monitor && palette && <div className="canvas-palette" style={{left:palette.left,top:palette.top}}>
           <input autoFocus aria-label="Find component" placeholder="Find component…" value={search} onChange={e=>setSearch(e.target.value)}
             onKeyDown={e=>{if(e.key==='Enter') {const m=catalog.find(m=>(m.label+' '+m.typeId).toLowerCase().includes(search.toLowerCase()));if(m) addNode(m,{x:palette.x,y:palette.y});}}} />
           {catalog.filter(m=>(m.label+' '+m.typeId).toLowerCase().includes(search.toLowerCase())).map(m=><button key={m.typeId} onClick={()=>addNode(m,{x:palette.x,y:palette.y})}>{m.label}</button>)}
@@ -657,15 +695,15 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
           <button onClick={()=>setPalette(undefined)}>Close</button>
         </div>}
         <div className="zoom-readout" aria-label="Canvas zoom">{Math.round(zoom*100)}%</div>
-        {clipboard.current && <button className="paste-tool" onClick={()=>pasteSelection()}>Paste nodes</button>}
-        {selectedNode && <div className="selection-tools group-selection-tools"><button onClick={groupSelection}>Group Selection</button>
+        {!monitor && clipboard.current && <button className="paste-tool" onClick={()=>pasteSelection()}>Paste nodes</button>}
+        {!monitor && selectedNode && <div className="selection-tools group-selection-tools"><button onClick={groupSelection}>Group Selection</button>
           {!!graph.groups?.length && <select aria-label="Move selection to group" value="" onChange={e=>{
             const target=e.target.value;
             edit(g=>({...g,groups:setMembers(g.groups ?? [],target,[...(g.groups?.find(f=>f.id===target)?.members ?? []),...selectedIds])}));
           }}><option value="">Move to group…</option>{graph.groups.map(f=><option key={f.id} value={f.id}>{f.title}</option>)}</select>}
           {graph.groups?.some(f=>f.members.some(id=>selectedIds.includes(id))) && <button onClick={()=>edit(g=>({...g,groups:g.groups?.map(f=>({...f,members:f.members.filter(id=>!selectedIds.includes(id))}))}))}>Remove from group</button>}
         </div>}
-        {selectedFrame && <div className="selection-tools frame-tools">
+        {!monitor && selectedFrame && <div className="selection-tools frame-tools">
           <button onClick={()=>setGroupEditor(!groupEditor)}>Group settings</button>
           <button onClick={()=>{const text=copySelection();if(text) void navigator.clipboard?.writeText(text).catch(()=>{});}}>Copy group</button>
           <button onClick={()=>{
@@ -686,7 +724,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
             <p>{selectedFrame.members.length} members</p>
           </div>}
         </div>}
-        {selectedNode && <div className="selection-tools node-tools"><button onClick={()=>{
+        {!monitor && selectedNode && <div className="selection-tools node-tools"><button onClick={()=>{
           const text=copySelection();if(text) void navigator.clipboard?.writeText(text).catch(()=>{});
         }}>Copy {selectedIds.length>1 ? selectedIds.length+' nodes' : 'node'}</button><button onClick={()=>inspect(selectedNode.id)}>Inspect</button>
           <button disabled={busy || !!activeRun || probing || (!!run && !terminal(run))} onClick={()=>void start({mode:'node',nodeId:selectedNode.id,...(run?{runId:run.id}:{})})}>Run Node</button>
@@ -700,7 +738,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
             node.config.documents=node.config.documents.map(d=>({...d,sourceId:crypto.randomUUID()}));
           edit(g=>({...g,nodes:[...g.nodes,node]}));setSelected(node.id);setSelectedIds([node.id]);
         }}>Duplicate</button><button onClick={removeSelected}>Delete</button></div>}
-        {selectedEdge && <div className="selection-tools"><button onClick={toggleEdge}>{selectedEdge.enabled?'Disable':'Enable'} wire</button><button onClick={removeSelected}>Delete</button></div>}
+        {!monitor && selectedEdge && <div className="selection-tools"><button onClick={toggleEdge}>{selectedEdge.enabled?'Disable':'Enable'} wire</button><button onClick={removeSelected}>Delete</button></div>}
       </div>
       </div>
       {dock.open && <div className={'operator-panel '+(dock.maximized?'panel-maximized':'')} style={{width:clampDock(dock.width)}}>
@@ -711,7 +749,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
           onPointerUp={e=>{dockResize.current=undefined;e.currentTarget.releasePointerCapture(e.pointerId);}}
           onPointerCancel={()=>{dockResize.current=undefined;}}
           onKeyDown={e=>{if(e.key==='ArrowLeft' || e.key==='ArrowRight') {e.preventDefault();onDock(initial.id,{width:clampDock(dock.width+(e.key==='ArrowLeft'?30:-30))});}}}/>}
-        <OperatorDock graph={graph} catalog={catalog} run={run} runs={runs} pending={pending} selected={selected}
+        <OperatorDock readOnly={monitor} graph={graph} catalog={catalog} run={run} runs={runs} pending={pending} selected={selected}
           dock={dock} change={patch=>onDock(initial.id,patch)} stale={stale} historical={!!run && run.id!==runs[0]?.id}
           providers={providers} bindings={bindings} selectProvider={selectProvider}
           start={()=>void start()} stop={()=>void stop()} canRun={!busy && !activeRun && !probing && (!run || terminal(run))}
@@ -721,7 +759,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
           evidence={nodeId=>{focusEventNode(nodeId);setInspector(true);setTab('Raw');}}/>
       </div>}
     </div>
-    <div className="lower-bar">
+    {!monitor && <div className="lower-bar">
       <button onClick={()=>setInspector(!inspector)}>{inspector?'▾':'▴'} Inspector</button>
       <button onClick={()=>setConsoleOpen(!consoleOpen)}>{consoleOpen?'▾':'▴'} Console</button>
       <span className="toolbar-spacer" />
@@ -732,8 +770,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
         <option value="" disabled>Run history</option>{run && !runs.some(r=>r.id===run.id) && <option value={run.id}>{run.id.slice(0,8)}</option>}
         {runs.map(r=><option key={r.id} value={r.id}>{new Date(r.startedAt).toLocaleTimeString()} · {r.status}</option>)}
       </select>
-    </div>
-    {(inspector || consoleOpen) && <div ref={dockRef} className={'dock '+(consoleOpen?'console-open':'')} style={consoleOpen?{height:consoleHeight}:undefined}>
+    </div>}
+    {!monitor && (inspector || consoleOpen) && <div ref={dockRef} className={'dock '+(consoleOpen?'console-open':'')} style={consoleOpen?{height:consoleHeight}:undefined}>
       {consoleOpen && <div className="dock-resize" role="separator" aria-label="Resize execution console" aria-orientation="horizontal"
         aria-valuemin={130} aria-valuemax={Math.round(window.innerHeight*0.65)} aria-valuenow={Math.round(consoleHeight)} tabIndex={0}
         onPointerDown={e=>{resizeStart.current={y:e.clientY,height:dockRef.current?.getBoundingClientRect().height ?? consoleHeight};e.currentTarget.setPointerCapture(e.pointerId);}}

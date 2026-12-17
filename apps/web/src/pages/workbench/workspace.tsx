@@ -13,6 +13,7 @@ export type EditorProps={
   onSaved:(r:WorkflowRecord)=>void; onOpen:(r:WorkflowRecord)=>void; onNew:()=>void;
   onRunStarted:(r:Run)=>void; onRunFinished:(r:Run)=>void; tabBar:React.ReactNode;
   onStatus:(id:string,state:SaveState)=>void; clipboard:GraphClipboard; editorRef:(handle:EditorHandle|null)=>void;
+  monitor:boolean;onMonitor:(id:string,value:boolean)=>void;
   dock:DockPreference;onDock:(id:string,patch:Partial<DockPreference>)=>void;
 };
 const storageKey='thinking-circuits.workspace.v1';
@@ -43,6 +44,11 @@ export function Workspace() {
   const [records,setRecords]=useState<WorkflowRecord[]>([]);
   const [tabs,setTabs]=useState<string[]>([]);
   const [active,setActive]=useState<string>();
+  const [monitors,setMonitors]=useState<Record<string,boolean>>(()=>{
+    try {return JSON.parse(localStorage.getItem('thinking-circuits.monitor.v1') ?? '{}') as Record<string,boolean>;} catch {return {};}
+  });
+  const setMonitor=useCallback((id:string,value:boolean)=>setMonitors(old=>({...old,[id]:value})),[]);
+  useEffect(()=>{try {localStorage.setItem('thinking-circuits.monitor.v1',JSON.stringify(monitors));} catch {/* Optional storage. */}},[monitors]);
   const [docks,setDocks]=useState<Record<string,Partial<DockPreference>>>(()=>{
     const pref=readPreferences();
     const migrated=Object.fromEntries(Object.entries(pref?.modes ?? {}).filter(([,mode])=>mode==='operator').map(([id])=>[id,{open:true}]));
@@ -201,7 +207,7 @@ export function Workspace() {
     {tabs.map(id=>{
       const r=records.find(x=>x.id===id);if(!r) return null;
       return <div key={id} className={'document-editor '+(active===id?'visible':'hidden')} inert={active!==id} aria-hidden={active!==id ? true : undefined}>
-        <ReactFlowProvider><Bench initial={r} active={active===id} activeRun={activeRun} probing={probing} dock={{...defaultDock,...docks[id]}} onDock={setDock}
+        <ReactFlowProvider><Bench initial={r} active={active===id} activeRun={activeRun} probing={probing} monitor={monitors[id]===true} onMonitor={setMonitor} dock={{...defaultDock,...docks[id]}} onDock={setDock}
           onSaved={saved} onOpen={opened} onNew={openNew} onRunStarted={started} onRunFinished={finished}
           tabBar={tabBar} onStatus={statusChanged} clipboard={clipboard} editorRef={handle=>{if(handle) editors.current.set(id,handle);else editors.current.delete(id);}}/>
         </ReactFlowProvider>
