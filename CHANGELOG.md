@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### C004.1.1 Knowledge workspace
+
+- Added a searchable canvas-adjacent Knowledge library with contextual management actions and explicit source insertion.
+- Added expanded profile editing and Markdown document reading with private-content reveal controls.
+
 ### Execution data clearing
 
 - Added confirmed, workflow-scoped clearing of run history, generated artifacts and pins while preserving circuit configuration and prompts.

@@ -1,4 +1,4 @@
-import {KnowledgeWorkspace} from '../../features/knowledge/index.tsx';
+import {KnowledgeLibrary} from '../../features/knowledge/index.tsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
 import type { ActiveRun, Provider, Run, Workflow, WorkflowRecord } from '@circuits/contracts';
@@ -248,7 +248,7 @@ export function Workspace() {
           {label:'Workflows',icon:'folder',action:()=>setLibrary(v=>!v)},
           {label:'Nodes',icon:'cube',accessible:'Components',disabled:true,action:()=>{}},
           {label:'Prompts',icon:'book',action:()=>setEmptyDialog('prompts')},
-          {label:'Knowledge',icon:'layers',action:()=>setEmptyDialog('knowledge')},
+          {label:'Knowledge',icon:'layers',active:emptyDialog==='knowledge',action:()=>setEmptyDialog(old=>old==='knowledge'?undefined:'knowledge')},
           {label:'Models',icon:'model',accessible:'Providers',action:()=>{void loadProviders().then(()=>setEmptyDialog('providers')).catch(e=>setNotice(message(e)));}},
           {label:'History',icon:'history',disabled:true,action:()=>{}},
           {label:'Operator',icon:'panel',accessible:'Toggle operator dock',disabled:true,action:()=>{}}
@@ -256,7 +256,8 @@ export function Workspace() {
         <div className="empty-workspace"><p>No workflows open.</p><button onClick={()=>setLibrary(true)}>Open workflow library</button><button onClick={openNew}>New circuit</button></div>
       </div>
     </div>}
-    {emptyDialog==='knowledge' && <KnowledgeWorkspace onClose={()=>setEmptyDialog(undefined)}/> }
+    {emptyDialog==='knowledge' && <KnowledgeLibrary onClose={()=>setEmptyDialog(undefined)}
+      onOpenWorkflow={w=>{setEmptyDialog(undefined);void openExisting(w.id);}}/>}
     {emptyDialog==='prompts' && <PromptLibraryDialog onClose={()=>setEmptyDialog(undefined)}/>}
     {emptyDialog==='providers' && <ProvidersDialog providers={providers} onClose={()=>setEmptyDialog(undefined)}
       onChange={async()=>{await loadProviders();}}/>}

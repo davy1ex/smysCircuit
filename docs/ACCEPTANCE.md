@@ -285,3 +285,11 @@ Owner review remains pending. Automated evidence is recorded in [Status](STATUS.
 ### Manual LM Studio acceptance
 
 Obtain owner approval before any live inference. Start the LM Studio local server and configure its displayed base URL and exact model ID in **Providers**. Select the local provider on **Shared model**. Use fictional sample resources. Review the task and selected sections, then explicitly Run Personal Context Laboratory. Inspect both actual requests and results, disable the context wire and rerun only with approval. Repeat Writing Style Context if approved. Record observed behavior and failures. Model wording and adherence may vary. A connection probe is a separate live call requiring approval.
+
+## C004.1.1 Knowledge workspace acceptance
+
+1. Open Knowledge with no resources in an isolated data directory. Verify the empty state and creation/import actions. Create a fictional profile and open its overview.
+2. Add a custom section, review its description and sensitivity, reveal private content, write Markdown and preview it. Save, reopen and check the content. Verify empty sections remain valid. Inspect workflow references and the technical details.
+3. Import a fictional Markdown file. Reveal its private content, read the rendered document, refresh it by selecting a file, and inspect its revision and hash. Try rename, export and confirmed deletion from the resource menu.
+4. Search the library, expand a profile and drag a section or document to the canvas. Check the configured reference in Node Focus. Verify private inclusion is initially off and no run or connection was created.
+5. Connect sources explicitly in an existing workflow. Reload and verify references persist. With separately approved provider access, review the existing private-transfer procedure in [Personal Knowledge acceptance](#c0041-personal-knowledge). No live inference is needed for this UX review.

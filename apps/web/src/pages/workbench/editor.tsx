@@ -1,5 +1,6 @@
 import {SurfaceDialog} from '../../shared/text-editor/index.tsx';
-import {KnowledgeWorkspace} from '../../features/knowledge/index.tsx';
+import {KnowledgeLibrary,knowledgeDragType,parseKnowledgeSelection,resolveKnowledgeSelection} from '../../features/knowledge/index.tsx';
+import type {KnowledgeSelection} from '../../features/knowledge/index.tsx';
 import {ClearExecutionData} from '../../features/execution-data-clear/index.tsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ReactFlow, Background, BackgroundVariant, MiniMap, useReactFlow, useStore, useNodesInitialized } from '@xyflow/react';
@@ -520,7 +521,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
     if(!valid(connection)) {setNotice('Ports are incompatible or the input is occupied.');return;}
     connect(connection);setPendingPort(undefined);setNotice('Wire connected.');
   }
-  function addNode(m:Manifest, at?:{x:number;y:number},candidate?:Candidate) {
+  function addNode(m:Manifest, at?:{x:number;y:number},candidate?:Candidate,config?:Record<string,unknown>) {
     const rect=canvas.current?.getBoundingClientRect();
     let position=at ?? flow.screenToFlowPosition({x:(rect?.left ?? 0)+(rect?.width ?? 600)/2-100,y:(rect?.top ?? 0)+100});
     if (!at) {
@@ -544,7 +545,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
     }
     edit(g=>{
       const node={id:nodeId,type:m.typeId,version:m.version,label:m.label,position,
-        config:m.typeId==='core.context' ? {documents:[{sourceId:nodeId+'-1',label:'Text 1',text:'',sensitivity:'normal'}]} : structuredClone(m.defaults),
+        config:config ?? (m.typeId==='core.context' ? {documents:[{sourceId:nodeId+'-1',label:'Text 1',text:'',sensitivity:'normal'}]} : structuredClone(m.defaults)),
         ...(candidate?.configurable?{exposedInputs:[candidate.port]}:{})};
       const edges=[...g.edges];
       if(candidate && origin) {
@@ -559,6 +560,40 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
     });
     setDiscovery(undefined);setActionsOpen(false);setActionPosition(undefined);
     setSelected(nodeId);setSelectedIds([nodeId]);setEdgeSelected(undefined);
+  }
+  async function addKnowledge(selection:KnowledgeSelection,at?:{x:number;y:number}) {
+    const m=catalog.find(m=>m.resourceSource===selection.kind);
+    if(!m || monitor) {setNotice('Knowledge source is unavailable.');return;}
+    try {
+      const config=await resolveKnowledgeSelection(selection);
+      let position=at;
+      const rect=canvas.current?.getBoundingClientRect();
+      if(!position && rect) {
+        const size=nodeDimensions(m),zoom=flow.getZoom();
+        const center=flow.screenToFlowPosition({x:rect.left+(Math.min(330,rect.width/2)+rect.width)/2,y:rect.top+rect.height/2});
+        const origin={x:center.x-size.width/2,y:center.y-size.height/2};
+        const occupied=(graphRef.current?.nodes ?? []).map(n=>{
+          const definition=manifest(n.type,n.version);
+          return {...n.position,...(definition?nodeDimensions(definition,n.size):n.size ?? {width:260,height:240})};
+        });
+        const candidates=Array.from({length:441},(_,i)=>{
+          const x=i%21-10,y=Math.floor(i/21)-10;
+          return {x:origin.x+x*(size.width+30),y:origin.y+y*(size.height+30),distance:x*x+y*y};
+        }).sort((a,b)=>a.distance-b.distance);
+        const free=candidates.find(p=>occupied.every(n=>p.x+size.width+20<=n.x || n.x+n.width+20<=p.x ||
+          p.y+size.height+20<=n.y || n.y+n.height+20<=p.y));
+        position=free?{x:free.x,y:free.y}:origin;
+        const screen=flow.flowToScreenPosition(position);
+        if(screen.x<rect.left+335 || screen.y<rect.top+50 || screen.x+size.width*zoom>rect.right-12 ||
+          screen.y+size.height*zoom>rect.bottom-40) {
+          rememberView();userViewChange.current=true;
+          void flow.setCenter(position.x+size.width/2,position.y+size.height/2,{zoom,duration:navigationDuration()});
+        }
+      }
+      addNode(m,position,undefined,config);
+      setNotice(selection.kind==='profile'?'Profile source added. Enable private content in Node Focus if needed.':
+        'Document source added. Enable private content in Node Focus if needed.');
+    } catch(e) {setNotice(message(e));}
   }
   async function start(scope?:RunScope) {
     if(launchLock.current || activeRun || probing || (run && !terminal(run))) return;
@@ -802,15 +837,17 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
       <div className="editor-workspace">
         <WorkspaceRail items={[
           {label:'Workflows',icon:'folder',action:onWorkflows},
-          {label:'Nodes',icon:'cube',accessible:'Components',active:library && !monitor,action:()=>{if(monitor) onMonitor(initial.id,false);setLibrary(!library);}},
+          {label:'Nodes',icon:'cube',accessible:'Components',active:library && !monitor,action:()=>{if(monitor) onMonitor(initial.id,false);setKnowledgeOpen(false);setLibrary(!library);}},
           {label:'Prompts',icon:'book',action:()=>setPromptDialog({})},
-          {label:'Knowledge',icon:'layers',action:()=>setKnowledgeOpen(true)},
+          {label:'Knowledge',icon:'layers',active:knowledgeOpen,action:()=>{setLibrary(false);setKnowledgeOpen(v=>!v);}},
           {label:'Models',icon:'model',accessible:'Providers',action:()=>setSettings(true)},
           {label:'History',icon:'history',active:historyOpen,action:()=>setHistoryOpen(v=>!v)},
           {label:'Operator',icon:'panel',accessible:'Toggle operator dock',active:dock.open,pending:!!pending,action:()=>onDock(initial.id,{open:!dock.open,maximized:false})}
         ]}/>
       {library && !monitor && <ComponentLibrary catalog={catalog} types={types} search={search} setSearch={setSearch} active={active}
         onClose={()=>setLibrary(false)} onAdd={m=>addNode(m)} onGroup={emptyGroup}/>}
+      {knowledgeOpen && <KnowledgeLibrary onClose={()=>setKnowledgeOpen(false)} onAdd={monitor?undefined:s=>void addKnowledge(s)}
+        onOpenWorkflow={w=>{setKnowledgeOpen(false);onOpen(w);}}/>}
       {historyOpen && <aside className="shell-popover history-popover" aria-label="Execution history">
         <div className="side-heading"><strong>Execution history</strong><button aria-label="Close history" onClick={()=>setHistoryOpen(false)}>×</button></div>
         <label>Recorded run<select aria-label="Run history" value={run?.id ?? ''} onChange={e=>{const r=runs.find(r=>r.id===e.target.value);if(r) setRun(r);}}>
@@ -820,8 +857,12 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
         {!runs.length && <p>No executions yet.</p>}
       </aside>}
       <div className="canvas" ref={canvas} onClickCapture={e=>{if((e.target as HTMLElement).closest('.react-flow__controls')) userViewChange.current=true;}}
-        onDragOver={e=>{if(e.dataTransfer.types.includes(componentDragType)) {e.preventDefault();e.dataTransfer.dropEffect='copy';}}}
+        onDragOver={e=>{if(!monitor && (e.dataTransfer.types.includes(componentDragType) || e.dataTransfer.types.includes(knowledgeDragType))) {e.preventDefault();e.dataTransfer.dropEffect='copy';}}}
         onDrop={e=>{
+          const selection=parseKnowledgeSelection(e.dataTransfer.getData(knowledgeDragType));
+          if(selection && !monitor) {
+            e.preventDefault();void addKnowledge(selection,flow.screenToFlowPosition({x:e.clientX,y:e.clientY}));return;
+          }
           const key=e.dataTransfer.getData(componentDragType);
           const m=catalog.find(m=>m.typeId+'@'+m.version===key);
           if(!m || monitor) return;
@@ -1173,7 +1214,6 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
       {transferPlan.destinations.map(p=><p key={p.id}>{p.model} · {p.endpoint}</p>)}
       <footer><button onClick={()=>decideTransfer(false)}>Cancel run</button><button className="primary" onClick={()=>decideTransfer(true)}>Authorize and run</button></footer>
     </SurfaceDialog>}
-    {knowledgeOpen && <KnowledgeWorkspace onClose={()=>{setKnowledgeOpen(false);window.dispatchEvent(new Event('knowledge-changed'));}}/>}
     {promptDialog && <PromptLibraryDialog initial={promptDialog.nodeId ? String(graph.nodes.find(n=>n.id===promptDialog.nodeId)?.config.text ?? '') : undefined}
       onClose={()=>setPromptDialog(undefined)} onLoad={promptDialog.nodeId ? text=>{update(promptDialog.nodeId!,{text});setPromptDialog(undefined);} : undefined}/>}
     {settings && <ProvidersDialog providers={providers} onClose={()=>setSettings(false)} onChange={loadProviders} />}

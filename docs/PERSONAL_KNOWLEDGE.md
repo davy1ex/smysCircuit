@@ -2,13 +2,17 @@
 
 C004.1 provides local, reusable profiles and explicitly imported text files. Nothing is injected into an inference request by default. See [the demo guide](WORKFLOW_DEMOS.md#c0041-personal-knowledge) and [manual acceptance](ACCEPTANCE.md#c0041-personal-knowledge).
 
-## Manage resources
+## Browse and manage
 
-Open **Knowledge** on the workspace rail. Create a named profile to start with empty suggested sections. Add, rename, reorder, edit or delete sections as needed. Each section has its own stable ID and sensitivity. New sections default to private. Save changes explicitly. A stale revision is rejected, and the editor retains the unsaved draft. Reopen the workspace to load the latest version after resolving the conflict.
+Open **Knowledge** on the workspace rail. The library stays beside the canvas. Search by profile, section or document name. Expand a profile's Sections to browse individual sources. Normal documents and sections show short excerpts. Private content remains hidden until explicitly revealed in the editor or reader.
 
-Use **Export profile** for a separate JSON copy of the saved profile. Import creates a new profile and new section IDs. Reconnect nodes to the imported sections deliberately. Deleting a profile or section invalidates its references after saving. Historical run evidence remains available until the workflow is deleted.
+Use **Profile** or **Document** to create a resource. The import menu accepts a profile JSON export or a UTF-8 text or Markdown file. Resource menus provide rename, export and delete. Profile export includes private sections after confirmation. Private document export also asks for confirmation.
 
-Import a UTF-8 .txt, .md or .markdown file using the browser picker. The local resource contains a copy of the file, its display name, sensitivity, revision and SHA-256. The maximum file size is 128 KiB. Preview it in Knowledge. **Refresh by selecting file** replaces the copy and advances the revision. The browser does not retain a filesystem path or monitor the original file. Delete the local copy explicitly when it is no longer needed.
+Open a profile to see its overview, section descriptions and optional filled indicators. Select a section to edit its name, sensitivity and Markdown content. Reveal private content before editing it. Use the section menu to reorder or delete, and **Add section** for custom content. Save changes explicitly. Empty sections and empty profiles are valid. The overview lists saved workflows that reference the profile. A stale revision is rejected and the editor keeps its draft. Close and reopen to load the latest version after resolving a conflict.
+
+Open a document to read its rendered Markdown. Reveal a private document before reading or editing it. **Refresh from file** replaces the local copy after selecting a file again. The copy has a display name, sensitivity, revision and SHA-256. Technical details expose source identity, revision and available hashes. The maximum file size is 128 KiB. The browser does not retain a filesystem path or monitor the original file.
+
+Importing a profile creates new profile and section IDs. Reconnect nodes to the imported sections deliberately. Deleting a profile or section invalidates its references after saving. Historical run evidence remains available until the workflow is deleted.
 
 ## Resource contract
 
@@ -49,3 +53,13 @@ Review [Component development](COMPONENT_DEVELOPMENT.md). A reviewed knowledge s
 Profiles and files are local to the installation. Importing a profile intentionally creates new identities. Profile edits require explicit save. The profile import envelope is bounded by the HTTP body limit. There is no folder watcher, encryption of personal content, automatic retrieval, token instrumentation, profile write component or complete Know Thyself interview.
 
 The portable [profile JSON schema](../spec/human-profile.schema.json) describes the export envelope. Runtime validation also checks unique section IDs and the aggregate size. A resolved component output must fit the existing 256 KiB artifact limit. Knowledge source controls are available on the canvas and in Node Focus. They do not expose private content as a default Operator Dock control.
+
+## Library insertion and future interview
+
+Drag a document or an individual profile section from the library onto the canvas, or use its **Add to canvas** action. The editor creates the registered source component with the resource reference. Private sources still require the explicit **Include this private source** setting in Node Focus. Insertion never connects a wire or runs a component.
+
+The library's profile overview can open a saved workflow that references the profile. This uses the existing workspace navigation. A future approved Know Thyself workflow can be surfaced here through that navigation and the existing execution and human-review contracts. No interview or write action is available in this checkpoint.
+
+## Workspace screenshots
+
+[Empty library](images/knowledge-workspace/empty-library.png) · [Populated library](images/knowledge-workspace/populated-library.png) · [Profile overview](images/knowledge-workspace/profile-overview.png) · [Section editor](images/knowledge-workspace/section-editor.png) · [Document reader](images/knowledge-workspace/document-reader.png) · [Source insertion](images/knowledge-workspace/source-created.png) · [Source configuration](images/knowledge-workspace/source-configuration.png). The captures use fictional content and an isolated browser workspace.
