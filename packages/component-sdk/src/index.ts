@@ -1,11 +1,11 @@
-import type { ArtifactValue, Manifest, ExplicitMessage, Context, HumanRequest, HumanAction } from '@circuits/contracts';
+import type { ArtifactValue, Manifest, ExplicitMessage, Context, HumanRequest, HumanAction, Generation } from '@circuits/contracts';
 import type { z } from 'zod';
 import { createDataTypeRegistry } from '@circuits/contracts';
 import type { DataTypeRegistry } from '@circuits/contracts';
 
 export class ComponentError extends Error {}
 export type SafeProgress = { type: 'response.delta'; text: string } | { type: 'usage.reported'; usage: Record<string, number> };
-export type InferenceRequest = { profileAlias: string; system: string; input: string; context?:Context; memory?:ExplicitMessage[] };
+export type InferenceRequest = { profileAlias: string; system: string; input: string; context?:Context; memory?:ExplicitMessage[]; localGeneration?:Generation; connectedGeneration?:Generation };
 export type ComponentContext = {
   nodeId?:string;
   config: Readonly<Record<string, unknown>>;

@@ -1,4 +1,5 @@
 import type {CircuitNode,Field,Provider} from '@circuits/contracts';
+import {GenerationEditor} from './generation.tsx';
 import {TypedField,NumberSlider} from './typed.tsx';
 import {DocumentsEditor,MessagesEditor} from './index.tsx';
 import {TextAreaField} from '../text-editor/index.tsx';
@@ -11,6 +12,8 @@ export function ConfigField({node,field,connected,readOnly,providers,bindings,up
   const change=(v:unknown)=>update(node.id,{[f.key]:v});
   if(connected) return <p className="connected-source">{f.label} · connected to {connected}</p>;
   if(readOnly) return <p>{f.label} · Read-only</p>;
+  if(f.kind==='sampling' || f.kind==='inference') return <section><h3>{f.label}</h3>
+    <GenerationEditor kind={f.kind} value={value} onChange={change}/></section>;
   if(f.kind==='number' || f.kind==='boolean') return <>
     <TypedField node={node} field={f} value={value} change={change}/>
     {node.type==='core.number' && f.key==='value' && <NumberSlider node={node} change={change}/>}

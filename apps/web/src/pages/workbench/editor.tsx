@@ -826,7 +826,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
           }))},null,2)}</pre></> :
           tab==='Inputs' ? <pre>{attempt ? JSON.stringify({sources:Object.fromEntries(Object.entries(attempt.inputs).map(([port,values])=>[port,values.map(v=>v.source ?? 'Local value')])),values:attempt.inputs,pinnedFrom:attempt.pinnedFrom},null,2) : 'No recorded inputs.'}</pre> :
           tab==='Outputs' ? <pre>{attempt?.outputs ? JSON.stringify(attempt.outputs,null,2) : 'No committed output.'}</pre> :
-          tab==='Raw' ? <pre>{attempt ? JSON.stringify({request:attempt.request ?? 'No provider request recorded.',status:attempt.status,error:attempt.error,diagnostic:attempt.diagnostic},null,2) : 'No recorded execution.'}</pre> :
+          tab==='Raw' ? <pre>{attempt ? JSON.stringify({generation:attempt.generation,request:attempt.request ?? 'No provider request recorded.',status:attempt.status,error:attempt.error,diagnostic:attempt.diagnostic},null,2) : 'No recorded execution.'}</pre> :
           <pre>{attempt ? JSON.stringify({status:attempt.status,provider:attempt.provider && {alias:attempt.provider.alias,model:attempt.provider.model,endpoint:attempt.provider.endpoint,runtimeLimits:attempt.provider.runtimeLimits},startedAt:attempt.startedAt,firstContentAt:attempt.firstContentAt,endedAt:attempt.endedAt,durationMs:attempt.startedAt && attempt.endedAt ? Date.parse(attempt.endedAt)-Date.parse(attempt.startedAt) : undefined,usage:attempt.usage ?? 'Unknown',partial:attempt.partial,pinnedFrom:attempt.pinnedFrom,error:attempt.error,diagnostic:attempt.diagnostic},null,2) : 'No recorded execution.'}</pre>}</div>
       </section>}
       {consoleOpen && <ExecutionConsole events={events} run={run}

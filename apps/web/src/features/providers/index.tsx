@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import type { Provider } from '@circuits/contracts';
+import {samplingConfigSchema,inferenceOptionsSchema,providerCapabilities} from '@circuits/contracts';
+import type { Provider,Dialect,Generation } from '@circuits/contracts';
+import {GenerationEditor} from '../../shared/config-editors/generation.tsx';
 import { api, message } from '../../shared/api.ts';
 
 function destination(value:string) {
@@ -21,6 +23,9 @@ export function ProvidersDialog({ providers, onClose, onChange }: { providers:Pr
   const [deadline,setDeadline]=useState('60');
   const [inactivity,setInactivity]=useState('60');
   const [tokens,setTokens]=useState('');
+  const [dialect,setDialect]=useState<Dialect>('generic');
+  const [reasoningModel,setReasoningModel]=useState(false);
+  const [generation,setGeneration]=useState<Generation>({});
   const [notice,setNotice] = useState('');
   const [trust,setTrust]=useState(false);
   const [confirmProbe,setConfirmProbe] = useState(false);
@@ -31,12 +36,13 @@ export function ProvidersDialog({ providers, onClose, onChange }: { providers:Pr
     setDeadline(String(p?.runtimeLimits.requestDeadlineSeconds ?? 60));
     setInactivity(String(p?.runtimeLimits.streamInactivitySeconds ?? 60));
     setTokens(p?.runtimeLimits.maxOutputTokens?.toString() ?? '');
+    setDialect(p?.dialect ?? 'generic');setReasoningModel(p?.reasoningModel ?? false);setGeneration(p?.generationDefaults ?? {});
   }
   async function save(e: FormEvent) {
     e.preventDefault(); setBusy(true); setNotice('');
     try {
       const p = await api<Provider>(selected ? '/providers/' + selected.id : '/providers', selected ? 'PUT' : 'POST',
-        { alias, endpoint, model, stream, runtimeLimits:{requestDeadlineSeconds:Number(deadline),streamInactivitySeconds:Number(inactivity),...(tokens?{maxOutputTokens:Number(tokens)}:{})}, ...(trust ? {trustEndpoint:true} : {}), ...(key ? {key} : {}), ...(removeKey ? {removeKey:true} : {}) });
+        { alias, endpoint, model, stream, dialect,reasoningModel,generationDefaults:generation,runtimeLimits:{requestDeadlineSeconds:Number(deadline),streamInactivitySeconds:Number(inactivity),...(tokens?{maxOutputTokens:Number(tokens)}:{})}, ...(trust ? {trustEndpoint:true} : {}), ...(key ? {key} : {}), ...(removeKey ? {removeKey:true} : {}) });
       await onChange(); select(p); setNotice('Provider saved.');
     } catch (e) { setNotice(message(e)); } finally { setBusy(false); }
   }
@@ -79,6 +85,20 @@ export function ProvidersDialog({ providers, onClose, onChange }: { providers:Pr
         <label>Bearer key {selected?.hasKey && <small>Stored securely</small>}<input type="password" autoComplete="new-password" value={key} onChange={e=>{setKey(e.target.value); setRemoveKey(false);}} placeholder="Optional, write-only" /></label>
         {selected?.hasKey && <label className="check"><input type="checkbox" checked={removeKey} onChange={e=>{setRemoveKey(e.target.checked);setKey('');}} /> Remove stored key</label>}
         <label className="check"><input type="checkbox" checked={stream} onChange={e=>setStream(e.target.checked)} /> Stream responses</label>
+        <details className="runtime-limits"><summary>Generation compatibility</summary>
+          <label>API dialect<select value={dialect} onChange={e=>setDialect(e.target.value as Dialect)}>
+            <option value="generic">Generic compatible · assumed</option><option value="openai">OpenAI</option>
+            <option value="lm-studio">LM Studio</option><option value="vllm">vLLM</option>
+          </select></label>
+          <label className="check"><input type="checkbox" checked={reasoningModel} onChange={e=>setReasoningModel(e.target.checked)}/> Conservative OpenAI reasoning model policy</label>
+          <GenerationEditor kind="sampling" value={generation.sampling} onChange={sampling=>setGeneration(g=>({...g,sampling:samplingConfigSchema.parse(sampling)}))}/>
+          <GenerationEditor kind="inference" value={generation.options} onChange={options=>setGeneration(g=>({...g,options:inferenceOptionsSchema.parse(options)}))}/>
+          <details><summary>Supported fields</summary>
+            {Object.entries(providerCapabilities(dialect,reasoningModel).fields).map(([key,field])=><small key={key}>{key} → {field.field}</small>)}
+            {providerCapabilities(dialect,reasoningModel).warnings.map(w=><small key={w}>{w}</small>)}
+          </details>
+          <small>Compatibility is configured manually. Provider behavior can vary by model.</small>
+        </details>
         <details className="runtime-limits"><summary>Advanced · Runtime limits</summary>
           <label>Request deadline (seconds)<input type="number" required min="1" max="3600" step="1" value={deadline} onChange={e=>setDeadline(e.target.value)}/></label>
           <label>Stream inactivity (seconds)<input type="number" required min="1" max="3600" step="1" value={inactivity} onChange={e=>setInactivity(e.target.value)}/></label>

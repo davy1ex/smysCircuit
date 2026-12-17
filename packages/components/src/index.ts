@@ -1,17 +1,19 @@
 import { z } from 'zod';
+import {samplingComponent,inferenceSettingsComponent} from './inference.ts';
+export * from './inference.ts';
 import {numberComponent,booleanComponent} from './primitives.ts';
 export * from './primitives.ts';
 import {humanInterlock} from './human-interlock.ts';
 export {humanInterlock} from './human-interlock.ts';
 import { ComponentError, ComponentRegistry } from '@circuits/component-sdk';
 import type { ComponentDefinition, ComponentContext } from '@circuits/component-sdk';
-import { messagesSchema, contextConfigSchema, contextSchema, makeContextDocument, sensitivitySchema, serializeContext } from '@circuits/contracts';
+import { messagesSchema, contextConfigSchema, contextSchema, makeContextDocument, sensitivitySchema, serializeContext, SAMPLING_CONFIG, INFERENCE_OPTIONS, generationSchema, samplingConfigSchema, inferenceOptionsSchema } from '@circuits/contracts';
 import type { Manifest, ExplicitMessage } from '@circuits/contracts';
 
 const textConfig = z.object({ text: z.string().max(200_000) }).strict();
 const llmConfig = z.object({
   modelMode: z.literal('inline'), profileAlias: z.string().max(80),
-  systemMode: z.literal('inline'), systemPrompt: z.string().max(50_000)
+  systemMode: z.literal('inline'), systemPrompt: z.string().max(50_000), sampling:samplingConfigSchema.optional(), options:inferenceOptionsSchema.optional()
 }).strict();
 const emptyConfig = z.object({}).strict();
 const base = { version: '1.0.0', capabilities: [], fields: [] } satisfies Partial<Manifest>;
@@ -32,9 +34,9 @@ export const textComponent: ComponentDefinition = {
 export const llmComponent: ComponentDefinition = {
   manifest: { ...base, typeId: 'core.llm', label: 'LLM Inference', category: 'Models',
     description: 'Explicit inference through a local provider profile', behavior: 'inference', capabilities: ['llm'],
-    inputs: [{ id: 'input', type: 'text', required: true },{id:'system',type:'text'},{id:'context',type:'context',multiple:true},{id:'memory',type:'messages'},{id:'model',type:'model-ref'}], outputs: [{ id: 'response', type: 'text' }],
+    inputs: [{ id: 'input', type: 'text', required: true },{id:'system',type:'text'},{id:'context',type:'context',multiple:true},{id:'memory',type:'messages'},{id:'model',type:'model-ref'},{id:'sampling',type:SAMPLING_CONFIG},{id:'options',type:INFERENCE_OPTIONS}], outputs: [{ id: 'response', type: 'text' }],
     defaults: { modelMode: 'inline', profileAlias: '', systemMode: 'inline', systemPrompt: '' },
-    fields: [{ key: 'profileAlias', label: 'Provider', kind: 'provider', overriddenBy:'model' }, { key: 'systemPrompt', label: 'System instructions', kind: 'text', multiline: true, overriddenBy:'system',maxLength:50000 }],
+    fields: [{ key: 'profileAlias', label: 'Provider', kind: 'provider', overriddenBy:'model' }, { key: 'systemPrompt', label: 'System instructions', kind: 'text', multiline: true, overriddenBy:'system',maxLength:50000 },{key:'sampling',label:'Sampling parameters',kind:'sampling',overriddenBy:'sampling'},{key:'options',label:'Inference options',kind:'inference',overriddenBy:'options'}],
     operator:[{id:'system',kind:'input',field:'systemPrompt'},{id:'response',kind:'result',port:'response',direction:'output',defaultExposure:true},{id:'status',kind:'status'}],
     configSchema: { type: 'object', properties: { modelMode: { const: 'inline' }, profileAlias: { type: 'string' }, systemMode: { const: 'inline' }, systemPrompt: { type: 'string' } }, required: ['modelMode','profileAlias','systemMode','systemPrompt'], additionalProperties: false } },
   config: llmConfig,
@@ -48,7 +50,16 @@ export const llmComponent: ComponentDefinition = {
       if(v.type!=='context') throw new ComponentError('Invalid context');
       return contextSchema.parse(v.value);
     });
-    const value = await ctx.services.infer({ profileAlias: model ? String(model.value) : String(ctx.config.profileAlias), system, input: textInput(ctx, 'input'), ...(context.length ? {context} : {}), ...(memory.length ? {memory} : {}) });
+    const sampling=ctx.inputs.sampling?.[0], options=ctx.inputs.options?.[0];
+    if(sampling && sampling.type!==SAMPLING_CONFIG || options && options.type!==INFERENCE_OPTIONS) throw new ComponentError('Invalid generation configuration');
+    const localGeneration=generationSchema.parse({sampling:ctx.config.sampling,options:ctx.config.options});
+    const connectedGeneration=generationSchema.parse({
+      ...(sampling ? {sampling:samplingConfigSchema.parse(sampling.value)} : {}),
+      ...(options ? {options:inferenceOptionsSchema.parse(options.value)} : {})
+    });
+    const value = await ctx.services.infer({ profileAlias: model ? String(model.value) : String(ctx.config.profileAlias), system, input: textInput(ctx, 'input'),
+      ...(ctx.config.sampling!==undefined || ctx.config.options!==undefined ? {localGeneration} : {}),
+      ...(sampling || options ? {connectedGeneration} : {}), ...(context.length ? {context} : {}), ...(memory.length ? {memory} : {}) });
     return { response: { type: 'text', value } };
   }
 };
@@ -60,7 +71,7 @@ export const markdownComponent: ComponentDefinition = {
   async execute(ctx) { textInput(ctx, 'text'); return {}; }
 };
 export function createRegistry() {
-  const registry = new ComponentRegistry().register(textComponent).register(llmComponent).register(markdownComponent).register(humanInterlock).register(numberComponent).register(booleanComponent);
+  const registry = new ComponentRegistry().register(textComponent).register(llmComponent).register(markdownComponent).register(humanInterlock).register(numberComponent).register(booleanComponent).register(samplingComponent).register(inferenceSettingsComponent);
   for (const component of contextComponents) registry.register(component);
   return registry;
 }

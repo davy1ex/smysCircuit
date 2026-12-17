@@ -1,3 +1,4 @@
+import {resolveGeneration} from '@circuits/contracts';
 import { createHash, randomUUID } from 'node:crypto';
 import type { ArtifactValue, Attempt, Provider, Run, RunPlan, Authorization, WorkflowRecord, Workflow, RunScope, CircuitNode, Interaction } from '@circuits/contracts';
 import type { RegistryPort } from '@circuits/component-sdk';
@@ -407,6 +408,11 @@ export class Engine {
           const profile={...recordedProfile,runtimeLimits:recordedProfile.runtimeLimits ?? runtimeLimitsSchema.parse({})};
           if(remoteEndpoint(profile.endpoint) && Object.values(attempt.inputs).flat().some(privateValue) && !snap.authorization.privateTransferApproved)
             throw new SafeError('CONSENT','Private data transfer requires separate authorization',403);
+          try {
+            attempt.generation=resolveGeneration({dialect:profile.dialect ?? 'generic',reasoningModel:profile.reasoningModel,
+              legacyMax:profile.runtimeLimits.maxOutputTokens,profile:profile.generationDefaults,
+              local:req.localGeneration,connected:req.connectedGeneration});
+          } catch(e) {throw new SafeError('GENERATION',e instanceof Error?e.message:'Invalid generation settings',422);}
           attempt.provider=profile;
           this.repo.save(run);
           let buffered = '', last = Date.now(), eventCount = 0;
@@ -434,7 +440,7 @@ export class Engine {
                 if (signal.aborted) throw new SafeError('CANCELLED','Cancelled');
                 run.calls++; attempt.request = payload; attempt.provider=profile; this.repo.save(run);
                 this.repo.event(run.id,'request.sent',n.id,{ payload, runtimeLimits:profile.runtimeLimits });
-              }, {context:req.context,memory:req.memory});
+              }, {context:req.context,memory:req.memory,generation:attempt.generation});
           } finally { flush(); }
         }} : {};
         const ctx={nodeId:n.id,config:n.config,inputs:attempt.inputs,signal,services};

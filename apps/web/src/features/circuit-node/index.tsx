@@ -5,6 +5,7 @@ import type { Attempt, CircuitNode, Manifest, NodeStatus, Provider, HumanAction,
 
 import {HumanInteraction} from '../../entities/human-interaction/index.tsx';
 import { Markdown, downloadText } from '../../entities/markdown/index.tsx';
+import {GenerationEditor,generationSummary} from '../../shared/config-editors/generation.tsx';
 import {TypedField,NumberSlider} from '../../shared/config-editors/typed.tsx';
 import {MessagesEditor,DocumentsEditor} from '../../shared/config-editors/index.tsx';
 import {useSemanticZoom} from '../../shared/semantic-zoom/index.ts';
@@ -71,8 +72,11 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
 
   function fieldControl(f:Manifest['fields'][number]) {
     const change=(value:unknown)=>update(node.id,{[f.key]:value});
-    if(f.overriddenBy && connected?.[f.overriddenBy])
+    if(f.overriddenBy && connected?.[f.overriddenBy] && f.kind!=='sampling' && f.kind!=='inference')
       return <div key={f.key} className="connected-source">{f.label} · {connected[f.overriddenBy]}</div>;
+    if(f.kind==='sampling' || f.kind==='inference') return <details key={f.key} className="model-config">
+      <summary>{f.label} · {f.overriddenBy && connected?.[f.overriddenBy] ? 'Connected · local fallback' : generationSummary(config[f.key])}</summary>
+      <GenerationEditor kind={f.kind} value={config[f.key]} onChange={change}/></details>;
     if(f.kind==='number' || f.kind==='boolean') return <TypedField key={f.key} node={{...node,config}} field={f} value={config[f.key]} change={change}/>;
     if(f.kind==='documents') return <DocumentsEditor key={f.key} inline value={config[f.key]} onChange={change}/>;
     if(f.kind==='json') return <MessagesEditor key={f.key} inline value={config[f.key]} onChange={change}/>;
@@ -160,7 +164,7 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
         <div className="card-secondary">
           {!data.readOnly && isModel && manifest.fields.filter(f=>f.kind==='provider').map(fieldControl)}
           {!data.readOnly && isModel && manifest.fields.filter(f=>f.kind!=='provider').map(f=>
-            <details className="model-config" key={f.key}><summary>{f.label}</summary>{fieldControl(f)}</details>)}
+            f.kind==='sampling' || f.kind==='inference' ? fieldControl(f) : <details className="model-config" key={f.key}><summary>{f.label}</summary>{fieldControl(f)}</details>)}
           {!data.readOnly && textSource && manifest.promptField && <button onClick={()=>promptLibrary(node.id)}>Prompt Library</button>}
           {!data.readOnly && manifest.orderedInputs && <div className="order-list"><small>Source order</small>
             {(ordered[node.id] ?? []).map((e,i,list)=><div className="order-row" key={e.id}>
