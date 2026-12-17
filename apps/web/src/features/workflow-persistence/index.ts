@@ -105,5 +105,5 @@ export function useWorkflowPersistence(onSaved: (r: WorkflowRecord) => void) {
     window.addEventListener('beforeunload',warn);
     return ()=>{window.removeEventListener('beforeunload',warn);clearTimer();};
   },[clearTimer]);
-  return {record,graph,bindings,state,error,dirty,recordRef,graphRef,viewport,edit,editBindings,changed,load,flush,hold,resume,keepLocal,markConflict};
+  return {record,graph,bindings,state,error,dirty,contentDirty:contentVersion.current!==savedContentVersion.current,recordRef,graphRef,viewport,edit,editBindings,changed,load,flush,hold,resume,keepLocal,markConflict};
 }
