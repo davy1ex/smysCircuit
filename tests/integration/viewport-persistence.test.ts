@@ -27,6 +27,6 @@ test('viewport saves preserve execution revisions and reject stale edits',async(
     const edited=await put('/workflows/'+w.id,{revision:w.revision,graph:{...result.definition,name:'Changed'}});
     assert.equal(edited.status,200);
     assert.equal((await put('/workflows/'+w.id+'/viewport',{revision:w.revision,viewport})).status,409);
-    assert.equal((await put('/workflows/'+w.id+'/viewport',{revision:w.revision+1,viewport:{...viewport,zoom:0}})).status,400);
+    assert.equal((await put('/workflows/'+w.id+'/viewport',{revision:w.revision+1,viewport:{...viewport,zoom:0}})).status,422);
   } finally {await server.app.close();rmSync(directory,{recursive:true,force:true});}
 });

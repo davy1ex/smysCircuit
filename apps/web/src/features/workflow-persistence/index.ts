@@ -49,7 +49,9 @@ export function useWorkflowPersistence(onSaved: (r: WorkflowRecord) => void) {
         } catch(e) {
           clearTimer();
           failure.current=e instanceof ApiError && e.code==='STALE' ? 'conflict' : 'failed';
-          setState(failure.current);setError(message(e));setDirty(true);
+          setState(failure.current);
+          setError(e instanceof TypeError ? 'The local server could not be reached. Your edits are still in this tab. Retry when the server is available.' : message(e));
+          setDirty(true);
           return undefined;
         }
       }
