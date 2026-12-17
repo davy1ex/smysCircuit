@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import {dialectSchema,generationSchema} from './inference.ts';
 export * from './data.ts';
 
 export const valueType = z.enum(['text', 'json', 'task', 'context', 'messages', 'model-ref', 'core.number@1.0.0', 'core.boolean@1.0.0', 'core.sampling-config@1.0.0', 'core.inference-options@1.0.0']);
@@ -61,11 +62,11 @@ export const runtimeLimitsSchema = z.object({
   maxOutputTokens:z.number().int().min(1).max(131072).optional()
 }).strict();
 export type RuntimeLimits = z.infer<typeof runtimeLimitsSchema>;
-export type Provider = { id: string; alias: string; endpoint: string; model: string; hasKey: boolean; revision: number; stream: boolean; trusted: boolean; runtimeLimits:RuntimeLimits; managed?: boolean };
+export type Provider = { id: string; alias: string; endpoint: string; model: string; hasKey: boolean; revision: number; stream: boolean; trusted: boolean; runtimeLimits:RuntimeLimits; dialect?:import('./inference.ts').Dialect; reasoningModel?:boolean; generationDefaults?:import('./inference.ts').Generation; managed?: boolean };
 export const providerInputSchema = z.object({
   alias: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/), endpoint: z.string().url().max(2048),
   model: z.string().min(1).max(200), stream: z.boolean(),
-  runtimeLimits:runtimeLimitsSchema.optional(), key: z.string().min(1).max(4096).optional(), removeKey: z.boolean().optional(), trustEndpoint: z.boolean().optional()
+  runtimeLimits:runtimeLimitsSchema.optional(), dialect:dialectSchema.optional(), reasoningModel:z.boolean().optional(), generationDefaults:generationSchema.optional(), key: z.string().min(1).max(4096).optional(), removeKey: z.boolean().optional(), trustEndpoint: z.boolean().optional()
 }).strict().refine(v => !(v.key && v.removeKey), 'Choose replacement or removal');
 export type ProviderInput = z.infer<typeof providerInputSchema>;
 export type ArtifactValue = { type: string; value: unknown; id?: string; source?: { nodeId: string; port: string; runId: string }; metadata?: { sensitivity:'normal'|'private'; derivedFrom:string[] } };
@@ -89,7 +90,7 @@ export type FailureDiagnostic = {
 };
 export type Attempt = {
   nodeId: string; label?:string; status: NodeStatus; inputs: Record<string, ArtifactValue[]>;
-  request?: Record<string, unknown>; outputs?: Record<string, ArtifactValue>;
+  request?: Record<string, unknown>; generation?:import('./inference.ts').GenerationResolution; outputs?: Record<string, ArtifactValue>;
   error?: string; diagnostic?: FailureDiagnostic; partial?: string; firstContentAt?: string; usage?: Record<string, number>; startedAt?: string; endedAt?: string;
   interaction?: Interaction; fingerprint?: string; pinnedFrom?: {runId:string; artifactId:string};
   component?: {type:string;version:string}; provider?: Provider;
@@ -106,3 +107,5 @@ export type RunPlan = { hash: string; calls: number; destinations: Provider[]; s
 export type ApiError = { code: string; message: string; requestId: string };
 
 export * from './request.ts';
+
+export * from './inference.ts';

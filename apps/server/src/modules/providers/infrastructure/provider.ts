@@ -4,15 +4,15 @@ import { BlockList, isIP } from 'node:net';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { z } from 'zod';
-import type { Provider, ProviderInput, ExplicitMessage, Context, RuntimeLimits, FailureDiagnostic } from '@circuits/contracts';
-import { providerInputSchema, buildChatPayload, runtimeLimitsSchema } from '@circuits/contracts';
+import type { Provider, ProviderInput, ExplicitMessage, Context, RuntimeLimits, FailureDiagnostic, GenerationResolution } from '@circuits/contracts';
+import { providerInputSchema, buildChatPayload, runtimeLimitsSchema, dialectSchema, generationSchema, resolveGeneration } from '@circuits/contracts';
 import { abortable, CallLimits } from './runtime-limits.ts';
 import type { RuntimeClock } from './runtime-limits.ts';
 import type { ProviderGateway } from '../application/port.ts';
 import type { Store } from '../../../shared/store.ts';
 import { SafeError } from '../../../shared/errors.ts';
 
-type Row = { id: string; alias: string; endpoint: string; model: string; stream: number; revision: number; secret: string | null; runtime_limits:string|null };
+type Row = { id: string; alias: string; endpoint: string; model: string; stream: number; revision: number; secret: string | null; runtime_limits:string|null; generation_profile:string|null };
 function limitsFor(row:Row):RuntimeLimits {
   return runtimeLimitsSchema.parse(row.runtime_limits ? JSON.parse(row.runtime_limits) : {});
 }
@@ -32,8 +32,12 @@ export function isLoopbackEndpoint(endpoint: string) {
   const host = new URL(endpoint).hostname;
   return host === 'localhost' || host === '127.0.0.1';
 }
+function generationFor(row:Row) {
+  return z.object({dialect:dialectSchema,reasoningModel:z.boolean().optional(),generationDefaults:generationSchema.optional()}).parse(
+    row.generation_profile ? JSON.parse(row.generation_profile) : {dialect:'generic'});
+}
 function dto(row: Row, trusted: boolean, envKey?:string): Provider {
-  return { id: row.id, alias: row.alias, endpoint: row.endpoint, model: row.model, stream: !!row.stream, runtimeLimits:limitsFor(row), revision: row.revision, trusted, hasKey: !!row.secret || (row.id==='environment' && !!envKey), ...(row.id==='environment' ? {managed:true} : {}) };
+  return { id: row.id, alias: row.alias, endpoint: row.endpoint, model: row.model, stream: !!row.stream, ...generationFor(row), runtimeLimits:limitsFor(row), revision: row.revision, trusted, hasKey: !!row.secret || (row.id==='environment' && !!envKey), ...(row.id==='environment' ? {managed:true} : {}) };
 }
 export class Providers implements ProviderGateway {
   private envEnabled=false;
@@ -107,6 +111,10 @@ export class Providers implements ProviderGateway {
     const input: ProviderInput = parsed.data;
     if(id==='environment' || input.alias==='environment') throw new SafeError('PROVIDER','Environment profile is read-only',422);
     const endpoint = normalizeEndpoint(input.endpoint);
+    const generationProfile={dialect:input.dialect ?? 'generic',reasoningModel:input.reasoningModel ?? false,
+      generationDefaults:input.generationDefaults ?? {}};
+    try {resolveGeneration({dialect:generationProfile.dialect,reasoningModel:generationProfile.reasoningModel,profile:generationProfile.generationDefaults});}
+    catch(e) {throw new SafeError('GENERATION',e instanceof Error?e.message:'Invalid generation defaults',422);}
     const old = id ? this.row(id) : undefined;
     const keyId = id ?? randomUUID();
     const alreadyTrusted=old?.endpoint===endpoint && this.dto(old).trusted;
@@ -121,6 +129,7 @@ export class Providers implements ProviderGateway {
     this.store.transaction(()=>{
       this.store.db.prepare(`INSERT INTO providers (id,alias,endpoint,model,stream,revision,secret,runtime_limits) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET alias=excluded.alias, endpoint=excluded.endpoint, model=excluded.model, stream=excluded.stream, revision=excluded.revision, secret=excluded.secret, runtime_limits=excluded.runtime_limits`)
         .run(keyId,input.alias,endpoint,input.model,Number(input.stream),(old?.revision ?? 0)+1,secret,JSON.stringify(input.runtimeLimits ?? (old ? limitsFor(old) : runtimeLimitsSchema.parse({}))));
+      this.store.db.prepare('UPDATE providers SET generation_profile=? WHERE id=?').run(JSON.stringify(generationProfile),keyId);
       if (old?.endpoint!==endpoint) this.store.db.prepare('DELETE FROM provider_trust WHERE provider_id=?').run(keyId);
       if (!isLoopbackEndpoint(endpoint) && input.trustEndpoint)
         this.store.db.prepare('INSERT INTO provider_trust VALUES (?,?) ON CONFLICT(provider_id) DO UPDATE SET endpoint=excluded.endpoint').run(keyId,endpoint);
@@ -128,12 +137,18 @@ export class Providers implements ProviderGateway {
     return this.dto(this.row(keyId));
   }
   async infer(profile: Provider, system: string, input: string, signal: AbortSignal,
-    onDelta: (s: string) => void, onUsage: (u: Record<string,number>) => void, onSend: (payload: Record<string,unknown>) => void, extra?:{context?:Context;memory?:ExplicitMessage[]}): Promise<string> {
+    onDelta: (s: string) => void, onUsage: (u: Record<string,number>) => void, onSend: (payload: Record<string,unknown>) => void, extra?:{context?:Context;memory?:ExplicitMessage[];generation?:GenerationResolution}): Promise<string> {
     const row = this.row(profile.id);
     this.requireTrust(this.dto(row));
     if (row.revision !== profile.revision) throw new SafeError('STALE', 'Provider changed since approval', 409);
     const limits=limitsFor(row);
-    const payload = buildChatPayload({model:row.model,stream:!!row.stream,system,input,context:extra?.context,memory:extra?.memory,maxOutputTokens:limits.maxOutputTokens});
+    const gp=generationFor(row);
+    let generation:GenerationResolution;
+    try {
+      generation=resolveGeneration({dialect:gp.dialect,reasoningModel:gp.reasoningModel,legacyMax:limits.maxOutputTokens,
+        profile:gp.generationDefaults,connected:extra?.generation?.effective});
+    } catch(e) {throw new SafeError('GENERATION',e instanceof Error?e.message:'Invalid generation settings',422);}
+    const payload = buildChatPayload({model:row.model,stream:!!row.stream,system,input,context:extra?.context,memory:extra?.memory,apiFields:generation.apiFields});
     const body = JSON.stringify(payload);
     if (Buffer.byteLength(body) > 262144) throw new SafeError('LIMIT', 'Request exceeds 256 KiB', 422);
     const url = new URL(row.endpoint + '/chat/completions');

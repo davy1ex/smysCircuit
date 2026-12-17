@@ -60,6 +60,11 @@ export class Store {
           ALTER TABLE providers ADD COLUMN runtime_limits TEXT;
           INSERT INTO migrations VALUES (6);`));
       }
+      if (!this.db.prepare('SELECT version FROM migrations WHERE version=7').get()) {
+        this.transaction(()=>this.db.exec(`
+          ALTER TABLE providers ADD COLUMN generation_profile TEXT;
+          INSERT INTO migrations VALUES (7);`));
+      }
     } catch (e) { unlinkSync(this.lock); throw e; }
   }
   encrypt(secret: string, id: string, endpoint: string) {

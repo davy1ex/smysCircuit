@@ -1,0 +1,71 @@
+import {z} from 'zod';
+import {samplingConfigSchema,inferenceOptionsSchema} from './data.ts';
+import type {SamplingConfig,InferenceOptions} from './data.ts';
+
+export const dialectSchema=z.enum(['generic','openai','lm-studio','vllm']);
+export type Dialect=z.infer<typeof dialectSchema>;
+export const generationSchema=z.object({
+  sampling:samplingConfigSchema.optional(), options:inferenceOptionsSchema.optional()
+}).strict();
+export type Generation=z.infer<typeof generationSchema>;
+export type GenerationKey=keyof SamplingConfig|keyof InferenceOptions;
+export type GenerationResolution={
+  requested:Generation; effective:Generation; sources:Record<string,string>;
+  apiFields:Record<string,unknown>; warnings:string[];
+};
+type Parameter={field:string; min?:number; max?:number; integer?:boolean; note?:string};
+const common:Record<GenerationKey,Parameter>={
+  temperature:{field:'temperature',min:0,max:2},top_p:{field:'top_p',min:0,max:1},
+  top_k:{field:'top_k',min:1,integer:true},min_p:{field:'min_p',min:0,max:1},
+  seed:{field:'seed',min:0,integer:true},frequency_penalty:{field:'frequency_penalty',min:-2,max:2},
+  presence_penalty:{field:'presence_penalty',min:-2,max:2},repetition_penalty:{field:'repetition_penalty',min:0},
+  maxOutputTokens:{field:'max_tokens',min:1,integer:true},stop:{field:'stop'},reasoning_effort:{field:'reasoning_effort'}
+};
+export function providerCapabilities(dialect:Dialect,reasoningModel=false) {
+  const keys:GenerationKey[]=['temperature','top_p','seed','frequency_penalty','presence_penalty','maxOutputTokens','stop'];
+  if(dialect==='lm-studio') keys.push('top_k','repetition_penalty');
+  if(dialect==='vllm') keys.push('top_k','min_p','repetition_penalty');
+  if(dialect==='openai') keys.push('reasoning_effort');
+  const fields:Partial<Record<GenerationKey,Parameter>>={};
+  for(const key of keys) {
+    if(reasoningModel && dialect==='openai' && ['temperature','top_p','frequency_penalty','presence_penalty','stop'].includes(key)) continue;
+    fields[key]={...common[key]};
+  }
+  if(dialect==='openai' && fields.maxOutputTokens) fields.maxOutputTokens.field='max_completion_tokens';
+  if(dialect==='lm-studio' && fields.repetition_penalty) fields.repetition_penalty.field='repeat_penalty';
+  return {dialect,fields, warnings:[
+    dialect==='generic'?'Generic compatibility is assumed. Verify the server supports each transmitted field.':
+      'Documented API fields do not guarantee model support or application.',
+    ...(reasoningModel && dialect==='openai'?['Conservative reasoning model policy excludes sampling and stop.']:[])
+  ]};
+}
+export function resolveGeneration(input:{
+  dialect:Dialect; reasoningModel?:boolean; legacyMax?:number; profile?:Generation; local?:Generation; connected?:Generation
+}):GenerationResolution {
+  const caps=providerCapabilities(input.dialect,input.reasoningModel);
+  const effective:Generation={sampling:{},options:{}};
+  const sources:Record<string,string>={};
+  function apply(g:Generation|undefined,source:string) {
+    if(!g) return;
+    const valid=generationSchema.parse(g);
+    for(const group of ['sampling','options'] as const) {
+      for(const [key,value] of Object.entries(valid[group] ?? {})) {
+        if(value===undefined) continue;
+        if(!caps.fields[key as GenerationKey]) throw new Error('Parameter '+key+' is unsupported for '+input.dialect+' profile. Remove it or select a compatible profile.');
+        Object.assign(effective[group]!,{[key]:value});sources[key]=source;
+      }
+    }
+  }
+  apply(input.legacyMax===undefined?undefined:{options:{maxOutputTokens:input.legacyMax}},'profile output limit');
+  apply(input.profile,'provider profile');apply(input.local,'local');apply(input.connected,'connected');
+  const apiFields:Record<string,unknown>={};
+  for(const [key,value] of Object.entries({...effective.sampling,...effective.options})) {
+    const cap=caps.fields[key as GenerationKey]!;
+    apiFields[cap.field]=value;
+  }
+  const requested:Generation={
+    sampling:{...input.local?.sampling,...input.connected?.sampling},
+    options:{...input.local?.options,...input.connected?.options}
+  };
+  return {requested,effective,sources,apiFields,warnings:caps.warnings};
+}
