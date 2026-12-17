@@ -17,7 +17,7 @@ Open the named examples from New or Workflows. See the [workflow demos](WORKFLOW
 
 ## Historical and future scenes
 
-Human Profile, Copium Detector, community component creation and a public release require later owner-approved slices. Circuit Architect remains experimental. Historical builds are useful when showing the addition of a capability. Use a separate checkout and database, leaving the development branch untouched.
+Community component creation and a public release require later owner-approved slices. Circuit Architect remains experimental. Historical builds are useful when showing the addition of a capability. Use a separate checkout and database, leaving the development branch untouched.
 
 ```sh
 git worktree add --detach "$HOME/.codex/worktrees/recording/smysCircuit" c91c571
@@ -83,3 +83,7 @@ Open the three Personal Knowledge examples with fictional resources. Show sectio
 ## C004.2 recording
 
 Record a fictional profile interview, adaptive follow-up, draft review, edited selection, approved save and section drag into another circuit. Follow [Know Thyself](KNOW_THYSELF.md) for LM Studio setup and privacy checks.
+
+## C004.4 Copium Detector
+
+Fit the graph, preview the selected Principles section, and record an authorized run. Open the audit and final reports. Disable the Principles wire, run again and compare recorded syntheses. Show actual requests for both runs. Follow the [recording checklist](COPIUM_DETECTOR.md#recording-checklist) and [Russian notes](COPIUM_RECORDING_RU.md).

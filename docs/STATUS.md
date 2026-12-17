@@ -15,7 +15,7 @@
 
 The initial full browser run exposed a test profile left in the shared test server. The interview test now removes its profile after use. The final complete run passed. Browser evidence covers laptop and desktop views, interview review and source insertion. The [Know Thyself guide](KNOW_THYSELF.md) links the [captures](images/know-thyself/) and [trace](images/know-thyself/fixture-trace.json).
 
-Live LM Studio behavior, model quality, physical trackpad behavior and owner acceptance remain unverified. C003.11 and C004.3 remain deferred. C004.4 requires separate approval.
+Live LM Studio behavior, model quality, physical trackpad behavior and owner acceptance remain unverified. C003.11 and C004.3 remain deferred. C004.4 is implemented for owner review.
 
 ## C004.1.1 — Knowledge Workspace UX
 
@@ -640,4 +640,15 @@ No live inference or existing user data deletion was performed. Owner visual acc
 
 ## C004.4 — Copium Detector
 
-The Russian recording workflow and fictional profile use existing components. The isolated snapshot passed lint, typecheck and 120 deterministic tests. The production browser scenario passed with a loopback fixture, including profile import, disconnection and comparison. No live inference was performed. Owner review of live model quality remains pending. See the [recording guide](COPIUM_RECORDING_RU.md).
+**IMPLEMENTED / OWNER ACCEPTANCE PENDING.** Verified on macOS with Node 24.24.0. No live inference or provider probe was performed.
+
+| Command | Actual result |
+|---|---|
+| `npm ci --offline` | PASS, zero vulnerabilities reported. npm warned about esbuild and fsevents install scripts. |
+| `npm run check` | PASS, lint, typecheck and 120 deterministic tests. |
+| `npm run build` | PASS, existing Vite chunk-size warning. |
+| `CAPTURE_C0044=1 npm run test:e2e -- tests/e2e/copium-detector.spec.ts` | PASS, production browser scenario including layout bounds, Operator Dock, profile selection, disconnection, request inspection and comparison. |
+| `CAPTURE_C0044_TRACE=1 npm run check` | PASS, actual loopback fixture requests captured. |
+| `npm run test:e2e -- --max-failures=5` | 92 passed, 1 optional capture test skipped. |
+
+The initial layout check found overlapping inference and viewer cards. The final layout separates them and passes the bounds check. The [guide](COPIUM_DETECTOR.md) links the [screenshots](images/copium-detector/) and [request trace](images/copium-detector/fixture-trace.json). Live LM Studio quality and owner acceptance remain pending. C003.11 and C004.3 remain deferred.

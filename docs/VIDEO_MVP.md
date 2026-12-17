@@ -76,3 +76,7 @@ Use Personal Context Laboratory to show independent section wires and compare ac
 ## C004.2 recording
 
 The [Know Thyself guide](KNOW_THYSELF.md) covers the recording sequence from profile creation through approved persistence and reuse in another circuit. Live inference requires owner authorization.
+
+## C004.4 recording implementation
+
+The [Copium Detector](COPIUM_DETECTOR.md) uses three independent auditors and a synthesis. Use the same input and settings for both runs, disabling the Principles wire between them. Compare recorded results and inspect actual requests. The current workflow has no supportive baseline. Live footage requires owner authorization.

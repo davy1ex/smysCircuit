@@ -136,3 +136,7 @@ The audit above describes the historical f611a62 baseline. C002.3 implements its
 ## C003 lifecycle follow-up
 
 The generic component interaction contract and SQLite continuation preserve the frozen run at a durable waiting boundary. The engine retains one global slot. See [Human interaction](HUMAN_INTERACTION.md) for transitions, recovery and partial-run restrictions.
+
+## C004.4 follow-up
+
+The current [Copium Detector](COPIUM_DETECTOR.md) uses registered components. The planned JSON remains historical design material.

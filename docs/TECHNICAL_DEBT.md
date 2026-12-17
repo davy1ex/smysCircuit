@@ -33,7 +33,7 @@ The workspace keeps open editors mounted, so memory and SSE subscriptions grow w
 
 ## C003 follow-up
 
-TC-14 records the historical state. Human Interlock is now implemented and its portable definition is examples/workflows/06-human-interlock.json. The planned Copium Detector file is examples/planned/copium-detector.json. Copium Detector remains future work. Active execution interrupted by process failure is never replayed automatically. Local interaction evidence is plaintext and shares the existing run retention limitations. The single global slot remains occupied while waiting. Physical trackpad review and owner acceptance remain pending.
+TC-14 records the historical state. Human Interlock is now implemented and its portable definition is examples/workflows/06-human-interlock.json. The historical design fixture is examples/planned/copium-detector.json. C004.4 now supplies a reusable [Copium Detector](COPIUM_DETECTOR.md) at examples/workflows/20-copium-detector.json. Active execution interrupted by process failure is never replayed automatically. Local interaction evidence is plaintext and shares the existing run retention limitations. The single global slot remains occupied while waiting. Physical trackpad review and owner acceptance remain pending.
 
 ## C003.5.2 operator audit
 

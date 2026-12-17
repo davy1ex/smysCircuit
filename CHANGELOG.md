@@ -174,3 +174,8 @@ Set an explicit one-hour workflow budget in the Genesis example and provide a di
 ## C004.1
 
 Added revisioned local profiles, explicit text-file copies, selected Context sources, privacy review and three fictional demonstration circuits. Folder access and workflow profile writes remain planned.
+
+### C004.4 Copium Detector
+
+- Added a reusable four-call decision audit with independently disconnectable profile sections.
+- Added deterministic request isolation and browser comparison coverage, a fictional Russian recording profile, and acceptance guidance.

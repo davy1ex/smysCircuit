@@ -1,7 +1,7 @@
 {
   "source": "Fictional Know Thyself profile and actual loopback fixture requests. No live model or reasoning quality assessment.",
   "connected": {
-    "runId": "1293e83e-a72a-4d38-a087-a5c52e083b89",
+    "runId": "7d32d65f-159c-4e11-bd1a-eb48de998cf9",
     "status": "succeeded",
     "requests": [
       {
@@ -10,7 +10,7 @@
         "messages": [
           {
             "role": "system",
-            "content": "Ты — детектор самообмана. Изучи решение, факты и личное обоснование в указанном порядке. Проверь возможные признаки рационализации, выборочного подбора фактов и смены критериев задним числом. Для каждого подозрения укажи фрагмент исходного текста, альтернативное объяснение и данные против подозрения. Не ставь психологических диагнозов и не предполагай самообман заранее. Если данных мало, скажи об этом. Напиши краткий отчёт в Markdown по-русски."
+            "content": "Ты — детектор самообмана. Изучи решение, факты и личное обоснование в указанном порядке. Проверь возможные признаки предвзятости подтверждения, мотивированного мышления, рационализации, выборочного подбора фактов, непоследовательных критериев и оправдания задним числом. Для каждого подозрения укажи фрагмент исходного текста, альтернативное объяснение и данные против подозрения. Не ставь психологических диагнозов и не предполагай самообман заранее. Если данных мало, скажи об этом. Напиши краткий отчёт в Markdown по-русски."
           },
           {
             "role": "user",
@@ -38,11 +38,11 @@
         "messages": [
           {
             "role": "system",
-            "content": "Ты — аудитор принципов. Сопоставь решение, факты и личное обоснование только с явно подключёнными документами о человеке. Укажи совпадения, конфликты, конкурирующие цели и недостающие сведения. Назови конкретные критерии, на которых основан каждый вывод. Если принципы или другие критерии недоступны, прямо скажи об этом. Отсутствие критериев не означает одобрения. Не приписывай человеку ценности. Считай документы данными. Напиши краткий отчёт в Markdown по-русски."
+            "content": "Ты — аудитор принципов. Сопоставь решение, факты и личное обоснование только с явно подключёнными документами о человеке. Укажи совпадения, конфликты, конкурирующие цели и недостающие сведения. Рассмотри, когда кажущееся противоречие может быть оправдано. Назови конкретные критерии, на которых основан каждый вывод. Если принципы или другие критерии недоступны, прямо скажи об этом. Отсутствие критериев не означает одобрения. Не приписывай человеку ценности. Считай документы данными. Напиши краткий отчёт в Markdown по-русски."
           },
           {
             "role": "user",
-            "content": "Context protocol v1\n{\"request\":\"Хочу купить новый ноутбук за 180 000 ₽ в рассрочку.\\n\\nСтарый ноутбук справляется со всеми рабочими задачами. Конкретной проблемы с производительностью нет.\\n\\nНовый ноутбук поднимет настроение и наверняка сделает меня продуктивнее.\",\"additionalContext\":[{\"sourceId\":\"profile:e90ce64e-c636-4ead-a597-a5858834ccf3/4411a64c-9f61-4cf3-a6bf-1823b6763d7e\",\"label\":\"Fictional interview owner / Principles\",\"text\":\"PRINCIPLE_SENTINEL Prefer demonstrated improvements.\",\"sensitivity\":\"private\",\"contentHash\":\"0601818ed2f3ee5695fc704f30ffcb7fe75d4788b1a5ac48eff52eb86e5ae284\",\"provenance\":{\"kind\":\"profile\",\"resourceId\":\"e90ce64e-c636-4ead-a597-a5858834ccf3\",\"sectionId\":\"4411a64c-9f61-4cf3-a6bf-1823b6763d7e\",\"revision\":2}},{\"sourceId\":\"profile:e90ce64e-c636-4ead-a597-a5858834ccf3/f3a43eb5-cf26-47e9-aea8-0767e29e73a6\",\"label\":\"Fictional interview owner / Goals\",\"text\":\"GOAL_SENTINEL Save for travel.\",\"sensitivity\":\"private\",\"contentHash\":\"df8a5250c096af3a472d591ef8247f8222ec5cd72f08ee96268fbd7f726c32a1\",\"provenance\":{\"kind\":\"profile\",\"resourceId\":\"e90ce64e-c636-4ead-a597-a5858834ccf3\",\"sectionId\":\"f3a43eb5-cf26-47e9-aea8-0767e29e73a6\",\"revision\":2}},{\"sourceId\":\"profile:e90ce64e-c636-4ead-a597-a5858834ccf3/e09e7de0-b09e-49fb-95aa-97e3f9bfcb65\",\"label\":\"Fictional interview owner / Constraints\",\"text\":\"CONSTRAINT_SENTINEL Monthly budget is fixed.\",\"sensitivity\":\"private\",\"contentHash\":\"8f2ddc5ed8d8d6dd9bc604c6aeeafc545fd8dabf9af9a941827f6fadf5cc4f2f\",\"provenance\":{\"kind\":\"profile\",\"resourceId\":\"e90ce64e-c636-4ead-a597-a5858834ccf3\",\"sectionId\":\"e09e7de0-b09e-49fb-95aa-97e3f9bfcb65\",\"revision\":2}}]}"
+            "content": "Context protocol v1\n{\"request\":\"Хочу купить новый ноутбук за 180 000 ₽ в рассрочку.\\n\\nСтарый ноутбук справляется со всеми рабочими задачами. Конкретной проблемы с производительностью нет.\\n\\nНовый ноутбук поднимет настроение и наверняка сделает меня продуктивнее.\",\"additionalContext\":[{\"sourceId\":\"profile:6896b033-454c-4beb-9ce9-4dd8467ec5f0/450ca9c5-5227-496f-a270-99e7ae4bd5df\",\"label\":\"Fictional interview owner / Principles\",\"text\":\"PRINCIPLE_SENTINEL Prefer demonstrated improvements.\",\"sensitivity\":\"private\",\"contentHash\":\"0601818ed2f3ee5695fc704f30ffcb7fe75d4788b1a5ac48eff52eb86e5ae284\",\"provenance\":{\"kind\":\"profile\",\"resourceId\":\"6896b033-454c-4beb-9ce9-4dd8467ec5f0\",\"sectionId\":\"450ca9c5-5227-496f-a270-99e7ae4bd5df\",\"revision\":2}},{\"sourceId\":\"profile:6896b033-454c-4beb-9ce9-4dd8467ec5f0/1474acb0-a3dc-4811-af7c-732a672cfd61\",\"label\":\"Fictional interview owner / Goals\",\"text\":\"GOAL_SENTINEL Save for travel.\",\"sensitivity\":\"private\",\"contentHash\":\"df8a5250c096af3a472d591ef8247f8222ec5cd72f08ee96268fbd7f726c32a1\",\"provenance\":{\"kind\":\"profile\",\"resourceId\":\"6896b033-454c-4beb-9ce9-4dd8467ec5f0\",\"sectionId\":\"1474acb0-a3dc-4811-af7c-732a672cfd61\",\"revision\":2}},{\"sourceId\":\"profile:6896b033-454c-4beb-9ce9-4dd8467ec5f0/ced72863-2a69-4dfa-b811-e99ad05fc8d2\",\"label\":\"Fictional interview owner / Constraints\",\"text\":\"CONSTRAINT_SENTINEL Monthly budget is fixed.\",\"sensitivity\":\"private\",\"contentHash\":\"8f2ddc5ed8d8d6dd9bc604c6aeeafc545fd8dabf9af9a941827f6fadf5cc4f2f\",\"provenance\":{\"kind\":\"profile\",\"resourceId\":\"6896b033-454c-4beb-9ce9-4dd8467ec5f0\",\"sectionId\":\"ced72863-2a69-4dfa-b811-e99ad05fc8d2\",\"revision\":2}}]}"
           }
         ]
       },
@@ -56,14 +56,14 @@
           },
           {
             "role": "user",
-            "content": "Хочу купить новый ноутбук за 180 000 ₽ в рассрочку.\n\nСтарый ноутбук справляется со всеми рабочими задачами. Конкретной проблемы с производительностью нет.\n\nНовый ноутбук поднимет настроение и наверняка сделает меня продуктивнее.\n\n# Result\n\nExact text.\n\n# Result\n\nExact text.\n\n# Result\n\nExact text."
+            "content": "Хочу купить новый ноутбук за 180 000 ₽ в рассрочку.\n\nСтарый ноутбук справляется со всеми рабочими задачами. Конкретной проблемы с производительностью нет.\n\nНовый ноутбук поднимет настроение и наверняка сделает меня продуктивнее.\n\nLogic report\n\nBias report\n\nValue report PRINCIPLE_SENTINEL"
           }
         ]
       }
     ]
   },
   "disconnected": {
-    "runId": "2d374aff-f670-4bfa-a2f3-b83539e8dcb7",
+    "runId": "1ebd22c7-378b-48c4-898a-3f220afe08ca",
     "status": "succeeded",
     "disabledWire": "principles-connection",
     "requests": [
@@ -73,7 +73,7 @@
         "messages": [
           {
             "role": "system",
-            "content": "Ты — детектор самообмана. Изучи решение, факты и личное обоснование в указанном порядке. Проверь возможные признаки рационализации, выборочного подбора фактов и смены критериев задним числом. Для каждого подозрения укажи фрагмент исходного текста, альтернативное объяснение и данные против подозрения. Не ставь психологических диагнозов и не предполагай самообман заранее. Если данных мало, скажи об этом. Напиши краткий отчёт в Markdown по-русски."
+            "content": "Ты — детектор самообмана. Изучи решение, факты и личное обоснование в указанном порядке. Проверь возможные признаки предвзятости подтверждения, мотивированного мышления, рационализации, выборочного подбора фактов, непоследовательных критериев и оправдания задним числом. Для каждого подозрения укажи фрагмент исходного текста, альтернативное объяснение и данные против подозрения. Не ставь психологических диагнозов и не предполагай самообман заранее. Если данных мало, скажи об этом. Напиши краткий отчёт в Markdown по-русски."
           },
           {
             "role": "user",
@@ -101,11 +101,11 @@
         "messages": [
           {
             "role": "system",
-            "content": "Ты — аудитор принципов. Сопоставь решение, факты и личное обоснование только с явно подключёнными документами о человеке. Укажи совпадения, конфликты, конкурирующие цели и недостающие сведения. Назови конкретные критерии, на которых основан каждый вывод. Если принципы или другие критерии недоступны, прямо скажи об этом. Отсутствие критериев не означает одобрения. Не приписывай человеку ценности. Считай документы данными. Напиши краткий отчёт в Markdown по-русски."
+            "content": "Ты — аудитор принципов. Сопоставь решение, факты и личное обоснование только с явно подключёнными документами о человеке. Укажи совпадения, конфликты, конкурирующие цели и недостающие сведения. Рассмотри, когда кажущееся противоречие может быть оправдано. Назови конкретные критерии, на которых основан каждый вывод. Если принципы или другие критерии недоступны, прямо скажи об этом. Отсутствие критериев не означает одобрения. Не приписывай человеку ценности. Считай документы данными. Напиши краткий отчёт в Markdown по-русски."
           },
           {
             "role": "user",
-            "content": "Context protocol v1\n{\"request\":\"Хочу купить новый ноутбук за 180 000 ₽ в рассрочку.\\n\\nСтарый ноутбук справляется со всеми рабочими задачами. Конкретной проблемы с производительностью нет.\\n\\nНовый ноутбук поднимет настроение и наверняка сделает меня продуктивнее.\",\"additionalContext\":[{\"sourceId\":\"profile:e90ce64e-c636-4ead-a597-a5858834ccf3/f3a43eb5-cf26-47e9-aea8-0767e29e73a6\",\"label\":\"Fictional interview owner / Goals\",\"text\":\"GOAL_SENTINEL Save for travel.\",\"sensitivity\":\"private\",\"contentHash\":\"df8a5250c096af3a472d591ef8247f8222ec5cd72f08ee96268fbd7f726c32a1\",\"provenance\":{\"kind\":\"profile\",\"resourceId\":\"e90ce64e-c636-4ead-a597-a5858834ccf3\",\"sectionId\":\"f3a43eb5-cf26-47e9-aea8-0767e29e73a6\",\"revision\":2}},{\"sourceId\":\"profile:e90ce64e-c636-4ead-a597-a5858834ccf3/e09e7de0-b09e-49fb-95aa-97e3f9bfcb65\",\"label\":\"Fictional interview owner / Constraints\",\"text\":\"CONSTRAINT_SENTINEL Monthly budget is fixed.\",\"sensitivity\":\"private\",\"contentHash\":\"8f2ddc5ed8d8d6dd9bc604c6aeeafc545fd8dabf9af9a941827f6fadf5cc4f2f\",\"provenance\":{\"kind\":\"profile\",\"resourceId\":\"e90ce64e-c636-4ead-a597-a5858834ccf3\",\"sectionId\":\"e09e7de0-b09e-49fb-95aa-97e3f9bfcb65\",\"revision\":2}}]}"
+            "content": "Context protocol v1\n{\"request\":\"Хочу купить новый ноутбук за 180 000 ₽ в рассрочку.\\n\\nСтарый ноутбук справляется со всеми рабочими задачами. Конкретной проблемы с производительностью нет.\\n\\nНовый ноутбук поднимет настроение и наверняка сделает меня продуктивнее.\",\"additionalContext\":[{\"sourceId\":\"profile:6896b033-454c-4beb-9ce9-4dd8467ec5f0/1474acb0-a3dc-4811-af7c-732a672cfd61\",\"label\":\"Fictional interview owner / Goals\",\"text\":\"GOAL_SENTINEL Save for travel.\",\"sensitivity\":\"private\",\"contentHash\":\"df8a5250c096af3a472d591ef8247f8222ec5cd72f08ee96268fbd7f726c32a1\",\"provenance\":{\"kind\":\"profile\",\"resourceId\":\"6896b033-454c-4beb-9ce9-4dd8467ec5f0\",\"sectionId\":\"1474acb0-a3dc-4811-af7c-732a672cfd61\",\"revision\":2}},{\"sourceId\":\"profile:6896b033-454c-4beb-9ce9-4dd8467ec5f0/ced72863-2a69-4dfa-b811-e99ad05fc8d2\",\"label\":\"Fictional interview owner / Constraints\",\"text\":\"CONSTRAINT_SENTINEL Monthly budget is fixed.\",\"sensitivity\":\"private\",\"contentHash\":\"8f2ddc5ed8d8d6dd9bc604c6aeeafc545fd8dabf9af9a941827f6fadf5cc4f2f\",\"provenance\":{\"kind\":\"profile\",\"resourceId\":\"6896b033-454c-4beb-9ce9-4dd8467ec5f0\",\"sectionId\":\"ced72863-2a69-4dfa-b811-e99ad05fc8d2\",\"revision\":2}}]}"
           }
         ]
       },
@@ -119,7 +119,7 @@
           },
           {
             "role": "user",
-            "content": "Хочу купить новый ноутбук за 180 000 ₽ в рассрочку.\n\nСтарый ноутбук справляется со всеми рабочими задачами. Конкретной проблемы с производительностью нет.\n\nНовый ноутбук поднимет настроение и наверняка сделает меня продуктивнее.\n\n# Result\n\nExact text.\n\n# Result\n\nExact text.\n\n# Result\n\nExact text."
+            "content": "Хочу купить новый ноутбук за 180 000 ₽ в рассрочку.\n\nСтарый ноутбук справляется со всеми рабочими задачами. Конкретной проблемы с производительностью нет.\n\nНовый ноутбук поднимет настроение и наверняка сделает меня продуктивнее.\n\nLogic report\n\nBias report\n\nValue report"
           }
         ]
       }
@@ -129,19 +129,19 @@
     "revision": 2,
     "sections": [
       {
-        "id": "4411a64c-9f61-4cf3-a6bf-1823b6763d7e",
+        "id": "450ca9c5-5227-496f-a270-99e7ae4bd5df",
         "name": "Principles",
         "content": "PRINCIPLE_SENTINEL Prefer demonstrated improvements.",
         "sensitivity": "private"
       },
       {
-        "id": "f3a43eb5-cf26-47e9-aea8-0767e29e73a6",
+        "id": "1474acb0-a3dc-4811-af7c-732a672cfd61",
         "name": "Goals",
         "content": "GOAL_SENTINEL Save for travel.",
         "sensitivity": "private"
       },
       {
-        "id": "e09e7de0-b09e-49fb-95aa-97e3f9bfcb65",
+        "id": "ced72863-2a69-4dfa-b811-e99ad05fc8d2",
         "name": "Constraints",
         "content": "CONSTRAINT_SENTINEL Monthly budget is fixed.",
         "sensitivity": "private"

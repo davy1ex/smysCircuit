@@ -25,7 +25,7 @@ This inventory retains historical slice entries. Evidence names point to tests, 
 | Community extensibility | Partial | Trusted source registry example | custom type integration test | Manual registration, no custom renderer plug-in |
 | Human Interlock | Implemented | Durable approval, review and response | interlock tests | One global execution slot |
 | Brain Gym | Implemented | Single exercise, human answer and explicit context | human-interlock.spec | No curriculum or learning benefit claim |
-| Copium Detector | Planned | Example is a design fixture | examples/planned/copium-detector.json | No profile/file or role engines |
+| Copium Detector | Implemented, owner acceptance pending | Four-call reusable decision audit | copium-detector integration and browser tests | Live model quality unverified |
 | Example library | Implemented | Seven recording workflows and Context Laboratory diagnostics | recording-collection.spec, circuit.test | Live model review pending |
 
 See [Audit](ARCHITECTURE_AUDIT.md) and [Testing](TESTING.md) for verification scope.
@@ -107,3 +107,7 @@ Implemented graph overview, group focus, optional canvas follow, minimap and exe
 |---|---|---|---|
 | Know Thyself | Implemented, owner acceptance pending | Interview integration and browser tests | Bounded local workflow |
 | Approved profile updates | Implemented | Transaction, conflict and authorization tests | Direct current-run review required |
+
+## C004.4
+
+The [Copium Detector](COPIUM_DETECTOR.md) uses existing components, Operator Dock and Node Focus. Explicit source wires control selected profile context. The local fixture verifies fresh runs and recorded comparison. No new component or runtime is required.

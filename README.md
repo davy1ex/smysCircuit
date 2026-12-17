@@ -2,7 +2,7 @@
 
 <img src="apps/web/public/favicon.svg" width="64" height="64" alt="SMYS Circuits S-circuit logo" />
 
-SMYS Circuits is a local visual workspace for wiring, running and inspecting explicit LLM workflows. It supports typed connections, ordered context, reusable prompts, scoped execution, pins, streaming inspection, visual Group Frames and portable definitions. Editable examples cover inference, explicit inputs, controlled comparisons, human interaction and Intellectual Department. Context Laboratory is available under Diagnostics. Copium Detector remains planned.
+SMYS Circuits is a local visual workspace for wiring, running and inspecting explicit LLM workflows. It supports typed connections, ordered context, reusable prompts, scoped execution, pins, streaming inspection, visual Group Frames and portable definitions. Editable examples cover inference, explicit inputs, controlled comparisons, human interaction and Intellectual Department. Context Laboratory is available under Diagnostics. [Copium Detector](docs/COPIUM_DETECTOR.md) provides a reusable four-call decision audit.
 
 ## Launch
 

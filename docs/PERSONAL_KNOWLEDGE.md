@@ -68,3 +68,7 @@ The library's profile overview can open a saved workflow that references the pro
 ## C004.2 approved updates
 
 Knowledge now offers Start interview and Update through interview. The [Know Thyself guide](KNOW_THYSELF.md) explains the approved write component, revision conflicts, private transfer and reuse. Earlier C004.1 limits describe that historical checkpoint.
+
+## Copium Detector reuse
+
+The [Copium Detector](COPIUM_DETECTOR.md) selects Principles, Goals and Constraints independently through Human Profile sources. Select an existing Know Thyself profile in each source. Editing Knowledge affects subsequent runs. Disable the Principles wire to compare without it. No profile content is copied into the workflow definition.

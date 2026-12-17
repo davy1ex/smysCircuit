@@ -101,7 +101,7 @@ Review the inputs and authorize the planned requests by clicking Run. Use the gu
 | Brain Gym | 2 after response | [Screenshot](docs/images/c0034-brain-gym.png) |
 | Context Laboratory | 2 | [Screenshot](docs/images/c0034-context-laboratory.png) |
 
-Screenshots show production layouts with a local fixture profile selected and no inference. Context Laboratory is diagnostic. Copium Detector remains planned in examples/planned.
+Screenshots show production layouts with a local fixture profile selected and no inference. Context Laboratory is diagnostic. At that checkpoint, Copium Detector was planned in examples/planned.
 
 ## Evidence and limits
 
@@ -502,4 +502,8 @@ Open Graph → Workflow actions → Clear execution data… to remove a workflow
 
 ## C004.4 — Copium Detector
 
-Open **New → Copium Detector — Искусственная совесть**, import the [fictional Russian profile](examples/knowledge/copium-recording-ru.json) and select its sections and a configured provider. Follow the [recording guide](docs/COPIUM_RECORDING_RU.md) to compare connected and disconnected principles. The browser evidence uses a local fixture. Live inference requires owner authorization.
+Open **New → Copium Detector — Artificial Conscience**, import the [fictional Russian profile](examples/knowledge/copium-recording-ru.json) and select its sections and a configured provider. Follow the [recording guide](docs/COPIUM_RECORDING_RU.md) to compare connected and disconnected principles. The browser evidence uses a local fixture. Live inference requires owner authorization.
+
+### C004.4 review
+
+See the [authoritative guide](docs/COPIUM_DETECTOR.md) for setup, exact prompts, context dependencies, privacy and manual LM Studio acceptance. The [fixture trace](docs/images/copium-detector/fixture-trace.json) records connected and disconnected requests. [Browser captures](docs/images/copium-detector/) show the actual local fixture UI. No live inference was authorized or performed. Stop for owner acceptance.
