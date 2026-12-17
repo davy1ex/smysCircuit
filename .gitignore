@@ -5,3 +5,26 @@ test-results/
 playwright-report/
 .DS_Store
 *.tsbuildinfo
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+vault.key
+instance.lock
+.thinking-circuits/
+
+# Runtime databases and logs
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+*.db
+*.db-wal
+*.db-shm
+*.log
+logs/
