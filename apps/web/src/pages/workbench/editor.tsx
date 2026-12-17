@@ -992,7 +992,11 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
             zoomOnDoubleClick={false}>
             <Background variant={BackgroundVariant.Lines} gap={32} color="#202b31" />
             {overviewMap && <MiniMap className="circuit-minimap" ariaLabel="Circuit overview" pannable zoomable
-              onClick={()=>{setCanvasFollow(false);rememberView();userViewChange.current=true;}} onNodeClick={(_,n)=>{if(n.type==='circuit') navigateNode(n.id);}}
+              onClick={(_,point)=>{setCanvasFollow(false);rememberView();userViewChange.current=true;
+                void flow.setCenter(point.x,point.y,{zoom:flow.getZoom(),duration:navigationDuration()});}}
+              onNodeClick={(event,n)=>{if(n.type==='circuit' || n.type==='frame') {
+                event.stopPropagation();if(n.type==='circuit') navigateNode(n.id);else focusGroup(n.id);
+              }}}
               nodeColor={n=>n.type==='frame' ? ({cyan:'#358c99',violet:'#826cba',amber:'#a4824c',red:'#a85b5b',green:'#488b6d'}[String(graph.groups?.find(g=>g.id===n.id)?.color)] ?? '#358c99') :
                 n.type==='loop' ? 'transparent' : ({running:'#45dbea',waiting_for_human:'#efb467',failed:'#e06d69',succeeded:'#68d5a0'}[String(execution?.nodes[n.id])] ?? '#64737e')}
               maskColor="#10171baa" nodeStrokeWidth={2}/> }

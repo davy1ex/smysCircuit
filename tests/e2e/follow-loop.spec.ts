@@ -4,6 +4,7 @@ import {fixture} from '../fixtures/provider.ts';
 const headers={origin:'http://127.0.0.1:4399'};
 test('canvas follow tracks a second loop interaction and stops on termination',async({page,request})=>{
   test.setTimeout(60000);page.setDefaultTimeout(8000);
+  await page.emulateMedia({reducedMotion:'reduce'});
   const intent={hasAnswer:false,answer:'',assistance:'hint',language:'',difficulty:'',topic:'',changeLanguage:false,changeDifficulty:false,changeTopic:false,advance:false,correctPrior:false,end:false,offTopic:false};
   const f=await fixture('stream',[
     JSON.stringify({task:'Solve 3x + 5 = 20.',expected:5,topic:'Equations',language:'English',difficulty:'standard'}),
