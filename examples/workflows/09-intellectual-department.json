@@ -1,6 +1,10 @@
 {
   "formatVersion": 1,
   "name": "Intellectual Department",
+  "budget": {
+    "maxModelCalls": 20,
+    "activeSeconds": 1800
+  },
   "nodes": [
     {
       "id": "task",

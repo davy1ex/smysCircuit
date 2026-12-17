@@ -57,7 +57,7 @@ export function BudgetEditor({graph,save,close}:{graph:Workflow;save:(budget:Non
       onChange={e=>setBudget({...budget,maxModelCalls:Number(e.target.value)})}/></label>
     <label className="field-stack">Active seconds<input type="number" min={1} max={3600} value={budget.activeSeconds}
       onChange={e=>setBudget({...budget,activeSeconds:Number(e.target.value)})}/></label>
-    <p>Human waiting is excluded. Provider deadlines remain in force.</p>
+    <p>Active seconds cover the entire workflow across all model calls. Human waiting is excluded. Provider deadlines remain in force.</p>
     <footer><button onClick={close}>Cancel</button><button disabled={!valid} onClick={()=>{save(budget);close();}}>Save budget</button></footer>
   </SurfaceDialog>;
 }

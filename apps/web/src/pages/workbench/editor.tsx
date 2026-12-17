@@ -902,6 +902,11 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
           a.interaction?.id===pending.id && a.component?.type===n.type && a.component?.version===n.version)) &&
           <div className="pending-fallback"><p>Waiting in the saved execution snapshot</p>
             <HumanInteraction key={pending.id} interaction={pending} onAction={a=>respond(pending,a)}/></div>}
+        {run?.status==='limited' && run.error==='Active execution duration exhausted' && <div className="pending-fallback" role="alert">
+          <p>Workflow active-time budget reached. Provider request deadlines are separate.</p>
+          {!monitor ? <button onClick={()=>setBudgetEditor(true)}>Edit execution budget</button> :
+            <p>Switch to Graph to edit the execution budget.</p>}
+        </div>}
         {monitor && <div className="monitor-status">
           <span>{run?.status.replaceAll('_',' ') ?? 'Ready'}</span>
           <MonitorMetrics run={run} catalog={catalog} nodeCount={graph.nodes.length} activity={liveActivity}/>

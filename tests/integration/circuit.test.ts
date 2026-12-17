@@ -755,11 +755,34 @@ test('subsequent runs capture updated limits without rewriting historical eviden
   } finally {await s.close();await f.close();}
 });
 
+test('department active budget applies across sequential calls and can be increased for a later run',async()=>{
+  const f=await fixture('stream',undefined,250);const s=await setup();
+  try {
+    const p=(await s.req<Provider>('/providers','POST',{alias:'budget-fixture',endpoint:f.endpoint,model:'fixture',stream:true})).data;
+    const graph=(await s.req<import('@circuits/contracts').Workflow>('/examples/intellectual-department')).data;
+    const short={...graph,budget:{maxModelCalls:20,activeSeconds:1}};
+    const w=(await s.req<WorkflowRecord>('/workflows','POST',{graph:short})).data;
+    await s.req('/workflows/'+w.id+'/provider-bindings/demo-model','PUT',{providerId:p.id});
+    const first=await s.wait((await start(s,w)).id);
+    assert.equal(first.status,'limited');assert.equal(first.termination,'budget_exhausted');
+    assert.equal(first.error,'Active execution duration exhausted');
+    assert.ok(first.calls<6);
+    const current=(await s.req<WorkflowRecord>('/workflows/'+w.id)).data;
+    const update=await s.req<WorkflowRecord>('/workflows/'+w.id,'PUT',{revision:current.revision,graph:{...short,budget:{maxModelCalls:20,activeSeconds:30}}});
+    assert.equal(update.status,200);
+    const second=await s.wait((await start(s,update.data)).id);
+    assert.equal(second.status,'succeeded');assert.equal(second.calls,6);
+    assert.equal((await s.req<Run>('/runs/'+first.id)).data.termination,'budget_exhausted');
+  } finally {await s.close();await f.close();}
+});
+
 test('Intellectual Department isolates independent requests and grouping leaves execution unchanged',async()=>{
   const f=await fixture('json');const s=await setup();
   try {
     const p=(await s.req<Provider>('/providers','POST',{alias:'department-fixture',endpoint:f.endpoint,model:'fixture-model',stream:false})).data;
     const graph=(await s.req<import('@circuits/contracts').Workflow>('/examples/intellectual-department')).data;
+    assert.equal(graph.budget?.activeSeconds,1800);
+    assert.equal(graph.budget?.maxModelCalls,20);
     const created=await s.req<WorkflowRecord>('/workflows','POST',{graph});
     assert.equal(created.status,201);
     const w=created.data;

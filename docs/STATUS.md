@@ -553,3 +553,13 @@ The final full browser run used the production build and captured the graph evid
 | Focused production browser rerun on port 4497 | PASS, 3 tests. The default port was occupied by another checkout. |
 
 The initial reload test timed out because it clicked Run before the selected workflow loaded. Waiting for the selected workflow fixed the test. [Runtime diagnosis](RUNTIME_LIMIT_DIAGNOSIS.md) records the observed causes, remaining limits and review steps.
+
+## Intellectual Department active-time correction
+
+| Command | Actual result |
+|---|---|
+| `npm run check` | PASS, lint, typecheck and 103 automated tests. |
+| `npm run build` | PASS, existing Vite chunk-size warning. |
+| Focused production browser test on port 4497 | PASS, active-time alert and budget editor. |
+
+The first integration test used a stale revision after binding the provider. Fetching the current revision corrected the test. Verification used local fixtures. No live inference was performed.

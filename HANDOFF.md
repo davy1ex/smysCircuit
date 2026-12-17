@@ -437,3 +437,7 @@ Review [Graph navigation](docs/GRAPH_NAVIGATION.md) and [acceptance](docs/ACCEPT
 ## Provider runtime limit correction
 
 Rebuild and restart the local server with Node 24 to use the corrected streaming allowance and diagnostics. Inspect the provider's runtime limits and the workflow's separate execution budget before running. Existing history is unchanged. Review [the diagnosis and verification](docs/RUNTIME_LIMIT_DIAGNOSIS.md). Live inference requires owner approval.
+
+## Intellectual Department active-time correction
+
+The affected saved workflow now has a 1,800-second active-time budget. No inference was started. Reload the editor if it reports a revision conflict. Rebuild and restart to use the updated example and budget alert. See [runtime diagnosis](docs/RUNTIME_LIMIT_DIAGNOSIS.md).
