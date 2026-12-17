@@ -67,8 +67,9 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
           </div>)}
         </div>
       </div>}
-      {data.readOnly ? <div className="monitor-node-body">
-        {status==='running' && attempt?.partial!==undefined && <StreamingPreview text={attempt.partial}/>}
+      {data.readOnly ? <div className={'monitor-node-body '+(isModel?'monitor-model-body':'')}>
+        {isModel && (status==='running' && attempt?.partial!==undefined ? <StreamingPreview text={attempt.partial}/> :
+          <small className="monitor-placeholder">{status==='running'?'Awaiting response':status==='succeeded'?'Output committed':status.replaceAll('_',' ')}</small>)}
         {status==='waiting_for_human' && <p>Waiting for human input</p>}
         {attempt?.error && <p className="status-error">{attempt.error}</p>}
         {data.canRespond && attempt?.interaction && <HumanInteraction key={attempt.interaction.id} interaction={attempt.interaction} onAction={a=>respond(attempt.interaction!,a)}/>}

@@ -428,3 +428,10 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 var(--mono) }
 .state-dot.waiting_for_human { background:var(--signal-amber) }
 .state-dot.skipped { background:#65727a }
 .monitor-mode .group-frame.succeeded { border-color:var(--success) }
+.monitor-model-body { height:105px; overflow:hidden }
+.monitor-placeholder { color:var(--muted) }
+.monitor-mode .group-header { height:54px }
+.monitor-mode .group-header strong { color:var(--frame) }
+.monitor-mode .circuit-card.succeeded { border-color:var(--success) }
+.monitor-mode .circuit-card.waiting_for_human { border-color:var(--signal-amber) }
+.monitor-mode .circuit-card.interrupted { border-color:var(--error) }

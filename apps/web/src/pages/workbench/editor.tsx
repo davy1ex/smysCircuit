@@ -16,6 +16,7 @@ import { useWorkflowPersistence } from '../../features/workflow-persistence/inde
 import { PromptLibraryDialog } from '../../features/prompt-library/index.tsx';
 import { ProvidersDialog } from '../../features/providers/index.tsx';
 import { api, ApiError, message } from '../../shared/api.ts';
+import { MonitorMetrics } from '../../features/monitor/index.tsx';
 import { ExecutionConsole } from '../../features/execution-console/index.tsx';
 import { Icon } from '../../shared/icons.tsx';
 import { applyExecutionEvent, deliveryForEdge, executionView } from '../../shared/execution-view/index.ts';
@@ -626,8 +627,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
             <HumanInteraction key={pending.id} interaction={pending} onAction={a=>respond(pending,a)}/></div>}
         {monitor && <div className="monitor-status">
           <strong>{graph.name}</strong><span>{run?.status.replaceAll('_',' ') ?? 'Ready'}</span>
-          <span>{run?.attempts.filter(a=>a.status==='succeeded').length ?? 0}/{run?.attempts.length ?? graph.nodes.length} completed</span>
-          <span>{run?.calls ?? 0} calls</span>
+          <MonitorMetrics run={run} catalog={catalog} nodeCount={graph.nodes.length}/>
           <button onClick={()=>onDock(initial.id,{open:!dock.open,maximized:false})}>Operator dock</button>
           {pending && <button onClick={()=>onDock(initial.id,{open:true,mode:'operate',maximized:false})}>Human input required</button>}
           <button aria-pressed={monitorFeed} onClick={()=>setMonitorFeed(v=>!v)}>Events</button>
@@ -663,8 +663,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
                 : [n.id];
               setSelectedIds(next);setSelected(next.at(-1));
               if(!(e.shiftKey || e.metaKey || e.ctrlKey)) setSelectedGroups([]);
-              if(next.length===1 && (dock.open || run?.attempts.some(a=>a.nodeId===n.id && (a.outputs || a.partial!==undefined || a.status==='succeeded'))))
-                onDock(initial.id,{open:true,mode:'node'});
+              if(next.length===1 && (monitor || dock.open || run?.attempts.some(a=>a.nodeId===n.id && (a.outputs || a.partial!==undefined || a.status==='succeeded'))))
+                onDock(initial.id,{open:true,mode:'node',maximized:false});
               setEdgeSelected(undefined);
             }} onEdgeClick={(_,e)=>{setEdgeSelected(e.id);setSelected(undefined);setSelectedIds([]);setSelectedGroups([]);}}
             onNodeDoubleClick={(_,n)=>{if(n.type==='frame') {if(!monitor) setGroupEditor(true);} else inspect(n.id);}}
