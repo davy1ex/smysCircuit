@@ -8,8 +8,8 @@ export function FrameCard({data,selected}:NodeProps<FrameFlowNode>) {
   const {frame,summary,resize}=data;
   const {zoom}=useViewport();
   return <div className={'group-frame '+frame.color+' '+summary.status+(selected?' frame-selected':'')}
-    style={{'--frame-opacity':frame.opacity,'--group-title-size':Math.min(40,Math.max(20,12/zoom))+'px',
-      '--group-status-size':Math.min(32,Math.max(12,10/zoom))+'px'} as React.CSSProperties}>
+    style={{'--frame-opacity':frame.opacity,'--group-title-size':Math.min(60,Math.max(20,14/zoom))+'px',
+      '--group-status-size':Math.min(42,Math.max(12,11/zoom))+'px'} as React.CSSProperties}>
     <NodeResizer isVisible={selected && !data.readOnly} minWidth={160} minHeight={100} maxWidth={20000} maxHeight={20000}
       onResizeEnd={(_,p)=>resize(frame.id,{x:p.x,y:p.y},{width:p.width,height:p.height})}/>
     <header className="group-header"><strong>{frame.title}</strong>
