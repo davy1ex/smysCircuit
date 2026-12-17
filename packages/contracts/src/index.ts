@@ -62,6 +62,7 @@ export type Field = { key: string; label: string; kind: 'text' | 'provider' | 'm
 export type OperatorControl =
   | {id:string;kind:'input';field:string;editor?:'text'|'documents'|'messages'|'number'|'boolean'|'sampling'|'inference';defaultExposure?:boolean}
   | {id:string;kind:'result';port:string;direction:'input'|'output';defaultExposure?:boolean}
+  | {id:string;kind:'conversation';port:string;defaultExposure?:boolean}
   | {id:string;kind:'human'|'status'};
 export { explicitMessagesSchema as messagesSchema } from './data.ts';
 import { explicitMessagesSchema as messagesSchema } from './data.ts';
@@ -76,7 +77,7 @@ export type ParameterPort = {id:string;field:string;key:string;type:string;descr
 export type Manifest = {
   typeId: string; version: string; label: string; category: string; description: string;
   inputs: Port[]; outputs: Port[]; defaults: Record<string, unknown>; fields: Field[];
-  resourceSource?:'profile'|'file'|'profile-snapshot'; profileApproval?:true; profileWrite?:true; loopState?:true; inputPolicy?:'one-active'; renderer?: 'markdown'; promptField?:string; orderedInputs?:boolean; capabilities: ('llm')[]; behavior: 'pure' | 'inference' | 'sink' | 'human'; configSchema: Record<string, unknown>;
+  resourceSource?:'profile'|'file'|'profile-snapshot'; profileApproval?:true; profileWrite?:true; loopState?:true; inputPolicy?:'one-active'; renderer?: 'markdown'|'conversation'; promptField?:string; orderedInputs?:boolean; capabilities: ('llm')[]; behavior: 'pure' | 'inference' | 'sink' | 'human'; configSchema: Record<string, unknown>;
   operator?:OperatorControl[]; parameterPorts?:ParameterPort[];
   documentation?:ComponentDocumentation; presentation?:{accent?:ComponentAccent};
 };
@@ -156,3 +157,5 @@ export function dependsOnLoop(graph:Workflow,id:string,seen=new Set<string>()):b
   return !!graph.loops?.some(l=>l.members.includes(id)) ||
     graph.edges.some(e=>e.enabled && e.target===id && dependsOnLoop(graph,e.source,seen));
 }
+
+export * from './conversation.ts';

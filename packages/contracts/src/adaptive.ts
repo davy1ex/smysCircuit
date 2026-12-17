@@ -4,6 +4,7 @@ const key=z.string().regex(/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/).refine(k=>!['constru
 const short=z.string().max(2000);
 export const interactionFieldSchema=z.object({
   id:key,label:z.string().min(1).max(120),required:z.boolean().default(false),
+  options:z.array(z.object({id:key,label:z.string().min(1).max(120)}).strict()).min(1).max(20).optional(),
   placeholder:z.string().max(200).optional(),maxLength:z.number().int().min(1).max(200000).default(20000)
 }).strict();
 export const interactionActionSchema=z.object({
@@ -35,6 +36,15 @@ export function validateChoice(spec:InteractionSpec,choice:z.infer<typeof choice
   const action=spec.actions.find(a=>a.id===choice.id && a.enabled);
   if(!action) return false;
   const fields=new Map(spec.fields.map(f=>[f.id,f]));
+  for(const [id,value] of Object.entries(choice.values)) {
+    const field=fields.get(id);
+    if(field?.options) {
+      let selected:unknown;
+      try {selected=JSON.parse(value);} catch {return false;}
+      if(!Array.isArray(selected) || selected.some(v=>typeof v!=='string' || !field.options!.some(o=>o.id===v)) ||
+        new Set(selected).size!==selected.length || field.required && !selected.length) return false;
+    }
+  }
   if(Object.entries(choice.values).some(([id,v])=>!fields.has(id) || v.length>fields.get(id)!.maxLength)) return false;
   return [...spec.fields.filter(f=>f.required).map(f=>f.id),...action.requiredFields].every(id=>!!choice.values[id]?.trim());
 }
