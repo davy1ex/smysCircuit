@@ -65,6 +65,7 @@ export class ComponentRegistry implements RegistryPort {
         throw new ComponentError('Operator input must reference a compatible field');
       if(c.kind==='result' && !(c.direction==='input'?def.manifest.inputs:def.manifest.outputs).some(p=>p.id===c.port && p.type==='text' && !p.multiple))
         throw new ComponentError('Operator result must reference a single text port');
+      if(c.kind==='conversation' && (def.manifest.renderer!=='conversation' || !def.manifest.inputs.some(p=>p.id===c.port))) throw new ComponentError('Conversation control requires a viewer input');
       if(c.kind==='human' && def.manifest.behavior!=='human') throw new ComponentError('Operator human control requires human behavior');
     }
     this.entries.set(key, {...def,manifest:withDocumentationDefaults(def.manifest)});
