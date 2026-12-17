@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef } from 'react';
-import { Handle, Position, NodeResizer } from '@xyflow/react';
+import { Handle, Position, NodeResizer, useViewport } from '@xyflow/react';
 import type { NodeProps, Node } from '@xyflow/react';
 import type { Attempt, CircuitNode, Manifest, NodeStatus, Provider, HumanAction, Interaction } from '@circuits/contracts';
 
@@ -8,7 +8,7 @@ import { Markdown, MarkdownViewer, downloadText } from '../../entities/markdown/
 import {TextAreaField} from '../../shared/text-editor/index.tsx';
 import {MessagesEditor,DocumentsEditor} from '../../shared/config-editors/index.tsx';
 
-export type CircuitFlowNode = Node<{node:CircuitNode; manifest:Manifest; attempt?:Attempt; preview?:string; connected?:Record<string,string>; pinned?:boolean; earlier?:boolean; executionStatus?:NodeStatus; stale?:boolean; canRespond?:boolean; readOnly?:boolean}, 'circuit'>;
+export type CircuitFlowNode = Node<{node:CircuitNode; manifest:Manifest; attempt?:Attempt; preview?:string; connected?:Record<string,string>; pinned?:boolean; earlier?:boolean; executionStatus?:NodeStatus; stale?:boolean; canRespond?:boolean; readOnly?:boolean; connectedOutputs?:string[]}, 'circuit'>;
 export const NodeControls = createContext<{
   update:(id:string, config:Record<string,unknown>)=>void; resize:(id:string,size:{width:number;height:number})=>void;
   inspect:(id:string)=>void; providers:Provider[]; bindings:Record<string,string>;
@@ -27,6 +27,8 @@ export function defaultNodeWidth(manifest:Manifest) {
 
 export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
   const {node,manifest,attempt,preview,connected,pinned,earlier,executionStatus,stale} = data;
+  const {zoom}=useViewport();
+  const compact=!!data.readOnly && zoom<0.7;
   const {update,resize,inspect,providers,configs,bindings,selectProvider,portAction,promptLibrary,ordered,reorder,respond} = useContext(NodeControls);
   const config = configs[node.id] ?? node.config;
   const isViewer = manifest.renderer === 'markdown';
@@ -45,7 +47,7 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
   const monitor=attempt?.partial ?? outputText ?? (output!==undefined ? JSON.stringify(output,null,2) : undefined);
   return <><NodeResizer isVisible={selected && !data.readOnly} minWidth={230} minHeight={150} maxWidth={1000} maxHeight={1000}
     onResizeEnd={(_,p)=>resize(node.id,{width:p.width,height:p.height})} />
-    <article data-category={manifest.category.toLowerCase()} className={['circuit-card',accent,status,selected?'selected':'',node.size?'sized-node':''].join(' ')}>
+    <article style={compact?{'--monitor-title-size':Math.min(23,Math.max(14,10/zoom))+'px'} as React.CSSProperties:undefined} data-category={manifest.category.toLowerCase()} className={['circuit-card',accent,status,selected?'selected':'',node.size?'sized-node':'',compact?'monitor-compact':''].join(' ')}>
       <header className="node-header">
         <span className={'state-dot '+status} title={status} role="img" aria-label={'Status: '+status}/>
         <strong>{node.label}{pinned?' · Pin':''}</strong>
@@ -53,14 +55,14 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
       </header>
       {!!(manifest.inputs.length || manifest.outputs.length) && <div className="port-bank">
         <div className="port-column">
-          {manifest.inputs.map(p=><div className="port-row input-port" key={p.id}>
+          {manifest.inputs.map(p=><div className={'port-row input-port '+(connected?.[p.id]?'port-connected':'')} key={p.id}>
             <Handle type="target" position={Position.Left} id={p.id} className={'type-'+p.type}/>
             <button disabled={data.readOnly} className="port-button nodrag" title={p.type} aria-label={'Connect input '+node.label+' '+p.id} onClick={()=>portAction(node.id,p.id,'input')}>{p.id}</button>
             {p.id!==p.type && <small>{p.type}</small>}
           </div>)}
         </div>
         <div className="port-column outgoing">
-          {manifest.outputs.map(p=><div className="port-row output-port" key={p.id}>
+          {manifest.outputs.map(p=><div className={'port-row output-port '+(data.connectedOutputs?.includes(p.id)?'port-connected':'')} key={p.id}>
             {p.id!==p.type && <small>{p.type}</small>}
             <button disabled={data.readOnly} className="port-button nodrag" title={p.type} aria-label={'Connect output '+node.label+' '+p.id} onClick={()=>portAction(node.id,p.id,'output')}>{p.id}</button>
             <Handle type="source" position={Position.Right} id={p.id} className={'type-'+p.type}/>

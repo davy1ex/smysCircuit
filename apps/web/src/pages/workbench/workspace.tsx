@@ -36,7 +36,8 @@ const examples=[
   ['broken-telephone','Broken Telephone'],
   ['human-interlock',"I Didn't Ask You To"],
   ['brain-gym','Brain Gym'],
-  ['intellectual-department','Intellectual Department']
+  ['intellectual-department','Intellectual Department'],
+  ['genesis-machine','Genesis Machine — The Future of Intelligence']
 ] as const;
 const diagnostic=['context-laboratory','Context Laboratory'] as const;
 

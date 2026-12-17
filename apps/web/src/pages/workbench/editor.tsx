@@ -261,6 +261,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
       data:{node:n,manifest:m,readOnly:monitor,attempt:a,canRespond:!dock.open && !!pending && pending.nodeId===n.id && a?.interaction?.id===pending.id && a?.component?.type===n.type && a?.component?.version===n.version,pinned:!!pins[n.id],earlier,
         executionStatus:execution?.runId===run?.id ? execution?.nodes[n.id] : currentAttempt?.status,
         stale:!!currentAttempt && (dirty || run?.revision!==record?.revision),
+        connectedOutputs:graph.edges.filter(e=>e.enabled && e.source===n.id).map(e=>e.sourcePort),
         connected:Object.fromEntries(graph.edges.filter(e=>e.enabled && e.target===n.id).map(e=>[e.targetPort,(graph.nodes.find(s=>s.id===e.source)?.label ?? e.source)+' / '+e.sourcePort])),
         preview:upstream?.status==='running' ? upstream.partial : undefined}}];
   }) ?? [],[graph,manifest,run,selected,selectedIds,pins,runs,execution,dirty,record?.revision,pending,dock.open,monitor]);
@@ -564,6 +565,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
       {!monitor && <button className="new-circuit" onClick={onNew} title="New circuit"><Icon name="plus" size={15}/> New</button>}
       <div className="toolbar-spacer" />
       <button aria-pressed={monitor} onClick={()=>{
+        if(monitor && document.fullscreenElement===benchRef.current) void document.exitFullscreen().catch(()=>{});
         onMonitor(initial.id,!monitor);setPalette(undefined);setLibrary(false);setInspector(false);setConsoleOpen(false);
         setGroupEditor(false);setPendingPort(undefined);setPromptDialog(undefined);setExportDialog(false);setSettings(false);
       }}>{monitor?'Exit Monitor Mode':'Monitor Mode'}</button>
@@ -663,7 +665,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
                 : [n.id];
               setSelectedIds(next);setSelected(next.at(-1));
               if(!(e.shiftKey || e.metaKey || e.ctrlKey)) setSelectedGroups([]);
-              if(next.length===1 && (monitor || dock.open || run?.attempts.some(a=>a.nodeId===n.id && (a.outputs || a.partial!==undefined || a.status==='succeeded'))))
+              if(next.length===1 && (dock.open || (!monitor && run?.attempts.some(a=>a.nodeId===n.id && (a.outputs || a.partial!==undefined || a.status==='succeeded')))))
                 onDock(initial.id,{open:true,mode:'node',maximized:false});
               setEdgeSelected(undefined);
             }} onEdgeClick={(_,e)=>{setEdgeSelected(e.id);setSelected(undefined);setSelectedIds([]);setSelectedGroups([]);}}
@@ -756,7 +758,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
           canStop={activeRun?.workflowId===initial.id} probing={probing}
           selectRun={id=>{const r=runs.find(r=>r.id===id);if(r) setRun(r);}}
           update={update} respond={respond} locate={focusEventNode}
-          evidence={nodeId=>{focusEventNode(nodeId);setInspector(true);setTab('Raw');}}/>
+          evidence={nodeId=>{focusEventNode(nodeId);if(monitor) onDock(initial.id,{open:true,mode:'node',maximized:false}); else {setInspector(true);setTab('Raw');}}}/>
       </div>}
     </div>
     {!monitor && <div className="lower-bar">

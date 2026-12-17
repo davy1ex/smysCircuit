@@ -38,3 +38,7 @@ Set `CAPTURE_C00353=1` for `npm test` and `npm run test:e2e -- tests/e2e/provide
 ## C003.6 verification
 
 Group contract, movement, clipboard remapping and snapshot summaries have unit coverage in [group-frames.test.ts](../tests/unit/group-frames.test.ts). The department integration test compares real fixture request bodies with and without frames. Production Chrome tests exercise group editing, cross-workflow paste, runtime states and the dock. Run `npm run check`, `npm run build` and `npm run test:e2e` with local listener permission.
+
+## C003.7 verification
+
+Run `npm run build` before `npm run test:e2e`. Monitor coverage includes mode persistence and scoped stopping, fixture streaming, result inspection and Genesis completion. The integration test checks eight requests, explicit context and portable roundtrip. Capture evidence with `CAPTURE_C0037=1 npm run test:e2e -- tests/e2e/genesis-monitor.spec.ts`. Fixture responses are synthetic.

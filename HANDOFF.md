@@ -277,3 +277,15 @@ Owner review remains pending. Physical trackpad testing and live model quality r
 Open Intellectual Department and the Operator Dock. Use Operate for the task and run controls, Results for stable intermediate and historical browsing, and Node for the selected component's configuration and recorded evidence. Follow Run is optional. Pending human actions remain visible on every dock tab.
 
 Review [manual acceptance](docs/ACCEPTANCE.md#c0036-operator-dock-refinement) and the [fixture screenshots](docs/WORKFLOW_DEMOS.md#c0036-operator-dock-refinement). Run with Node 24 using `npm ci`, `npm run build` and `npm start`. Verification results are in [Status](docs/STATUS.md). Owner acceptance and physical trackpad review remain pending. No live inference or provider probe was performed. C004 remains outside this checkpoint.
+
+## C003.7 review
+
+The local checkpoints are `7461878` for Monitor Mode and `a3684ca` for runtime presentation. The final checkpoint contains Genesis Machine, documentation and compact canvas refinements.
+
+Launch with Node 24 using `npm ci`, `npm run build` and `npm start`. Open [the workbench](http://127.0.0.1:4317) and follow [Monitor Guide](docs/MONITOR_GUIDE.md). Select a local provider on Shared model in the editor. Obtain owner authorization before a live eight-call run.
+
+Review [the full canvas](docs/images/c0037-genesis-monitor.png), [fixture streaming](docs/images/c0037-genesis-streaming.png), [mode switching during execution](docs/images/c0037-mode-switch.png) and [fixture completion](docs/images/c0037-genesis-complete.png). The [portable definition](examples/workflows/10-genesis-machine.json) is available in New and Workflows.
+
+Monitor preferences are local to each workflow. The existing editor, execution subscription and Operator Dock own graph, runtime and interaction state. The status strip reports wall time, scheduled and completed components, started requests, committed inference outputs and fully reported token totals. Unknown metrics remain unknown.
+
+A single run is the recommended first recording take. Measure its actual duration with the intended local model before considering a separately approved bounded series. Live model quality, recording duration and physical trackpad behavior remain unverified. No live inference, push, publication or tag was performed. C004 remains outside scope.

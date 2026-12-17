@@ -171,3 +171,14 @@ Automated fixture evidence is listed in [Status](STATUS.md). Physical trackpad a
 Run the local automated demonstration with `npm run build` followed by `npm run test:e2e -- tests/e2e/dock-refinement.spec.ts`. Set `CAPTURE_DOCK_REFINEMENT=1` to refresh the three screenshots. The fixture uses loopback HTTP and makes no live model calls. Live review requires owner authorization.
 
 [Operate](images/c0036-dock-operate.png) · [Results](images/c0036-dock-results.png) · [Node](images/c0036-dock-node.png)
+
+## C003.7 monitor acceptance
+
+- MON-01–03 Open Genesis, enter Monitor Mode, fit the canvas and switch modes during a run. Verify one run remains in history.
+- MON-04 Inspect a completed result while execution continues.
+- MON-05 Open Brain Gym or I Didn’t Ask You To, wait for the Human Interlock, and respond in the dock.
+- MON-06 Stop a run and inspect partial output. Use a failing local fixture to verify sanitized errors and diagnostics.
+- MON-07 Review Genesis at laptop resolution with the dock closed, then optionally enter fullscreen.
+- MON-08 Export and import Genesis, rebind the local provider and verify membership and exposed controls.
+
+For live review, obtain owner authorization for the provider and eight calls before running. Record actual duration and preserve the committed report. See [Monitor Guide](MONITOR_GUIDE.md).

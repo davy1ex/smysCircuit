@@ -751,3 +751,33 @@ test('Intellectual Department isolates independent requests and grouping leaves 
     assert.deepEqual(imported.data.definition,graph);
   } finally {await s.close();await f.close();}
 });
+
+test('Genesis Machine executes independent branches, preserves criticism and roundtrips',async()=>{
+  const responses=Array.from({length:8},(_,i)=>'Distinct fixture response '+(i+1));
+  const f=await fixture('stream',responses,5);const s=await setup();
+  try {
+    const p=(await s.req<Provider>('/providers','POST',{alias:'genesis-fixture',endpoint:f.endpoint,model:'fixture',stream:true})).data;
+    const graph=(await s.req<WorkflowRecord['definition']>('/examples/genesis-machine')).data;
+    assert.equal(graph.nodes.length,20);assert.equal(graph.groups?.length,5);
+    const created=await s.req<WorkflowRecord>('/workflows','POST',{graph:JSON.parse(JSON.stringify(graph))});
+    assert.equal(created.status,201);assert.deepEqual(created.data.definition,graph);
+    assert.deepEqual((await s.req('/workflows/'+created.data.id+'/runs')).data,[]);
+    assert.equal((await s.req('/workflows/'+created.data.id+'/provider-bindings/demo-model','PUT',{providerId:p.id})).status,200);
+    const run=await s.wait((await start(s,created.data)).id);
+    assert.equal(run.status,'succeeded',run.error);assert.equal(run.calls,8);assert.equal(f.requests.length,8);
+    assert.deepEqual(run.groups,graph.groups);
+    const attempt=(id:string)=>run.attempts.find(a=>a.nodeId===id)!;
+    for(const id of ['inventor','engineer','radical']) {
+      assert.equal(attempt(id).inputs.input![0]!.source?.nodeId,'problem');
+      assert.equal(attempt(id).inputs.context,undefined);
+    }
+    for(const id of ['feasibility','logic','agency']) {
+      assert.equal(attempt(id).inputs.context![0]!.source?.nodeId,'ideas-context');
+      assert.equal(attempt(id).inputs.input![0]!.source?.nodeId,'problem');
+    }
+    assert.equal(attempt('refine').inputs.context![0]!.source?.nodeId,'criticism-context');
+    assert.equal(attempt('synthesis').inputs.context![0]!.source?.nodeId,'evidence-context');
+    assert.equal(attempt('report').inputs.text![0]!.id,attempt('synthesis').outputs!.response!.id);
+    assert.deepEqual((await s.req<WorkflowRecord['definition']>('/examples/genesis-machine')).data,graph);
+  } finally {await s.close();await f.close();}
+});

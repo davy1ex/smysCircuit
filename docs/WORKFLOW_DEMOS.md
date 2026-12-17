@@ -154,3 +154,9 @@ Intellectual Department demonstrates stable intermediate-result browsing while a
 [Operate](images/c0036-dock-operate.png) · [Results](images/c0036-dock-results.png) · [Node](images/c0036-dock-node.png)
 
 The screenshots and request bodies come from a deterministic loopback fixture. They establish wiring and interface behavior. Model quality and live provider behavior require separate owner review.
+
+## 10 — Genesis Machine — The Future of Intelligence
+
+[Portable definition](../examples/workflows/10-genesis-machine.json) · [Monitor layout](images/c0037-genesis-monitor.png) · [Fixture streaming](images/c0037-genesis-streaming.png) · [Fixture completion](images/c0037-genesis-complete.png) · [Mode switching](images/c0037-mode-switch.png)
+
+The 20 components form five stages. Three independent generators feed three independent reviewers, followed by refinement and synthesis. Eight sequential model calls are planned. Select Shared model in the editor, then run and inspect the committed report in the dock. The fixture screenshots verify lifecycle only. Live quality and duration require owner-authorized local review. See [Monitor Guide](MONITOR_GUIDE.md).

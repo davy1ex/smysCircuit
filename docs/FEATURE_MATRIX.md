@@ -57,3 +57,11 @@ See [Audit](ARCHITECTURE_AUDIT.md) and [Testing](TESTING.md) for verification sc
 ## C003.6
 
 Visual frames support explicit membership, movement, resizing, fit, clipboard reuse and derived run summaries. Intellectual Department uses six ordinary inference components. Nested frames and executable subworkflows remain outside scope. See [Group Frames](GROUP_FRAMES.md).
+
+## C003.7 additions
+
+| Capability | Status | Evidence | Limits |
+|---|---|---|---|
+| Monitor Mode | Implemented | monitor.spec, genesis-monitor.spec | Browser-local presentation preference |
+| Genesis Machine | Implemented | genesis-monitor.spec, circuit.test | Eight sequential calls, live quality unverified |
+| Bounded Run Series | Backlog | None | Each take requires explicit Run |

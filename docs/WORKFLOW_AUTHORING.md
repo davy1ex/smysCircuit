@@ -118,3 +118,7 @@ validateGraph(graph,createRegistry(),true);
 ```
 
 The independent branch receives only the task and circumstances, then the independent analysis. Keep interpretation and preference separate when editing the task. Isolation cannot guarantee objectivity. See [Group Frames](GROUP_FRAMES.md) for clipboard and runtime behavior.
+
+## Monitor-friendly circuits
+
+Use explicit Group Frame membership and short stage titles. Arrange dependencies in reading order and leave space for titles. Genesis Machine demonstrates shared model references, isolated generators, explicit proposal context and a committed report. See [Monitor Guide](MONITOR_GUIDE.md).

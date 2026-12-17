@@ -1,5 +1,24 @@
 # Status
 
+## C003.7 — Monitor Mode and Genesis Machine
+
+**TECHNICALLY VERIFIED / OWNER REVIEW PENDING.** Node 24.24.0 on macOS. No live inference or provider probe was performed.
+
+| Command | Actual result |
+|---|---|
+| `npm ci --offline` | PASS, zero reported vulnerabilities. npm warned about esbuild and fsevents install scripts. |
+| `npm run lint` | PASS |
+| `npm run typecheck` | PASS |
+| `npm test` | PASS, 58 unit, integration and architecture tests |
+| `npm run build` | PASS, existing Vite chunk-size warning |
+| `npm run test:e2e` | PASS, 36 production browser tests |
+| `npm run test:e2e -- tests/e2e/monitor.spec.ts` | PASS, 2 tests including cross-workflow isolation |
+
+The first sandbox listener attempt was denied. Local fixture tests passed with loopback permission. An initial Genesis browser test selected the previous tab before the new workflow loaded. Waiting for the selected tab corrected the race.
+
+[Monitor Guide](MONITOR_GUIDE.md) describes the runtime display and manual recording procedure. [Fixture screenshots](WORKFLOW_DEMOS.md#10--genesis-machine--the-future-of-intelligence) show the full canvas, streaming, completion and mode switching. The Genesis integration test verifies eight requests, explicit context and portable roundtrip. Live model quality, actual recording duration and physical trackpad behavior await owner review. Bounded Run Series and C004 remain outside scope.
+
+
 ## C003.5.3 — Provider Runtime Limits
 
 **IMPLEMENTED / OWNER REVIEW PENDING.** Node 24.24.0 on macOS. No live inference or provider probe was performed.

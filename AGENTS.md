@@ -86,3 +86,7 @@ Each provider call has a hard deadline and streaming inactivity monitoring. Pres
 ## C003.6 group frames
 
 C003.6 implements presentation-only Group Frames and Intellectual Department. Read [Group Frames](docs/GROUP_FRAMES.md) before editing frame metadata. Membership is explicit and exclusive. Frame movement preserves node layout. Run summaries use membership captured at run start. The existing scheduler and Operator Dock remain authoritative. Stop for owner acceptance before C003.7 or C004.
+
+## C003.7 Monitor Mode and Genesis Machine
+
+Monitor Mode shares the editor canvas, run state and Operator Dock. Presentation preferences stay local per workflow. Genesis Machine uses registered components and eight sequential inference calls. No automatic inference or repeated run series is authorized. See [Monitor Guide](docs/MONITOR_GUIDE.md). Stop for owner acceptance before C004.

@@ -118,3 +118,7 @@ Operator interaction supplements the circuit editor. OperatorDock consumes the e
 ## C003.6 presentation frames
 
 The workflow document optionally stores Group Frames alongside nodes and edges. The canvas renders frames as presentation nodes without ports. The server validates membership and captures it in run evidence. Scheduling and dependency validation operate on computational nodes and edges only. See [Group Frames](GROUP_FRAMES.md).
+
+## Monitoring presentation
+
+The workbench renders the existing React Flow graph in read-only mode. The execution view and recorded runs remain authoritative. Monitor metrics derive from run attempts and provider evidence. No scheduler or graph format changes are introduced.

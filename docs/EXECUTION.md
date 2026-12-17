@@ -77,3 +77,7 @@ Timeout or Stop aborts the matching HTTP request. Buffered text is retained as u
 ## C003.6 frame summaries
 
 At run creation the server copies frame metadata into the run record. The canvas derives summaries from that membership and the displayed run's attempts. A partial run counts only scheduled attempts. Subsequent edits do not change the recorded membership. Frames add no scheduler work, dependencies or model calls.
+
+## Monitoring evidence
+
+The status strip uses run wall time, scheduled and succeeded attempts, requests started and committed inference outputs. Token totals require reported usage for every started call. Preview text is uncommitted. Monitor Mode consumes existing events and never starts or cancels a run on mode changes.

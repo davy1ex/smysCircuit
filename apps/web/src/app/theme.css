@@ -435,3 +435,13 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 var(--mono) }
 .monitor-mode .circuit-card.succeeded { border-color:var(--success) }
 .monitor-mode .circuit-card.waiting_for_human { border-color:var(--signal-amber) }
 .monitor-mode .circuit-card.interrupted { border-color:var(--error) }
+.monitor-compact .node-header strong { font-size:var(--monitor-title-size); line-height:26px }
+.monitor-compact .inspect-btn { display:none }
+.monitor-compact .port-button,.monitor-compact .port-row small { visibility:hidden }
+.monitor-compact .monitor-placeholder,.monitor-compact .monitor-stream small { font-size:18px }
+.monitor-compact .monitor-stream pre { font-size:18px }
+.frame-compact .group-header small { display:none }
+.monitor-compact .port-connected .port-button { visibility:visible; font-size:16px }
+.monitor-compact .port-connected small { visibility:visible; font-size:12px }
+.monitor-compact .inspect-btn { display:block; opacity:0 }
+.monitor-compact .node-header:hover .inspect-btn,.monitor-compact .inspect-btn:focus-visible { opacity:1 }

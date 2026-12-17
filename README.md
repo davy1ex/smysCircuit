@@ -58,3 +58,7 @@ See the [operator guide](docs/OPERATOR_GUIDE.md) for screenshots, troubleshootin
 ## Group Frames
 
 Select nodes and choose **Group Selection** to organize the canvas. Frames move their explicit members and support copying across workflows. Open **Intellectual Department** from New for the five-section recording example. See [Group Frames](docs/GROUP_FRAMES.md) for editing, serialization and limits.
+
+## Monitoring a circuit
+
+Use Monitor Mode to observe a running circuit on the existing canvas. The [Monitor Guide](docs/MONITOR_GUIDE.md) covers controls and recording with Genesis Machine.

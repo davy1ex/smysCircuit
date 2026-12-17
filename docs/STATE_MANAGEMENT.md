@@ -47,3 +47,7 @@ Frame edits use the same revisioned autosave path as node edits. The mounted edi
 ## C003.6 dock result selection
 
 Dock visibility, width, maximization, tab, Follow Run and selected result ID are workspace preferences keyed by workflow ID. Run selection belongs to each mounted editor. Browsing an older run subscribes to its read-only evidence and leaves the active execution untouched. Active human requests are observed independently of the selected history. Run updates preserve history order. Current configuration remains in revisioned workflow persistence, and run evidence remains in the server's snapshots and artifacts.
+
+## Monitor preferences
+
+The workspace stores each workflow’s monitor preference in browser storage. The mounted editor retains its graph, pending autosave, selected run, viewport and dock state through mode changes. Runtime state continues to come from the existing run subscription.

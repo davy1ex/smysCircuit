@@ -83,3 +83,8 @@
 ## C003.6
 
 Added persistent visual Group Frames, explicit membership, group clipboard operations, snapshot-based runtime summaries and the Intellectual Department example.
+
+### C003.7
+
+- Add read-only Monitor Mode to the shared circuit canvas with runtime metrics and bounded streaming previews.
+- Add the portable Genesis Machine workflow and local fixture acceptance coverage.
