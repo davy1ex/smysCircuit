@@ -1,5 +1,7 @@
 # SMYS Circuits
 
+<img src="apps/web/public/favicon.svg" width="64" height="64" alt="SMYS Circuits S-circuit logo" />
+
 SMYS Circuits is a local visual workspace for wiring, running and inspecting explicit LLM workflows. It supports typed connections, ordered context, reusable prompts, scoped execution, pins, streaming inspection, visual Group Frames and portable definitions. Editable examples cover inference, explicit inputs, controlled comparisons, human interaction and Intellectual Department. Context Laboratory is available under Diagnostics. Copium Detector remains planned.
 
 ## Launch
@@ -45,6 +47,7 @@ Development serves the UI on 127.0.0.1:5173 and API on port 4317. Tests use isol
 - [Human interaction](docs/HUMAN_INTERACTION.md), [workflow demos](docs/WORKFLOW_DEMOS.md), [recording plan](docs/RECORDING_PLAN.md)
 - [Feature matrix](docs/FEATURE_MATRIX.md), [testing](docs/TESTING.md), [status](docs/STATUS.md), [handoff](HANDOFF.md)
 - [Roadmap](docs/ROADMAP.md), [PRD](docs/PRD.md), [design](docs/DESIGN.md), [UX](docs/UX.md), [video scenarios](docs/VIDEO_MVP.md)
+- [Brand assets](docs/branding/README.md)
 - [Agent contract](AGENTS.md), [contributing](CONTRIBUTING.md), [decisions](docs/DECISIONS.md), [acceptance](docs/ACCEPTANCE.md), [changelog](CHANGELOG.md)
 
 Source extensions require manual review and registration and run with local OS permissions. The license holder and publication approval remain pending. See [LICENSE.template](LICENSE.template).
