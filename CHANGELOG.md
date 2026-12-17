@@ -143,3 +143,7 @@ Compact adaptive example layouts, shared overview presentation, execution naviga
 ## Provider runtime limit correction
 
 Separate the bounded streaming transport allowance from visible output, record effective request limits, and surface runtime settings in Models & Providers. Preserve independent request and workflow deadlines. See [runtime diagnosis](docs/RUNTIME_LIMIT_DIAGNOSIS.md).
+
+## Intellectual Department active-time correction
+
+Give the six-call example an explicit 1,800-second workflow budget and link active-time exhaustion to the budget editor.

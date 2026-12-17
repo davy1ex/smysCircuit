@@ -26,3 +26,13 @@ New attempts and `request.sent` events record `requestRuntime` with effective ti
 4. With an isolated deterministic provider fixture, keep a stream open, reload the browser and verify that the same run completes without another request. A live provider run requires owner approval.
 
 The loopback fixture tests cover streams exceeding the old byte cap, finite transport and frame limits, virtual long-running streams, profile changes and browser reload. No live inference or probe was performed. A stream can still reach any configured time limit or the documented byte limits.
+
+## Intellectual Department active-time correction
+
+A later run reached 300,007 ms with `ACTIVE_BUDGET` during the fifth call. Four calls had completed. The saved definition had no explicit budget and inherited the 300-second default. The 600/180-second provider settings were still in effect.
+
+The portable Intellectual Department example now specifies 1,800 active seconds and 20 maximum calls. This allows more time for its six sequential inference calls while retaining a finite budget. The general default remains 300 seconds. A workflow can still reach its budget before all calls complete.
+
+The local saved workflow involved in the incident was updated through the revisioned workflow API to 1,800 active seconds. Only the budget changed. No run was started. Historical runs retain their original snapshots. Other saved workflows keep their existing budgets.
+
+An active-time exhaustion alert now opens the budget editor directly in Graph mode. Inspect **Workflow actions → Execution budgets** to change the value for any workflow. Reload an open editor if it reports a revision conflict after an external update.

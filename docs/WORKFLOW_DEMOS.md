@@ -145,6 +145,8 @@ The production-browser screenshots use deterministic local fixture responses and
 
 Choose **New → Intellectual Department example**. Select a configured local provider on Shared model. The five colored sections show input, prompt engineering, independent expertise, quality control and the director. The fictional task separates circumstances from interpretation and preference. Run only after authorizing the provider. Inspect Raw on Independent Analyst and Independent Reviewer to confirm the opinion is absent. Disable the opinion context wire into Advocate and run again to compare requests.
 
+The example has six sequential inference calls and an explicit 1,800-second active-time budget. Check **Workflow actions → Execution budgets** before running an older saved copy. Provider deadlines remain independently enforced.
+
 [Fit to canvas](images/c0036-department-fit.png) · [Running frame](images/c0036-department-running.png) · [Operator Dock](images/c0036-department-dock.png) · [Sanitized fixture requests](images/c0036-fixture-requests.json)
 
 ## C003.6 Operator Dock refinement
