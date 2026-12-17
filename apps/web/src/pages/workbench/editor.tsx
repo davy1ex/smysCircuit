@@ -22,6 +22,8 @@ import { Icon } from '../../shared/icons.tsx';
 import { applyExecutionEvent, deliveryForEdge, executionView } from '../../shared/execution-view/index.ts';
 import type { ExecutionView } from '../../shared/execution-view/index.ts';
 import { SignalWire } from '../../features/signal-wire/index.tsx';
+import {LoopFrame,LoopEditor,BudgetEditor} from '../../features/loop-scopes/index.tsx';
+import type {LoopFlowNode} from '../../features/loop-scopes/index.tsx';
 import {NodeFocus} from '../../features/node-focus/index.tsx';
 import type {FocusTarget} from '../../shared/focus-target.ts';
 import type { SignalEdge } from '../../features/signal-wire/index.tsx';
@@ -29,8 +31,8 @@ import {ComponentLibrary,componentDragType,compatibleCandidates,matchesComponent
 import type {Discovery,Candidate} from '../../features/component-library/index.tsx';
 import {WorkspaceRail} from '../../features/workspace-shell/index.tsx';
 
-type BenchFlowNode=CircuitFlowNode|FrameFlowNode;
-const nodeTypes: NodeTypes = { circuit:CircuitCard, frame:FrameCard };
+type BenchFlowNode=CircuitFlowNode|FrameFlowNode|LoopFlowNode;
+const nodeTypes: NodeTypes = { circuit:CircuitCard, frame:FrameCard, loop:LoopFrame };
 const edgeTypes = { signal:SignalWire };
 const terminal = (r?: Run) => !!r && !['queued','running','waiting_for_human'].includes(r.status);
 const reconcileRun = (runs:Run[],run:Run) => runs.some(r=>r.id===run.id)
@@ -71,6 +73,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   const [selectedIds,setSelectedIds]=useState<string[]>([]);
   const [selectedGroups,setSelectedGroups]=useState<string[]>([]);
   const [groupEditor,setGroupEditor]=useState(false);
+  const [loopEditor,setLoopEditor]=useState<{id?:string;selection:string[]}>();
+  const [budgetEditor,setBudgetEditor]=useState(false);
   const dragStart=useRef<import('@circuits/contracts').Workflow | undefined>(undefined);
   const selectingBox=useRef(false);
   const pasteCount=useRef(0);
@@ -340,6 +344,16 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   const [measured,setMeasured] = useState<Record<string,{width:number;height:number}>>({});
   const [resizePreview,setResizePreview] = useState<Record<string,{width:number;height:number}>>({});
   const [dragPositions,setDragPositions] = useState<Record<string,{x:number;y:number}>>({});
+  const loops:LoopFlowNode[]=useMemo(()=>(graph?.loops ?? []).map(loop=>{
+    const members=graph!.nodes.filter(n=>loop.members.includes(n.id));
+    const frame=fitFrame(members,undefined,measured);
+    const source=members.find(n=>n.id===loop.stateSource.nodeId),target=members.find(n=>n.id===loop.stateNode);
+    const middle=(n:NonNullable<typeof source>)=>n.position.y-frame.position.y+(n.size?.height ?? measured[n.id]?.height ?? 360)/2;
+    const feedbackPath=source && target ? 'M '+(source.position.x-frame.position.x)+' '+middle(source)+
+      ' H 12 V '+middle(target)+' H '+(target.position.x-frame.position.x) : undefined;
+    return {id:loop.id,type:'loop',position:frame.position,style:frame.size,zIndex:1,draggable:false,selectable:false,
+      data:{loop,feedbackPath,progress:run?.loops?.[loop.id],readOnly:monitor,edit:()=>setLoopEditor({id:loop.id,selection:loop.members})}};
+  }),[graph,measured,run,monitor]);
   const renderedNodes = useMemo<BenchFlowNode[]>(()=>{
     const positions={...dragPositions};
     const start=dragStart.current;
@@ -348,9 +362,9 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
       for(const n of start.nodes.filter(n=>f.members.includes(n.id)))
         positions[n.id]={x:n.position.x+p.x-f.position.x,y:n.position.y+p.y-f.position.y};
     }
-    return [...frames,...nodes].map(n=>({...n,style:resizePreview[n.id] ?? n.style,
+    return [...frames,...loops,...nodes].map(n=>({...n,style:resizePreview[n.id] ?? n.style,
       measured:measured[n.id],position:positions[n.id] ?? n.position}));
-  },[frames,nodes,dragPositions,measured,resizePreview]);
+  },[frames,loops,nodes,dragPositions,measured,resizePreview]);
   function handleNodes(changes: NodeChange<BenchFlowNode>[]) {
     if(changes.some(c=>c.type==='dimensions' && c.resizing!==undefined)) setResizePreview(old=>{
       const next={...old};
@@ -511,7 +525,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
     } else if(selected && window.confirm(selectedIds.length>1 ? 'Delete selected nodes and their wires?' : 'Delete selected node and its wires?')) {
       const ids=new Set(selectedIds.length ? selectedIds : [selected]);
       edit(g=>({...g,nodes:g.nodes.filter(n=>!ids.has(n.id)),edges:g.edges.filter(e=>!ids.has(e.source) && !ids.has(e.target)),
-        groups:g.groups?.map(f=>({...f,members:f.members.filter(id=>!ids.has(id))}))}));setSelected(undefined);setSelectedIds([]);setInspector(false);
+        groups:g.groups?.map(f=>({...f,members:f.members.filter(id=>!ids.has(id))})),loops:g.loops?.filter(l=>!l.members.some(id=>ids.has(id)))}));setSelected(undefined);setSelectedIds([]);setInspector(false);
     }
   }
   function groupSelection() {
@@ -621,7 +635,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
       const result=pasteFragment(fragment,g,catalog,same,offset,id);
       if(g.nodes.length+result.nodes.length>100 || g.edges.length+result.edges.length>250 || g.bindings.length+result.bindings.length>100 || (g.groups?.length ?? 0)+result.groups.length>100)
         throw new Error('Pasted nodes exceed workflow limits.');
-      edit(current=>({...current,nodes:[...current.nodes,...result.nodes],edges:[...current.edges,...result.edges],bindings:[...current.bindings,...result.bindings],groups:[...(current.groups ?? []),...result.groups]}));
+      edit(current=>({...current,nodes:[...current.nodes,...result.nodes],edges:[...current.edges,...result.edges],bindings:[...current.bindings,...result.bindings],groups:[...(current.groups ?? []),...result.groups],loops:[...(current.loops ?? []),...result.loops]}));
       setSelectedIds(result.groups.length ? [] : result.nodes.map(n=>n.id));setSelected(result.groups.length ? undefined : result.nodes[0]?.id);
       setSelectedGroups(result.groups.map(g=>g.id));setEdgeSelected(undefined);
       setNotice(result.unbound ? 'Pasted. Choose local providers for the copied nodes.' : 'Pasted nodes.');
@@ -707,6 +721,10 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
               <div className="shell-menu" onClick={e=>{e.currentTarget.parentElement?.removeAttribute('open');}}>
                 <button onClick={()=>importFile.current?.click()}>Import</button>
                 <button onClick={()=>setExportDialog(true)}>Export</button>
+                <button onClick={()=>setBudgetEditor(true)}>Execution budgets</button>
+                {!!graph.loops?.length && <label>Feedback scopes<select aria-label="Edit feedback scope" value="" onChange={e=>{
+                  const loop=graph.loops?.find(l=>l.id===e.target.value);if(loop) setLoopEditor({id:loop.id,selection:loop.members});
+                }}><option value="">Select scope</option>{graph.loops.map(l=><option key={l.id} value={l.id}>{l.label}</option>)}</select></label>}
                 {clipboard.current && <button onClick={()=>pasteSelection()}>Paste nodes</button>}
               </div></details>}
         {!monitor && (selectedNode || selectedFrame || selectedEdge) && <div className="context-actions" style={actionPosition ? {position:"absolute",left:actionPosition.left-12,top:actionPosition.top-10} : undefined}>
@@ -729,6 +747,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
                 edit(g=>({...g,nodes:[...g.nodes,node]}));setSelected(node.id);setSelectedIds([node.id]);setActionsOpen(false);
               }}>Duplicate</button>
               <button onClick={()=>{groupSelection();setActionsOpen(false);}}>Group Selection</button>
+              <button disabled={selectedIds.length<2 || selectedIds.some(id=>graph.loops?.some(l=>l.members.includes(id)))}
+                onClick={()=>{setLoopEditor({selection:selectedIds});setActionsOpen(false);}}>Create feedback scope</button>
               {!!graph.groups?.length && <label>Move to group<select aria-label="Move selection to group" value="" onChange={e=>{
                 const target=e.target.value;
                 edit(g=>({...g,groups:setMembers(g.groups ?? [],target,[...(g.groups?.find(f=>f.id===target)?.members ?? []),...selectedIds])}));
@@ -800,7 +820,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
               setDiscoverySearch('');setPalette(undefined);
             }}
             onNodeContextMenu={(e,n)=>{
-              if(monitor) return;e.preventDefault();
+              if(monitor || n.type==='loop') return;e.preventDefault();
               if(n.type==='frame') {setSelectedGroups([n.id]);setSelected(undefined);setSelectedIds([]);}
               else {setSelected(n.id);setSelectedIds([n.id]);setSelectedGroups([]);}
               setEdgeSelected(undefined);setActionsOpen(true);
@@ -821,6 +841,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
             }}
             onNodeClick={(e,n)=>{
               setActionsOpen(false);setActionPosition(undefined);
+              if(n.type==='loop') return;
               if(n.type==='frame') {
                 if(monitor) return;
                 setSelectedGroups(old=>e.shiftKey || e.metaKey || e.ctrlKey ? old.includes(n.id) ? old.filter(id=>id!==n.id) : [...old,n.id] : [n.id]);
@@ -869,6 +890,15 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
           <button onClick={emptyGroup}>Group Frame</button>
           <button onClick={()=>setPalette(undefined)}>Close</button>
         </div>}
+        {loopEditor && <LoopEditor key={loopEditor.id ?? 'new'} graph={graph} catalog={catalog} selection={loopEditor.selection}
+          existing={graph.loops?.find(l=>l.id===loopEditor.id)} close={()=>setLoopEditor(undefined)}
+          save={loop=>edit(g=>({...g,loops:[...(g.loops ?? []).filter(l=>l.id!==loop.id),loop]}))}
+          remove={loopId=>edit(g=>{
+            const state=g.loops?.find(l=>l.id===loopId)?.stateNode;
+            return {...g,loops:g.loops?.filter(l=>l.id!==loopId),nodes:g.nodes.filter(n=>n.id!==state),
+              edges:g.edges.filter(e=>e.source!==state && e.target!==state)};
+          })}/>}
+        {budgetEditor && <BudgetEditor graph={graph} close={()=>setBudgetEditor(false)} save={budget=>edit(g=>({...g,budget}))}/>}
         {!monitor && groupEditor && selectedFrame && <div className="frame-settings">
                 <label>Title<input maxLength={200} value={selectedFrame.title} onChange={e=>updateFrame(selectedFrame.id,{title:e.target.value || 'Group Frame'})}/></label>
                 <label>Description<textarea maxLength={2000} value={selectedFrame.description ?? ''} onChange={e=>updateFrame(selectedFrame.id,{description:e.target.value})}/></label>

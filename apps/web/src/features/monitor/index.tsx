@@ -10,7 +10,7 @@ export function monitorTelemetry(run:Run|undefined,catalog:Manifest[]) {
   const tokens=usage.length && usage.every(v=>typeof v==='number') ? (usage as number[]).reduce((a,b)=>a+b,0) : undefined;
   const active=attempts.find(a=>a.status==='waiting_for_human' || a.status==='running');
   const failure=attempts.find(a=>a.status==='failed');
-  return {completed:attempts.filter(a=>a.status==='succeeded').length,scheduled:attempts.length,
+  return {unique:new Set(attempts.map(a=>a.nodeId)).size,invocations:attempts.filter(a=>a.startedAt).length,completed:attempts.filter(a=>a.status==='succeeded').length,scheduled:attempts.length,
     callsStarted:run?.calls ?? 0,callsCompleted:completed.length,tokens,active,failure};
 }
 export function elapsedLabel(start:string|undefined,end:string|undefined,now:number) {
@@ -33,7 +33,7 @@ export function MonitorMetrics({run,catalog,nodeCount}:{run?:Run;catalog:Manifes
   const progress=total ? Math.round(m.completed/total*100) : 0;
   return <>
     <span className="metric"><small>Elapsed</small><span title="Wall time, including human waiting">{elapsedLabel(run?.startedAt,run?.endedAt,now)}</span></span>
-    <span className="metric"><small>Components</small><span>{m.completed}/{total} completed</span>
+    <span className="metric"><small>Components</small><span>{m.unique || nodeCount} unique · {m.invocations} invocations</span>
       <span className="metric-progress" role="progressbar" aria-label="Completed components" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
         <i style={{width:progress+'%'}}/></span></span>
     <span className="metric" title="Completed means a committed inference output"><small>Inference</small><span>{m.callsStarted} calls started · {m.callsCompleted} completed</span></span>

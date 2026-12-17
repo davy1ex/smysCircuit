@@ -1,5 +1,5 @@
 import type { Workflow, CircuitNode } from '@circuits/contracts';
-import { workflowSchema, migrateContextConfig, manifestForNode } from '@circuits/contracts';
+import { workflowSchema, migrateContextConfig, manifestForNode, STRUCTURED, BOOLEAN } from '@circuits/contracts';
 import type { RegistryPort } from '@circuits/component-sdk';
 import { SafeError } from '../../../shared/errors.ts';
 
@@ -74,5 +74,51 @@ export function validateGraph(raw: unknown, registry: RegistryPort, complete: bo
     order.push(nodes.get(next)!); indegree.set(next, -1);
     for (const e of graph.edges.filter(e => e.enabled && e.source === next)) indegree.set(e.target, indegree.get(e.target)! - 1);
   }
-  return { graph, order };
+  if(!graph.loops?.length) {
+    if(complete && graph.nodes.some(n=>registry.get(n.type,n.version)?.manifest.loopState)) return invalid('Loop State must belong to a loop');
+    return {graph,order};
+  }
+  const owner=new Map<string,string>(), loopIds=new Set<string>();
+  for(const loop of graph.loops) {
+    if(nodes.has(loop.id) || groupIds.has(loop.id) || loopIds.has(loop.id)) return invalid('Duplicate loop ID');
+    loopIds.add(loop.id);
+    for(const id of loop.members) {
+      if(!nodes.has(id) || owner.has(id)) return invalid('Invalid or overlapping loop membership');
+      owner.set(id,loop.id);
+    }
+    const state=nodes.get(loop.stateNode);
+    if(!state || owner.get(state.id)!==loop.id || !registry.get(state.type,state.version)?.manifest.loopState)
+      return invalid('Loop requires a member Loop State');
+    for(const [ref,type] of [[loop.stateSource,STRUCTURED],[loop.condition,BOOLEAN]] as const) {
+      const n=nodes.get(ref.nodeId);
+      const p=n && registry.get(n.type,n.version)?.manifest.outputs.find(p=>p.id===ref.port);
+      if(owner.get(ref.nodeId)!==loop.id || p?.type!==type) return invalid('Invalid loop output reference');
+      const reachable=new Set([loop.stateNode]);
+      for(const item of order) if(graph.edges.some(e=>e.enabled && e.target===item.id && reachable.has(e.source) && owner.get(e.source)===loop.id)) reachable.add(item.id);
+      if(!reachable.has(ref.nodeId)) return invalid('Loop outputs must depend on Loop State');
+    }
+    const reachable=new Set([loop.stateNode]);
+    for(const item of order) if(graph.edges.some(e=>e.enabled && e.target===item.id && reachable.has(e.source) && owner.get(e.source)===loop.id)) reachable.add(item.id);
+    if(loop.members.some(id=>!reachable.has(id))) return invalid('Every loop member must depend on Loop State');
+    if(graph.edges.some(e=>e.enabled && e.target===loop.stateNode && loop.members.includes(e.source)))
+      return invalid('Loop initial state must come from outside the loop');
+  }
+  for(const n of graph.nodes) if(complete && registry.get(n.type,n.version)?.manifest.loopState && !graph.loops.some(l=>l.stateNode===n.id))
+    return invalid('Loop State must be the declared state node');
+  // Collapse each region to one scheduling vertex. A path that leaves and
+  // re-enters a region becomes a cycle and is rejected.
+  const key=(id:string)=>owner.has(id)?'loop:'+owner.get(id):'node:'+id;
+  const vertices=new Map<string,CircuitNode[]>();
+  for(const n of order) {const k=key(n.id);vertices.set(k,[...(vertices.get(k) ?? []),n]);}
+  const dependencies=new Map([...vertices.keys()].map(k=>[k,new Set<string>()]));
+  for(const e of graph.edges.filter(e=>e.enabled)) if(key(e.source)!==key(e.target)) dependencies.get(key(e.target))!.add(key(e.source));
+  const result:CircuitNode[]=[];
+  while(dependencies.size) {
+    const next=[...dependencies.keys()].filter(k=>dependencies.get(k)!.size===0).sort((a,b)=>
+      vertices.get(a)![0]!.id.localeCompare(vertices.get(b)![0]!.id))[0];
+    if(!next) return invalid('Loop boundary creates a cycle');
+    result.push(...vertices.get(next)!);dependencies.delete(next);
+    for(const deps of dependencies.values()) deps.delete(next);
+  }
+  return {graph,order:result};
 }

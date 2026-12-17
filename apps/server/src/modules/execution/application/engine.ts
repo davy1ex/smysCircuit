@@ -3,7 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { ArtifactValue, Attempt, Provider, Run, RunPlan, Authorization, WorkflowRecord, Workflow, RunScope, CircuitNode, Interaction } from '@circuits/contracts';
 import {ComponentError} from '@circuits/component-sdk';
 import type { RegistryPort } from '@circuits/component-sdk';
-import { contextSchema, makeContextDocument, humanActionSchema, runtimeLimitsSchema } from '@circuits/contracts';
+import { contextSchema, makeContextDocument, humanActionSchema, runtimeLimitsSchema, DEFAULT_BUDGET } from '@circuits/contracts';
 import type { RunRepository } from '../domain/repository.ts';
 import { SafeError, safeMessage } from '../../../shared/errors.ts';
 import type { ProviderGateway } from '../../providers/application/port.ts';
@@ -27,6 +27,12 @@ function remoteEndpoint(endpoint:string) {
 const now = () => new Date().toISOString();
 type Continuation = {order:CircuitNode[]; reused:[string,Attempt][]; replay?:Record<string,ArtifactValue[]>; fingerprints:Record<string,string>; index:number};
 type Snapshot = { workflow: WorkflowRecord; providers: Provider[]; bindings: Record<string,Provider>; plan: RunPlan; authorization: Authorization };
+function hasLoopBoundary(graph:Workflow,id:string,seen=new Set<string>()):boolean {
+  if(seen.has(id)) return false;
+  seen.add(id);
+  return !!graph.loops?.some(l=>l.members.includes(id)) ||
+    graph.edges.filter(e=>e.enabled && e.target===id).some(e=>hasLoopBoundary(graph,e.source,seen));
+}
 function hasHumanBoundary(graph:Workflow,registry:RegistryPort,id:string,seen=new Set<string>()):boolean {
   if(seen.has(id)) return false;
   seen.add(id);
@@ -64,7 +70,7 @@ export class Engine {
     const def=node && this.registry.get(node.type,node.version);
     const run=this.repo.get(runId);
     const attempt=run.attempts.find(a=>a.nodeId===nodeId);
-    if (!def || hasHumanBoundary(workflow.definition,this.registry,nodeId) ||
+    if (!def || hasLoopBoundary(workflow.definition,nodeId) || hasLoopBoundary((this.repo.snapshot(runId) as Snapshot).workflow.definition,nodeId) || hasHumanBoundary(workflow.definition,this.registry,nodeId) ||
       hasHumanBoundary((this.repo.snapshot(runId) as Snapshot).workflow.definition,this.registry,nodeId) ||
       def.manifest.behavior==='sink' || def.manifest.outputs.length!==1 ||
       run.workflowId!==workflow.id || attempt?.status!=='succeeded' || !attempt.fingerprint ||
@@ -75,6 +81,10 @@ export class Engine {
   }
   private prepare(workflow:WorkflowRecord, scope:RunScope = {mode:'workflow'}) {
     const {graph,order:all} = validateGraph(workflow.definition,this.registry,false);
+    if(all.some(n=>this.registry.get(n.type,n.version)?.manifest.loopState && !graph.loops?.some(l=>l.stateNode===n.id)))
+      throw new SafeError('LOOP','Loop State must belong to a bounded loop',422);
+    if(scope.mode!=='workflow' && hasLoopBoundary(graph,scope.nodeId ?? ''))
+      throw new SafeError('SCOPE','Loop results require a complete workflow run',422);
     const nodes=new Map(all.map(n=>[n.id,n]));
     if (scope.mode!=='workflow' && (!scope.nodeId || !nodes.has(scope.nodeId)))
       throw new SafeError('SCOPE','Select a valid target node',422);
@@ -85,8 +95,9 @@ export class Engine {
     const hasHumanAncestor=(id:string)=>hasHumanBoundary(graph,this.registry,id);
     const pinned=(id:string)=>{
       const runId=pins[id];
+      if(runId && hasLoopBoundary(graph,id)) throw new SafeError('PIN','Loop results cannot be pinned',422);
       if (!runId) return false;
-      if (hasHumanAncestor(id) || hasHumanBoundary((this.repo.snapshot(runId) as Snapshot).workflow.definition,this.registry,id))
+      if (hasHumanAncestor(id) || hasLoopBoundary((this.repo.snapshot(runId) as Snapshot).workflow.definition,id) || hasHumanBoundary((this.repo.snapshot(runId) as Snapshot).workflow.definition,this.registry,id))
         throw new SafeError('INPUT','Pins beyond a human interaction cannot authorize a new run',422);
       const a=this.repo.get(runId).attempts.find(a=>a.nodeId===id);
       const n=nodes.get(id), def=n && this.registry.get(n.type,n.version);
@@ -165,7 +176,9 @@ export class Engine {
       for (const p of ports) if (p.required && !(replay ? replay[p.id]?.length : edges.some(e=>e.targetPort===p.id)))
         throw new SafeError('INPUT','Missing input: '+n.label+' / '+p.id,422);
       const isDerived=edges.some(e=>ancestors.has(e.source));
-      if (def.manifest.capabilities.includes('llm')) { calls++; if(isDerived) derived=true; ancestors.add(n.id); }
+      if (def.manifest.capabilities.includes('llm')) {
+        const loop=graph.loops?.find(l=>l.members.includes(n.id));
+        calls+=loop?.maxIterations ?? 1; if(isDerived) derived=true; ancestors.add(n.id); }
       else if(isDerived) ancestors.add(n.id);
       fingerprints[n.id]=replay ? digest({node:n,replay}) : fingerprint(n);
       for (const f of def.manifest.fields) {
@@ -192,7 +205,8 @@ export class Engine {
         }
       }
     }
-    if (calls>20) throw new SafeError('LIMIT','Maximum 20 model calls per run',422);
+    if (calls>20 && !graph.loops?.length) throw new SafeError('LIMIT','Maximum 20 model calls per run',422);
+    calls=Math.min(calls,(graph.budget ?? DEFAULT_BUDGET).maxModelCalls);
     const privateNodes=new Set<string>();
     for (const [id,a] of reused) if(Object.values(a.outputs ?? {}).some(privateValue)) privateNodes.add(id);
     let requiresPrivateTransfer=false;
@@ -230,7 +244,11 @@ export class Engine {
         : m.behavior!=='inference' || m.capabilities.length!==1 || m.capabilities[0]!=='llm';
     })) throw new SafeError('CONSENT','This component requires separate authorization',403);
     const run: Run = { id: randomUUID(), workflowId: workflow.id, revision: workflow.revision, status: 'queued',
-      attempts: order.map(n => ({ nodeId:n.id, label:n.label, component:{type:n.type,version:n.version}, status:'queued', inputs:{} })), calls: 0, startedAt: now() };
+      attempts: order.map(n => {
+        const loop=workflow.definition.loops?.find(l=>l.members.includes(n.id));
+        return {id:randomUUID(),nodeId:n.id,label:n.label,component:{type:n.type,version:n.version},
+          ...(loop?{loopId:loop.id,iteration:1}:{}),status:'queued',inputs:{}};
+      }), calls:0,activeMs:0,startedAt:now() };
     if(workflow.definition.groups) run.groups=structuredClone(workflow.definition.groups);
     if (scope) run.scope=scope;
     const snapshot: Snapshot = { workflow:structuredClone(workflow), providers: plan.destinations, bindings, plan, authorization:auth };
@@ -259,7 +277,7 @@ export class Engine {
         const row=this.repo.interaction(this.active.waiting);
         const i=row.interaction;
         i.action={action:'cancel'}; i.actedAt=now();
-        const a=run.attempts.find(a=>a.nodeId===i.nodeId)!;
+        const a=run.attempts.find(a=>i.attemptId ? a.id===i.attemptId : a.nodeId===i.nodeId)!;
         a.interaction=i; a.status='cancelled'; a.endedAt=now();
         run.status='cancelled'; run.endedAt=now(); run.error='Cancelled by operator';
         for(const pending of run.attempts) if(pending.status==='queued') pending.status='skipped';
@@ -287,7 +305,7 @@ export class Engine {
       throw new SafeError('ACTION','Action is not valid for this interaction',422);
     if(action.action==='cancel' || action.action==='reject') {
       i.action=action; i.actedAt=now();
-      const a=run.attempts.find(a=>a.nodeId===i.nodeId)!;
+      const a=run.attempts.find(a=>i.attemptId ? a.id===i.attemptId : a.nodeId===i.nodeId)!;
       a.interaction=i; a.status='cancelled'; a.endedAt=now();
       run.status='cancelled'; run.endedAt=now(); run.error=action.action==='reject'?'Rejected by operator':'Cancelled by operator';
       for(const pending of run.attempts) if(pending.status==='queued') pending.status='skipped';
@@ -307,7 +325,7 @@ export class Engine {
       const n=continuation.order[continuation.index]!;
       const def=this.registry.get(n.type,n.version);
       if(!def?.resume || def.manifest.behavior!=='human') throw new SafeError('COMPONENT','Interaction component is unavailable',409);
-      const attempt=run.attempts.find(a=>a.nodeId===i.nodeId)!;
+      const attempt=run.attempts.find(a=>i.attemptId ? a.id===i.attemptId : a.nodeId===i.nodeId)!;
       const result=await def.resume({nodeId:n.id,config:n.config,inputs:attempt.inputs,signal:active.controller.signal,services:{}},i.request,action);
       if(active.controller.signal.aborted) throw new SafeError('CANCELLED','Cancelled',409);
       const committed=await this.commitValues(run,n,attempt,def.manifest.outputs,result);
@@ -347,7 +365,8 @@ export class Engine {
       const inputs=Object.values(attempt.inputs).flat();
       const isPrivate=inputs.some(privateValue) || (p.type==='context' && contextSchema.parse(value.value).some(d=>d.sensitivity==='private'));
       committed[p.id]={type:p.type,value:structuredClone(value.value),id:randomUUID(),
-        source:{nodeId:n.id,port:p.id,runId:run.id},
+        source:{nodeId:n.id,port:p.id,runId:run.id,attemptId:attempt.id,
+          ...(attempt.loopId?{loopId:attempt.loopId,iteration:attempt.iteration}:{})},
         metadata:{sensitivity:isPrivate?'private':'normal',derivedFrom:inputs.flatMap(v=>v.id?[v.id]:[])}};
     }
     return committed;
@@ -355,8 +374,8 @@ export class Engine {
   private persistCommit(run:Run,attempt:Attempt,committed:Record<string,ArtifactValue>) {
     for(const [port,value] of Object.entries(committed)) this.repo.artifact(run.id,attempt.nodeId,port,value);
     attempt.outputs=committed; attempt.status='succeeded'; attempt.endedAt=now(); delete attempt.partial;
-    this.repo.save(run); this.repo.event(run.id,'artifact.committed',attempt.nodeId,{outputs:committed});
-    this.repo.event(run.id,'node.terminal',attempt.nodeId,{status:'succeeded'});
+    this.repo.save(run); this.repo.event(run.id,'artifact.committed',attempt.nodeId,{outputs:committed,attemptId:attempt.id,iteration:attempt.iteration,loopId:attempt.loopId});
+    this.repo.event(run.id,'node.terminal',attempt.nodeId,{status:'succeeded',attemptId:attempt.id,iteration:attempt.iteration,loopId:attempt.loopId});
   }
   private async execute(run: Run, snap: Snapshot, controller: AbortController, prepared:ReturnType<Engine['prepare']>,startIndex=0) {
     const signal = controller.signal;
@@ -368,18 +387,68 @@ export class Engine {
       for (const [port,value] of Object.entries(a.outputs)) resolved[port]=await resolveArtifact(value);
       outputs.set(id,resolved);
     }
-    if(startIndex) for(const a of run.attempts) if(a.outputs && (a.status==='succeeded' || a.status==='skipped')) outputs.set(a.nodeId,a.outputs);
+    if(startIndex) for(const a of run.attempts) {
+      if(a.outputs && (a.status==='succeeded' || a.status==='skipped')) outputs.set(a.nodeId,a.outputs);
+      else if(a.loopId) outputs.delete(a.nodeId);
+    }
+    const began=Date.now();
+    const budget=graph.budget ?? DEFAULT_BUDGET;
+    const remaining=budget.activeSeconds*1000-(run.activeMs ?? 0);
+    const timeout=setTimeout(()=>controller.abort(new SafeError('LIMIT','Active execution duration exhausted')),Math.max(0,remaining));
+    let accounted=false;
+    const account=()=>{
+      if(!accounted) {run.activeMs=(run.activeMs ?? 0)+Date.now()-began;accounted=true;}
+    };
+    const check=()=>{
+      if(!signal.aborted && Date.now()-began>=remaining) controller.abort(new SafeError('LIMIT','Active execution duration exhausted'));
+      if(signal.aborted) throw signal.reason instanceof SafeError ? signal.reason : new SafeError('CANCELLED','Cancelled');
+    };
     let current: Attempt | undefined;
     let suspended=false;
     try {
       if (signal.aborted) throw new SafeError('CANCELLED','Cancelled');
       run.status = 'running'; this.repo.save(run);
       if(!startIndex) this.repo.event(run.id,'run.started',undefined,{});
-      for (const [index,n] of order.entries()) {
-        if(index<startIndex) continue;
-        if (signal.aborted) throw new SafeError('CANCELLED','Cancelled');
+      for (let index=startIndex;index<=order.length;index++) {
+        check();
+        const previousNode=order[index-1];
+        const ending=previousNode && graph.loops?.find(l=>l.members.includes(previousNode.id) && !l.members.includes(order[index]?.id ?? ''));
+        if(ending) {
+          const progress=run.loops?.[ending.id];
+          if(!progress || progress.reason) throw new SafeError('LOOP','Invalid loop continuation');
+          const done=outputs.get(ending.condition.nodeId)?.[ending.condition.port];
+          const state=outputs.get(ending.stateSource.nodeId)?.[ending.stateSource.port];
+          if(done?.type!=='core.boolean@1.0.0' || typeof done.value!=='boolean' || state?.type!=='core.structured-json@1.0.0')
+            throw new SafeError('LOOP','Loop condition or state is inactive or invalid');
+          if(done.value || progress.iteration>=ending.maxIterations) {
+            progress.reason=done.value?'condition':'iteration_limit';
+            progress.previous=state;
+            this.repo.event(run.id,'loop.terminal',undefined,{loopId:ending.id,iteration:progress.iteration,reason:progress.reason});
+            this.repo.save(run);
+          } else {
+            progress.previous=state;progress.iteration++;
+            for(const id of ending.members) {
+              outputs.delete(id);
+              const node=order.find(n=>n.id===id)!;
+              run.attempts.push({id:randomUUID(),nodeId:id,label:node.label,component:{type:node.type,version:node.version},
+                loopId:ending.id,iteration:progress.iteration,status:'queued',inputs:{}});
+            }
+            this.repo.event(run.id,'loop.iteration',undefined,{loopId:ending.id,iteration:progress.iteration,maxIterations:ending.maxIterations});
+            this.repo.save(run);
+            index=order.findIndex(n=>ending.members.includes(n.id));
+          }
+        }
+        if(index===order.length) break;
+        const n=order[index]!;
+        const loop=graph.loops?.find(l=>l.members.includes(n.id));
+        if(loop && !run.loops?.[loop.id]) {
+          run.loops ??= {};
+          run.loops[loop.id]={iteration:1,maxIterations:loop.maxIterations};
+          this.repo.event(run.id,'loop.iteration',undefined,{loopId:loop.id,iteration:1,maxIterations:loop.maxIterations});
+          this.repo.save(run);
+        }
         const def = this.registry.get(n.type,n.version)!;
-        const attempt = run.attempts.find(a => a.nodeId === n.id)!;
+        const attempt = run.attempts.filter(a => a.nodeId === n.id).at(-1)!;
         const reuse=reused.get(n.id);
         if (reuse) {
           attempt.status='skipped'; attempt.pinnedFrom={runId:Object.values(reuse.outputs ?? {})[0]?.source?.runId ?? '',artifactId:Object.values(reuse.outputs ?? {})[0]?.id ?? ''};
@@ -399,9 +468,12 @@ export class Engine {
           continue;
         }
         current = attempt; attempt.status = 'running'; attempt.startedAt = now();
-        this.repo.event(run.id,'node.started',n.id,{});
+        this.repo.event(run.id,'node.started',n.id,{attemptId:attempt.id,loopId:attempt.loopId,iteration:attempt.iteration});
         if (replay && run.scope?.nodeId===n.id) {
           for (const [port,values] of Object.entries(replay)) attempt.inputs[port]=await Promise.all(values.map(resolveArtifact));
+        }
+        else if(loop?.stateNode===n.id && (run.loops?.[loop.id]?.iteration ?? 1)>1) {
+          attempt.inputs.initial=[run.loops![loop.id]!.previous!];
         }
         else for (const e of graph.edges.filter(e => e.enabled && e.target === n.id).sort((a,b) => a.order-b.order || a.id.localeCompare(b.id))) {
           const value = outputs.get(e.source)?.[e.sourcePort];
@@ -415,6 +487,7 @@ export class Engine {
         this.repo.save(run); this.repo.event(run.id,'inputs.resolved',n.id,{ inputs: attempt.inputs });
         let inferenceCount = 0;
         const services = def.manifest.capabilities.includes('llm') ? { infer: async (req: import('@circuits/component-sdk').InferenceRequest) => {
+          check();
           if (++inferenceCount > 1 || run.calls >= snap.plan.calls) throw new SafeError('LIMIT','Model call limit exceeded');
           const recordedProfile = snap.bindings[req.profileAlias];
           if (!recordedProfile) throw new SafeError('PROVIDER','Provider not approved');
@@ -458,15 +531,17 @@ export class Engine {
             return response;
           } finally { flush(); }
         }} : {};
-        const ctx={nodeId:n.id,config:n.config,inputs:attempt.inputs,signal,services};
+        const ctx={nodeId:n.id,iteration:loop ? run.loops?.[loop.id]?.iteration : undefined,config:n.config,inputs:attempt.inputs,signal,services};
         if (def.requestInteraction) {
           if(def.manifest.behavior!=='human' || !def.resume)
             throw new SafeError('COMPONENT','Component cannot suspend');
           const request=await def.requestInteraction(ctx);
           if(signal.aborted) throw new SafeError('CANCELLED','Cancelled');
           if(!this.registry.types.validate(request.value.type,request.value.value)) throw new SafeError('INPUT','Invalid interaction value');
-          const interaction:Interaction={id:randomUUID(),workflowId:run.workflowId,runId:run.id,nodeId:n.id,request,at:now()};
+          const interaction:Interaction={id:randomUUID(),workflowId:run.workflowId,runId:run.id,nodeId:n.id,
+            attemptId:attempt.id,loopId:attempt.loopId,iteration:attempt.iteration,request,at:now()};
           attempt.status='waiting_for_human'; attempt.interaction=interaction; run.status='waiting_for_human';
+          account();
           const continuation:Continuation={order,reused:[...reused],replay,fingerprints,index};
           this.repo.transaction(()=>{
             this.repo.suspend(interaction,continuation); this.repo.save(run);
@@ -486,15 +561,19 @@ export class Engine {
       }
       run.status = 'succeeded';
     } catch (e) {
-      const cancelled = controller.signal.aborted;
-      run.status = cancelled ? 'cancelled' : 'failed';
-      run.error = cancelled ? 'Cancelled by operator' : e instanceof ComponentError ? e.message : safeMessage(e);
-      if (current) { current.status = cancelled ? 'cancelled' : 'failed'; current.error = run.error;
+      const limited=(e instanceof SafeError && e.code==='LIMIT') ||
+        (signal.reason instanceof SafeError && signal.reason.code==='LIMIT');
+      const cancelled = controller.signal.aborted && !limited;
+      run.status = limited ? 'limited' : cancelled ? 'cancelled' : 'failed';
+      run.termination=limited ? 'budget_exhausted' : cancelled ? 'cancelled' : 'error';
+      run.error = cancelled ? 'Cancelled by operator' : limited && signal.reason instanceof SafeError ? signal.reason.message : e instanceof ComponentError ? e.message : safeMessage(e);
+      if (current) { current.status = limited ? 'limited' : cancelled ? 'cancelled' : 'failed'; current.error = run.error;
         if (cancelled) current.diagnostic={...(e instanceof SafeError ? e.diagnostic : {}),code:'CANCELLED'};
         else if (e instanceof SafeError) current.diagnostic={code:e.code,...e.diagnostic};
         current.endedAt = now(); this.repo.event(run.id,'node.terminal',current.nodeId,{ status:current.status, error:run.error, diagnostic:current.diagnostic }); }
       for (const a of run.attempts) if (a.status === 'queued') { a.status = 'skipped'; a.error = 'Execution stopped before this node'; }
     } finally {
+      clearTimeout(timeout);account();
       if (!suspended) {
       run.endedAt = now();
       this.repo.transaction(() => { this.repo.save(run); this.repo.event(run.id,'run.terminal',undefined,{ status:run.status, error:run.error }); });

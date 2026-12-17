@@ -6,14 +6,18 @@ import {Markdown,downloadText} from '../../entities/markdown/index.tsx';
 import {api,message} from '../../shared/api.ts';
 import {RecordedValues} from './values.tsx';
 
-export function ResultNavigator({runs,nodeId,runId,select}:{runs:Run[];nodeId:string;runId?:string;select:(id:string)=>void}) {
+export function ResultNavigator({runs,nodeId,runId,attemptId,select}:{runs:Run[];nodeId:string;runId?:string;attemptId?:string;select:(result:ResultRef)=>void}) {
   const list=resultHistory(runs,nodeId);
-  const index=list.findIndex(r=>r.run.id===runId);
+  const index=list.findIndex(r=>r.run.id===runId && (!attemptId || r.attempt.id===attemptId));
   if(!list.length) return null;
   return <div className="result-navigator" aria-label="Component result history">
-    <button disabled={index<0 || index===list.length-1} onClick={()=>select(list[index+1]!.run.id)}>Previous result</button>
+    <button disabled={index<0 || index===list.length-1} onClick={()=>select(list[index+1]!)}>Previous result</button>
     <span>{index>=0 ? (list.length-index)+' of '+list.length+' · '+resultLabel(list[index]!) : 'No result selected'}</span>
-    <button disabled={index<=0} onClick={()=>select(list[index-1]!.run.id)}>Next result</button>
+    {list.some(r=>r.attempt.iteration) && <select aria-label="Iteration history" value={index>=0?resultKey(list[index]!):''}
+      onChange={e=>{const r=list.find(r=>resultKey(r)===e.target.value);if(r) select(r);}}>
+      <option value="">Select attempt</option>{list.map(r=><option key={resultKey(r)} value={resultKey(r)}>{resultLabel(r)}</option>)}
+    </select>}
+    <button disabled={index<=0} onClick={()=>select(list[index-1]!)}>Next result</button>
   </div>;
 }
 
