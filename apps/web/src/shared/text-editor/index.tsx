@@ -18,7 +18,7 @@ export function ExpandedText({title,value,onSave,onClose,saveLabel='Save text',m
   title:string;value:string;onSave:(value:string)=>void;onClose:()=>void;saveLabel?:string;maxLength?:number
 }) {
   const [draft,setDraft]=useState(value);
-  return <SurfaceDialog title={title} onClose={onClose}>
+  return <SurfaceDialog title={title} onClose={onClose} fullScreen>
     <textarea className="expanded-text" aria-label={title} autoFocus maxLength={maxLength} value={draft} onChange={e=>setDraft(e.target.value)}/>
     <footer><button onClick={onClose}>Cancel</button><button className="primary" onClick={()=>{onSave(draft);onClose();}}>{saveLabel}</button></footer>
   </SurfaceDialog>;

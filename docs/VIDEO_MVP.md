@@ -47,3 +47,7 @@ Zoom from an inference component out to the five colored sections of Intellectua
 ## Genesis recording opening
 
 Use the Genesis Machine example in Monitor Mode for the opening. Capture the full circuit and actual streaming, then preserve the committed invention report. The [Monitor Guide](MONITOR_GUIDE.md) describes the manual procedure.
+
+## C003.8 recording
+
+Use Node Focus for substantial reading and editing, then return to the canvas for wiring and Monitor Mode for observation. The [interactive workspace guide](INTERACTIVE_WORKSPACE.md) includes fixture evidence and manual review.

@@ -384,3 +384,18 @@ The fixture demonstration runs six Intellectual Department inference calls over 
 [Operate](images/c0036-dock-operate.png) · [Results](images/c0036-dock-results.png) · [Node](images/c0036-dock-node.png) · [Browser tests](../tests/e2e/dock-refinement.spec.ts)
 
 Earlier browser runs exposed selector ambiguities, fixture workflow collisions and a covered resize handle. These were corrected before the final passing run. Physical trackpad behavior and owner acceptance remain pending.
+
+## C003.8 — awaiting owner acceptance
+
+Implemented content-first cards, full-screen Node Focus, result history and comparison, semantic zoom and monitor refinements. See [Interactive workspace](INTERACTIVE_WORKSPACE.md) for the acceptance walkthrough and captures.
+
+Verification on macOS with Node 24.24.0
+
+- `npm ci` passed. npm reported unapproved install scripts for esbuild and fsevents.
+- `npm run check` passed lint, typecheck and 60 unit, integration and architecture tests.
+- `npm run build` passed. Vite reported a chunk-size warning.
+- `CAPTURE_C0038=1 npm run test:e2e` passed 39 production browser tests.
+- Initial browser failures involving frame hit targets and comparison defaults were corrected before the final pass. The browser suite uses isolated loopback fixtures.
+- Physical trackpad behavior and live-model acceptance remain pending. No live inference was authorized or performed.
+
+The existing execution engine and data protocol remain unchanged. The local API exposes recorded node configuration on explicit disclosure. The build remains verified on the stated environment only.

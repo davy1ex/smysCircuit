@@ -44,3 +44,7 @@ Open Intellectual Department and use Fit View. Capture the five Russian section 
 ## Genesis takes
 
 Select the local provider and review per-call limits before starting. Fit the circuit, start one run and enter Monitor Mode. Record actual execution and save the final report. Start each additional take explicitly. Measure duration from run timestamps. See [Monitor Guide](MONITOR_GUIDE.md).
+
+## C003.8 interaction take
+
+Record the Hello Intelligence write, run, read, refine and rerun cycle. Compare stored results in Focus. Use Controlled Amnesia for the context comparison, Brain Gym for the human answer and Genesis Machine for monitoring. Capture real outputs and obtain approval before live inference. See [fixture captures](INTERACTIVE_WORKSPACE.md#fixture-evidence).

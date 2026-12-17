@@ -65,3 +65,12 @@ Visual frames support explicit membership, movement, resizing, fit, clipboard re
 | Monitor Mode | Implemented | monitor.spec, genesis-monitor.spec | Browser-local presentation preference |
 | Genesis Machine | Implemented | genesis-monitor.spec, circuit.test | Eight sequential calls, live quality unverified |
 | Bounded Run Series | Backlog | None | Each take requires explicit Run |
+
+## C003.8
+
+| Capability | Behavior | Evidence | Limits |
+|---|---|---|---|
+| Node Focus | Full-screen manifest-driven editing and reading | interactive-workspace.spec.ts | Existing field kinds |
+| Result comparison | Explicit run and component selectors | result-history.test.ts, interactive-workspace.spec.ts | Text outputs |
+| Semantic zoom | Hysteresis with stable graph geometry | semantic-zoom.test.ts | Physical trackpad review pending |
+| Monitor | Actual previews and separated telemetry | genesis-monitor.spec.ts | Sequential runs |

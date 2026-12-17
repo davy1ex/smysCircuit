@@ -1,7 +1,7 @@
 import {createContext,useContext,useEffect,useState} from 'react';
 import type {HumanAction,Interaction} from '@circuits/contracts';
 import {SurfaceDialog,TextAreaField} from '../../shared/text-editor/index.tsx';
-import {Markdown} from '../markdown/index.tsx';
+import {Markdown} from '../../shared/markdown/index.tsx';
 
 const Drafts=createContext<{values:Record<string,string>;set:(id:string,value:string)=>void}>({values:{},set:()=>{}});
 export function HumanDraftProvider({children}:{children:React.ReactNode}) {

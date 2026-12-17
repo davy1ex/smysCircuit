@@ -29,11 +29,15 @@ export function MonitorMetrics({run,catalog,nodeCount}:{run?:Run;catalog:Manifes
     return ()=>clearInterval(timer);
   },[live]);
   const m=monitorTelemetry(run,catalog);
+  const total=run ? m.scheduled : nodeCount;
+  const progress=total ? Math.round(m.completed/total*100) : 0;
   return <>
-    <span title="Wall time, including human waiting">{elapsedLabel(run?.startedAt,run?.endedAt,now)}</span>
-    <span>{m.completed}/{run ? m.scheduled : nodeCount} completed</span>
-    <span title="Completed means a committed inference output">{m.callsStarted} calls started · {m.callsCompleted} completed</span>
-    <span>Tokens {m.tokens ?? 'unknown'}</span>
+    <span className="metric"><small>Elapsed</small><span title="Wall time, including human waiting">{elapsedLabel(run?.startedAt,run?.endedAt,now)}</span></span>
+    <span className="metric"><small>Components</small><span>{m.completed}/{total} completed</span>
+      <span className="metric-progress" role="progressbar" aria-label="Completed components" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
+        <i style={{width:progress+'%'}}/></span></span>
+    <span className="metric" title="Completed means a committed inference output"><small>Inference</small><span>{m.callsStarted} calls started · {m.callsCompleted} completed</span></span>
+    <span className="metric"><small>Usage</small><span>Tokens {m.tokens ?? 'unknown'}</span></span>
     {m.active && <span>{m.active.status==='waiting_for_human'?'Waiting':'Active'} · {m.active.label ?? m.active.nodeId}</span>}
     {m.failure && <span className="status-error" role="status">{m.failure.label ?? m.failure.nodeId} · {m.failure.error ?? run?.error ?? 'Component failed'}</span>}
   </>;

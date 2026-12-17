@@ -88,3 +88,7 @@ Added persistent visual Group Frames, explicit membership, group clipboard opera
 
 - Add read-only Monitor Mode to the shared circuit canvas with runtime metrics and bounded streaming previews.
 - Add the portable Genesis Machine workflow and local fixture acceptance coverage.
+
+## C003.8
+
+Added content-first component previews, full-screen Node Focus, recorded result comparison, semantic zoom and monitor telemetry refinements.

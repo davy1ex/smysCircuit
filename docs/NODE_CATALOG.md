@@ -35,3 +35,7 @@ The `task` and `json` data types exist in the type registry but have no dedicate
 - [Context tests](../tests/unit/context.test.ts), [human tests](../tests/unit/human-interlock.test.ts), [operator tests](../tests/unit/operator.test.ts) and [graph tests](../tests/unit/graph.test.ts) verify contracts.
 - [Integration tests](../tests/integration/circuit.test.ts) cover examples, provider requests and type validation. [Interlock integration](../tests/integration/interlock.test.ts) and [restart test](../tests/integration/interlock-restart.test.ts) cover durable actions.
 - [Operator browser tests](../tests/e2e/operator.spec.ts) cover dock behavior with local fixtures.
+
+## C003.8 presentation
+
+All registered components use the shared circuit shell and Node Focus. Supported fields render through the existing editors. Inference previews show actual partial or committed text. Human components reuse the durable interaction controls. See [Interactive workspace](INTERACTIVE_WORKSPACE.md) for examples and extension limits.

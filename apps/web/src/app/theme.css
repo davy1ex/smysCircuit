@@ -485,8 +485,10 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 var(--mono) }
 .card-output { max-height:160px; overflow:auto; padding:7px; background:var(--screen); border:1px solid var(--border); border-radius:4px }
 
 /* Overview retains node and handle geometry while hiding fine detail. */
-.overview-node .node-fields,.overview-node .monitor-node-body,.overview-node .status-disclosure { visibility:hidden; pointer-events:none }
-.overview-node .port-button,.overview-node .port-row small { visibility:hidden }
+.overview-node .node-fields,.overview-node .monitor-node-body,.overview-node .status-disclosure { opacity:0 }
+.overview-node:hover .node-fields,.overview-node:focus-within .node-fields,.overview-node:hover .monitor-node-body,.overview-node:focus-within .monitor-node-body,.overview-node:hover .status-disclosure,.overview-node:focus-within .status-disclosure { opacity:1 }
+.overview-node .port-button,.overview-node .port-row small { opacity:0 }
+.overview-node:hover .port-button,.overview-node:hover .port-row small,.overview-node:focus-within .port-button,.overview-node:focus-within .port-row small { opacity:1 }
 .overview-node .node-header strong { font-size:var(--overview-title-size); overflow:visible; text-overflow:clip }
 .overview-node .node-header { position:relative; z-index:1 }
 .overview-node .expand-node,.overview-node .inspect-btn { display:none }
@@ -502,3 +504,29 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 var(--mono) }
 .model-preview .card-output { height:105px; max-height:105px }
 .model-preview { gap:5px }
 .monitor-model-body .card-result { height:90px; overflow:auto }
+
+.monitor-status { gap:8px; padding:8px 12px; box-shadow:0 4px 16px #0005 }
+.metric { display:flex; flex-direction:column; gap:3px; padding:0 9px; border-left:1px solid var(--border); color:var(--text); white-space:nowrap }
+.metric small { color:var(--muted); font:10px/1.1 inherit; text-transform:uppercase; letter-spacing:.08em }
+.metric-progress { display:block; height:3px; width:100%; background:#35434b; border-radius:3px; overflow:hidden }
+.metric-progress i { display:block; height:100%; background:var(--success) }
+.monitor-node-body { height:105px; overflow:auto }
+.monitor-node-body:has(.human-interaction) { height:auto }
+.monitor-node-body pre { margin:2px 0; white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.4 var(--mono) }
+.monitor-mode .circuit-card.succeeded { background:color-mix(in srgb,var(--success) 7%,var(--body)) }
+.monitor-mode .circuit-card.running .node-header { box-shadow:inset 3px 0 var(--accent) }
+.overview-node .node-header strong { overflow:hidden; text-overflow:ellipsis }
+.overview-node .expand-node,.overview-node .inspect-btn { display:block; opacity:0 }
+.overview-node .node-header:hover .expand-node,.overview-node .node-header:focus-within .expand-node,.overview-node .inspect-btn:focus-visible { opacity:1 }
+.monitor-mode .overview-node .monitor-node-body { opacity:1 }
+.monitor-mode .overview-node .card-result { font-size:19px; line-height:1.25; max-height:95px; overflow:hidden }
+.monitor-mode .overview-node .card-result small,.monitor-mode .overview-node .monitor-placeholder { display:none }
+.monitor-mode .overview-node .monitor-stream pre { font-size:19px; line-height:1.25; height:65px }
+.human-focus-session { flex:1; min-height:0; overflow:auto }
+.human-focus-session .human-focused { height:100%; max-height:none }
+.human-focused .field-stack { display:flex; flex:1; min-height:180px; flex-direction:column; gap:8px }
+.human-focused .field-stack textarea { flex:1 }
+.sized-node .node-fields > * { flex-shrink:0 }
+.model-config { color:var(--muted); font-size:12px }
+.model-config summary { cursor:pointer; padding:4px 0 }
+.model-config .text-area-field { margin-top:5px }
