@@ -142,6 +142,13 @@ test('monitor and historical result navigation use the same canvas',async({page,
     const editor=await open(page,genesis);await setPresentation(editor,'monitor');
     await editor.getByRole('button',{name:'Run',exact:true}).click();
     await expect(editor.locator('.monitor-status')).toContainText('Active ·',{timeout:15000});
+    await expect(editor.locator('.monitor-status')).toContainText(/[1-9]\d* calls started/);
+    await expect(editor.locator('.run-state')).toContainText('running');
+    await expect.poll(async()=>{
+      const labels=await editor.locator('.circuit-card.running .node-header strong').allTextContents();
+      const status=await editor.locator('.monitor-status').textContent();
+      return labels.some(label=>status?.includes('Active · '+label));
+    },{timeout:10000}).toBeTruthy();
     await capture(page,'genesis-monitor');
     await expect(editor.locator('.monitor-status')).toContainText('succeeded',{timeout:30000});
     const dept=await open(page,department);await dept.getByRole('button',{name:'Run',exact:true}).click();

@@ -20,7 +20,8 @@ export function elapsedLabel(start:string|undefined,end:string|undefined,now:num
   const seconds=Math.floor(Math.max(0,ms)/1000);
   return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
 }
-export function MonitorMetrics({run,catalog,nodeCount}:{run?:Run;catalog:Manifest[];nodeCount:number}) {
+export type MonitorActivity={nodeId:string;label?:string;status:'running'|'waiting_for_human'};
+export function MonitorMetrics({run,catalog,nodeCount,activity}:{run?:Run;catalog:Manifest[];nodeCount:number;activity?:MonitorActivity|null}) {
   const [now,setNow]=useState(Date.now);
   const live=!!run && ['queued','running','waiting_for_human'].includes(run.status);
   useEffect(()=>{
@@ -29,6 +30,7 @@ export function MonitorMetrics({run,catalog,nodeCount}:{run?:Run;catalog:Manifes
     return ()=>clearInterval(timer);
   },[live]);
   const m=monitorTelemetry(run,catalog);
+  const active=activity===undefined ? m.active : activity;
   const total=run ? m.scheduled : nodeCount;
   const progress=total ? Math.round(m.completed/total*100) : 0;
   return <>
@@ -38,7 +40,7 @@ export function MonitorMetrics({run,catalog,nodeCount}:{run?:Run;catalog:Manifes
         <i style={{width:progress+'%'}}/></span></span>
     <span className="metric" title="Completed means a committed inference output"><small>Inference</small><span>{m.callsStarted} calls started · {m.callsCompleted} completed</span></span>
     <span className="metric"><small>Usage</small><span>Tokens {m.tokens ?? 'unknown'}</span></span>
-    {m.active && <span>{m.active.status==='waiting_for_human'?'Waiting':'Active'} · {m.active.label ?? m.active.nodeId}</span>}
+    {active && <span>{active.status==='waiting_for_human'?'Waiting':'Active'} · {active.label ?? active.nodeId}</span>}
     {m.failure && <span className="status-error" role="status">{m.failure.label ?? m.failure.nodeId} · {m.failure.error ?? run?.error ?? 'Component failed'}</span>}
   </>;
 }
