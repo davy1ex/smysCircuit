@@ -8,3 +8,4 @@ await bundle({ entryPoints:['apps/server/src/app/main.ts'], outfile:'dist/server
     build.onResolve({filter:/^@circuits\//}, args=>({path:resolve('packages',args.path.split('/')[1],'src/index.ts')}));
   }}] });
 await viteBuild({ configFile:'apps/web/vite.config.ts' });
+await import('./collect-licenses.mjs');

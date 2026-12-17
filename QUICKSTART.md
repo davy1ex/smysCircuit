@@ -9,7 +9,7 @@ Use Node.js 24 and npm. The verified development environment is macOS. Other ope
 Clone the repository using the URL provided by its owner, then enter the checkout.
 
 ```sh
-git clone <repository-url> smys-circuits
+git clone https://github.com/davy1ex/smysCircuit.git smys-circuits
 cd smys-circuits
 npm ci
 npm run build

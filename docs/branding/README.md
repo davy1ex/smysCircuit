@@ -20,3 +20,5 @@ The mark uses lavender `#ae91ff` and the tile uses `#101421`. Keep clear space a
 Run `node scripts/generate-brand-assets.mjs` with Playwright Chromium or the installed macOS Google Chrome to regenerate the vector and raster files. The script uses the geometry and colors in its source. Review the generated files before committing.
 
 Build and launch the app, then check the header at normal and narrow widths, the browser tab icon and the touch icon URL. The production browser test checks the header and served icon assets. Browser favicon caching can require a fresh tab.
+
+The supplied artwork and derived icons have separate rights considerations. See [Third-party notices](../../THIRD_PARTY_NOTICES.md) for the current review status.

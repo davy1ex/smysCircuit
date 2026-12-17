@@ -62,7 +62,7 @@ The editor exposes typed ports, node controls, execution evidence and durable hu
 
 ## Project status
 
-Developer Preview under active development. Visual editing, explicit inference settings, personal knowledge, human interaction, conditional routing, bounded loops and programmable conversations are implemented. Conversation polish, Component Workshop and additional instrumentation remain in development or planned. See the [roadmap](docs/PUBLIC_ROADMAP.md) and [status](docs/STATUS.md) for scope and evidence.
+Developer Preview under active development. Visual editing, explicit inference settings, personal knowledge, human interaction, conditional routing, bounded loops and programmable conversations are implemented. Conversation UX polish is implemented for review. Component Workshop and additional instrumentation are planned. See the [roadmap](docs/PUBLIC_ROADMAP.md) and [status](docs/STATUS.md) for scope and evidence.
 
 ## Contributing
 
@@ -70,4 +70,4 @@ See [Contributing](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) for source review
 
 ## Security and license
 
-Local profiles and execution history can contain plaintext private data. External inference transfers the assembled request to the selected provider. Read [Security](SECURITY.md) before sharing workflows or exposing the service. The project license awaits owner approval. [LICENSE.template](LICENSE.template) is a proposal and grants no project license.
+Local profiles and execution history can contain plaintext private data. External inference transfers the assembled request to the selected provider. Read [Security](SECURITY.md) before sharing workflows or exposing the service. Original project code is licensed under the [MIT License](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for separate terms.
