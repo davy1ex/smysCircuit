@@ -1,4 +1,5 @@
 import type {CircuitNode,Field,Provider} from '@circuits/contracts';
+import {TypedField,NumberSlider} from './typed.tsx';
 import {DocumentsEditor,MessagesEditor} from './index.tsx';
 import {TextAreaField} from '../text-editor/index.tsx';
 
@@ -10,6 +11,10 @@ export function ConfigField({node,field,connected,readOnly,providers,bindings,up
   const change=(v:unknown)=>update(node.id,{[f.key]:v});
   if(connected) return <p className="connected-source">{f.label} · connected to {connected}</p>;
   if(readOnly) return <p>{f.label} · Read-only</p>;
+  if(f.kind==='number' || f.kind==='boolean') return <>
+    <TypedField node={node} field={f} value={value} change={change}/>
+    {node.type==='core.number' && f.key==='value' && <NumberSlider node={node} change={change}/>}
+  </>;
   if(f.kind==='provider') return <label className="field-stack">{f.label}
     <select value={bindings[String(value ?? '')] ?? ''} onChange={e=>selectProvider(node.id,f.key,e.target.value)}>
       <option value="">Select provider</option>{providers.map(p=><option key={p.id} value={p.id}>{p.alias} · {p.model}</option>)}

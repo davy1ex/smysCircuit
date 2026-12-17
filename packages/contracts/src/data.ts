@@ -44,6 +44,27 @@ export class DataTypeRegistry {
     return [...this.entries.values()].map(({schema,...rest})=>({...rest,schema:z.toJSONSchema(schema) as Record<string,unknown>}));
   }
 }
+export const NUMBER='core.number@1.0.0', BOOLEAN='core.boolean@1.0.0',
+  SAMPLING_CONFIG='core.sampling-config@1.0.0', INFERENCE_OPTIONS='core.inference-options@1.0.0';
+export const numberSchema = z.number().finite();
+export const booleanSchema = z.boolean();
+// Deliberately bounded application ranges. Provider validation can narrow them.
+export const samplingFields = {
+  temperature:numberSchema.min(0).max(2), top_p:numberSchema.min(0).max(1),
+  top_k:numberSchema.int().min(1).max(2147483647), min_p:numberSchema.min(0).max(1),
+  seed:numberSchema.int().min(0).max(2147483647),
+  frequency_penalty:numberSchema.min(-2).max(2), presence_penalty:numberSchema.min(-2).max(2),
+  repetition_penalty:numberSchema.positive().max(10)
+};
+export const samplingConfigSchema=z.object(samplingFields).partial().strict();
+export const inferenceOptionsSchema=z.object({
+  maxOutputTokens:numberSchema.int().min(1).max(131072).optional(),
+  stop:z.array(z.string().min(1).max(200)).min(1).max(4).optional(),
+  reasoning_effort:z.enum(['low','medium','high']).optional()
+}).strict();
+export type SamplingConfig=z.infer<typeof samplingConfigSchema>;
+export type InferenceOptions=z.infer<typeof inferenceOptionsSchema>;
+
 export const explicitMessagesSchema = z.array(z.object({role:z.enum(['user','assistant']),content:z.string().max(200000)}).strict()).max(100);
 export function createDataTypeRegistry() {
   const r=new DataTypeRegistry();
@@ -55,6 +76,12 @@ export function createDataTypeRegistry() {
     ['json','JSON','Structured JSON value',z.json()],
     ['task','Task','Reserved structured task',z.object({}).catchall(z.json())]
   ] as const) r.register({id:'core.'+wireId,version:'1.0.0',wireId,name,description,schema,serialization:'json',connectionKind:'value',compatibility:'exact'});
+  for(const [id,name,description,schema] of [
+    ['core.number','Number','Finite numeric value',numberSchema],
+    ['core.boolean','Boolean','Explicit true or false',booleanSchema],
+    ['core.sampling-config','Sampling configuration','Optional sampling parameters',samplingConfigSchema],
+    ['core.inference-options','Inference options','Optional generation controls',inferenceOptionsSchema]
+  ] as const) r.register({id,version:'1.0.0',wireId:id+'@1.0.0',name,description,schema,serialization:'json',connectionKind:'value',compatibility:'exact',presentation:{label:name}});
   return r;
 }
 export async function makeContextDocument(doc:ContextConfigDocument):Promise<ContextDocument> {
@@ -70,3 +97,12 @@ export function migrateContextConfig(config:Record<string,unknown>,nodeId:string
 export function serializeContext(context:Context):string {
   return JSON.stringify(contextSchema.parse(context),null,2);
 }
+
+export const numberConfig=z.object({
+  value:numberSchema, min:numberSchema.optional(), max:numberSchema.optional(),
+  step:numberSchema.positive().optional(), slider:z.boolean().optional()
+}).strict().superRefine((v,ctx)=>{
+  if(v.min!==undefined && v.max!==undefined && v.min>v.max) ctx.addIssue({code:'custom',message:'Minimum exceeds maximum'});
+  if(v.min!==undefined && v.value<v.min || v.max!==undefined && v.value>v.max) ctx.addIssue({code:'custom',message:'Value is outside bounds'});
+  if(v.slider && (v.min===undefined || v.max===undefined || v.min===v.max)) ctx.addIssue({code:'custom',message:'Slider requires distinct bounds'});
+});

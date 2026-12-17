@@ -5,6 +5,7 @@ import type { Attempt, CircuitNode, Manifest, NodeStatus, Provider, HumanAction,
 
 import {HumanInteraction} from '../../entities/human-interaction/index.tsx';
 import { Markdown, downloadText } from '../../entities/markdown/index.tsx';
+import {TypedField,NumberSlider} from '../../shared/config-editors/typed.tsx';
 import {MessagesEditor,DocumentsEditor} from '../../shared/config-editors/index.tsx';
 import {useSemanticZoom} from '../../shared/semantic-zoom/index.ts';
 import type {FocusTarget} from '../../shared/focus-target.ts';
@@ -72,6 +73,7 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
     const change=(value:unknown)=>update(node.id,{[f.key]:value});
     if(f.overriddenBy && connected?.[f.overriddenBy])
       return <div key={f.key} className="connected-source">{f.label} · {connected[f.overriddenBy]}</div>;
+    if(f.kind==='number' || f.kind==='boolean') return <TypedField key={f.key} node={{...node,config}} field={f} value={config[f.key]} change={change}/>;
     if(f.kind==='documents') return <DocumentsEditor key={f.key} inline value={config[f.key]} onChange={change}/>;
     if(f.kind==='json') return <MessagesEditor key={f.key} inline value={config[f.key]} onChange={change}/>;
     if(f.kind==='provider') return <label className="field-row" key={f.key}><span>{f.label}</span>
@@ -134,7 +136,12 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
               resultText!==undefined ? <div className={(isViewer?'viewer-scroll ':'')+'card-markdown'+(partial!==undefined?' live-output':'')}><Markdown text={resultText}/></div> :
               <div className="card-empty">{artifact?.metadata?.sensitivity==='private'?'Private output':status==='running'?'Awaiting response':isViewer?'No output yet':'Run to produce a response'}</div>}
           </>}
-          {!textSource && !showResult && manifest.behavior!=='human' && !data.readOnly && manifest.fields.map(fieldControl)}
+          {(node.type==='core.number' || node.type==='core.boolean') && !data.readOnly && <>
+            {manifest.fields.filter(f=>f.key==='value').map(fieldControl)}
+            {node.type==='core.number' && <NumberSlider node={{...node,config}} change={v=>update(node.id,{value:v})}/>}
+            <details className="model-config"><summary>Control range</summary>{manifest.fields.filter(f=>f.key!=='value').map(fieldControl)}</details>
+          </>}
+          {!textSource && !showResult && manifest.behavior!=='human' && !data.readOnly && node.type!=='core.number' && node.type!=='core.boolean' && manifest.fields.map(fieldControl)}
           {manifest.behavior==='human' && data.canRespond && attempt?.interaction &&
             <HumanInteraction key={attempt.interaction.id} inline interaction={attempt.interaction} onAction={a=>respond(attempt.interaction!,a)}/>}
           {manifest.behavior==='human' && !data.canRespond && status==='waiting_for_human' && attempt?.interaction &&
