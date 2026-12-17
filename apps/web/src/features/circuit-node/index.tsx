@@ -55,7 +55,7 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
   const isContext=manifest.fields.some(f=>f.kind==='documents') ||
     [...manifest.inputs,...manifest.outputs].some(p=>p.type==='context');
   const target:FocusTarget=manifest.behavior==='human'?'human':isModel || isViewer?'output':isContext?'context':manifest.fields.length?'editor':'output';
-  const expandLabel=target==='human'?(attempt?.interaction?.request.mode ?? config.mode)==='response'?'Answer question':'Review proposal':
+  const expandLabel=target==='human' && attempt?.interaction?.request.specification?'Open interaction':target==='human'?(attempt?.interaction?.request.mode ?? config.mode)==='response'?'Answer question':'Review proposal':
     target==='context'?'Open context':isModel?'Read response':target==='output'?'Expand output':'Expand editor';
   const accent=manifest.behavior==='human'?'human':isViewer?'display':isModel?'inference':'source';
   const status=executionStatus ?? attempt?.status ?? 'idle';
@@ -155,8 +155,8 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
             <HumanInteraction key={attempt.interaction.id} inline interaction={attempt.interaction} onAction={a=>respond(attempt.interaction!,a)}/>}
           {manifest.behavior==='human' && !data.canRespond && status==='waiting_for_human' && attempt?.interaction &&
             <div className="card-human-preview"><small>{attempt.interaction.request.mode==='response'?'Question':'Proposal'}</small>
-              <Markdown text={typeof attempt.interaction.request.value.value==='string' ? attempt.interaction.request.value.value :
-                JSON.stringify(attempt.interaction.request.value.value,null,2)}/></div>}
+              <Markdown text={attempt.interaction.request.specification?.task ?? (typeof attempt.interaction.request.value.value==='string' ? attempt.interaction.request.value.value :
+                JSON.stringify(attempt.interaction.request.value.value,null,2))}/></div>}
           {manifest.behavior==='human' && !data.canRespond && status==='waiting_for_human' && <p>Waiting for human input</p>}
           {status==='failed' && attempt?.partial && <div className="monitor-text"><small>Failed · partial</small><pre>{attempt.partial}</pre></div>}
           {data.readOnly && !textSource && !showResult && output!==undefined &&

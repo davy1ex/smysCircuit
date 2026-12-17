@@ -543,3 +543,30 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 var(--mono) }
 .operator-pending .human-actions,.human-focused .human-actions {position:sticky;bottom:0;z-index:2;background:#28231d;padding:8px 0;border-top:1px solid #66543d}
 .operator-pending .human-actions button,.human-focused .human-actions button {font-size:13px;padding:8px 12px}
 .loop-frame-header button {font-size:11px;padding:3px 6px}
+
+.adaptive-interaction {min-width:0; overflow-wrap:anywhere}
+.adaptive-task,.adaptive-feedback {min-height:0; max-height:32vh; overflow:auto; background:var(--screen); padding:10px; border-radius:4px}
+.adaptive-feedback small,.adaptive-progress {color:var(--text-muted)}
+.adaptive-progress {display:flex; flex-direction:column; gap:4px}
+.adaptive-progress progress {width:100%; accent-color:var(--signal-amber)}
+.adaptive-actions {align-items:stretch; flex-shrink:0}
+.adaptive-actions button {white-space:normal}
+.adaptive-actions .human-danger {border-color:#b77757}
+.operator-pending {min-height:0; overflow:auto}
+.operator-pending:has(.adaptive-interaction) {max-height:70%; flex-shrink:1}
+.operator-pending .adaptive-interaction .human-actions,.human-focused .adaptive-actions {position:sticky; bottom:0; background:#28231d}
+.adaptive-content {display:flex; flex-direction:column; gap:7px; min-height:0; min-width:0}
+.operator-pending:has(.adaptive-interaction) {max-height:80%; overflow:hidden}
+.operator-pending .adaptive-interaction,.human-focused.adaptive-interaction {min-height:0; overflow:hidden}
+.operator-pending .adaptive-content,.human-focused .adaptive-content {overflow:auto; flex:1 1 auto; scrollbar-width:thin}
+.operator-pending .adaptive-interaction .human-actions,.human-focused .adaptive-actions {position:static; flex:none}
+.adaptive-content > * {flex-shrink:0}
+.adaptive-content > strong,.adaptive-content > small {color:var(--signal-amber); font:600 11px var(--mono); letter-spacing:.06em}
+.adaptive-content > small {font-size:9px}
+.operator-pending:has(.adaptive-interaction) {max-height:85%}
+.operator-pending .adaptive-content {gap:5px}
+.operator-pending .adaptive-task,.operator-pending .adaptive-feedback {padding:7px}
+.operator-pending .adaptive-interaction textarea {min-height:72px; height:72px}
+.operator-pending:has(.adaptive-interaction) {max-height:92%}
+.operator-pending .adaptive-actions button {font-size:12px; line-height:1.25; padding:5px 7px}
+.operator-pending .adaptive-actions .human-primary {font-weight:700}
