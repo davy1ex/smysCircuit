@@ -139,7 +139,7 @@ export function OperatorDock({openFocus,readOnly,graph,catalog,run,runs,pending,
         tabIndex={dock.mode===mode?0:-1} aria-controls={tabPrefix+'-panel-'+mode} aria-selected={dock.mode===mode} onClick={()=>change({mode})}>
         {mode[0]!.toUpperCase()+mode.slice(1)}</button>)}
     </div>
-    {pending && <section className="operator-pending"><h2>Action required</h2>
+    {pending && <section key={pending.id} className="operator-pending"><h2>Action required</h2>
       <div className="operator-row"><span>{graph.nodes.find(n=>n.id===pending.nodeId)?.label ?? 'Saved execution snapshot'}</span>
         <button onClick={()=>{change({mode:'node'});locate(pending.nodeId);}}>Go to waiting node</button></div>
       <HumanInteraction history={attempts.filter(a=>a.nodeId===pending.nodeId && a.interaction?.id!==pending.id && !!a.interaction?.action)
