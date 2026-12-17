@@ -212,3 +212,15 @@ Follow the [manual LM Studio procedure](INFERENCE_CONFIGURATION.md#manual-lm-stu
 7. Open an inference node in Node Focus. Check that the system editor, sampling controls and inference options remain separated when the configuration pane scrolls.
 
 See [shell screenshots](images/shell/) and [Node Library contract](COMPONENT_CONTRACT.md#component-metadata-and-discovery). Owner visual and hardware acceptance remain pending.
+
+## C003.10 owner review
+
+1. Open Brain Gym v2 — Adaptive Training. Bind the model on Exercise Generator and Answer Evaluator to an approved provider. Obtain owner approval before any live inference. Run once and submit 9.
+2. Check that the original exercise remains unchanged, the hint appears, and Attempt 2 is waiting. Submit 5 with reasoning. Verify the final feedback and training-passed outcome.
+3. Select Answer Evaluator and open Node Focus. Choose both attempts using Iteration history. Inspect the original request, answer, structured result and configuration. Use Results to navigate components.
+4. Run again and submit an incorrect answer five times. Verify the workflow succeeds technically and reports training not passed. A correct fifth answer must pass.
+5. During the second waiting interaction, restart the server using the same data directory. Verify the pending interaction and prior answers remain, and no earlier inference repeats. Stop while waiting and during inference, and verify no subsequent iteration starts.
+6. Inspect the dashed feedback scope, active path, inactive branch and Monitor Mode. Change the budget to one model call and verify the next required call stops with a budget-exhausted outcome. Restore the budget afterward.
+7. Save, duplicate, export and import the workflow. Rebind the provider locally and verify scope and budget survive. Exercise keyboard selection and physical trackpad navigation on the owner’s hardware.
+
+Run the fixture evidence with `CAPTURE_C00310=1 npm test` and `CAPTURE_C00310=1 npm run test:e2e -- tests/e2e/brain-gym-v2.spec.ts` after building. These commands use loopback fixtures. See [Conditional execution](CONDITIONAL_EXECUTION.md).

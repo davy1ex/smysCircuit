@@ -4,7 +4,7 @@ The runtime catalog is `GET /api/components`, built by `createRegistry` in [buil
 
 ## Shared behavior and limits
 
-All node configuration and exposure settings are saved in the workflow definition. Completed outputs and inputs are local run evidence. The engine validates and stamps committed artifacts. Only `core.llm` streams provider text and performs inference. Only `core.human-interlock` waits for an operator action. Other built-ins have no external side effects. The Markdown Viewer offers explicit local copy and download in the UI.
+All node configuration and exposure settings are saved in the workflow definition. Completed outputs and inputs are local run evidence. The engine validates and stamps committed artifacts. LLM Inference and Structured Inference perform provider calls. Only `core.human-interlock` waits for an operator action. Other built-ins have no external side effects. The Markdown Viewer offers explicit local copy and download in the UI.
 
 The dock's generic presentations cover declared text, document and message editors and single text results. Selected Node can also show recorded inputs and text outputs. Nontext outputs are available in Inspector → Outputs. Provider and mode fields remain in the editor. Status and human control IDs are valid manifest metadata, but the dock renders run status and pending actions directly. No custom renderer registry exists.
 
@@ -58,3 +58,21 @@ Open Nodes on the navigation rail. Preview is the default view. List and Preview
 Drag a port into empty canvas space to discover compatible components. Choose a specific port to add and connect it. Configurable ports are labeled and are exposed only after the explicit selection. Compatibility uses the exact registered wire type. No conversion is inserted automatically.
 
 The [component contract](COMPONENT_CONTRACT.md#component-metadata-and-discovery) defines the metadata and legacy fallback. The [development guide](COMPONENT_DEVELOPMENT.md#document-and-verify-a-component) describes registration and acceptance. The source example is manually registered and is outside the default catalog.
+
+## C003.10 structured data and control flow
+
+All components below are registered at version 1.0.0. Their manifest descriptions, examples, limitations and port types are available in Node Library previews. See [Conditional execution](CONDITIONAL_EXECUTION.md) for scheduling and authoring rules.
+
+| Component | Ports and behavior |
+|---|---|
+| Structured Value | Configured bounded JSON → structured value. |
+| Structured Inference | Text and optional context → validated structured value. One provider call, with local instructions or OpenAI native schema mode. |
+| Field Extractor | Structured value → selected value and the configured typed output. Missing fields and mismatches fail. |
+| Comparator | Two numbers → Boolean. Supports equality and numeric ordering. |
+| Boolean Logic | Boolean left and optional right → Boolean. AND and OR require right, NOT uses left. |
+| Numeric Answer Check | Text and expected number → Boolean. Recognizes a leading number or x = number. Reasoning requires separate evaluation. |
+| Conditional Route · text / structured | Data and Boolean → selected true or false output. |
+| Branch Merge · text / structured | Two optional inputs → one active result. Two active inputs fail. |
+| Loop State | Initial structured value → current state, one-based index and index text. Requires a declared feedback scope. |
+
+The registry also exposes the versioned core.structured-json@1.0.0 type. Existing wire IDs remain unchanged.

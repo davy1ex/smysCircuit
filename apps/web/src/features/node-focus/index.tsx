@@ -10,12 +10,12 @@ import {RecordedValues} from './values.tsx';
 import {ResultNavigator,ResultComparison} from './history.tsx';
 import {PromptLibraryDialog} from '../../shared/prompt-library/index.tsx';
 
-export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,update,rename,selectProvider,exposeParameters,respond,pending,readOnly,onClose,start,canRun,initialTarget}:{
+export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,update,rename,selectProvider,exposeParameters,respond,pending,readOnly,onClose,start,canRun,loopRestricted,initialTarget}:{
   node:CircuitNode;manifest:Manifest;graph:Workflow;run?:Run;runs:Run[];providers:Provider[];bindings:Record<string,string>;
   update:(id:string,config:Record<string,unknown>)=>void;selectProvider:(id:string,key:string,provider:string)=>void;
   rename:(id:string,label:string)=>void;exposeParameters:(id:string,ports:string[])=>void;
   respond:(interaction:Interaction,action:HumanAction)=>Promise<void>;pending?:Interaction;readOnly:boolean;
-  onClose:()=>void;start:(scope:RunScope)=>void;canRun:boolean;initialTarget?:FocusTarget
+  onClose:()=>void;start:(scope:RunScope)=>void;canRun:boolean;loopRestricted?:boolean;initialTarget?:FocusTarget
 }) {
   const configPane=useRef<HTMLElement>(null);
   const outputPane=useRef<HTMLElement>(null);
@@ -62,13 +62,14 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
       {!readOnly && manifest.promptField && <button onClick={()=>setLibrary(true)}>Prompt Library</button>}
       {!readOnly && <details><summary>Component label</summary><label>Label
         <input aria-label="Component label" value={node.label} maxLength={200} onChange={e=>{if(e.target.value.trim()) rename(node.id,e.target.value);}}/></label></details>}
+      {loopRestricted && <span>Loop results require a complete workflow run.</span>}
       {!readOnly && canRun && <button onClick={()=>start({mode:'upstream',nodeId:node.id})}>Run through node</button>}
       {isModel && <button onClick={()=>setWide(v=>!v)}>{wide?'Show input':'Widen output'}</button>}
       <label><input type="checkbox" checked={follow} onChange={e=>{setFollow(e.target.checked);if(!e.target.checked) setSelectedRun(viewed?.id);}}/> Follow latest</label>
       <button onClick={()=>setCompare(true)}>Compare results</button>
     </div>
     <ResultNavigator runs={runs} nodeId={node.id} runId={viewed?.id} attemptId={attempt?.id} select={r=>{setFollow(false);setSelectedRun(r.run.id);setSelectedAttempt(r.attempt.id);setSnapshot(undefined);}}/>
-    {pendingHere && pending && <div className="human-focus-session" ref={humanPane} tabIndex={-1}><HumanInteraction key={pending.id} focused interaction={pending} onAction={a=>respond(pending,a)}/></div>}
+    {pendingHere && pending && <div className="human-focus-session" ref={humanPane} tabIndex={-1}><HumanInteraction history={matching.flatMap(a=>a.interaction?.action && a.interaction.id!==pending.id?[a.interaction]:[])} key={pending.id} focused interaction={pending} onAction={a=>respond(pending,a)}/></div>}
     {!pendingHere && <div className={'focus-layout '+(isModel?' model-focus':'')+(wide?' wide-output':'')}>
       {isModel && !wide && <section className="focus-pane"><h2>Recorded input</h2>
         {attempt ? <RecordedValues values={attempt.inputs}/> : <p>No recorded inputs.</p>}
@@ -112,7 +113,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
       </section>}
       {(isModel || manifest.renderer==='markdown' || !!attempt || initialTarget==='output') && <section className="focus-pane focus-output" ref={outputPane} tabIndex={-1}>
         <h2>{manifest.renderer==='markdown'?'Report':'Output'}</h2>
-        <p className="result-state">{attempt?.partial!==undefined?'Uncommitted · '+attempt.status:text!==undefined?'Committed artifact':'No committed text'}</p>
+        <p className="result-state">{attempt?.partial!==undefined?'Uncommitted · '+attempt.status:text!==undefined?'Committed artifact':attempt?.outputs?'Committed structured artifact':'No committed text'}</p>
         {attempt?.error && <p className="status-error">{attempt.error}</p>}
         {attempt?.rawResponse!==undefined && <details><summary>Original structured response</summary><pre>{attempt.rawResponse}</pre></details>}
         {display!==undefined && (privateOutput ? <details><summary>Private output · reveal</summary><Markdown text={display}/></details> :

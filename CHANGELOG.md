@@ -110,3 +110,7 @@ Added content-first component previews, full-screen Node Focus, recorded result 
 Separated card regions, stabilized dimensions during streaming and resizing, and restored direct content expansion into Node Focus. Added geometry checks and matched visual captures.
 
 Close event streams safely when their completed workflow is deleted.
+
+## C003.10
+
+Added validated structured inference, typed logic, conditional routing, bounded feedback scopes, durable iteration history and the Brain Gym v2 adaptive training example.

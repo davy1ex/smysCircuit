@@ -6,7 +6,16 @@ import type {ComponentDefinition,ComponentContext} from '@circuits/component-sdk
 import {componentDoc} from './documentation.ts';
 
 const base={version:'1.0.0',category:'Logic',behavior:'pure',capabilities:[],fields:[],defaults:{}} satisfies Partial<Manifest>;
-const port=(id:string,type:string,required=true)=>({id,type,required,description:id+' value.'});
+const descriptions:Record<string,string>={
+  input:'User request sent to the model.',context:'Explicit reference documents for the request.',
+  result:'Validated result of the operation.',data:'Structured object from which to extract a field.',
+  value:'Extracted field as structured JSON.',boolean:'Extracted field when configured as Boolean.',
+  number:'Extracted field when configured as a number.',text:'Extracted field when configured as text.',
+  left:'First operand.',right:'Second operand. NOT uses only the first operand.',
+  answer:'Human answer beginning with a numeric value.',expected:'Expected numeric answer.',
+  matches:'Whether the leading numeric answer matches the expected value.'
+};
+const port=(id:string,type:string,required=true)=>({id,type,required,description:descriptions[id] ?? id});
 function input(ctx:ComponentContext,id:string,type:string) {
   const v=ctx.inputs[id]?.[0];
   if(!v || v.type!==type) throw new ComponentError('Expected '+type+' on '+id);
@@ -25,7 +34,7 @@ export const structuredInference:ComponentDefinition={
     defaults:{profileAlias:'',systemPrompt:'',schema:schemaText,mode:'local'},
     fields:[{key:'profileAlias',label:'Provider',kind:'provider'},{key:'systemPrompt',label:'System instructions',kind:'text',multiline:true},
       {key:'schema',label:'JSON schema',kind:'text',multiline:true},{key:'mode',label:'Output mechanism',kind:'mode',options:['local','native']}],
-    configSchema:{type:'object'}},
+    configSchema:{type:'object',properties:{profileAlias:{type:'string'},systemPrompt:{type:'string'},schema:{type:'string'},mode:{enum:['local','native']}},required:['profileAlias','systemPrompt','schema','mode'],additionalProperties:false}},
   config:z.object({profileAlias:z.string().max(80),systemPrompt:z.string().max(50000),schema:z.string().max(20000),mode:z.enum(['local','native'])}).strict()
     .refine(v=>{try {parseSchema(v.schema);return true;} catch {return false;}},'Invalid supported schema'),
   async execute(ctx) {
@@ -47,7 +56,7 @@ export const fieldExtractor:ComponentDefinition={
     documentation:componentDoc(['json','field','extract'],['Extract a Boolean evaluation field.'],['Missing fields and mismatched types fail.']),
     inputs:[port('data',STRUCTURED)],outputs:[port('value',STRUCTURED),port('boolean',BOOLEAN,false),port('number',NUMBER,false),port('text','text',false)],
     defaults:{field:'correct',type:'boolean'},fields:[{key:'field',label:'Field name',kind:'text'},{key:'type',label:'Expected type',kind:'mode',options:['boolean','number','text','json']}],
-    configSchema:{type:'object'}},
+    configSchema:{type:'object',properties:{field:{type:'string'},type:{enum:['boolean','number','text','json']}},required:['field','type'],additionalProperties:false}},
   config:z.object({field:z.string().regex(/^[A-Za-z][A-Za-z0-9_]{0,79}$/),type:z.enum(['boolean','number','text','json'])}).strict(),
   async execute(ctx) {
     const data=input(ctx,'data',STRUCTURED);
@@ -63,8 +72,8 @@ export const fieldExtractor:ComponentDefinition={
   }
 };
 export const comparator:ComponentDefinition={
-  manifest:{...base,typeId:'core.compare',label:'Comparator',description:'Compares two finite numbers or two equal-typed scalar values.',
-    documentation:componentDoc(['compare','number','condition'],['Compare an attempt index with a limit.'],['Ordering requires numbers. No coercion.']),
+  manifest:{...base,typeId:'core.compare',label:'Comparator',description:'Compares two finite numbers using an explicit comparison operation.',
+    documentation:componentDoc(['compare','number','condition'],['Compare an attempt index with a limit.'],['Both operands must be numbers. No coercion.']),
     inputs:[port('left',NUMBER),port('right',NUMBER)],outputs:[port('result',BOOLEAN)],defaults:{operation:'equal'},
     fields:[{key:'operation',label:'Operation',kind:'mode',options:['equal','not-equal','greater','less','greater-or-equal','less-or-equal']}],configSchema:{type:'object'}},
   config:z.object({operation:z.enum(['equal','not-equal','greater','less','greater-or-equal','less-or-equal'])}).strict(),
@@ -88,3 +97,18 @@ export const booleanLogic:ComponentDefinition={
 };
 // Outputs depend on the selected field type. Other declared outputs are intentionally absent.
 export const logicComponents=[structuredInference,fieldExtractor,comparator,booleanLogic];
+
+export const numericAnswerCheck:ComponentDefinition={
+  manifest:{...base,typeId:'core.numeric-answer-check',label:'Numeric Answer Check',
+    description:'Checks a leading numeric answer against an explicit expected number.',
+    documentation:componentDoc(['numeric','answer','verify'],['Check a response beginning with 5 or x = 5.'],['Only a leading number or x = number is recognized. Reasoning needs separate evaluation.']),
+    inputs:[port('answer','text'),port('expected',NUMBER)],outputs:[port('matches',BOOLEAN)],configSchema:{type:'object',additionalProperties:false}},
+  config:z.object({}).strict(),
+  async execute(ctx) {
+    const answer=input(ctx,'answer','text') as string;
+    const expected=input(ctx,'expected',NUMBER) as number;
+    const match=/^\s*(?:x\s*=\s*)?([+-]?(?:\d+(?:\.\d+)?|\.\d+))(?=$|[\s,.;:])/i.exec(answer);
+    return {matches:{type:BOOLEAN,value:!!match && Number.isFinite(Number(match[1])) && Number(match[1])===expected}};
+  }
+};
+logicComponents.push(numericAnswerCheck);

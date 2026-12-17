@@ -44,3 +44,7 @@ Version 1 accepts an optional `groups` array. The server rejects duplicate ident
 ## Optional parameter exposure
 
 A node may carry an exposedInputs array of declared parameter port IDs, such as `["param.temperature"]`. Edges referencing those ports remain ordinary typed edges. Unknown IDs and incompatible connections are rejected. Clipboard and export preserve exposure. Provider mappings and run evidence stay local.
+
+## C003.10 optional fields
+
+Format version 1 accepts optional `loops` and `budget` fields. A loop has id, label, members, stateNode, stateSource and condition output references, and maxIterations. A budget contains maxModelCalls and activeSeconds. Both are portable definition data. Existing definitions without these fields retain DAG execution and finite defaults. See [Conditional execution](CONDITIONAL_EXECUTION.md) for validation rules.

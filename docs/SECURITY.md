@@ -40,3 +40,7 @@ Runtime limits are per profile and are included in revision-bound execution evid
 ## Generation settings
 
 Generation fields use a strict allowlist. They cannot replace messages, model, credentials or destination. Capability selection is manual. Request and generation evidence may include sensitive stop strings and remains in local run history.
+
+## Bounded execution
+
+Conditional routing suppresses inactive components. Loops require finite iteration limits, and model dispatch and active duration have run budgets. Human waits do not authorize future interactions. Private transfer checks and provider deadlines apply to every call. No automatic retries or new network capabilities are introduced.

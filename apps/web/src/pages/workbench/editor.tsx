@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ReactFlow, Background, BackgroundVariant, useReactFlow, useViewport, useNodesInitialized } from '@xyflow/react';
 import type { Connection, Edge, NodeChange, EdgeChange, NodeTypes } from '@xyflow/react';
-import { compatibleTypes,manifestForNode } from '@circuits/contracts';
+import { compatibleTypes,manifestForNode,dependsOnLoop } from '@circuits/contracts';
 import type { DataTypeDescriptor, Manifest, Provider, WorkflowRecord, Run, RunPlan, RunEvent, RunScope, HumanAction, Interaction } from '@circuits/contracts';
 import {HumanDraftProvider,HumanInteraction} from '../../entities/human-interaction/index.tsx';
 import {ExposureEditor,OperatorDock} from '../../features/operator-workspace/index.tsx';
@@ -324,6 +324,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   const edges: SignalEdge[] = useMemo(()=>graph?.edges.map(e=>({id:e.id,source:e.source,target:e.target,sourceHandle:e.sourcePort,targetHandle:e.targetPort,
     selected:edgeSelected===e.id, type:'signal' as const,
     data:{signalType:(()=>{const n=graph.nodes.find(n=>n.id===e.source);return n && manifest(n.type,n.version)?.outputs.find(p=>p.id===e.sourcePort)?.type;})(),
+      inactive:(()=>{const a=run?.attempts.filter(a=>a.nodeId===e.source).at(-1);
+        return a?.status==='inactive' || (a?.status==='succeeded' && !a.outputs?.[e.sourcePort]);})(),
       delivery:deliveryForEdge(execution,run?.id,e)},
     className:e.enabled ? 'wire' : 'wire disabled'})) ?? [],[graph,edgeSelected,run,execution,manifest]);
   function onNodesChange(changes: NodeChange<BenchFlowNode>[]) {
@@ -352,8 +354,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
     const feedbackPath=source && target ? 'M '+(source.position.x-frame.position.x)+' '+middle(source)+
       ' H 12 V '+middle(target)+' H '+(target.position.x-frame.position.x) : undefined;
     return {id:loop.id,type:'loop',position:frame.position,style:frame.size,zIndex:1,draggable:false,selectable:false,
-      data:{loop,feedbackPath,progress:run?.loops?.[loop.id],readOnly:monitor,edit:()=>setLoopEditor({id:loop.id,selection:loop.members})}};
-  }),[graph,measured,run,monitor]);
+      data:{loop,feedbackPath,progress:run?.loops?.[loop.id],readOnly:monitor,focus:()=>{void flow.fitView({nodes:loop.members.map(id=>({id})),padding:0.14,maxZoom:1.15});},edit:()=>setLoopEditor({id:loop.id,selection:loop.members})}};
+  }),[graph,measured,run,monitor,flow]);
   const renderedNodes = useMemo<BenchFlowNode[]>(()=>{
     const positions={...dragPositions};
     const start=dragStart.current;
@@ -734,11 +736,11 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
             {selectedNode && <>
               <button onClick={()=>{inspect(selectedNode.id);setActionsOpen(false);}}>Inspect</button>
               <button onClick={()=>{const text=copySelection();if(text) void navigator.clipboard?.writeText(text).catch(()=>{});setActionsOpen(false);}}>Copy {selectedIds.length>1 ? selectedIds.length+' nodes' : 'node'}</button>
-              <button disabled={busy || !!activeRun || probing || (!!run && !terminal(run))} onClick={()=>{setActionsOpen(false);void start({mode:'node',nodeId:selectedNode.id,...(run?{runId:run.id}:{})});}}>Run Node</button>
-              <button disabled={busy || !!activeRun || probing || (!!run && !terminal(run))} onClick={()=>{setActionsOpen(false);void start({mode:'upstream',nodeId:selectedNode.id});}}>Run Upstream</button>
-              {attempt?.status==='succeeded' && run && <button title={'Repeat inputs from run '+run.id.slice(0,8)+' with current settings'} onClick={()=>{setActionsOpen(false);void start({mode:'replay',nodeId:selectedNode.id,runId:run.id});}}>Rerun inputs</button>}
+              <button title={dependsOnLoop(graph,selectedNode.id)?'Run the complete workflow for loop results':undefined} disabled={dependsOnLoop(graph,selectedNode.id) || busy || !!activeRun || probing || (!!run && !terminal(run))} onClick={()=>{setActionsOpen(false);void start({mode:'node',nodeId:selectedNode.id,...(run?{runId:run.id}:{})});}}>Run Node</button>
+              <button title={dependsOnLoop(graph,selectedNode.id)?'Run the complete workflow for loop results':undefined} disabled={dependsOnLoop(graph,selectedNode.id) || busy || !!activeRun || probing || (!!run && !terminal(run))} onClick={()=>{setActionsOpen(false);void start({mode:'upstream',nodeId:selectedNode.id});}}>Run Upstream</button>
+              {attempt?.status==='succeeded' && run && !dependsOnLoop(graph,selectedNode.id) && <button title={'Repeat inputs from run '+run.id.slice(0,8)+' with current settings'} onClick={()=>{setActionsOpen(false);void start({mode:'replay',nodeId:selectedNode.id,runId:run.id});}}>Rerun inputs</button>}
               {pins[selectedNode.id] ? <button onClick={()=>{setActionsOpen(false);void pinNode(selectedNode.id);}}>Unpin</button> :
-                attempt?.status==='succeeded' && Object.keys(attempt.outputs ?? {}).length===1 && run &&
+                attempt?.status==='succeeded' && !dependsOnLoop(graph,selectedNode.id) && Object.keys(attempt.outputs ?? {}).length===1 && run &&
                 <button onClick={()=>{setActionsOpen(false);void pinNode(selectedNode.id,run.id);}}>Pin Output</button>}
               <button onClick={()=>{
                 const node={...structuredClone(selectedNode),id:id(),position:{x:selectedNode.position.x+40,y:selectedNode.position.y+60}};
@@ -986,7 +988,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
         rename={(id,label)=>edit(g=>({...g,nodes:g.nodes.map(x=>x.id===id?{...x,label}:x)}))}
         update={update} selectProvider={selectProvider} exposeParameters={exposeParameters} respond={respond} pending={pending} readOnly={monitor}
         onClose={()=>setFocusId(undefined)} start={scope=>{setFocusId(undefined);void start(scope);}}
-        canRun={!busy && !activeRun && !probing}/> : null;})()}
+        canRun={!busy && !activeRun && !probing && !dependsOnLoop(graph,n.id)} loopRestricted={dependsOnLoop(graph,n.id)}/> : null;})()}
     {promptDialog && <PromptLibraryDialog initial={promptDialog.nodeId ? String(graph.nodes.find(n=>n.id===promptDialog.nodeId)?.config.text ?? '') : undefined}
       onClose={()=>setPromptDialog(undefined)} onLoad={promptDialog.nodeId ? text=>{update(promptDialog.nodeId!,{text});setPromptDialog(undefined);} : undefined}/>}
     {settings && <ProvidersDialog providers={providers} onClose={()=>setSettings(false)} onChange={loadProviders} />}

@@ -51,3 +51,12 @@ export function validateShape(shape:JsonShape,value:unknown,path='$'):string[] {
     }
   }
 }
+
+export function nativeSchemaSupported(shape:JsonShape):boolean {
+  function complete(s:JsonShape):boolean {
+    if(s.type==='object') return !!s.properties && Object.keys(s.properties).every(k=>
+      s.required?.includes(k) && complete(s.properties![k]!)) && (s.required?.length ?? 0)===Object.keys(s.properties).length;
+    return s.type!=='array' || !!s.items && complete(s.items);
+  }
+  return shape.type==='object' && complete(shape);
+}

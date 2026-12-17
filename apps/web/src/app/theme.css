@@ -537,3 +537,9 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 var(--mono) }
 .loop-frame-header {position:absolute;top:6px;left:12px;display:flex;align-items:center;gap:12px;color:var(--signal-amber);font-size:13px;pointer-events:auto}
 .feedback-path {position:absolute;inset:0;overflow:visible;pointer-events:none}
 .feedback-path path {stroke:var(--signal-amber);stroke-width:2;stroke-dasharray:6 5;fill:none;opacity:.8}
+.react-flow__node-loop {pointer-events:none !important}
+.inactive-signal {opacity:.25}
+.operator-pending {max-height:60%}
+.operator-pending .human-actions,.human-focused .human-actions {position:sticky;bottom:0;z-index:2;background:#28231d;padding:8px 0;border-top:1px solid #66543d}
+.operator-pending .human-actions button,.human-focused .human-actions button {font-size:13px;padding:8px 12px}
+.loop-frame-header button {font-size:11px;padding:3px 6px}

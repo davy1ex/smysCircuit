@@ -58,7 +58,7 @@ stateDiagram-v2
 
 A failure stops the sequence. Remaining queued attempts become skipped. Previously committed artifacts remain. Cancellation aborts the active request and prevents later scheduling. A timed-out run fails. Restart marks unfinished runs interrupted without replay. Each provider call has its own hard request deadline and, for streaming, an inactivity timer. The deadline includes waiting for DNS and the response. Generation progress resets only inactivity. No provider timer is active during Human Interlock waiting. The run signal carries operator cancellation. Request and output values are limited to 256 KiB, provider response bytes to 1 MiB, and the run-size check to 10 MiB before each commit. Maximum planned calls is 20. These are implementation bounds, not monetary limits.
 
-The scheduler is sequential and has no branch activation or loops. Human Interlock uses durable waiting as described below. A future parallel executor needs atomic attempt transitions, concurrent event ordering, call reservations and cancellation fan-out. Conditional joins need explicit skipped semantics. Loops need bounded iteration identities and lineage. Human Interlock needs persisted single-use decisions and restart-safe resume. None are implemented.
+The scheduler is sequential. C003.10 adds Boolean branch activation and explicitly bounded feedback scopes. A future parallel executor would require atomic attempt transitions, concurrent event ordering, call reservations and cancellation fan-out. See [Conditional execution](CONDITIONAL_EXECUTION.md) for current loop and join semantics.
 
 ## Workspace ownership
 
@@ -85,3 +85,7 @@ The status strip uses run wall time, scheduled and succeeded attempts, requests 
 ## C003.9 generation resolution
 
 The inference service resolves profile, local and connected settings against the selected dialect before sending. Attempts retain the resolution and transmitted body. Connected parameter components validate committed values before producing configuration artifacts. Runtime deadlines and the single sequential slot remain unchanged.
+
+## C003.10
+
+Conditional routes emit one output. Missing connected values make ordinary downstream nodes inactive. Branch Merge accepts exactly one active input. Bounded feedback scopes carry one declared structured artifact, check a Boolean after the body, and stop at the finite limit. Waiting excludes human time from the active budget. See [Conditional execution](CONDITIONAL_EXECUTION.md).

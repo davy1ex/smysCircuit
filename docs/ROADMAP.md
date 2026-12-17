@@ -73,3 +73,7 @@ Interactive component presentation, Node Focus, result comparison, semantic zoom
 ## C003.9 checkpoint
 
 Typed inference controls and Temperature Bench await owner acceptance. C003.10 conditional execution and bounded feedback loops require separate approval. C004 remains outside this checkpoint.
+
+## C003.10
+
+Conditional execution and bounded feedback are implemented for owner review. Brain Gym v2 demonstrates adaptive training with explicit state and finite budgets. C004 requires separate approval.

@@ -53,3 +53,7 @@ Frames are flat and can overlap. Resizing can leave members outside the frame un
 ## C003.9 limits
 
 Provider capabilities are manually selected assumptions and may vary by model or server version. Only declared numeric and Boolean settings can become ports. No automatic capability discovery, parameter sweep, structured output or conditional execution is implemented. Physical trackpad and live LM Studio review remain pending.
+
+## C003.10 limits
+
+Loop bodies are disjoint and sequential. State is one structured JSON value, and loop-dependent partial runs and pins are disabled. The numeric answer check recognizes a limited leading-number syntax. Model evaluation can misjudge reasoning. Native structured output requires a compatible OpenAI-dialect endpoint. Physical trackpad and live provider acceptance remain owner checks.

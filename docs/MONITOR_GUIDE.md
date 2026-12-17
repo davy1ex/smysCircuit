@@ -53,3 +53,7 @@ The status strip separates elapsed time, component progress, inference calls and
 ## Desktop shell
 
 Choose Monitor Mode in the canvas presentation selector. Return to Graph using the same selector. Fullscreen is available beside it. The navigation rail and Operator Dock remain available. Switching presentation preserves the graph, selected node, viewport and execution.
+
+## Feedback scopes
+
+Monitor Mode uses the same canvas and run state. The scope header shows the observed iteration and termination reason. Component metrics distinguish unique nodes from invocations and model calls. Focus scope adjusts the viewport without starting execution.

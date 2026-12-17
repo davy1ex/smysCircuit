@@ -81,3 +81,7 @@ The registry manifest is the source for the Node Library, canvas ports and compo
 Existing source definitions without these fields remain valid. Registration supplies generic port descriptions and marks missing authorship as Unspecified, with a documentation limitation. No workflow migration is required. Authors must replace fallback metadata with accurate descriptions before a new component is accepted. Versions remain the existing manifest versions.
 
 The library renders manifests as lightweight read-only markup. It includes declared parameter ports as configurable and connects them only after explicit selection and exposure. Search uses names, IDs, categories, descriptions, tags and port types. Details show usage, effects and limitations without creating a node. Library preferences and bookmarks are local browser settings.
+
+## C003.10 control metadata
+
+An optional `inputPolicy: 'one-active'` permits a merge to receive only the connected inputs that produced values. The handler must reject more than one active value. Optional output ports use `required: false`. A `loopState` manifest identifies the state boundary for a declared scope. The scheduler retains execution authority. See [Conditional execution](CONDITIONAL_EXECUTION.md).

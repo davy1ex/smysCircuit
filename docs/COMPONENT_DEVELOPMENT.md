@@ -147,3 +147,7 @@ inputs: [{ id: 'text', type: 'text', required: true,
 Register the definition with the existing registry and register any new data types first. The library automatically uses the manifest, including optional parameter ports. It cannot run code or render custom widgets. For older definitions the registry supplies explicitly incomplete documentation and generic port descriptions. Update the source metadata when maintaining those definitions.
 
 Test registration, port compatibility, preview, search and details. Verify default and configurable ports, fallback behavior, effects and limits in the catalog and manual acceptance guide. Use a deterministic execution test for the component and browser tests for user-facing behavior. See [Node catalog](NODE_CATALOG.md) and [acceptance](ACCEPTANCE.md).
+
+## Conditional components
+
+Register any new type and its exact ports in source. A component with `inputPolicy: 'one-active'` receives only available connected inputs and must reject multiple active values. Optional outputs declared with `required: false` may be absent. A component marked `loopState` is reserved for the declared state boundary. Keep control decisions deterministic and declare all capabilities. Test missing values, inactive paths and output validation. See [Conditional execution](CONDITIONAL_EXECUTION.md).

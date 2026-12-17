@@ -3,7 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { ArtifactValue, Attempt, Provider, Run, RunPlan, Authorization, WorkflowRecord, Workflow, RunScope, CircuitNode, Interaction } from '@circuits/contracts';
 import {ComponentError} from '@circuits/component-sdk';
 import type { RegistryPort } from '@circuits/component-sdk';
-import { contextSchema, makeContextDocument, humanActionSchema, runtimeLimitsSchema, DEFAULT_BUDGET } from '@circuits/contracts';
+import { contextSchema, makeContextDocument, humanActionSchema, runtimeLimitsSchema, DEFAULT_BUDGET, dependsOnLoop } from '@circuits/contracts';
 import type { RunRepository } from '../domain/repository.ts';
 import { SafeError, safeMessage } from '../../../shared/errors.ts';
 import type { ProviderGateway } from '../../providers/application/port.ts';
@@ -27,12 +27,6 @@ function remoteEndpoint(endpoint:string) {
 const now = () => new Date().toISOString();
 type Continuation = {order:CircuitNode[]; reused:[string,Attempt][]; replay?:Record<string,ArtifactValue[]>; fingerprints:Record<string,string>; index:number};
 type Snapshot = { workflow: WorkflowRecord; providers: Provider[]; bindings: Record<string,Provider>; plan: RunPlan; authorization: Authorization };
-function hasLoopBoundary(graph:Workflow,id:string,seen=new Set<string>()):boolean {
-  if(seen.has(id)) return false;
-  seen.add(id);
-  return !!graph.loops?.some(l=>l.members.includes(id)) ||
-    graph.edges.filter(e=>e.enabled && e.target===id).some(e=>hasLoopBoundary(graph,e.source,seen));
-}
 function hasHumanBoundary(graph:Workflow,registry:RegistryPort,id:string,seen=new Set<string>()):boolean {
   if(seen.has(id)) return false;
   seen.add(id);
@@ -70,7 +64,7 @@ export class Engine {
     const def=node && this.registry.get(node.type,node.version);
     const run=this.repo.get(runId);
     const attempt=run.attempts.find(a=>a.nodeId===nodeId);
-    if (!def || hasLoopBoundary(workflow.definition,nodeId) || hasLoopBoundary((this.repo.snapshot(runId) as Snapshot).workflow.definition,nodeId) || hasHumanBoundary(workflow.definition,this.registry,nodeId) ||
+    if (!def || dependsOnLoop(workflow.definition,nodeId) || dependsOnLoop((this.repo.snapshot(runId) as Snapshot).workflow.definition,nodeId) || hasHumanBoundary(workflow.definition,this.registry,nodeId) ||
       hasHumanBoundary((this.repo.snapshot(runId) as Snapshot).workflow.definition,this.registry,nodeId) ||
       def.manifest.behavior==='sink' || def.manifest.outputs.length!==1 ||
       run.workflowId!==workflow.id || attempt?.status!=='succeeded' || !attempt.fingerprint ||
@@ -83,7 +77,7 @@ export class Engine {
     const {graph,order:all} = validateGraph(workflow.definition,this.registry,false);
     if(all.some(n=>this.registry.get(n.type,n.version)?.manifest.loopState && !graph.loops?.some(l=>l.stateNode===n.id)))
       throw new SafeError('LOOP','Loop State must belong to a bounded loop',422);
-    if(scope.mode!=='workflow' && hasLoopBoundary(graph,scope.nodeId ?? ''))
+    if(scope.mode!=='workflow' && dependsOnLoop(graph,scope.nodeId ?? ''))
       throw new SafeError('SCOPE','Loop results require a complete workflow run',422);
     const nodes=new Map(all.map(n=>[n.id,n]));
     if (scope.mode!=='workflow' && (!scope.nodeId || !nodes.has(scope.nodeId)))
@@ -95,9 +89,9 @@ export class Engine {
     const hasHumanAncestor=(id:string)=>hasHumanBoundary(graph,this.registry,id);
     const pinned=(id:string)=>{
       const runId=pins[id];
-      if(runId && hasLoopBoundary(graph,id)) throw new SafeError('PIN','Loop results cannot be pinned',422);
+      if(runId && dependsOnLoop(graph,id)) throw new SafeError('PIN','Loop results cannot be pinned',422);
       if (!runId) return false;
-      if (hasHumanAncestor(id) || hasLoopBoundary((this.repo.snapshot(runId) as Snapshot).workflow.definition,id) || hasHumanBoundary((this.repo.snapshot(runId) as Snapshot).workflow.definition,this.registry,id))
+      if (hasHumanAncestor(id) || dependsOnLoop((this.repo.snapshot(runId) as Snapshot).workflow.definition,id) || hasHumanBoundary((this.repo.snapshot(runId) as Snapshot).workflow.definition,this.registry,id))
         throw new SafeError('INPUT','Pins beyond a human interaction cannot authorize a new run',422);
       const a=this.repo.get(runId).attempts.find(a=>a.nodeId===id);
       const n=nodes.get(id), def=n && this.registry.get(n.type,n.version);
@@ -426,6 +420,10 @@ export class Engine {
             this.repo.event(run.id,'loop.terminal',undefined,{loopId:ending.id,iteration:progress.iteration,reason:progress.reason});
             this.repo.save(run);
           } else {
+            // Yield at the boundary so Stop and budget timers can run before
+            // another iteration, including bodies made entirely of pure nodes.
+            await new Promise<void>(resolve=>setImmediate(resolve));
+            check();
             progress.previous=state;progress.iteration++;
             for(const id of ending.members) {
               outputs.delete(id);
@@ -433,7 +431,7 @@ export class Engine {
               run.attempts.push({id:randomUUID(),nodeId:id,label:node.label,component:{type:node.type,version:node.version},
                 loopId:ending.id,iteration:progress.iteration,status:'queued',inputs:{}});
             }
-            this.repo.event(run.id,'loop.iteration',undefined,{loopId:ending.id,iteration:progress.iteration,maxIterations:ending.maxIterations});
+            this.repo.event(run.id,'loop.iteration',undefined,{loopId:ending.id,iteration:progress.iteration,maxIterations:ending.maxIterations,members:ending.members});
             this.repo.save(run);
             index=order.findIndex(n=>ending.members.includes(n.id));
           }
@@ -444,7 +442,7 @@ export class Engine {
         if(loop && !run.loops?.[loop.id]) {
           run.loops ??= {};
           run.loops[loop.id]={iteration:1,maxIterations:loop.maxIterations};
-          this.repo.event(run.id,'loop.iteration',undefined,{loopId:loop.id,iteration:1,maxIterations:loop.maxIterations});
+          this.repo.event(run.id,'loop.iteration',undefined,{loopId:loop.id,iteration:1,maxIterations:loop.maxIterations,members:loop.members});
           this.repo.save(run);
         }
         const def = this.registry.get(n.type,n.version)!;

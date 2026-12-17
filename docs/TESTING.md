@@ -50,3 +50,7 @@ Run `npm run check`, `npm run build` and `npm run test:e2e` with Node 24. To ref
 ## C003.9 verification
 
 Run the standard clean install, check, build and browser suite on Node 24. The [Temperature Bench browser test](../tests/e2e/temperature-bench.spec.ts) covers editing, exposure, execution and comparison. Set CAPTURE_C0039=1 for its screenshots. The [integration test](../tests/integration/circuit.test.ts) captures request evidence with the same variable. All calls use loopback fixtures.
+
+## C003.10 checks
+
+Structured validation, routing, graph boundaries, budgets and iteration recovery are covered by unit and integration tests. The Brain Gym v2 browser test checks genuine retries, historical inspection and exhaustion. Set CAPTURE_C00310=1 for sanitized fixture evidence and screenshots. Run the full standard gates after building.
