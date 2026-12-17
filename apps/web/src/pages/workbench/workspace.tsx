@@ -36,6 +36,7 @@ const examples=[
   ['broken-telephone','Broken Telephone'],
   ['human-interlock',"I Didn't Ask You To"],
   ['brain-gym','Brain Gym'],
+  ['temperature-bench','Temperature Bench'],
   ['intellectual-department','Intellectual Department'],
   ['genesis-machine','Genesis Machine — The Future of Intelligence']
 ] as const;

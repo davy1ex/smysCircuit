@@ -44,3 +44,7 @@ The [browser test](../tests/e2e/interactive-workspace.spec.ts) captures the foll
 These captures demonstrate fixture-backed behavior. Physical trackpad and live-model acceptance remain with the owner.
 
 The [refinement comparison](images/c0038-comparison.png) shows two actual fixture-backed runs with their recorded configurations and inputs. The [Controlled Amnesia comparison](images/c0038-controlled-amnesia-comparison.png) shows two components from one run. The fixture responses are illustrative test data and do not establish model quality.
+
+## C003.9 controls
+
+Number and Boolean edit typed values. Sampling and Inference Settings use the same editors in Focus and the Operator Dock. Focus exposes declared parameter inputs and displays connected sources. Recorded generation can be opened in result comparison.

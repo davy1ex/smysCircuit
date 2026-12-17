@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### C003.9
+
+- Added typed Number, Boolean, Sampling Settings and Inference Settings sources.
+- Added explicit provider dialects, validated generation resolution and historical request evidence.
+- Added opt-in parameter inputs and the portable Temperature Bench demonstration.
+
 ### C003.6 Operator Dock refinement
 
 - Separate operation, result browsing and node inspection into dock tabs.

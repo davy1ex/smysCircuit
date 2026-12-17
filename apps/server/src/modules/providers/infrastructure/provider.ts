@@ -111,11 +111,13 @@ export class Providers implements ProviderGateway {
     const input: ProviderInput = parsed.data;
     if(id==='environment' || input.alias==='environment') throw new SafeError('PROVIDER','Environment profile is read-only',422);
     const endpoint = normalizeEndpoint(input.endpoint);
-    const generationProfile={dialect:input.dialect ?? 'generic',reasoningModel:input.reasoningModel ?? false,
-      generationDefaults:input.generationDefaults ?? {}};
-    try {resolveGeneration({dialect:generationProfile.dialect,reasoningModel:generationProfile.reasoningModel,profile:generationProfile.generationDefaults});}
-    catch(e) {throw new SafeError('GENERATION',e instanceof Error?e.message:'Invalid generation defaults',422);}
     const old = id ? this.row(id) : undefined;
+    const previous=old?generationFor(old):undefined;
+    const generationProfile={dialect:input.dialect ?? previous?.dialect ?? 'generic',
+      reasoningModel:input.reasoningModel ?? previous?.reasoningModel ?? false,
+      generationDefaults:input.generationDefaults ?? previous?.generationDefaults ?? {}};
+    try {resolveGeneration({dialect:generationProfile.dialect,reasoningModel:generationProfile.reasoningModel,profile:generationProfile.generationDefaults,legacyMax:(input.runtimeLimits ?? (old?limitsFor(old):runtimeLimitsSchema.parse({}))).maxOutputTokens});}
+    catch(e) {throw new SafeError('GENERATION',e instanceof Error?e.message:'Invalid generation defaults',422);}
     const keyId = id ?? randomUUID();
     const alreadyTrusted=old?.endpoint===endpoint && this.dto(old).trusted;
     if (!isLoopbackEndpoint(endpoint) && !alreadyTrusted && !input.trustEndpoint)

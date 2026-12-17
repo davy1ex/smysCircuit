@@ -1,6 +1,6 @@
 # Thinking Circuits
 
-A local visual workbench for wiring, running and inspecting explicit LLM workflows. The workspace supports typed connections, ordered context, reusable prompts, scoped execution, pins, streaming inspection, visual Group Frames and portable definitions. Nine editable examples cover inference, explicit inputs, controlled comparisons, human interaction and Intellectual Department. Context Laboratory is available under Diagnostics. Copium Detector remains planned.
+A local visual workbench for wiring, running and inspecting explicit LLM workflows. The workspace supports typed connections, ordered context, reusable prompts, scoped execution, pins, streaming inspection, visual Group Frames and portable definitions. Ten editable examples cover inference, explicit inputs, controlled comparisons, human interaction and Intellectual Department. Context Laboratory is available under Diagnostics. Copium Detector remains planned.
 
 ## Launch
 
@@ -66,3 +66,7 @@ Use Monitor Mode to observe a running circuit on the existing canvas. The [Monit
 ## Interactive workspace
 
 Use the component header arrow for full-screen editing and reading. Browse and compare stored results without starting inference. See the [interactive workspace guide](docs/INTERACTIVE_WORKSPACE.md) for acceptance steps and screenshots.
+
+## Inference controls
+
+Use Temperature Bench from New to explore typed generation settings. See [Inference configuration](docs/INFERENCE_CONFIGURATION.md) for provider compatibility, precedence and manual verification.

@@ -196,3 +196,7 @@ Follow the [interactive workspace acceptance procedure](INTERACTIVE_WORKSPACE.md
 5. Review the [before](images/layout-before.png) and [after](images/layout-after.png) constrained cards, the [wide and tall cards](images/layout-wide-tall.png), and the [historical before](images/layout-before-results.png) and [historical after](images/layout-after-results.png) captures. The Intellectual Department captures show [25%](images/layout-department-25.png), [40%](images/layout-department-40.png), [75%](images/layout-department-75.png), [100%](images/layout-department-100.png), [150%](images/layout-department-150.png) and [200%](images/layout-department-200.png).
 
 Run `npm run build` and `npm run test:e2e -- tests/e2e/layout-regression.spec.ts tests/e2e/expanded-surfaces.spec.ts` for isolated browser verification. Set `CAPTURE_LAYOUT_AFTER=1` for current screenshots. Physical trackpad behavior and owner visual acceptance remain manual checks. Live inference and probes require separate owner authorization.
+
+## C003.9 owner review
+
+Follow the [manual LM Studio procedure](INFERENCE_CONFIGURATION.md#manual-lm-studio-verification). Check direct numeric editing and slider movement, optional port exposure, wire disable and fallback, three side-by-side results and historical generation comparison. Confirm editing never runs inference. Review keyboard and physical trackpad behavior on actual hardware.

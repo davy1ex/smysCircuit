@@ -31,6 +31,8 @@ function ComparisonColumn({result}:{result:ResultRef}) {
     {text!==undefined ? <div className="focus-reading"><Markdown text={text}/></div> : <p>No public text output.</p>}
     {text!==undefined && <div className="viewer-actions"><button onClick={()=>void navigator.clipboard.writeText(text)}>Copy</button>
       <button onClick={()=>downloadText(text)}>Download</button></div>}
+    {result.attempt.generation && <details><summary>Recorded generation</summary>
+      <pre>{JSON.stringify(result.attempt.generation,null,2)}</pre></details>}
     <details><summary>Recorded inputs</summary><RecordedValues values={result.attempt.inputs}/></details>
     <details onToggle={e=>{if(e.currentTarget.open && config===undefined) void load();}}>
       <summary>Recorded configuration</summary>{error && <p role="alert">{error}</p>}

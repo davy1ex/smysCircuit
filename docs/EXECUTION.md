@@ -81,3 +81,7 @@ At run creation the server copies frame metadata into the run record. The canvas
 ## Monitoring evidence
 
 The status strip uses run wall time, scheduled and succeeded attempts, requests started and committed inference outputs. Token totals require reported usage for every started call. Preview text is uncommitted. Monitor Mode consumes existing events and never starts or cancels a run on mode changes.
+
+## C003.9 generation resolution
+
+The inference service resolves profile, local and connected settings against the selected dialect before sending. Attempts retain the resolution and transmitted body. Connected parameter components validate committed values before producing configuration artifacts. Runtime deadlines and the single sequential slot remain unchanged.

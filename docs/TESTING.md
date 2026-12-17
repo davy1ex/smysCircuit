@@ -46,3 +46,7 @@ Run `npm run build` before `npm run test:e2e`. Monitor coverage includes mode pe
 ## C003.8 evidence
 
 Run `npm run check`, `npm run build` and `npm run test:e2e` with Node 24. To refresh the interactive screenshots, run `CAPTURE_C0038=1 npm run test:e2e -- tests/e2e/interactive-workspace.spec.ts`. Tests use isolated loopback fixtures. Live-model and physical trackpad checks are manual and require owner participation.
+
+## C003.9 verification
+
+Run the standard clean install, check, build and browser suite on Node 24. The [Temperature Bench browser test](../tests/e2e/temperature-bench.spec.ts) covers editing, exposure, execution and comparison. Set CAPTURE_C0039=1 for its screenshots. The [integration test](../tests/integration/circuit.test.ts) captures request evidence with the same variable. All calls use loopback fixtures.

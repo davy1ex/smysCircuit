@@ -127,3 +127,18 @@
 .react-flow__handle.type-number,.react-flow__handle.type-boolean,.react-flow__handle.type-generation {
   background:var(--wire-color); border-color:var(--wire-color);
 }
+.generation-editor { width:100%; max-width:540px; box-sizing:border-box; gap:9px; }
+.generation-editor .field-row { display:flex; align-items:center; gap:10px; }
+.generation-editor .field-stack { display:flex; flex-direction:column; gap:5px; }
+.generation-editor .field-row input[type=number] { width:120px; flex:0 0 120px; }
+.generation-editor .field-row select { width:48%; }
+.parameter-exposure { border:1px solid var(--border); border-radius:5px; padding:9px; }
+.parameter-exposure summary { cursor:pointer; color:var(--signal-cyan); }
+.parameter-exposure > small { display:block; margin:7px 0; }
+.parameter-port-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:5px; }
+.parameter-port-list .field-row { display:flex; align-items:center; justify-content:flex-start; gap:7px; }
+.parameter-port-list { grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); max-width:1100px; }
+.typed-number { display:flex; flex-direction:column; gap:4px; }
+.typed-number input { font-family:var(--mono); font-variant-numeric:tabular-nums; }
+.generation-compatibility { border:1px solid var(--border); border-radius:6px; padding:8px 10px; margin:8px 0; }
+.generation-compatibility summary { cursor:pointer; color:var(--signal-cyan); font-size:12px; }

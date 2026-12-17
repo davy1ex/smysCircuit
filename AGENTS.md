@@ -94,3 +94,7 @@ Monitor Mode shares the editor canvas, run state and Operator Dock. Presentation
 ## C003.8 interactive workspace
 
 Node Focus, result navigation and comparison consume the existing graph and run state. See [Interactive workspace](docs/INTERACTIVE_WORKSPACE.md) for source references, extension limits, manual acceptance and fixture evidence. Preserve explicit human actions, private value disclosures, graph geometry and provider authorization. Stop at C003.8 for owner acceptance. C004.1 requires separate approval.
+
+## C003.9 inference controls
+
+Use the shared versioned numeric, Boolean, sampling and inference types. Keep provider dialect selection explicit and generation fields validated through the existing registry and adapter. The legacy output limit remains a ceiling. Parameter inputs are opt-in and use committed artifacts. Preserve local fallbacks, historical evidence and explicit provider authorization. See [Inference configuration](docs/INFERENCE_CONFIGURATION.md). Stop at C003.9 for owner acceptance. C003.10 requires separate approval.

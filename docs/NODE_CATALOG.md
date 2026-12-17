@@ -39,3 +39,14 @@ The `task` and `json` data types exist in the type registry but have no dedicate
 ## C003.8 presentation
 
 All registered components use the shared circuit shell and Node Focus. Supported fields render through the existing editors. Inference previews show actual partial or committed text. Human components reuse the durable interaction controls. See [Interactive workspace](INTERACTIVE_WORKSPACE.md) for examples and extension limits.
+
+## C003.9 sources
+
+| Component | Output | Editing |
+|---|---|---|
+| Number | core.number@1.0.0 | Finite value, optional bounds, step and slider |
+| Boolean | core.boolean@1.0.0 | Explicit toggle |
+| Sampling Settings | core.sampling-config@1.0.0 | Optional sampling fields and numeric input exposure |
+| Inference Settings | core.inference-options@1.0.0 | Token limit, stop, effort and optional typed inputs |
+
+LLM Inference accepts optional sampling and options inputs. See [Inference configuration](INFERENCE_CONFIGURATION.md).

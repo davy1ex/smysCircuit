@@ -25,6 +25,9 @@ export const NodeControls = createContext<{
   reorder:(nodeId:string,edgeId:string,offset:number)=>void;
 }>({ update:()=>{}, resize:()=>{}, inspect:()=>{}, focus:()=>{}, providers:[], bindings:{}, selectProvider:()=>{}, portAction:()=>{}, configs:{},respond:async()=>{},promptLibrary:()=>{},ordered:{},reorder:()=>{} });
 
+function typeLabel(type:string) {
+  return type===NUMBER?'number':type===BOOLEAN?'boolean':type===SAMPLING_CONFIG?'sampling':type===INFERENCE_OPTIONS?'options':type;
+}
 function typeClass(type:string) {
   return type===NUMBER?'type-number':type===BOOLEAN?'type-boolean':
     type===SAMPLING_CONFIG || type===INFERENCE_OPTIONS?'type-generation':'type-'+type;
@@ -80,8 +83,10 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
     if(f.overriddenBy && connected?.[f.overriddenBy] && f.kind!=='sampling' && f.kind!=='inference')
       return <div key={f.key} className="connected-source">{f.label} · {connected[f.overriddenBy]}</div>;
     if(f.kind==='sampling' || f.kind==='inference') return <details key={f.key} className="model-config">
-      <summary>{f.label} · {f.overriddenBy && connected?.[f.overriddenBy] ? 'Connected · local fallback' : generationSummary(config[f.key])}</summary>
-      <GenerationEditor kind={f.kind} value={config[f.key]} onChange={change}/></details>;
+      <summary>{f.label} · {f.overriddenBy && connected?.[f.overriddenBy] ? 'Connected · local fallback' : generationSummary(config[f.key],Object.fromEntries((manifest.parameterPorts ?? []).filter(p=>p.field===f.key && connected?.[p.id]).map(p=>[p.key,connected![p.id]!])))}</summary>
+      <GenerationEditor kind={f.kind} value={config[f.key]} onChange={change}
+        groupConnected={f.overriddenBy?connected?.[f.overriddenBy]:undefined}
+        connected={Object.fromEntries((manifest.parameterPorts ?? []).filter(p=>p.field===f.key && connected?.[p.id]).map(p=>[p.key,connected![p.id]!]))}/></details>;
     if(f.kind==='number' || f.kind==='boolean') return <TypedField key={f.key} node={{...node,config}} field={f} value={config[f.key]} change={change}/>;
     if(f.kind==='documents') return <DocumentsEditor key={f.key} inline value={config[f.key]} onChange={change}/>;
     if(f.kind==='json') return <MessagesEditor key={f.key} inline value={config[f.key]} onChange={change}/>;
@@ -114,10 +119,10 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
         <div className="port-column">{manifest.inputs.map(p=><div className={'port-row input-port '+(connected?.[p.id]?'port-connected':'')} key={p.id}>
           <Handle type="target" position={Position.Left} id={p.id} className={typeClass(p.type)}/>
           <button disabled={data.readOnly} className="port-button nodrag" title={p.id+' · '+p.type} aria-label={'Connect input '+node.label+' '+p.id}
-            onClick={()=>portAction(node.id,p.id,'input')}>{p.id}</button>{p.id!==p.type && <small>{p.type}</small>}
+            onClick={()=>portAction(node.id,p.id,'input')}>{p.id.startsWith('param.')?p.id.slice(6):p.id}</button>{p.id!==p.type && <small>{typeLabel(p.type)}</small>}
         </div>)}</div>
         <div className="port-column outgoing">{manifest.outputs.map(p=><div className={'port-row output-port '+(data.connectedOutputs?.includes(p.id)?'port-connected':'')} key={p.id}>
-          {p.id!==p.type && <small>{p.type}</small>}
+          {p.id!==p.type && <small>{typeLabel(p.type)}</small>}
           <button disabled={data.readOnly} className="port-button nodrag" title={p.id+' · '+p.type} aria-label={'Connect output '+node.label+' '+p.id}
             onClick={()=>portAction(node.id,p.id,'output')}>{p.id}</button>
           <Handle type="source" position={Position.Right} id={p.id} className={typeClass(p.type)}/>
@@ -127,7 +132,9 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
         <div className="card-primary">
           {overview && !data.readOnly && <div className="overview-summary">
             {(stale || earlier || pinned) && <small>{earlier?'Earlier run':stale?'Earlier revision':'Reused'}</small>}
-            {textSource ? String(config[textField?.key ?? ''] ?? '').slice(0,160) || 'Empty editor' :
+            {node.type==='core.number' || node.type==='core.boolean' ? String(config.value) :
+                node.type==='core.sampling' || node.type==='core.inference-settings' ? generationSummary(config.settings,Object.fromEntries((manifest.parameterPorts ?? []).filter(p=>connected?.[p.id]).map(p=>[p.key,connected![p.id]!]))) :
+                textSource ? String(config[textField?.key ?? ''] ?? '').slice(0,160) || 'Empty editor' :
               showResult ? (resultText?.slice(0,160) ?? 'No result yet') :
                 manifest.behavior==='human' ? status.replaceAll('_',' ') : manifest.description}
           </div>}

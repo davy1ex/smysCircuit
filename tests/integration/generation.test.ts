@@ -26,5 +26,11 @@ test('dialect mappings send validated fields and never retry rejected configurat
     await assert.rejects(providers.infer(p,'','task',new AbortController().signal,()=>{},()=>{},()=>{},
       {generation:{...generation,effective:{sampling:{min_p:0.2}}}}),/unsupported/);
     assert.equal(f.requests.length,1);
+    const v=providers.save({alias:'vllm',endpoint:f.endpoint,model:'fixture',stream:false,dialect:'vllm'});
+    const flags=resolveGeneration({dialect:'vllm',connected:{options:{include_stop_str_in_output:false}}});
+    await providers.infer(v,'','task',new AbortController().signal,()=>{},()=>{},()=>{},{generation:flags});
+    assert.equal(f.requests[1]!.body.include_stop_str_in_output,false);
+    const updated=providers.save({alias:'vllm',endpoint:f.endpoint,model:'fixture',stream:false},v.id);
+    assert.equal(updated.dialect,'vllm');
   } finally {store.close();rmSync(dir,{recursive:true,force:true});await f.close();}
 });

@@ -1,0 +1,581 @@
+{
+  "formatVersion": 1,
+  "name": "Temperature Bench",
+  "nodes": [
+    {
+      "id": "task",
+      "type": "core.text",
+      "version": "1.0.0",
+      "label": "Shared task",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 260,
+        "height": 250
+      },
+      "config": {
+        "text": "Design a short scene in which a city must decide whether to preserve a mysterious public signal. Offer two plausible interpretations of the signal, show a concrete consequence of each, and end with an unresolved choice."
+      },
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Shared task",
+          "order": 0
+        }
+      ]
+    },
+    {
+      "id": "system",
+      "type": "core.prompt",
+      "version": "1.0.0",
+      "label": "Shared instructions",
+      "position": {
+        "x": 0,
+        "y": 320
+      },
+      "size": {
+        "width": 260,
+        "height": 220
+      },
+      "config": {
+        "text": "Write a vivid, concise scene. Keep the two interpretations equally plausible. Use specific sensory details."
+      },
+      "operator": []
+    },
+    {
+      "id": "model",
+      "type": "core.provider",
+      "version": "1.0.0",
+      "label": "Shared provider",
+      "position": {
+        "x": 0,
+        "y": 620
+      },
+      "size": {
+        "width": 260,
+        "height": 175
+      },
+      "config": {
+        "profileAlias": "demo-model"
+      },
+      "operator": []
+    },
+    {
+      "id": "number-1",
+      "type": "core.number",
+      "version": "1.0.0",
+      "label": "Temperature 0.1",
+      "position": {
+        "x": 460,
+        "y": 0
+      },
+      "size": {
+        "width": 260,
+        "height": 210
+      },
+      "config": {
+        "value": 0.1,
+        "min": 0,
+        "max": 2,
+        "step": 0.1,
+        "slider": true
+      },
+      "operator": []
+    },
+    {
+      "id": "sampling-1",
+      "type": "core.sampling",
+      "version": "1.0.0",
+      "label": "Sampling 1",
+      "position": {
+        "x": 560,
+        "y": 280
+      },
+      "size": {
+        "width": 300,
+        "height": 230
+      },
+      "config": {
+        "settings": {}
+      },
+      "operator": [],
+      "exposedInputs": [
+        "param.temperature"
+      ]
+    },
+    {
+      "id": "llm-1",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Inference 1",
+      "position": {
+        "x": 560,
+        "y": 580
+      },
+      "size": {
+        "width": 340,
+        "height": 390
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "demo-model",
+        "systemMode": "inline",
+        "systemPrompt": ""
+      },
+      "operator": []
+    },
+    {
+      "id": "viewer-1",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Result 1",
+      "position": {
+        "x": 560,
+        "y": 1040
+      },
+      "size": {
+        "width": 360,
+        "height": 410
+      },
+      "config": {},
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Temperature 0.1",
+          "order": 10
+        }
+      ]
+    },
+    {
+      "id": "number-2",
+      "type": "core.number",
+      "version": "1.0.0",
+      "label": "Temperature 0.5",
+      "position": {
+        "x": 1050,
+        "y": 0
+      },
+      "size": {
+        "width": 260,
+        "height": 210
+      },
+      "config": {
+        "value": 0.5,
+        "min": 0,
+        "max": 2,
+        "step": 0.1,
+        "slider": true
+      },
+      "operator": []
+    },
+    {
+      "id": "sampling-2",
+      "type": "core.sampling",
+      "version": "1.0.0",
+      "label": "Sampling 2",
+      "position": {
+        "x": 1150,
+        "y": 280
+      },
+      "size": {
+        "width": 300,
+        "height": 230
+      },
+      "config": {
+        "settings": {}
+      },
+      "operator": [],
+      "exposedInputs": [
+        "param.temperature"
+      ]
+    },
+    {
+      "id": "llm-2",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Inference 2",
+      "position": {
+        "x": 1150,
+        "y": 580
+      },
+      "size": {
+        "width": 340,
+        "height": 390
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "demo-model",
+        "systemMode": "inline",
+        "systemPrompt": ""
+      },
+      "operator": []
+    },
+    {
+      "id": "viewer-2",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Result 2",
+      "position": {
+        "x": 1150,
+        "y": 1040
+      },
+      "size": {
+        "width": 360,
+        "height": 410
+      },
+      "config": {},
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Temperature 0.5",
+          "order": 20
+        }
+      ]
+    },
+    {
+      "id": "number-3",
+      "type": "core.number",
+      "version": "1.0.0",
+      "label": "Temperature 1.0",
+      "position": {
+        "x": 1640,
+        "y": 0
+      },
+      "size": {
+        "width": 260,
+        "height": 210
+      },
+      "config": {
+        "value": 1.0,
+        "min": 0,
+        "max": 2,
+        "step": 0.1,
+        "slider": true
+      },
+      "operator": []
+    },
+    {
+      "id": "sampling-3",
+      "type": "core.sampling",
+      "version": "1.0.0",
+      "label": "Sampling 3",
+      "position": {
+        "x": 1740,
+        "y": 280
+      },
+      "size": {
+        "width": 300,
+        "height": 230
+      },
+      "config": {
+        "settings": {}
+      },
+      "operator": [],
+      "exposedInputs": [
+        "param.temperature"
+      ]
+    },
+    {
+      "id": "llm-3",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Inference 3",
+      "position": {
+        "x": 1740,
+        "y": 580
+      },
+      "size": {
+        "width": 340,
+        "height": 390
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "demo-model",
+        "systemMode": "inline",
+        "systemPrompt": ""
+      },
+      "operator": []
+    },
+    {
+      "id": "viewer-3",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Result 3",
+      "position": {
+        "x": 1740,
+        "y": 1040
+      },
+      "size": {
+        "width": 360,
+        "height": 410
+      },
+      "config": {},
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Temperature 1.0",
+          "order": 30
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "wire-1",
+      "source": "number-1",
+      "sourcePort": "number",
+      "target": "sampling-1",
+      "targetPort": "param.temperature",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-2",
+      "source": "sampling-1",
+      "sourcePort": "sampling",
+      "target": "llm-1",
+      "targetPort": "sampling",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-3",
+      "source": "task",
+      "sourcePort": "text",
+      "target": "llm-1",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-4",
+      "source": "system",
+      "sourcePort": "text",
+      "target": "llm-1",
+      "targetPort": "system",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-5",
+      "source": "model",
+      "sourcePort": "model",
+      "target": "llm-1",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-6",
+      "source": "llm-1",
+      "sourcePort": "response",
+      "target": "viewer-1",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-7",
+      "source": "number-2",
+      "sourcePort": "number",
+      "target": "sampling-2",
+      "targetPort": "param.temperature",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-8",
+      "source": "sampling-2",
+      "sourcePort": "sampling",
+      "target": "llm-2",
+      "targetPort": "sampling",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-9",
+      "source": "task",
+      "sourcePort": "text",
+      "target": "llm-2",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-10",
+      "source": "system",
+      "sourcePort": "text",
+      "target": "llm-2",
+      "targetPort": "system",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-11",
+      "source": "model",
+      "sourcePort": "model",
+      "target": "llm-2",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-12",
+      "source": "llm-2",
+      "sourcePort": "response",
+      "target": "viewer-2",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-13",
+      "source": "number-3",
+      "sourcePort": "number",
+      "target": "sampling-3",
+      "targetPort": "param.temperature",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-14",
+      "source": "sampling-3",
+      "sourcePort": "sampling",
+      "target": "llm-3",
+      "targetPort": "sampling",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-15",
+      "source": "task",
+      "sourcePort": "text",
+      "target": "llm-3",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-16",
+      "source": "system",
+      "sourcePort": "text",
+      "target": "llm-3",
+      "targetPort": "system",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-17",
+      "source": "model",
+      "sourcePort": "model",
+      "target": "llm-3",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-18",
+      "source": "llm-3",
+      "sourcePort": "response",
+      "target": "viewer-3",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    }
+  ],
+  "groups": [
+    {
+      "id": "shared",
+      "title": "Shared inputs",
+      "position": {
+        "x": -35,
+        "y": -55
+      },
+      "size": {
+        "width": 335,
+        "height": 895
+      },
+      "color": "cyan",
+      "opacity": 0.07,
+      "members": [
+        "task",
+        "system",
+        "model"
+      ]
+    },
+    {
+      "id": "lane-1",
+      "title": "Temperature 0.1",
+      "position": {
+        "x": 430,
+        "y": -55
+      },
+      "size": {
+        "width": 520,
+        "height": 1540
+      },
+      "color": "violet",
+      "opacity": 0.07,
+      "members": [
+        "number-1",
+        "sampling-1",
+        "llm-1",
+        "viewer-1"
+      ]
+    },
+    {
+      "id": "lane-2",
+      "title": "Temperature 0.5",
+      "position": {
+        "x": 1020,
+        "y": -55
+      },
+      "size": {
+        "width": 520,
+        "height": 1540
+      },
+      "color": "amber",
+      "opacity": 0.07,
+      "members": [
+        "number-2",
+        "sampling-2",
+        "llm-2",
+        "viewer-2"
+      ]
+    },
+    {
+      "id": "lane-3",
+      "title": "Temperature 1.0",
+      "position": {
+        "x": 1610,
+        "y": -55
+      },
+      "size": {
+        "width": 520,
+        "height": 1540
+      },
+      "color": "green",
+      "opacity": 0.07,
+      "members": [
+        "number-3",
+        "sampling-3",
+        "llm-3",
+        "viewer-3"
+      ]
+    }
+  ],
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 0.7
+  },
+  "bindings": [
+    {
+      "alias": "demo-model",
+      "kind": "provider",
+      "label": "Shared model provider"
+    }
+  ]
+}

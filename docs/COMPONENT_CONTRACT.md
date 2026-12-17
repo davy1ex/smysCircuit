@@ -65,3 +65,7 @@ Custom registered components using existing field kinds and text artifacts inher
 ## Canvas presentation
 
 The shared [canvas layout contract](COMPONENT_DEVELOPMENT.md#canvas-component-layout) governs core and community cards. Manifest fields and typed ports feed the existing renderer. Expansion opens the shared Node Focus workspace with the same editing and human-action state. Streaming and semantic zoom preserve node geometry and wire endpoints.
+
+## Optional parameter ports
+
+A manifest may declare parameterPorts with stable IDs, field keys and registered types. Nodes expose a subset with exposedInputs. manifestForNode resolves the active ports. Components validate connected values against their own schemas and retain local configuration as fallback.

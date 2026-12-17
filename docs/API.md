@@ -53,3 +53,7 @@ The read-only environment profile accepts optional `CIRCUITS_PROVIDER_REQUEST_DE
 ### Recorded component configuration
 
 `GET /api/runs/:id/nodes/:nodeId/config` returns the node identity, type, version and configuration from the stored run snapshot. Configuration can contain private text. The focused workspace requests it on explicit disclosure.
+
+## Generation profile fields
+
+Provider POST and PUT accept optional dialect, reasoningModel and generationDefaults. Dialect is generic, openai, lm-studio or vllm. Defaults contain optional sampling and options objects. Unsupported settings are rejected. The legacy maximum output token value remains a ceiling. See [Inference configuration](INFERENCE_CONFIGURATION.md).

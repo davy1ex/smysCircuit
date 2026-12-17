@@ -48,3 +48,7 @@ Select the local provider and review per-call limits before starting. Fit the ci
 ## C003.8 interaction take
 
 Record the Hello Intelligence write, run, read, refine and rerun cycle. Compare stored results in Focus. Use Controlled Amnesia for the context comparison, Brain Gym for the human answer and Genesis Machine for monitoring. Capture real outputs and obtain approval before live inference. See [fixture captures](INTERACTIVE_WORKSPACE.md#fixture-evidence).
+
+## C003.9 recording
+
+Open Temperature Bench, select the shared provider and fit the canvas. Record the numeric slider and Sampling Settings exposure. After owner authorization, run the three calls and inspect their requests. Change one value, obtain approval for the next run and compare recorded generation. Fixture captures are linked in [Workflow demos](WORKFLOW_DEMOS.md).

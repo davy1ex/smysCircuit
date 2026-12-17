@@ -164,3 +164,9 @@ The 20 components form five stages. Three independent generators feed three inde
 ## C003.8 acceptance
 
 Use the existing Hello Intelligence, ChatGPT Disassembled, Controlled Amnesia, Intellectual Department, Human Interlock, Brain Gym and Genesis Machine examples for the [interactive acceptance walkthrough](INTERACTIVE_WORKSPACE.md). No additional workflow is required.
+
+## 11 — Temperature Bench
+
+[Portable definition](../examples/workflows/11-temperature-bench.json) · [Canvas](images/c0039-bench.png) · [Number](images/c0039-number.png) · [Sampling](images/c0039-sampling.png) · [Inference](images/c0039-inference.png) · [Comparison](images/c0039-comparison.png) · [Fixture requests](images/c0039-request-evidence.json)
+
+Open the example, select the shared provider and explicitly Run after authorization. Three branches use temperatures 0.1, 0.5 and 1.0 with identical task and system instructions. Edit a Number and repeat to inspect historical evidence. Screenshots use identical deterministic fixture responses and establish interface behavior only. See [Inference configuration](INFERENCE_CONFIGURATION.md).

@@ -40,3 +40,7 @@ A node may include an `operator` array containing `controlId`, `label` and integ
 ## C003.6 optional groups
 
 Version 1 accepts an optional `groups` array. The server rejects duplicate identities, missing or repeated members, invalid colors and dimensions. Frame references do not affect edges or execution. See [the serialized example and validation guide](GROUP_FRAMES.md). Clipboard fragments optionally carry groups and remap their members on paste.
+
+## Optional parameter exposure
+
+A node may carry an exposedInputs array of declared parameter port IDs, such as `["param.temperature"]`. Edges referencing those ports remain ordinary typed edges. Unknown IDs and incompatible connections are rejected. Clipboard and export preserve exposure. Provider mappings and run evidence stay local.

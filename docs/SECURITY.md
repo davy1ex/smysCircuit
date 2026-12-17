@@ -36,3 +36,7 @@ No credential disclosure or network-policy bypass was demonstrated by the review
 Human actions are validated and bound to workflow, run and request identity. Acceptance is single-use and committed with the artifact. Local run data includes plaintext proposals and answers. The portable workflow excludes execution history. Human Interlock controls circuit execution only and provides no OS sandbox or filesystem protection.
 
 Runtime limits are per profile and are included in revision-bound execution evidence. Increasing them can increase resource use and provider costs. The optional token limit is sent only when configured and does not guarantee a monetary ceiling. Request inspection excludes authorization headers. Reasoning deltas are not persisted.
+
+## Generation settings
+
+Generation fields use a strict allowlist. They cannot replace messages, model, credentials or destination. Capability selection is manual. Request and generation evidence may include sensitive stop strings and remains in local run history.

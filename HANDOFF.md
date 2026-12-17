@@ -299,3 +299,33 @@ Review the [interactive workspace guide](docs/INTERACTIVE_WORKSPACE.md) for scre
 Launch with Node 24 using `npm run build && npm start`. Follow the [layout acceptance procedure](docs/ACCEPTANCE.md#c0038-layout-correction). Compare the [historical baseline](docs/images/layout-before-results.png) and [corrected view](docs/images/layout-after-results.png). The [component development guide](docs/COMPONENT_DEVELOPMENT.md#canvas-component-layout) records the shared dimensions and overflow rules.
 
 The correction retains the existing Focus workspace, execution lifecycle and Operator Dock. Review direct expansion on the canvas and the six zoom captures. Owner acceptance and physical trackpad review remain pending. No live inference, push or release tag is included.
+
+# C003.9 — Inference controls
+
+The review checkpoints are `bf84738` for typed primitives, `ffadfba` for provider-aware configuration and `0d73045` for programmable inputs. The final Temperature Bench commit contains the demonstration, documentation and visual refinements. Find its hash with `git log -1 --oneline`.
+
+## Review
+
+Use Node 24 on macOS. Run `npm ci`, `npm run build` and `npm start`. Open [the workbench](http://127.0.0.1:4317), choose **New → Temperature Bench**, and select an existing provider on Shared provider. Editing and opening the example do not call a model. Obtain owner approval for three live calls before Run.
+
+The new sources are Number, Boolean, Sampling Settings and Inference Settings. Their wire types are `core.number@1.0.0`, `core.boolean@1.0.0`, `core.sampling-config@1.0.0` and `core.inference-options@1.0.0`. LLM Inference accepts optional sampling and options inputs. Settings expose declared numeric or Boolean ports in Node Focus. Disabled or disconnected inputs use local fallbacks.
+
+[Inference configuration](docs/INFERENCE_CONFIGURATION.md) contains the provider matrix, precedence, legacy token ceiling, extension contract and manual LM Studio procedure. [Workflow demos](docs/WORKFLOW_DEMOS.md#11--temperature-bench) links the portable JSON, screenshots and request evidence. The [fixture evidence](docs/images/c0039-request-evidence.json) records three actual HTTP bodies and a second run after editing and disabling a wire. The [comparison](docs/images/c0039-comparison.png) shows stored generation values.
+
+## Decisions and limits
+
+Provider dialects are selected manually. Generic compatibility is assumed for the common subset. Model behavior and live LM Studio compatibility remain unverified. The existing output limit is a ceiling for explicit generation settings. The vLLM-only Boolean stop-string option provides a typed Boolean input. Exposure is limited to declared numeric and Boolean fields on the settings components.
+
+C003.10 can reuse the typed primitives and registry contracts. Conditional scheduling, bounded loops, parallel execution and automated sweeps remain unimplemented and require separate approval. Physical trackpad review and owner acceptance remain pending. No live inference, push, publication or tag was performed.
+
+## C003.9 review evidence
+
+[Status](docs/STATUS.md#c0039--owner-review-pending) records the final verification. On macOS with Node 24.24.0, clean offline install, lint, typecheck, 67 unit/integration/architecture tests, production build and all 70 production browser tests passed. The browser command used one allowed retry and needed none. Earlier runs exposed a selector collision and intermittent Chromium startup timeouts. Vite still reports a chunk-size warning.
+
+The fourth commit includes a slider refinement made during final review. Typed values between steps remain visible, and arrow keys use the configured step. The four checkpoints follow the requested split, with final visual refinements in the demonstration checkpoint.
+
+The registered components are Number (`core.number`), Boolean (`core.boolean`), Sampling Settings (`core.sampling`) and Inference Settings (`core.inference-settings`). LLM Inference accepts optional typed sampling and options inputs. The [provider matrix](docs/INFERENCE_CONFIGURATION.md) lists mappings and restrictions. Resolution proceeds from provider defaults through the legacy token limit and profile defaults, local settings, then connected fields. An existing token limit remains a hard ceiling. Exposure uses manifest-declared numeric and Boolean parameter ports in Node Focus.
+
+Review the [Number](docs/images/c0039-number.png), [Sampling Settings](docs/images/c0039-sampling.png), [expanded inference settings](docs/images/c0039-inference.png), [Temperature Bench](docs/images/c0039-bench.png) and [historical comparison](docs/images/c0039-comparison.png). The [portable workflow](examples/workflows/11-temperature-bench.json) and [sanitized HTTP evidence](docs/images/c0039-request-evidence.json) show the three configured temperatures. Fixture outputs are identical by design and do not establish model behavior.
+
+The [inference reference](docs/INFERENCE_CONFIGURATION.md) includes manual LM Studio verification. The linked guides cover component development, protocol, API, execution, security, workflow authoring, operator interaction and recording. C003.10 can build on the typed primitives and registry without changing the existing sequential scheduler. Conditional execution and bounded loops require separate approval.
