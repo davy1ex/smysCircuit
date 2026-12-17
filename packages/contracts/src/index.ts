@@ -5,6 +5,7 @@ export * from './adaptive.ts';
 export * from './data.ts';
 export * from './knowledge.ts';
 export * from './structured.ts';
+export * from './execution-data.ts';
 
 export const valueType = z.enum(['text', 'json', 'task', 'context', 'messages', 'model-ref', 'core.structured-json@1.0.0', 'core.number@1.0.0', 'core.boolean@1.0.0', 'core.sampling-config@1.0.0', 'core.inference-options@1.0.0']);
 export type ValueType = z.infer<typeof valueType>;

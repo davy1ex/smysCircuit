@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Execution data clearing
+
+- Added confirmed, workflow-scoped clearing of run history, generated artifacts and pins while preserving circuit configuration and prompts.
+
 ### Brand assets
 
 - Removed the favicon background and darkened the violet mark for contrast on light tab bars.

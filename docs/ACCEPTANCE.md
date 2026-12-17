@@ -1,5 +1,7 @@
 # Acceptance scope
 
+For clearing generated results while preserving prompts, follow the [execution data clearing review](EXECUTION_DATA_CLEARING.md).
+
 This matrix includes future product gates. Consult [Status](STATUS.md) and [Feature matrix](FEATURE_MATRIX.md) for actual evidence and pending owner review. A passing fixture does not establish live acceptance.
 
 # Acceptance matrix

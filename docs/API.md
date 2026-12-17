@@ -17,6 +17,8 @@ All routes are served by app/server.ts under /api. Browser mutations require an 
 | GET /workflows/:id/provider-bindings | Local alias to provider ID map |
 | PUT /workflows/:id/provider-bindings/:alias | {providerId}, advance revision on change; available during execution |
 | GET /workflows/:id/pins | Node to run ID map |
+| GET /workflows/:id/execution-data | Preview counts, active flag and confirmation token for clearing |
+| DELETE /workflows/:id/execution-data | {confirmation: workflow ID, token}, transactionally clear recorded execution data and pins |
 | PUT /workflows/:id/pins/:nodeId | {runId} to pin, {} to unpin |
 | GET, POST /providers | List safe DTOs or create profile |
 | PUT /providers/:id | Update profile, optional key or removeKey and trustEndpoint |

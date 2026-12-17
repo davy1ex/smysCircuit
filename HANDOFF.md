@@ -475,3 +475,7 @@ Yes. Users can maintain reusable knowledge and independently connect selected se
 Yes, a future Know Thyself workflow can propose structured changes using the existing inference, Adaptive Human Interaction and Human Interlock components. The revision-bound change-set contract is inert. Applying approved changes requires a separately approved write component that validates the exact changes and preserves unrelated sections. This slice contains no profile write component or complete interview.
 
 The [implementation plan](docs/C004_1_PLAN.md) explains the checkpoint boundaries and acceptance mapping. Owner acceptance remains pending. No push, publication or release tag was created.
+
+## Execution data clearing
+
+Open Graph → Workflow actions → Clear execution data… to remove a workflow's recorded results and pins after reviewing the counts. The circuit, prompts, provider settings and saved knowledge remain intact. Clearing requires an idle execution engine and cannot be undone. Review the [manual acceptance steps](docs/EXECUTION_DATA_CLEARING.md). Launch with `npm run build && npm start` under Node 24.

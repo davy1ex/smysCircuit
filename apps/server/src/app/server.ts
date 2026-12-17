@@ -15,6 +15,7 @@ import type { RuntimeClock } from '../modules/providers/infrastructure/runtime-l
 import { validateGraph, migrateWorkflow } from '../modules/workflows/domain/graph.ts';
 import { Engine } from '../modules/execution/application/engine.ts';
 import { SqliteRunRepository } from '../modules/execution/infrastructure/sqlite.ts';
+import { clearExecutionData, previewExecutionData } from '../modules/execution/infrastructure/clear-data.ts';
 import {KnowledgeLibrary} from '../modules/knowledge/infrastructure/library.ts';
 import { PromptLibrary } from '../modules/prompts/infrastructure/library.ts';
 
@@ -107,6 +108,21 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   });
   const params = z.object({ id:z.string() });
   app.get('/api/workflows/:id', async req => workflow(params.parse(req.params).id));
+  app.get('/api/workflows/:id/execution-data', async req => {
+    const id=params.parse(req.params).id;
+    workflow(id);
+    return previewExecutionData(store,id);
+  });
+  app.delete('/api/workflows/:id/execution-data', async req => {
+    const id=params.parse(req.params).id;
+    const {confirmation,token}=z.object({confirmation:z.string(),token:z.string().regex(/^[a-f0-9]{64}$/)}).strict().parse(req.body);
+    workflow(id);
+    if (confirmation!==id) throw new SafeError('CONFIRMATION','Workflow confirmation does not match',422);
+    // Cancellation can mark a run terminal before the engine has finished unwinding.
+    if (engine.busy) throw new SafeError('BUSY','Wait for the execution engine to finish before clearing data',409);
+    clearExecutionData(store,id,token);
+    return {ok:true};
+  });
   app.post('/api/workflows/:id/duplicate', async (req,reply) => {
     const source=workflow(params.parse(req.params).id);
     const {revision,name}=z.object({revision:z.number().int().positive(),name:z.string().min(1).max(200)}).strict().parse(req.body);

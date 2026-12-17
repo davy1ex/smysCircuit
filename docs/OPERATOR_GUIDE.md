@@ -2,6 +2,8 @@
 
 SMYS Circuits operates a saved circuit from the same workspace used to build it. Start with [workflow demos](WORKFLOW_DEMOS.md) or open **Workflows → Examples**. Examples do not run on opening. Configure and bind a trusted provider before an authorized run.
 
+To start with fresh results, use **Graph → Workflow actions → Clear execution data…**. Review the deletion counts before confirming. Prompts and the circuit are preserved. See [clearing execution data](EXECUTION_DATA_CLEARING.md).
+
 ## Workspace surfaces
 
 | Surface | Use |
