@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import {structuredJsonSchema} from './structured.ts';
 
 export const sensitivitySchema = z.enum(['normal','private']);
 export type Sensitivity = z.infer<typeof sensitivitySchema>;
@@ -78,6 +79,7 @@ export function createDataTypeRegistry() {
     ['task','Task','Reserved structured task',z.object({}).catchall(z.json())]
   ] as const) r.register({id:'core.'+wireId,version:'1.0.0',wireId,name,description,schema,serialization:'json',connectionKind:'value',compatibility:'exact'});
   for(const [id,name,description,schema] of [
+    ['core.structured-json','Structured JSON','Bounded JSON with explicit schema validation at producers',structuredJsonSchema],
     ['core.number','Number','Finite numeric value',numberSchema],
     ['core.boolean','Boolean','Explicit true or false',booleanSchema],
     ['core.sampling-config','Sampling configuration','Optional sampling parameters',samplingConfigSchema],

@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import {dialectSchema,generationSchema} from './inference.ts';
 export * from './data.ts';
+export * from './structured.ts';
 
-export const valueType = z.enum(['text', 'json', 'task', 'context', 'messages', 'model-ref', 'core.number@1.0.0', 'core.boolean@1.0.0', 'core.sampling-config@1.0.0', 'core.inference-options@1.0.0']);
+export const valueType = z.enum(['text', 'json', 'task', 'context', 'messages', 'model-ref', 'core.structured-json@1.0.0', 'core.number@1.0.0', 'core.boolean@1.0.0', 'core.sampling-config@1.0.0', 'core.inference-options@1.0.0']);
 export type ValueType = z.infer<typeof valueType>;
 const id = z.string().min(1).max(200);
 export const positionSchema = z.object({ x: z.number().finite(), y: z.number().finite() }).strict();
@@ -97,7 +98,7 @@ export type FailureDiagnostic = {
 };
 export type Attempt = {
   nodeId: string; label?:string; status: NodeStatus; inputs: Record<string, ArtifactValue[]>;
-  request?: Record<string, unknown>; generation?:import('./inference.ts').GenerationResolution; outputs?: Record<string, ArtifactValue>;
+  rawResponse?:string; request?: Record<string, unknown>; generation?:import('./inference.ts').GenerationResolution; outputs?: Record<string, ArtifactValue>;
   error?: string; diagnostic?: FailureDiagnostic; partial?: string; firstContentAt?: string; usage?: Record<string, number>; startedAt?: string; endedAt?: string;
   interaction?: Interaction; fingerprint?: string; pinnedFrom?: {runId:string; artifactId:string};
   component?: {type:string;version:string}; provider?: Provider;

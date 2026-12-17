@@ -333,10 +333,11 @@ export class Engine {
     }
   }
   private async commitValues(run:Run,n:CircuitNode,attempt:Attempt,ports:import('@circuits/contracts').Port[],result:Record<string,ArtifactValue>) {
-    if(Object.keys(result).length!==ports.length) throw new SafeError('OUTPUT','Invalid component output');
+    if(Object.keys(result).some(id=>!ports.some(p=>p.id===id))) throw new SafeError('OUTPUT','Invalid component output');
     const committed:Record<string,ArtifactValue>={};
     for(const p of ports) {
       const value=result[p.id];
+      if(!value && p.required===false) continue;
       if(!value || value.type!==p.type || !this.registry.types.validate(p.type,value.value)) throw new SafeError('OUTPUT','Invalid component output type');
       if(Buffer.byteLength(JSON.stringify(value.value) ?? '')>262144) throw new SafeError('LIMIT','Component output exceeds 256 KiB');
       if(p.type==='context') for(const doc of contextSchema.parse(value.value)) {
@@ -426,7 +427,7 @@ export class Engine {
             buffered = ''; last = Date.now(); eventCount++; this.repo.save(run);
           };
           try {
-            return await this.providers.infer(profile,req.system,req.input,signal,
+            const response=await this.providers.infer(profile,req.system,req.input,signal,
               s => {
                 if (attempt.status!=='running' || run.status!=='running') return;
                 if (!attempt.firstContentAt) { attempt.firstContentAt=now(); this.repo.event(run.id,'response.first-content',n.id,{}); }
@@ -441,7 +442,9 @@ export class Engine {
                 if (signal.aborted) throw new SafeError('CANCELLED','Cancelled');
                 run.calls++; attempt.request = payload; attempt.provider=profile; this.repo.save(run);
                 this.repo.event(run.id,'request.sent',n.id,{ payload, runtimeLimits:profile.runtimeLimits });
-              }, {context:req.context,memory:req.memory,generation:attempt.generation});
+              }, {context:req.context,memory:req.memory,generation:attempt.generation,structured:req.structured});
+            if(req.structured) { attempt.rawResponse=response; this.repo.save(run); }
+            return response;
           } finally { flush(); }
         }} : {};
         const ctx={nodeId:n.id,config:n.config,inputs:attempt.inputs,signal,services};

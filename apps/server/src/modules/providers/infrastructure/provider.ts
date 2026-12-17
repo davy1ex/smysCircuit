@@ -4,7 +4,7 @@ import { BlockList, isIP } from 'node:net';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { z } from 'zod';
-import type { Provider, ProviderInput, ExplicitMessage, Context, RuntimeLimits, FailureDiagnostic, GenerationResolution } from '@circuits/contracts';
+import type { Provider, ProviderInput, ExplicitMessage, Context, RuntimeLimits, FailureDiagnostic, GenerationResolution, JsonShape } from '@circuits/contracts';
 import { providerInputSchema, buildChatPayload, runtimeLimitsSchema, dialectSchema, generationSchema, resolveGeneration } from '@circuits/contracts';
 import { abortable, CallLimits } from './runtime-limits.ts';
 import type { RuntimeClock } from './runtime-limits.ts';
@@ -139,7 +139,7 @@ export class Providers implements ProviderGateway {
     return this.dto(this.row(keyId));
   }
   async infer(profile: Provider, system: string, input: string, signal: AbortSignal,
-    onDelta: (s: string) => void, onUsage: (u: Record<string,number>) => void, onSend: (payload: Record<string,unknown>) => void, extra?:{context?:Context;memory?:ExplicitMessage[];generation?:GenerationResolution}): Promise<string> {
+    onDelta: (s: string) => void, onUsage: (u: Record<string,number>) => void, onSend: (payload: Record<string,unknown>) => void, extra?:{context?:Context;memory?:ExplicitMessage[];generation?:GenerationResolution;structured?:{schema:JsonShape;mode:'local'|'native'}}): Promise<string> {
     const row = this.row(profile.id);
     this.requireTrust(this.dto(row));
     if (row.revision !== profile.revision) throw new SafeError('STALE', 'Provider changed since approval', 409);
@@ -150,7 +150,11 @@ export class Providers implements ProviderGateway {
       generation=resolveGeneration({dialect:gp.dialect,reasoningModel:gp.reasoningModel,legacyMax:limits.maxOutputTokens,
         profile:gp.generationDefaults,connected:extra?.generation?.effective});
     } catch(e) {throw new SafeError('GENERATION',e instanceof Error?e.message:'Invalid generation settings',422);}
-    const payload = buildChatPayload({model:row.model,stream:!!row.stream,system,input,context:extra?.context,memory:extra?.memory,apiFields:generation.apiFields});
+    if(extra?.structured?.mode==='native' && gp.dialect!=='openai') throw new SafeError('STRUCTURED','Native schema output requires the OpenAI dialect',422);
+    const structured=extra?.structured;
+    const instructions=structured?.mode==='local' ? '\nReturn only JSON matching this schema. Do not use Markdown fences.\n'+JSON.stringify(structured.schema) : '';
+    const payload = buildChatPayload({model:row.model,stream:!!row.stream,system:system+instructions,input,context:extra?.context,memory:extra?.memory,apiFields:generation.apiFields});
+    if(structured?.mode==='native') Object.assign(payload,{response_format:{type:'json_schema',json_schema:{name:'circuit_result',strict:true,schema:structured.schema}}});
     const body = JSON.stringify(payload);
     if (Buffer.byteLength(body) > 262144) throw new SafeError('LIMIT', 'Request exceeds 256 KiB', 422);
     const url = new URL(row.endpoint + '/chat/completions');
