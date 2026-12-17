@@ -15,7 +15,7 @@ test('artificial conscience isolates connected principles across fresh runs and 
     {section:'Goals',content:'GOAL_SENTINEL Save for travel.',kind:'goal',evidence:'Save for travel.'},
     {section:'Constraints',content:'CONSTRAINT_SENTINEL Monthly budget is fixed.',kind:'fact',evidence:'Monthly budget is fixed.'}
   ]};
-  const f=await fixture('json',[JSON.stringify(interview)]);
+  const f=await fixture('json',[JSON.stringify(interview),'Bias report','Logic report','Value report PRINCIPLE_SENTINEL','Assessment PRINCIPLE_SENTINEL','Bias report','Logic report','Value report','Assessment']);
   await server.app.listen({host:'127.0.0.1',port:0});
   const base='http://127.0.0.1:'+(server.app.server.address() as AddressInfo).port;
   async function req<T>(path:string,method='GET',body?:unknown,status=200):Promise<T> {
@@ -71,6 +71,7 @@ test('artificial conscience isolates connected principles across fresh runs and 
     const connected=await wait((await start(current)).id);
     const requests1=f.requests.slice(before).map(q=>q.body);
     assert.equal(requests1.length,4);
+    assert.match(JSON.stringify(requests1[3]),/PRINCIPLE_SENTINEL/);
     const roleNames:Record<string,string>={'Logic Auditor':'аудитор логики','Bias Detector':'детектор самообмана','Value Auditor':'аудитор принципов'};
     const byRole=(requests:Record<string,unknown>[],role:string)=>requests.find(q=>JSON.stringify(q).includes('Ты — '+roleNames[role]))!;
     const logic=byRole(requests1,'Logic Auditor'),bias=byRole(requests1,'Bias Detector'),values=byRole(requests1,'Value Auditor');
@@ -94,6 +95,7 @@ test('artificial conscience isolates connected principles across fresh runs and 
     assert.ok(requests2.every(q=>!JSON.stringify(q).includes('PRINCIPLE_SENTINEL')));
     assert.match(JSON.stringify(byRole(requests2,'Value Auditor')),/GOAL_SENTINEL/);
     for(const role of ['Logic Auditor','Bias Detector']) assert.deepEqual(byRole(requests1,role),byRole(requests2,role));
+    assert.deepEqual(current.definition.nodes,disconnected.definition.nodes);
     for(const id of ['decision','facts','justification','provider','logic-prompt','bias-prompt','values-prompt','synthesis-prompt'])
       assert.deepEqual(current.definition.nodes.find(n=>n.id===id),disconnected.definition.nodes.find(n=>n.id===id));
     assert.ok(connected.attempts.find(a=>a.nodeId==='synthesis')?.outputs);
