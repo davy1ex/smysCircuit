@@ -14,6 +14,16 @@ SMYS Circuits is a local-first visual workspace for building, inspecting and exe
 
 ![Intellectual Department in the circuit editor](docs/images/shell/grouped.png)
 
+## Contents
+
+- [What can you build?](#what-can-you-build)
+- [Quick Start](#quick-start)
+- [Example circuits](#example-circuits)
+- [Workspace and architecture](#workspace-and-architecture)
+- [Project status](#project-status)
+- [Contributing](#contributing)
+- [Security and license](#security-and-license)
+
 ## What can you build?
 
 - Programmable conversations and multi-model discussions
