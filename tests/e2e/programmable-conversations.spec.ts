@@ -53,7 +53,10 @@ async function start(view:Locator,request:APIRequestContext) {
 async function send(view:Locator,text:string,recipients:string[]) {
   const human=view.getByRole('region',{name:'Human interaction'});
   await human.getByRole('textbox',{name:'Message'}).fill(text);
-  for(const name of recipients) await human.getByRole('checkbox',{name,exact:true}).check();
+  for(const checkbox of await human.getByRole('checkbox').all()) {
+    const name=await checkbox.evaluate(el=>el.parentElement?.textContent?.trim() ?? '');
+    await checkbox.setChecked(recipients.includes(name));
+  }
   await human.getByRole('button',{name:'Send',exact:true}).click();
 }
 
@@ -98,6 +101,7 @@ test('programmable conversation templates, real fixture streams and inspection',
     await expect(view.getByRole('status')).toContainText('waiting for human');
     expect((await latest(request)).run?.id).toBe(run.id);
     expect(f.requests).toHaveLength(callsBeforeSwitch);
+    await view.getByText('Session actions').click();
     await view.getByRole('button',{name:'End session'}).click();
     await waitFor(request,run.id,'succeeded');
     await view.getByRole('button',{name:'Back to graph'}).click();
@@ -126,6 +130,7 @@ test('programmable conversation templates, real fixture streams and inspection',
     await shot(page,'11-memory-disconnected');
     await inspection.getByRole('button',{name:'Close expanded view'}).click();
     view=await conversation(editor,page);
+    await view.getByText('Session actions').click();
     await view.getByRole('button',{name:'End session'}).click();await waitFor(request,run.id,'succeeded');
     await view.getByRole('button',{name:'Back to graph'}).click();
 
@@ -146,7 +151,7 @@ test('programmable conversation templates, real fixture streams and inspection',
     expect(f.requests).toHaveLength(before+1);
     expect(JSON.stringify(f.requests.at(-1)!.body)).toContain('CRITIC_ONLY_SENTINEL');
     await expect(view.getByRole('textbox',{name:'Message'})).toHaveValue('');
-    await expect(view.locator('[data-participant="engineer"]')).toContainText('Not addressed this turn');
+    await expect(view.getByRole('region',{name:'Round 2'}).locator('[data-participant="engineer"]')).toContainText('Not addressed');
     await shot(page,'05-selected-recipient');
     await view.getByRole('button',{name:'Back to graph'}).click();
 
@@ -160,6 +165,7 @@ test('programmable conversation templates, real fixture streams and inspection',
     await shot(page,'12-provider-request-isolation');
     await modelFocus.getByRole('button',{name:'Close expanded view'}).click();
     view=await conversation(editor,page);
+    await view.getByText('Session actions').click();
     await view.getByRole('button',{name:'End session'}).click();await waitFor(request,run.id,'succeeded');
     await view.getByRole('button',{name:'Back to graph'}).click();
     await page.setViewportSize({width:1280,height:800});

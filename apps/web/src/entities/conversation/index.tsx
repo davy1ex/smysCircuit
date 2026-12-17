@@ -35,7 +35,7 @@ export function ConversationView({graph,run,viewer,locate}:{graph:Workflow;run?:
     const human=state?.participants.find(p=>p.id===e.sender)?.kind==='human';
     return <article key={e.id} className={'conversation-message '+(human?'from-human':'from-model')}
       style={{'--participant-color':human?'#aabeca':color(e.sender)} as React.CSSProperties}>
-      <header><strong>{name(e.sender)}</strong>{!human && <small>Completed</small>}
+      <header><strong>{name(e.sender)}</strong><small>{human?'To '+e.recipients.map(name).join(', '):'Completed · To '+(e.recipients.map(name).join(', ') || 'nobody')}</small>
         {!human && actions(e.content,name(e.sender),e.source.nodeId)}</header>
       <div className="conversation-reading"><Markdown text={e.content}/></div>
     </article>;
@@ -56,6 +56,11 @@ export function ConversationView({graph,run,viewer,locate}:{graph:Workflow;run?:
       <strong className="conversation-speaker">{name(String(participant ?? a.label ?? a.nodeId))} · Generating</strong>
       {streamCard(a,name(String(participant ?? a.label ?? a.nodeId)))}</div>;
   });
+  const loop=Object.values(run?.loops ?? {})[0];
+  const sessionInfo=!panels && participants.length>1 && <div className="conversation-participants">
+    {participants.map(p=><span key={p.id} style={{'--participant-color':color(p.id)} as React.CSSProperties}>{p.name}</span>)}
+    {loop && <small>Round {loop.iteration} / {loop.maxIterations}</small>}
+  </div>;
   const content=panels ? <div className="conversation-rounds" style={{'--participant-count':participants.length} as React.CSSProperties}>
     {rounds.map(round=><section className="conversation-round" key={round.turn} aria-label={'Round '+round.turn}>
       <h3>Round {String(round.turn).padStart(2,'0')}</h3>
@@ -85,8 +90,10 @@ export function ConversationView({graph,run,viewer,locate}:{graph:Workflow;run?:
     {snapshotError && <p role="alert">{snapshotError}</p>}
     {run && !recorded && !snapshotError && <p>Loading recorded conversation…</p>}
     <p className="conversation-status" role="status">{run ? run.status.replaceAll('_',' ')+' · '+run.calls+' model calls' : 'Ready'}</p>
-    {privateState ? <details><summary>Private conversation · reveal</summary>{content}</details> : content}
+    {privateState ? <details><summary>Private conversation · reveal</summary>{sessionInfo}{content}</details> : <>{sessionInfo}{content}</>}
     {state?.ended && <p>Session ended by the operator.</p>}
+    {run?.status==='cancelled' && <p>Session stopped.</p>}
+    {run?.status==='failed' && <p className="status-error">Session failed.{run.error?' '+run.error:''}</p>}
     {run?.loops && Object.values(run.loops).some(l=>l.reason==='iteration_limit') && <p>Configured round limit reached.</p>}
     {run?.status==='succeeded' && !state?.ended && run.loops && Object.values(run.loops).some(l=>l.reason==='condition') &&
       <p className="conversation-status">Configured stop condition met.</p>}

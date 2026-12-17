@@ -46,6 +46,4 @@ export function conversationProjection(graph:Workflow,run:Run|undefined,viewer:s
   });
   return {state,privateState,rounds,participants,attempts,ancestors};
 }
-export function participantColor(index:number) {
-  return ['#52d7e5','#f1a3ab','#bca5ff','#e5b675','#83cfaa','#89b8ee'][index%6] ?? '#52d7e5';
-}
+export {participantColor} from '../../shared/participant-color.ts';

@@ -11,18 +11,19 @@ import {RecordedValues} from './values.tsx';
 import {ResultNavigator,ResultComparison} from './history.tsx';
 import {PromptLibraryDialog} from '../../shared/prompt-library/index.tsx';
 
-export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,update,rename,selectProvider,exposeParameters,respond,pending,readOnly,onClose,start,canRun,loopRestricted,initialTarget,startWorkflow,stopWorkflow,canStartWorkflow,canStopWorkflow}:{
+export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,update,rename,selectProvider,exposeParameters,respond,pending,readOnly,onClose,start,canRun,loopRestricted,initialTarget,startWorkflow,stopWorkflow,canStartWorkflow,canStopWorkflow,conversationSession,selectConversationSession,locate}:{
   node:CircuitNode;manifest:Manifest;graph:Workflow;run?:Run;runs:Run[];providers:Provider[];bindings:Record<string,string>;
   update:(id:string,config:Record<string,unknown>)=>void;selectProvider:(id:string,key:string,provider:string)=>void;
   rename:(id:string,label:string)=>void;exposeParameters:(id:string,ports:string[])=>void;
   respond:(interaction:Interaction,action:HumanAction)=>Promise<void>;pending?:Interaction;readOnly:boolean;
   onClose:()=>void;start:(scope:RunScope)=>void;canRun:boolean;loopRestricted?:boolean;initialTarget?:FocusTarget;
-  startWorkflow:()=>void;stopWorkflow:()=>void;canStartWorkflow:boolean;canStopWorkflow:boolean
+  startWorkflow:()=>void;stopWorkflow:()=>void;canStartWorkflow:boolean;canStopWorkflow:boolean;
+  conversationSession?:string;selectConversationSession:(id:string)=>void;locate:(id:string)=>void
 }) {
   const configPane=useRef<HTMLElement>(null);
   const outputPane=useRef<HTMLElement>(null);
   const humanPane=useRef<HTMLDivElement>(null);
-  const [selectedRun,setSelectedRun]=useState(run?.id);
+  const [selectedRun,setSelectedRun]=useState(conversationSession ?? run?.id);
   const [follow,setFollow]=useState(false);
   const [selectedAttempt,setSelectedAttempt]=useState<string>();
   const [compare,setCompare]=useState(false);
@@ -65,25 +66,54 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
       setSnapshot({runId:viewed.id,config:result.config});setError('');
     } catch(e) {setError(message(e));}
   }
+  const scrollRef=useRef<HTMLDivElement>(null);
+  const scrollContent=useRef<HTMLDivElement>(null);
+  const following=useRef(true);
+  const [jumpVisible,setJumpVisible]=useState(false);
+  const conversationRun=follow ? runs[0] ?? run : viewed ?? run;
+  useEffect(()=>{
+    if(manifest.renderer!=='conversation') return;
+    following.current=true;setJumpVisible(false);
+    const el=scrollRef.current, content=scrollContent.current;
+    if(!el || !content) return;
+    const observer=new ResizeObserver(()=>{if(following.current) el.scrollTop=el.scrollHeight;});
+    observer.observe(content);
+    return ()=>observer.disconnect();
+  },[manifest.renderer,conversationRun?.id]);
+  useEffect(()=>{
+    if(follow && conversationRun?.id) selectConversationSession(conversationRun.id);
+  },[follow,conversationRun?.id,selectConversationSession]);
   if(manifest.renderer==='conversation') {
-    const conversationRun=follow ? runs[0] ?? run : viewed ?? run;
     const currentPending=pending && pending.runId===conversationRun?.id ? pending : undefined;
-    return <SurfaceDialog title={node.label+' · Conversation'} fullScreen onClose={onClose}>
+    return <section className="conversation-surface" role="dialog" aria-modal="false" aria-label={node.label+' · Conversation'}>
       <div className="conversation-workspace">
-        <div className="conversation-toolbar">
+        <header className="conversation-toolbar">
           <button onClick={onClose}>Back to graph</button>
-          <label>Session <select aria-label="Conversation session" value={conversationRun?.id ?? ''} onChange={e=>{setFollow(false);setSelectedRun(e.target.value);}}>
+          <h2>{node.label==='Conversation Viewer'?'Conversation':node.label}</h2>
+          <label>Session <select aria-label="Conversation session" value={conversationRun?.id ?? ''} onChange={e=>{
+            setFollow(false);setSelectedRun(e.target.value);selectConversationSession(e.target.value);
+          }}>
             <option value="" disabled>No session</option>
             {runs.map(r=><option key={r.id} value={r.id}>{new Date(r.startedAt).toLocaleString()} · {r.status.replaceAll('_',' ')}</option>)}
           </select></label>
-          <button disabled={!canStartWorkflow || readOnly} onClick={()=>{setFollow(true);startWorkflow();}}>Run workflow</button>
-          <button disabled={!canStopWorkflow} onClick={stopWorkflow}>Stop run</button>
+          <button className="primary" disabled={!canStartWorkflow || readOnly} onClick={()=>{setFollow(true);startWorkflow();}}>Run workflow</button>
+          {canStopWorkflow && <button className="stop" onClick={stopWorkflow}>Stop run</button>}
+        </header>
+        <div className="conversation-scroll-wrap">
+          <div className="conversation-scroll" ref={scrollRef} onScroll={e=>{
+            const el=e.currentTarget;
+            following.current=el.scrollHeight-el.scrollTop-el.clientHeight<80;
+            setJumpVisible(!following.current);
+          }}><div ref={scrollContent}><ConversationView graph={graph} run={conversationRun} viewer={node.id} locate={locate}/></div></div>
+          {jumpVisible && <button className="jump-latest" onClick={()=>{
+            following.current=true;setJumpVisible(false);
+            if(scrollRef.current) scrollRef.current.scrollTop=scrollRef.current.scrollHeight;
+          }}>Jump to latest ↓</button>}
         </div>
-        <div className="conversation-scroll"><ConversationView graph={graph} run={conversationRun} viewer={node.id}/></div>
         {currentPending && <div className="conversation-compose"><HumanInteraction key={currentPending.id} interaction={currentPending} focused
           onAction={a=>respond(currentPending,a)}/></div>}
       </div>
-    </SurfaceDialog>;
+    </section>;
   }
 
   return <SurfaceDialog title={node.label+' · Node Focus'} fullScreen onClose={()=>library?setLibrary(false):onClose()}>

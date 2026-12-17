@@ -1,7 +1,8 @@
-import {createContext,useContext,useEffect,useState} from 'react';
+import {createContext,useContext,useEffect,useRef,useState} from 'react';
 import type {HumanAction,Interaction,InteractionSpec,ProfileProposal} from '@circuits/contracts';
 import {SurfaceDialog,TextAreaField} from '../../shared/text-editor/index.tsx';
 import {Markdown} from '../../shared/markdown/index.tsx';
+import {participantColor} from '../../shared/participant-color.ts';
 
 const Drafts=createContext<{values:Record<string,string>;set:(id:string,value:string)=>void}>({values:{},set:()=>{}});
 export function HumanDraftProvider({children}:{children:React.ReactNode}) {
@@ -67,6 +68,11 @@ function LegacyHumanInteraction({interaction,history=[],onAction,renderOriginal,
 type HumanProps={interaction:Interaction;history?:Interaction[];onAction:(a:HumanAction)=>Promise<void>;renderOriginal?:(text:string)=>React.ReactNode;focused?:boolean;inline?:boolean};
 export function HumanInteraction(props:HumanProps) {
   if(props.interaction.request.profileReview) return <ProfileReviewInteraction {...props} proposal={props.interaction.request.profileReview}/>;
+  const spec=props.interaction.request.specification;
+  if(spec?.presentation==='conversation' && spec.fields.length===2 &&
+    spec.fields.some(f=>f.id==='text' && !f.options) && spec.fields.some(f=>f.id==='recipients' && f.options) &&
+    spec.actions.some(a=>a.id==='send') && spec.actions.every(a=>a.id==='send' || a.id==='end'))
+    return <ConversationComposer {...props} spec={spec}/>;
   return props.interaction.request.specification
     ? <AdaptiveHumanInteraction {...props} spec={props.interaction.request.specification}/>
     : <LegacyHumanInteraction {...props}/>;
@@ -162,5 +168,59 @@ function AdaptiveHumanInteraction({interaction,spec,history=[],onAction,focused=
       {spec.showCancel!==false && <button disabled={sending} onClick={()=>void send({action:'cancel'})}>Cancel run</button>}
     </div>
     {error && <p role="alert" className="status-error">{error}</p>}
+  </section>;
+}
+
+function ConversationComposer({interaction,spec,onAction}:HumanProps & {spec:InteractionSpec}) {
+  const drafts=useContext(Drafts);
+  const textKey=interaction.id+'/conversation-text';
+  const selectionKey=interaction.runId+'/'+interaction.nodeId+'/recipients';
+  const options=spec.fields.find(f=>f.id==='recipients')!.options!;
+  const sendAction=spec.actions.find(a=>a.id==='send')!;
+  const endAction=spec.actions.find(a=>a.id==='end');
+  const [sending,setSending]=useState(false),[error,setError]=useState('');
+  const lock=useRef(false);
+  let selected=options.map(o=>o.id);
+  if(drafts.values[selectionKey]!==undefined) try {
+    const saved:unknown=JSON.parse(drafts.values[selectionKey]!);
+    if(Array.isArray(saved)) selected=options.filter(o=>saved.includes(o.id)).map(o=>o.id);
+  } catch {/* Use the available recipients. */}
+  const value=drafts.values[textKey] ?? '';
+  const selection=(ids:string[])=>drafts.set(selectionKey,JSON.stringify(ids));
+  async function submit(id:'send'|'end') {
+    if(lock.current || id==='send' && (!sendAction.enabled || !value.trim() || !selected.length)) return;
+    if(id==='end' && !endAction?.enabled) return;
+    lock.current=true;setSending(true);setError('');
+    try {
+      await onAction({action:'choose',id,values:id==='send'?{text:value,recipients:JSON.stringify(selected)}:{}});
+      if(id==='send') drafts.set(textKey,'');
+    } catch(e) {setError(e instanceof Error?e.message:'Action failed');}
+    finally {lock.current=false;setSending(false);}
+  }
+  return <section className="conversation-composer" aria-label="Human interaction">
+    {options.length>1 && <div className="recipient-chips" aria-label="Recipients">
+      <span>Send to</span>
+      <button className="recipient-all" disabled={sending} onClick={()=>selection(options.map(o=>o.id))}>All</button>
+      {options.map((o,i)=><label key={o.id} className={'recipient-chip '+(selected.includes(o.id)?'selected':'')}
+        style={{'--participant-color':participantColor(i)} as React.CSSProperties}>
+        <input type="checkbox" checked={selected.includes(o.id)} disabled={sending} onChange={e=>
+          selection(e.target.checked?[...selected,o.id]:selected.filter(id=>id!==o.id))}/>{o.label}
+      </label>)}
+      <small>{selected.length} recipient{selected.length===1?'':'s'}</small>
+    </div>}
+    <div className="composer-input">
+      <textarea aria-label={spec.fields.find(f=>f.id==='text')!.label} placeholder={spec.fields.find(f=>f.id==='text')!.placeholder ?? 'Write a message…'}
+        value={value} maxLength={spec.fields.find(f=>f.id==='text')!.maxLength} rows={2}
+        onChange={e=>drafts.set(textKey,e.target.value)} onKeyDown={e=>{
+          if(e.key==='Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode!==229) {
+            e.preventDefault();if(!e.repeat) void submit('send');
+          }
+        }}/>
+      <button className="human-primary" disabled={sending || !sendAction.enabled || !value.trim() || !selected.length}
+        onClick={()=>void submit('send')}>Send</button>
+    </div>
+    {endAction && <details className="composer-menu"><summary>Session actions</summary>
+      <button disabled={sending || !endAction.enabled} onClick={()=>void submit('end')}>{endAction.label}</button></details>}
+    {error && <p role="alert">{error}</p>}
   </section>;
 }

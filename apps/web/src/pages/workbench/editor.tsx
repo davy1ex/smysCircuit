@@ -88,6 +88,10 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   const [selected,setSelected] = useState<string>();
   selectedRef.current=selected;
   const [focusId,setFocusId]=useState<string>();
+  const [conversationSessions,setConversationSessions]=useState<Record<string,string>>({});
+  const selectConversationSession=useCallback((id:string)=>{
+    if(focusId) setConversationSessions(old=>old[focusId]===id?old:{...old,[focusId]:id});
+  },[focusId]);
   const [focusTarget,setFocusTarget]=useState<FocusTarget>();
   const openFocus=useCallback((id:string,target?:FocusTarget)=>{setFocusTarget(target);setFocusId(id);},[]);
   useEffect(()=>{if(!active) setFocusId(undefined);},[active]);
@@ -1216,6 +1220,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
       return n && m ? <NodeFocus key={n.id} initialTarget={focusTarget} node={n} manifest={m} graph={graph} run={run} runs={runs} providers={providers} bindings={bindings}
         rename={(id,label)=>edit(g=>({...g,nodes:g.nodes.map(x=>x.id===id?{...x,label}:x)}))}
         update={update} selectProvider={selectProvider} exposeParameters={exposeParameters} respond={respond} pending={pending} readOnly={monitor}
+        conversationSession={conversationSessions[n.id]} selectConversationSession={selectConversationSession}
+        locate={id=>{setFocusId(undefined);navigateNode(id);}}
         onClose={()=>setFocusId(undefined)} start={scope=>{setFocusId(undefined);void start(scope);}}
         startWorkflow={()=>void start()} stopWorkflow={()=>void stop()} canStartWorkflow={!busy && !activeRun && !probing}
         canStopWorkflow={activeRun?.workflowId===initial.id}
