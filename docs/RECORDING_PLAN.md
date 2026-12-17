@@ -66,3 +66,7 @@ Open Brain Gym v2, focus the feedback scope and run with an owner-approved provi
 ## C003.10.1 recording
 
 Show the current task in the Operator Dock, submit an incorrect answer, request a hint, change language, and inspect the resulting counters. Then open Adaptive Interview and record a correction. Fixture screenshots are labeled in the [acceptance guide](ACCEPTANCE.md#c003101-adaptive-interaction). Live calls require owner authorization.
+
+## C003.10.2 graph review
+
+Record the complete Brain Gym overview, focus a region, then locate the waiting interaction with the dock open. Demonstrate opt-in canvas follow and manual suspension. Use a deterministic fixture or obtain owner approval for live inference. See [Graph navigation](GRAPH_NAVIGATION.md).

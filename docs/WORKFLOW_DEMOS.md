@@ -189,3 +189,7 @@ The portable definition is [12-brain-gym-v2.json](../examples/workflows/12-brain
 | [Adaptive Interview](../examples/workflows/14-adaptive-interview.json) | Bind a trusted provider. Answer, correct, clarify or request a language change in the input. Continue advances according to the interpreted submission. Inspect the structured summary. |
 
 Both examples use the same [adaptive interaction contract](ADAPTIVE_INTERACTION.md).
+
+## C003.10.2 layout review
+
+Brain Gym v3 and Adaptive Interview use compact visual regions. Their computation and portable format remain unchanged. Review [graph navigation](GRAPH_NAVIGATION.md) and [acceptance](ACCEPTANCE.md#c003102-graph-readability). Existing copies are preserved.

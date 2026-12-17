@@ -115,3 +115,7 @@ Use Focus scope on a dashed Feedback Loop frame to inspect its body. The header 
 ## Adaptive human interaction
 
 When a run waits, the Operator Dock opens the current task, feedback, available actions and any configured input fields. Choose an enabled action to continue. Required fields must be filled first. Use Go to waiting node or Node Focus to inspect the same request on the canvas. Previous interactions remain expandable. Closing a view leaves the run waiting. Unsent drafts survive view switching and are discarded on browser reload. See [Adaptive interaction](ADAPTIVE_INTERACTION.md).
+
+## Navigating a large circuit
+
+Use Navigate for active, waiting, failed and selected components. Locate on canvas from Results preserves the viewed run. Canvas following is opt-in and stops on manual navigation. See [Graph navigation](GRAPH_NAVIGATION.md).

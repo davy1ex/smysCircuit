@@ -429,3 +429,7 @@ The final [verification status](docs/STATUS.md) records 91 passing automated tes
 A waiting run previously blocked local binding edits across all workflows. Binding edits now affect future runs only. The active snapshot and single execution slot remain unchanged. Brain Gym also separates presentation responses from replacement exercise generation after a live model returned null for required numeric and Boolean fields. See [state ownership](docs/STATE_MANAGEMENT.md) and [adaptive interaction](docs/ADAPTIVE_INTERACTION.md).
 
 Rebuild with `npm run build` and restart the local server with `npm start` to use the binding fix. Open a new Brain Gym v3 example for the corrected response schema. Existing saved circuits remain unchanged. Preserve any unsaved local edits before reloading the browser. The [status](docs/STATUS.md) records 94 passing automated tests and 79 passing browser tests with one opt-in capture skipped.
+
+## C003.10.2 review
+
+Review [Graph navigation](docs/GRAPH_NAVIGATION.md) and [acceptance](docs/ACCEPTANCE.md#c003102-graph-readability). Launch with Node 24 using `npm ci`, `npm run build`, and `npm start`. Owner acceptance remains pending. Do not start C003.11 or C004.

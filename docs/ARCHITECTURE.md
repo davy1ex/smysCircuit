@@ -138,3 +138,7 @@ The existing sequential engine schedules disjoint bounded regions as collapsed D
 ## C003.10.1 adaptive interaction
 
 The registered Adaptive Interaction component uses the existing human suspension boundary. Shared presentation renders the specification across the canvas, Operator Dock and Node Focus. Explicit state and conditional routing remain ordinary graph operations. No conversation engine or application-specific action dispatcher is introduced. See [Adaptive interaction](ADAPTIVE_INTERACTION.md).
+
+## C003.10.2 presentation boundary
+
+Group focus, minimap and camera following consume existing graph and run state. Viewport-only saves preserve the workflow execution revision. See [Graph navigation](GRAPH_NAVIGATION.md) for the future subgraph boundary.

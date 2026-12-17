@@ -86,3 +86,7 @@ Structured inference, typed logic, Boolean routing, branch merge, bounded feedba
 ## C003.10.1
 
 Workflow-defined human actions, structured results, explicit session state and shared interaction presentation are implemented. Text fields, buttons, scalar state and progress are supported. Specialized widgets and persistent human profiles remain outside this slice. See [Adaptive interaction](ADAPTIVE_INTERACTION.md).
+
+## C003.10.2
+
+Implemented graph overview, group focus, optional canvas follow, minimap and execution location. Hierarchical computational subgraphs remain future work. See [Graph navigation](GRAPH_NAVIGATION.md).
