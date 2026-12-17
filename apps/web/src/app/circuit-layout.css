@@ -1,0 +1,115 @@
+/* The React Flow wrapper owns the dimensions. Every card fills that rectangle. */
+.react-flow__node-circuit > .circuit-card {
+  width:100%; height:100%; min-width:0; min-height:0;
+  display:flex; flex-direction:column; overflow:visible;
+}
+.circuit-card > .node-header {
+  position:static; z-index:auto; flex:0 0 32px; height:32px; min-height:0;
+  padding:0 7px; gap:5px; overflow:hidden;
+}
+.circuit-card > .node-header strong {
+  flex:1; min-width:0; font-size:14px; line-height:14px;
+  white-space:normal; overflow:hidden; overflow-wrap:anywhere;
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
+}
+.circuit-card > .node-header button {
+  display:inline-flex; flex:0 0 23px; width:23px; height:24px;
+  padding:0; opacity:1; border:0; background:transparent;
+}
+.circuit-card > .port-bank { flex:0 0 auto; min-height:0; }
+.circuit-card .port-row { height:18px; min-width:0; gap:3px; padding:0 6px; }
+.circuit-card .port-button,.circuit-card .port-row small {
+  min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.circuit-card .port-button { font-size:11px; }
+.circuit-card[data-short=true] .port-row { height:12px; }
+.circuit-card[data-short=true] .port-button,.circuit-card[data-short=true] .port-row small { font-size:9px; }
+.circuit-card > .card-content {
+  flex:1 1 0; min-height:0; min-width:0; padding:6px 8px; gap:3px;
+  display:flex; flex-direction:column; overflow:hidden;
+}
+.circuit-card .card-primary {
+  flex:1 1 0; min-height:0; min-width:0; display:flex; flex-direction:column;
+  gap:5px; overflow:auto; overscroll-behavior:contain;
+}
+.circuit-card .card-primary > * { flex-shrink:0; }
+.circuit-card .card-expand {
+  flex:0 0 22px; min-height:0; align-self:flex-start; display:flex; align-items:center;
+  gap:5px; padding:0 6px; font-size:11px; line-height:1; white-space:nowrap;
+  color:var(--text); background:var(--panel); border:1px solid var(--border);
+}
+.circuit-card .card-expand:hover,.circuit-card .card-expand:focus-visible { border-color:var(--signal-cyan); }
+.circuit-card.overview-node .card-expand-label { display:none; }
+.circuit-card.overview-node .card-expand { padding:0 4px; }
+.circuit-card .card-primary > .card-text-editor,
+.circuit-card .card-primary > .card-text-read,
+.circuit-card .card-primary > .card-markdown {
+  flex:1 1 0; min-height:0; width:100%; overflow:auto;
+}
+.circuit-card .card-text-editor,.circuit-card .card-text-read {
+  padding:7px 8px; font-size:13px; line-height:1.5; background:var(--screen);
+  color:var(--text); border:1px solid var(--border); border-radius:4px;
+  white-space:pre-wrap; overflow-wrap:anywhere; resize:none;
+}
+.circuit-card .card-markdown {
+  max-height:none; min-height:0; overflow:auto; padding:6px; font-size:13px; line-height:1.45;
+  background:var(--screen); border:1px solid var(--border); border-radius:4px;
+}
+.circuit-card .card-markdown.live-output { display:block; }
+.circuit-card .card-caption,.circuit-card .card-notice {
+  font:10px/1.3 var(--mono); color:var(--muted); overflow-wrap:anywhere;
+}
+.circuit-card .card-notice { color:var(--signal-amber); }
+.circuit-card .card-empty {
+  flex:1 1 0; min-height:0; overflow:auto; display:flex; align-items:center;
+  color:var(--muted); font-size:12px; padding:6px; border:1px solid var(--border);
+  border-radius:4px; background:var(--screen);
+}
+.circuit-card .card-secondary {
+  flex:0 1 auto; min-height:0; max-height:35%; min-width:0; overflow:auto;
+  display:flex; flex-direction:column; gap:4px; overscroll-behavior:contain;
+}
+.circuit-card .card-secondary:empty { display:none; }
+.circuit-card .card-secondary > * { flex-shrink:0; }
+.circuit-card[data-short=true] .card-secondary { display:none; }
+.circuit-card[data-short=true] > .card-content { padding:3px 6px; }
+.circuit-card .card-primary label,.circuit-card .card-secondary label {
+  display:flex; gap:4px; font-size:12px; color:var(--muted);
+}
+.circuit-card .field-stack { flex-direction:column; }
+.circuit-card .field-row { align-items:center; justify-content:space-between; }
+.circuit-card .card-primary :is(input,textarea,select),
+.circuit-card .card-secondary :is(input,textarea,select) {
+  background:var(--screen); border:1px solid var(--border); color:var(--text);
+  border-radius:4px; font-family:inherit; font-size:12px; line-height:1.4; padding:4px 6px; min-width:0;
+}
+.circuit-card .card-primary .card-text-editor { font-size:13px; line-height:1.5; padding:7px 8px; }
+.circuit-card .card-primary textarea:not(.card-text-editor),
+.circuit-card .card-secondary textarea { width:100%; min-height:48px; resize:vertical; }
+.circuit-card .card-secondary select,.circuit-card .card-primary select { max-width:74%; }
+.circuit-card > .card-status {
+  flex:0 0 22px; min-height:0; display:flex; align-items:center; gap:6px;
+  padding:0 8px; border-top:1px solid var(--border); overflow:hidden;
+  color:var(--muted); font:10px/1.2 var(--mono);
+}
+.circuit-card > .card-status span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.circuit-card .monitor-stream,.circuit-card .live-output { min-height:0; }
+.circuit-card .monitor-stream { flex:1 1 0; overflow:auto; }
+.circuit-card .monitor-stream pre { height:auto; margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }
+.circuit-card .overview-summary { display:none; }
+.circuit-card.overview-node:not([data-readonly=true]):not(:hover):not(:focus-within) .card-primary > :not(.overview-summary) { display:none; }
+.circuit-card.overview-node:not([data-readonly=true]):not(:hover):not(:focus-within) .overview-summary {
+  display:block; font-size:16px; line-height:1.35; color:var(--muted);
+  overflow-wrap:anywhere; overflow:auto; max-height:100%;
+}
+.circuit-card .overview-summary small { display:block; color:var(--signal-amber); }
+.circuit-card.overview-node .card-secondary,
+.circuit-card.overview-node .port-button,.circuit-card.overview-node .port-row small { opacity:0; }
+.circuit-card.overview-node:hover .card-primary,.circuit-card.overview-node:focus-within .card-primary,
+.circuit-card.overview-node:hover .card-secondary,.circuit-card.overview-node:focus-within .card-secondary,
+.circuit-card.overview-node:hover .port-button,.circuit-card.overview-node:hover .port-row small,
+.circuit-card.overview-node:focus-within .port-button,.circuit-card.overview-node:focus-within .port-row small { opacity:1; }
+.circuit-card[data-readonly=true].overview-node .card-primary { opacity:1; font-size:12px; }
+.circuit-card.overview-node .node-header strong { font-size:14px; }
+.circuit-card .human-interaction { min-width:0; }
+.circuit-card .human-interaction textarea { min-height:65px; }

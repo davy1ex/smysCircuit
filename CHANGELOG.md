@@ -92,3 +92,9 @@ Added persistent visual Group Frames, explicit membership, group clipboard opera
 ## C003.8
 
 Added content-first component previews, full-screen Node Focus, recorded result comparison, semantic zoom and monitor telemetry refinements.
+
+### Layout correction
+
+Separated card regions, stabilized dimensions during streaming and resizing, and restored direct content expansion into Node Focus. Added geometry checks and matched visual captures.
+
+Close event streams safely when their completed workflow is deleted.

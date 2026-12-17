@@ -63,8 +63,10 @@ test('editing and dragging do not execute, and blank circuits can be assembled',
   await page.mouse.move(corner.x+corner.width/2,corner.y+corner.height/2);await page.mouse.down();
   await page.mouse.move(corner.x+corner.width/2+45,corner.y+corner.height/2+35,{steps:10});await page.mouse.up();
   await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
-  const saved=await (await page.request.get('/api/workflows')).json();
-  expect(saved[0].definition.nodes.find((n:{id:string})=>n.id==='input').size.width).toBeGreaterThan(260);
+  await expect.poll(async()=>{
+    const saved=await (await page.request.get('/api/workflows')).json();
+    return saved[0].definition.nodes.find((n:{id:string})=>n.id==='input').size?.width ?? 0;
+  }).toBeGreaterThan(260);
   await page.getByRole('button',{name:'New'}).click();
   await page.getByRole('dialog',{name:'New circuit'}).getByLabel('Name').fill('Blank assembly');
   await page.getByRole('button',{name:'Create',exact:true}).click();

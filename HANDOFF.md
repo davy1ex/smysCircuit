@@ -293,3 +293,9 @@ A single run is the recommended first recording take. Measure its actual duratio
 ## C003.8 review
 
 Review the [interactive workspace guide](docs/INTERACTIVE_WORKSPACE.md) for screenshots, manual acceptance and extension limits. Owner acceptance remains pending. C004.1 has not started.
+
+### Layout correction review
+
+Launch with Node 24 using `npm run build && npm start`. Follow the [layout acceptance procedure](docs/ACCEPTANCE.md#c0038-layout-correction). Compare the [historical baseline](docs/images/layout-before-results.png) and [corrected view](docs/images/layout-after-results.png). The [component development guide](docs/COMPONENT_DEVELOPMENT.md#canvas-component-layout) records the shared dimensions and overflow rules.
+
+The correction retains the existing Focus workspace, execution lifecycle and Operator Dock. Review direct expansion on the canvas and the six zoom captures. Owner acceptance and physical trackpad review remain pending. No live inference, push or release tag is included.

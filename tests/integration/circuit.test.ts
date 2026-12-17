@@ -77,6 +77,25 @@ test('real local SSE, provenance, redaction, event replay, persistence and host 
     assert.equal(again.status,200);
   } finally {await s.close();await f.close();}
 });
+
+test('an open event stream closes safely when its cancelled workflow is deleted',async()=>{
+  const f=await fixture('json');const s=await setup();
+  try {
+    const p=await configure(s,f.endpoint,false);
+    const graph=(await s.req<import('@circuits/contracts').Workflow>('/examples/human-interlock')).data;
+    const created=(await s.req<WorkflowRecord>('/workflows','POST',{graph})).data;
+    assert.equal((await s.req('/workflows/'+created.id+'/provider-bindings/demo-model','PUT',{providerId:p.id})).status,200);
+    const w=(await s.req<WorkflowRecord>('/workflows/'+created.id)).data;
+    const run=await s.wait((await start(s,w)).id);
+    assert.equal(run.status,'waiting_for_human');
+    const stream=await fetch(s.base+'/api/runs/'+run.id+'/events');
+    assert.equal(stream.status,200);
+    assert.equal(s.engine.cancel(run.id).status,'cancelled');
+    assert.equal((await s.req('/workflows/'+w.id,'DELETE',{revision:w.revision})).status,200);
+    await stream.text();
+    assert.equal((await s.req('/health')).status,200);
+  } finally {await s.close();await f.close();}
+});
 test('operator settings survive workflow duplication and portable import without local state',async()=>{
   const s=await setup();
   try {

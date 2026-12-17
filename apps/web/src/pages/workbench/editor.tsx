@@ -5,7 +5,7 @@ import { compatibleTypes } from '@circuits/contracts';
 import type { DataTypeDescriptor, Manifest, Provider, WorkflowRecord, Run, RunPlan, RunEvent, RunScope, HumanAction, Interaction } from '@circuits/contracts';
 import {HumanDraftProvider,HumanInteraction} from '../../entities/human-interaction/index.tsx';
 import {ExposureEditor,OperatorDock} from '../../features/operator-workspace/index.tsx';
-import { CircuitCard, NodeControls, defaultNodeWidth } from '../../features/circuit-node/index.tsx';
+import { CircuitCard, NodeControls, defaultNodeWidth, nodeDimensions } from '../../features/circuit-node/index.tsx';
 import type { CircuitFlowNode } from '../../features/circuit-node/index.tsx';
 import { FrameCard, createFrame, fitFrame, moveFrames, setMembers, groupSummary } from '../../features/group-frames/index.ts';
 import type { FrameFlowNode } from '../../features/group-frames/index.ts';
@@ -23,6 +23,7 @@ import { applyExecutionEvent, deliveryForEdge, executionView } from '../../share
 import type { ExecutionView } from '../../shared/execution-view/index.ts';
 import { SignalWire } from '../../features/signal-wire/index.tsx';
 import {NodeFocus} from '../../features/node-focus/index.tsx';
+import type {FocusTarget} from '../../shared/focus-target.ts';
 import type { SignalEdge } from '../../features/signal-wire/index.tsx';
 
 type BenchFlowNode=CircuitFlowNode|FrameFlowNode;
@@ -59,6 +60,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
   const [providers,setProviders] = useState<Provider[]>([]);
   const [selected,setSelected] = useState<string>();
   const [focusId,setFocusId]=useState<string>();
+  const [focusTarget,setFocusTarget]=useState<FocusTarget>();
+  const openFocus=useCallback((id:string,target?:FocusTarget)=>{setFocusTarget(target);setFocusId(id);},[]);
   useEffect(()=>{if(!active) setFocusId(undefined);},[active]);
   const [selectedIds,setSelectedIds]=useState<string[]>([]);
   const [selectedGroups,setSelectedGroups]=useState<string[]>([]);
@@ -253,7 +256,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
   },[pending?.id,initial.id,onDock]);
   const dockResize=useRef<{x:number;width:number}|undefined>(undefined);
   const clampDock=(width:number)=>Math.round(Math.max(280,Math.min(width,Math.max(280,window.innerWidth*0.65),760)));
-  const controls = useMemo(()=>({update,resize,inspect,focus:setFocusId,providers,bindings,selectProvider,portAction,ordered,reorder,respond,promptLibrary:(nodeId:string)=>setPromptDialog({nodeId}),configs:Object.fromEntries((graph?.nodes ?? []).map(n=>[n.id,n.config]))}),[update,resize,inspect,providers,bindings,selectProvider,portAction,graph,ordered,reorder,respond]);
+  const controls = useMemo(()=>({update,resize,inspect,focus:openFocus,providers,bindings,selectProvider,portAction,ordered,reorder,respond,promptLibrary:(nodeId:string)=>setPromptDialog({nodeId}),configs:Object.fromEntries((graph?.nodes ?? []).map(n=>[n.id,n.config]))}),[update,resize,inspect,openFocus,providers,bindings,selectProvider,portAction,graph,ordered,reorder,respond]);
   const resizeFrame=useCallback((frameId:string,position:{x:number;y:number},size:{width:number;height:number})=>{
     edit(g=>({...g,groups:g.groups?.map(f=>f.id===frameId ? {...f,position,size}:f)}));
   },[edit]);
@@ -268,7 +271,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
     const incoming=graph.edges.find(e=>e.enabled && e.target===n.id && e.targetPort==='text');
     const upstream=incoming ? run?.attempts.find(a=>a.nodeId===incoming.source) : undefined;
     return [{id:n.id,type:'circuit' as const,position:n.position,zIndex:2,selected:selectedIds.includes(n.id),dragHandle:'.node-header',
-      style:{width:n.size?.width ?? defaultNodeWidth(m), ...(n.size ? {height:n.size.height} : {})},
+      style:nodeDimensions(m,n.size),
       data:{node:n,manifest:m,readOnly:monitor,attempt:a,canRespond:!dock.open && !!pending && pending.nodeId===n.id && a?.interaction?.id===pending.id && a?.component?.type===n.type && a?.component?.version===n.version,pinned:!!pins[n.id],earlier,
         executionStatus:execution?.runId===run?.id ? execution?.nodes[n.id] : currentAttempt?.status,
         stale:!!currentAttempt && (dirty || run?.revision!==record?.revision),
@@ -302,6 +305,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
   }
   // React Flow emits position changes throughout a drag. Retain the visual position until the final change.
   const [measured,setMeasured] = useState<Record<string,{width:number;height:number}>>({});
+  const [resizePreview,setResizePreview] = useState<Record<string,{width:number;height:number}>>({});
   const [dragPositions,setDragPositions] = useState<Record<string,{x:number;y:number}>>({});
   const renderedNodes = useMemo<BenchFlowNode[]>(()=>{
     const positions={...dragPositions};
@@ -311,9 +315,19 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
       for(const n of start.nodes.filter(n=>f.members.includes(n.id)))
         positions[n.id]={x:n.position.x+p.x-f.position.x,y:n.position.y+p.y-f.position.y};
     }
-    return [...frames,...nodes].map(n=>({...n,measured:measured[n.id],position:positions[n.id] ?? n.position}));
-  },[frames,nodes,dragPositions,measured]);
+    return [...frames,...nodes].map(n=>({...n,style:resizePreview[n.id] ?? n.style,
+      measured:measured[n.id],position:positions[n.id] ?? n.position}));
+  },[frames,nodes,dragPositions,measured,resizePreview]);
   function handleNodes(changes: NodeChange<BenchFlowNode>[]) {
+    if(changes.some(c=>c.type==='dimensions' && c.resizing!==undefined)) setResizePreview(old=>{
+      const next={...old};
+      for(const c of changes) if(c.type==='dimensions') {
+        if(c.resizing && c.setAttributes && c.dimensions?.width && c.dimensions.height)
+          next[c.id]={width:c.dimensions.width,height:c.dimensions.height};
+        else if(c.resizing===false) delete next[c.id];
+      }
+      return next;
+    });
     if(changes.some(c=>c.type==='dimensions' && c.dimensions)) setMeasured(old=>{
       const next={...old};
       for(const c of changes) if(c.type==='dimensions' && c.dimensions) next[c.id]=c.dimensions;
@@ -762,7 +776,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
           onPointerUp={e=>{dockResize.current=undefined;e.currentTarget.releasePointerCapture(e.pointerId);}}
           onPointerCancel={()=>{dockResize.current=undefined;}}
           onKeyDown={e=>{if(e.key==='ArrowLeft' || e.key==='ArrowRight') {e.preventDefault();onDock(initial.id,{width:clampDock(dock.width+(e.key==='ArrowLeft'?30:-30))});}}}/>}
-        <OperatorDock openFocus={setFocusId} readOnly={monitor} graph={graph} catalog={catalog} run={run} runs={runs} pending={pending} selected={selected}
+        <OperatorDock openFocus={openFocus} readOnly={monitor} graph={graph} catalog={catalog} run={run} runs={runs} pending={pending} selected={selected}
           dock={dock} change={patch=>onDock(initial.id,patch)} stale={stale} historical={!!run && run.id!==runs[0]?.id}
           providers={providers} bindings={bindings} selectProvider={selectProvider}
           start={()=>void start()} stop={()=>void stop()} canRun={!busy && !activeRun && !probing && (!run || terminal(run))}
@@ -826,7 +840,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
       <div className="actions"><button onClick={()=>setExportDialog(false)}>Cancel</button><button className="primary" onClick={exportGraph}>Download JSON</button></div>
     </section></div>}
     {focusId && (()=>{const n=graph.nodes.find(n=>n.id===focusId);const m=n && manifest(n.type,n.version);
-      return n && m ? <NodeFocus key={n.id} node={n} manifest={m} graph={graph} run={run} runs={runs} providers={providers} bindings={bindings}
+      return n && m ? <NodeFocus key={n.id} initialTarget={focusTarget} node={n} manifest={m} graph={graph} run={run} runs={runs} providers={providers} bindings={bindings}
         rename={(id,label)=>edit(g=>({...g,nodes:g.nodes.map(x=>x.id===id?{...x,label}:x)}))}
         update={update} selectProvider={selectProvider} respond={respond} pending={pending} readOnly={monitor}
         onClose={()=>setFocusId(undefined)} start={scope=>{setFocusId(undefined);void start(scope);}}

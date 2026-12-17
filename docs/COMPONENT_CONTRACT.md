@@ -62,3 +62,6 @@ Registered components participate through their existing manifest ports, capabil
 The shared circuit shell renders manifest fields and typed ports. Node Focus uses the same manifest, current configuration, run attempt and human action callbacks. Its field renderer is [ConfigField](../apps/web/src/shared/config-editors/field.tsx). Connected overrides remain read-only. Recorded configuration is fetched explicitly from the immutable run snapshot. The [Node Focus](../apps/web/src/features/node-focus/index.tsx) layout adapts to inference, text, Markdown and human components.
 
 Custom registered components using existing field kinds and text artifacts inherit these surfaces. New field kinds or specialized widgets require reviewed frontend and contract changes. The manifest cannot supply arbitrary JSX. Presentation never initiates inference on edit.
+## Canvas presentation
+
+The shared [canvas layout contract](COMPONENT_DEVELOPMENT.md#canvas-component-layout) governs core and community cards. Manifest fields and typed ports feed the existing renderer. Expansion opens the shared Node Focus workspace with the same editing and human-action state. Streaming and semantic zoom preserve node geometry and wire endpoints.

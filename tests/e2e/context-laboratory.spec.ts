@@ -58,10 +58,20 @@ test('Context Laboratory edits documents, orders sources, isolates and exports',
     await page.getByRole('button',{name:'Pin Output'}).click();
     await expect(page.getByRole('button',{name:'Unpin'})).toBeVisible();
     await page.getByRole('button',{name:'Unpin'}).click();
+    await page.getByRole('button',{name:'Fit View'}).click();
+    await page.waitForTimeout(300);
     const wire=page.locator('.document-editor.visible .react-flow__edge[data-id="toggle-context"] .wire-core');
     const point=await wire.evaluate((el:SVGPathElement)=>{
-      const p=el.getPointAtLength(el.getTotalLength()*0.32);
-      const q=p.matrixTransform(el.getScreenCTM()!);return {x:q.x,y:q.y};
+      const hits:string[]=[];
+      for(let i=1;i<20;i++) {
+        const p=el.getPointAtLength(el.getTotalLength()*i/20);
+        const q=p.matrixTransform(el.getScreenCTM()!);
+        const hit=document.elementFromPoint(q.x,q.y);
+        hits.push(Math.round(q.x)+','+Math.round(q.y)+':'+hit?.getAttribute('class'));
+        if(hit?.closest('.react-flow__edge')===el.closest('.react-flow__edge'))
+          return {x:q.x,y:q.y};
+      }
+      throw new Error('No exposed point on the context wire '+hits.join(' '));
     });
     await page.mouse.click(point.x,point.y);
     await expect(page.locator('.document-editor.visible .react-flow__edge.selected')).toHaveAttribute('data-id','toggle-context');
