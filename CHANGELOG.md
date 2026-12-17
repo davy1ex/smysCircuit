@@ -131,3 +131,7 @@ Added workflow-defined human actions, structured results, shared interaction pre
 ## C003.10.1 — Live acceptance correction
 
 Corrected the Brain Gym v3 and Adaptive Interview compositions. Both use a single input with Continue and End session, interpret mixed intentions, and carry accepted language changes into subsequent presentations. The canonical exercise and numeric criterion remain explicit. Adaptive Interview now requires a configured provider for interpretation and presentation. The generic action contract remains configurable.
+
+## Corrections — waiting runs and adaptive responses
+
+Allow revisioned workflow binding edits while a different run waits. Active runs retain their frozen provider mappings. Brain Gym uses a presentation-only response schema for ordinary turns and requests a numeric criterion only for a new exercise. Off-topic responses no longer require a numeric or Boolean answer assessment.

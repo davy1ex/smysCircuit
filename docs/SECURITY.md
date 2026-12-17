@@ -48,3 +48,7 @@ Conditional routing suppresses inactive components. Loops require finite iterati
 ## Adaptive interaction
 
 Workflow-defined labels and task content are untrusted presentation data. Choices are validated against the persisted request and cannot authorize provider destinations or change runtime budgets. Human input sent to a model follows the existing provider authorization boundary. See [Adaptive interaction](ADAPTIVE_INTERACTION.md).
+
+## Workflow binding edits
+
+Local workflow bindings can change during execution. Runs retain the provider mapping and authorization captured in their snapshot. Changing a binding does not authorize a new call or redirect an existing run. Provider profile edits remain locked during execution.

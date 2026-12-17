@@ -16,10 +16,14 @@ const intent=(overrides:Record<string,unknown>={})=>({
   changeLanguage:false,changeDifficulty:false,changeTopic:false,
   advance:false,correctPrior:false,end:false,offTopic:false,...overrides
 });
-const evaluation=(overrides:Record<string,unknown>={})=>({
-  task:exercise,feedback:'Continue.',expected:5,newTask:false,acceptLanguage:false,
-  difficulty:'standard',topic:'Linear equations',correct:false,assessment:'other',...overrides
-});
+const evaluation=(overrides:Record<string,unknown>={})=>{
+  const {newTask,correct,expected,difficulty,topic,...presentation}={
+    task:exercise,feedback:'Continue.',expected:5,newTask:false,acceptLanguage:false,
+    difficulty:'standard',topic:'Linear equations',correct:false,assessment:'other',...overrides
+  };
+  void correct;
+  return {...presentation,...(newTask?{expected,newTask,difficulty,topic}:{})};
+};
 type Spec=NonNullable<Interaction['request']['specification']>;
 function content(body:Record<string,unknown>) {
   const messages=body.messages as {role:string;content:string}[];
@@ -89,7 +93,7 @@ function capture(name:string,run:Run,requests:{body:Record<string,unknown>}[]) {
     source:'Deterministic loopback fixture; observed execution and provider requests',
     status:run.status,calls:run.calls,final:state(run),
     requests:requests.map(r=>({input:content(r.body)})),
-    transitions:run.attempts.filter(a=>a.status==='succeeded' && ['human','classify','evaluate','update'].includes(a.nodeId)).map(a=>({
+    transitions:run.attempts.filter(a=>a.status==='succeeded' && ['human','classify','evaluate','replace','update'].includes(a.nodeId)).map(a=>({
       node:a.nodeId,iteration:a.iteration,output:a.outputs,
       ...(a.nodeId==='human'?{action:a.interaction?.action,specification:a.interaction?.request.specification}:{})
     }))
@@ -202,6 +206,23 @@ test('a mixed answer and end request is processed before termination',async()=>{
   } finally {await h.close();}
 });
 
+test('off-topic input needs no numeric or Boolean assessment values',async()=>{
+  const h=await harness('brain-gym-v3',[
+    initial,intent({offTopic:true,language:'English',difficulty:'standard',topic:'Linear equations'}),
+    {task:exercise,feedback:'Please return to the equation when ready.',acceptLanguage:false,assessment:'other'}
+  ]);
+  try {
+    await h.choose(1,'continue','я хочу какать');
+    const next=spec(await h.pending(2));
+    assert.equal(next.task,exercise);assert.equal(next.state!.answers,0);assert.equal(next.state!.incorrect,0);
+    const messages=h.f.requests[2]!.body.messages as {role:string;content:string}[];
+    const schema=JSON.parse(messages[0]!.content.split('\n').at(-1)!) as {properties:Record<string,unknown>};
+    assert.equal(Object.hasOwn(schema.properties,'expected'),false);
+    assert.equal(Object.hasOwn(schema.properties,'correct'),false);
+    await h.choose(2,'end');await h.wait('succeeded');
+  } finally {await h.close();}
+});
+
 test('a correct answer with a new topic does not finish the new task',async()=>{
   const h=await harness('brain-gym-v3',[
     initial,intent({hasAnswer:true,answer:'5. Subtract 5 and divide by 3.',changeTopic:true,topic:'Fractions'}),
@@ -213,6 +234,20 @@ test('a correct answer with a new topic does not finish the new task',async()=>{
     assert.equal(next.task,'Solve x/2 = 4.');assert.equal(next.state!.answers,1);
     await h.choose(2,'end');const done=await h.wait('succeeded');
     assert.equal(state(done).canonicalTask,'Solve x/2 = 4.');assert.equal(state(done).expected,8);
+  } finally {await h.close();}
+});
+
+test('a declined topic change retains the original numeric criterion',async()=>{
+  const h=await harness('brain-gym-v3',[
+    initial,intent({changeTopic:true,topic:'An essay'}),
+    {task:exercise,feedback:'This session uses numeric exercises.',expected:5,newTask:false,acceptLanguage:false,
+      difficulty:'standard',topic:'Linear equations',assessment:'other'}
+  ]);
+  try {
+    await h.choose(1,'continue','Change to an essay');
+    const next=spec(await h.pending(2));assert.equal(next.task,exercise);
+    await h.choose(2,'end');const done=await h.wait('succeeded');
+    assert.equal(state(done).canonicalTask,exercise);assert.equal(state(done).expected,5);
   } finally {await h.close();}
 });
 

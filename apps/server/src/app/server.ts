@@ -130,7 +130,6 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
       const current=providers.bindings(id);
       const changed=Object.keys(current).length!==Object.keys(providerBindings).length || Object.entries(providerBindings).some(([a,p])=>current[a]!==p);
       if (changed) {
-        writable();
         for (const [alias,providerId] of Object.entries(providerBindings)) {
           if (!definition.bindings.some(b=>b.kind==='provider' && b.alias===alias)) throw new SafeError('BINDING','Undeclared provider binding',422);
           providers.row(providerId);
@@ -169,7 +168,6 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     const id=params.parse(req.params).id; workflow(id); return providers.bindings(id);
   });
   app.put('/api/workflows/:id/provider-bindings/:alias', async req => {
-    writable();
     const {id,alias}=z.object({id:z.string(),alias:z.string()}).parse(req.params);
     const current=workflow(id);
     const {providerId}=z.object({providerId:z.string()}).parse(req.body);

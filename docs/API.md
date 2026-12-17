@@ -13,9 +13,9 @@ All routes are served by app/server.ts under /api. Browser mutations require an 
 | GET /workflows/:id | Read record |
 | POST /workflows/:id/duplicate | {revision, name}, create independent copy with local provider mappings |
 | DELETE /workflows/:id | {revision}, remove workflow and its local history and pins unless running |
-| PUT /workflows/:id | {revision, graph, providerBindings?}, reject stale revision |
+| PUT /workflows/:id | {revision, graph, providerBindings?}, reject stale revision; local binding edits apply to future runs |
 | GET /workflows/:id/provider-bindings | Local alias to provider ID map |
-| PUT /workflows/:id/provider-bindings/:alias | {providerId}, advance revision on change |
+| PUT /workflows/:id/provider-bindings/:alias | {providerId}, advance revision on change; available during execution |
 | GET /workflows/:id/pins | Node to run ID map |
 | PUT /workflows/:id/pins/:nodeId | {runId} to pin, {} to unpin |
 | GET, POST /providers | List safe DTOs or create profile |

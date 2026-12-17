@@ -59,3 +59,7 @@ Node Focus keeps its selected run locally until the operator changes it or enabl
 ## C003.10
 
 Node Focus and Results inspect the existing run's individual attempts. The execution view resets member statuses on observed loop iteration events. Loop frame metadata is portable, while progress derives from the run. Group Frames continue to count unique graph components.
+
+## Binding edits during a wait
+
+Workflow-local provider bindings can be edited while a run is waiting or executing. The active run uses its frozen binding and provider snapshot. A subsequent run resolves the new bindings. Provider profile changes remain locked while execution is active, and workflow revision conflicts still require explicit recovery.

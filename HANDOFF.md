@@ -423,3 +423,9 @@ The owner’s saved interaction confirmed that Clarify bypassed classification a
 Review [Adaptive interaction](docs/ADAPTIVE_INTERACTION.md), [manual acceptance](docs/ACCEPTANCE.md#c003101-adaptive-interaction), and the [tutor](docs/images/c003101/correction-tutor-trace.json) and [interview](docs/images/c003101/correction-interview-trace.json) fixture traces. Launch with Node 24 using `npm ci`, `npm run build` and `npm start`. Live calls require separate owner approval. No later slice is included.
 
 The final [verification status](docs/STATUS.md) records 91 passing automated tests and 78 passing production browser tests with one opt-in capture skipped. An initial browser timeout passed in isolation and on the full rerun. Live model quality and owner acceptance remain open.
+
+## Waiting runs and adaptive response correction
+
+A waiting run previously blocked local binding edits across all workflows. Binding edits now affect future runs only. The active snapshot and single execution slot remain unchanged. Brain Gym also separates presentation responses from replacement exercise generation after a live model returned null for required numeric and Boolean fields. See [state ownership](docs/STATE_MANAGEMENT.md) and [adaptive interaction](docs/ADAPTIVE_INTERACTION.md).
+
+Rebuild with `npm run build` and restart the local server with `npm start` to use the binding fix. Open a new Brain Gym v3 example for the corrected response schema. Existing saved circuits remain unchanged. Preserve any unsaved local edits before reloading the browser. The [status](docs/STATUS.md) records 94 passing automated tests and 79 passing browser tests with one opt-in capture skipped.
