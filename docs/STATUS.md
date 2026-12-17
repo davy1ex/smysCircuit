@@ -1,5 +1,12 @@
 # Status
 
+## P001 publication review
+
+**BLOCKED — REMEDIATION REQUIRED.** The reviewed base is `1b4b752`. Local commit identities and project licensing require owner decisions. See [Publication security](PUBLICATION_SECURITY.md) for the full scope and limitations.
+
+On macOS with Node 24.24.0, an isolated clone passed `npm ci --offline --no-audit --no-fund`, `npm run check` (125 tests) and `npm run build`. The build reported a Vite chunk-size warning. The production browser suite passed 93 tests with one optional capture skipped after changing the isolated test port from occupied 4399 to 14399. Startup, empty providers, example import/readback and local provider configuration passed without inference. An instrumented read-only startup check observed zero outbound Node socket connections. No live model calls were made.
+
+
 ## C004.2 — Know Thyself
 
 **IMPLEMENTED / OWNER ACCEPTANCE PENDING.** Verified on macOS with Node 24.24.0. No live inference or provider probe was performed.

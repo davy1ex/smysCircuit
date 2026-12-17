@@ -1,18 +1,48 @@
 # Contributing
 
-SMYS Circuits is intended to be extensible by humans and coding agents. See AGENTS.md and docs/COMPONENT_CONTRACT.md before modifying code.
+Contributions to SMYS Circuits are welcome for review. Read [AGENTS.md](AGENTS.md) for repository invariants and the [documentation index](docs/README.md) for the architecture and workflow guides.
 
-## Add a component
-Choose a namespaced type ID, explicit version, declared ports, settings, capabilities, handler and tests. Put reusable role instructions in `prompts/` and use the shared inference service. Register a component through the composition registry; do not change scheduler logic for an ordinary node. Use the generic inspector; custom renderer only where needed. Provide a sample workflow and document error behavior, permissions and external effects. Test with deterministic services, not paid API calls. Do not include private data, credentials, executable downloads or copied third-party code without license compliance.
+## Set up
 
-## Share a workflow or prompt
-Use portable JSON, exact component versions, symbolic local bindings and fictional/sample data. Review literal text for private information before publishing. Document expected input, output, required capabilities and any known limits. Never claim a model output is guaranteed. Do not export keys, profile sections or execution histories by default.
+Use Node.js 24 and npm. From the repository root run
 
-## Review
-Submit source for review, not remote installation scripts. Runtime plugin downloads are out of scope. The operator must trust source-installed components, which run with local OS permissions. Verify lint/typecheck/tests/build, attach reproducible evidence, disclose limitations, keep change scoped. No live model calls or publishing without approval. Contributions must be legally distributable under the project license once approved.
+```sh
+npm ci
+npm run dev
+```
 
-## Data types and community components
+Open the development UI at [http://127.0.0.1:5173](http://127.0.0.1:5173). The API listens on loopback. Use a separate `CIRCUITS_DATA_DIR` for development if needed. Never include a personal database, provider key or private run in a contribution.
 
-Read [Data Protocol](docs/DATA_PROTOCOL.md) and [Component Contract](docs/COMPONENT_CONTRACT.md). Register a reviewed type on the registry before registering components that use it. Supply a JSON-compatible runtime schema, exact wire identity, manifest, config validation, typed ports, capability declaration and deterministic tests. Preserve sensitivity and provenance through transformations.
+## Verify changes
 
-The [community example](packages/components/src/community-example.ts) contains a Context source and a custom document-count type with a producer and consumer. Its registration is exercised in tests. Extensions run with local OS permissions and require manual review and registration.
+```sh
+npm run check
+npm run build
+npm run test:e2e
+```
+
+Browser tests need Playwright Chromium or the configured Chrome installation. Tests use isolated data and local deterministic provider fixtures. Live inference requires separate owner approval. Report skipped checks and environment limitations in the pull request.
+
+## Repository boundaries
+
+- `apps/web` owns the React editor and operator presentation.
+- `apps/server` owns local APIs, persistence and execution.
+- `packages/contracts` contains browser-safe types and validation.
+- `packages/component-sdk` and `packages/components` define and register components.
+- `examples/workflows` contains portable definitions. `docs` contains guides and acceptance evidence.
+
+Keep workflow definitions, local bindings, execution snapshots and reusable prompts separate. Only explicit graph inputs enter a node. Preserve type and version identities, sensitivity and provenance. The registry dispatches components through the existing sequential executor.
+
+## Contribute a workflow or documentation
+
+Use fictional data and symbolic provider bindings in portable JSON. Review all literal text before sharing. Describe the workflow's inputs, expected behavior, limits and manual verification in the [workflow guide](docs/WORKFLOW_AUTHORING.md). Update related links and examples with documentation changes.
+
+## Contribute a component
+
+Follow the [component contract](docs/COMPONENT_CONTRACT.md) and [development guide](docs/COMPONENT_DEVELOPMENT.md). Register reviewed source at the composition root. Include manifest metadata, config validation, typed ports, capability declarations, usage and deterministic tests. Add an executable example and manual acceptance steps when applicable.
+
+Source extensions run with local OS permissions. Workflow imports cannot install code. Component Workshop is planned and arbitrary plugin installation is unavailable.
+
+## Pull requests
+
+Keep changes focused. Explain behavior and security implications, include test results and update affected documentation. Review third-party redistribution terms. The project license awaits owner approval. Report security issues privately as described in [Security](SECURITY.md).

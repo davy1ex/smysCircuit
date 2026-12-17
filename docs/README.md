@@ -1,0 +1,28 @@
+# Documentation
+
+## Getting started
+
+- [Quick Start](../QUICKSTART.md) and [operator guide](OPERATOR_GUIDE.md)
+- [Provider and inference configuration](INFERENCE_CONFIGURATION.md)
+- [Demonstration workflows](WORKFLOW_DEMOS.md)
+
+## Workflow authors
+
+- [Workflow authoring](WORKFLOW_AUTHORING.md), [format](WORKFLOW_FORMAT.md) and [node catalog](NODE_CATALOG.md)
+- [Operator workspace](INTERACTIVE_WORKSPACE.md) and [graph navigation](GRAPH_NAVIGATION.md)
+- [Personal knowledge](PERSONAL_KNOWLEDGE.md) and [programmable conversations](PROGRAMMABLE_CONVERSATIONS.md)
+- [Conditional execution](CONDITIONAL_EXECUTION.md) and [human interaction](HUMAN_INTERACTION.md)
+
+## Developers and coding agents
+
+- [Repository instructions](../AGENTS.md) and [architecture](ARCHITECTURE.md)
+- [Data protocol](DATA_PROTOCOL.md), [execution](EXECUTION.md) and [state management](STATE_MANAGEMENT.md)
+- [Component contract](COMPONENT_CONTRACT.md) and [development guide](COMPONENT_DEVELOPMENT.md)
+- [Testing](TESTING.md) and [acceptance](ACCEPTANCE.md)
+
+## Project information
+
+- [Security and privacy](../SECURITY.md) and [publication audit](PUBLICATION_SECURITY.md)
+- [Roadmap](ROADMAP.md), [status](STATUS.md) and [technical debt](TECHNICAL_DEBT.md)
+- [Contributing](../CONTRIBUTING.md)
+- [Public roadmap](PUBLIC_ROADMAP.md) and [application screenshots](PUBLIC_SCREENSHOTS.md)
