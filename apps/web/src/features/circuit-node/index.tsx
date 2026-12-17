@@ -3,6 +3,7 @@ import { Handle, Position, NodeResizer, useUpdateNodeInternals } from '@xyflow/r
 import type { NodeProps, Node } from '@xyflow/react';
 import type { Attempt, CircuitNode, Manifest, NodeStatus, Provider, HumanAction, Interaction } from '@circuits/contracts';
 
+import {KnowledgeSourceField} from '../../shared/knowledge-source/index.tsx';
 import {HumanInteraction} from '../../entities/human-interaction/index.tsx';
 import { Markdown, downloadText } from '../../entities/markdown/index.tsx';
 import {GenerationEditor,generationSummary} from '../../shared/config-editors/generation.tsx';
@@ -81,6 +82,10 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
         groupConnected={f.overriddenBy?connected?.[f.overriddenBy]:undefined}
         connected={Object.fromEntries((manifest.parameterPorts ?? []).filter(p=>p.field===f.key && connected?.[p.id]).map(p=>[p.key,connected![p.id]!]))}/></details>;
     if(f.kind==='number' || f.kind==='boolean') return <TypedField key={f.key} node={{...node,config}} field={f} value={config[f.key]} change={change}/>;
+    if(f.kind==='profile-source' || f.kind==='file-source') return <details key={f.key} className="model-config">
+      <summary>{f.label} · {config.profileId || config.fileId ? 'Selected' : 'Unbound'}</summary>
+      <KnowledgeSourceField kind={f.kind==='profile-source'?'profile':'file'} config={config} onChange={patch=>update(node.id,patch)}/>
+    </details>;
     if(f.kind==='documents') return <DocumentsEditor key={f.key} inline value={config[f.key]} onChange={change}/>;
     if(f.kind==='json') return <MessagesEditor key={f.key} inline value={config[f.key]} onChange={change}/>;
     if(f.kind==='provider') return <label className="field-row" key={f.key}><span>{f.label}</span>

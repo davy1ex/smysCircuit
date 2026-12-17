@@ -25,7 +25,7 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   try { providers=new Providers(store,options.providerTimeoutMs,options.providerClock); } catch (e) { store.close(); throw e; }
   const runRepository = new SqliteRunRepository(store);
   const knowledge = new KnowledgeLibrary(store);
-  const engine = new Engine(runRepository,registry,providers);
+  const engine = new Engine(runRepository,registry,providers,knowledge);
   const prompts = new PromptLibrary(store);
   const app = Fastify({ logger: false, bodyLimit: 1048576 });
   let probing = false;
