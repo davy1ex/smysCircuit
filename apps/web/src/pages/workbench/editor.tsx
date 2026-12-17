@@ -961,7 +961,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
             onMoveEnd={(event,v)=>{
               const start=moveStart.current;moveStart.current=undefined;userViewChange.current=false;
               if((event || start) && start && (Math.abs(v.x-start.x)>0.01 || Math.abs(v.y-start.y)>0.01 || Math.abs(v.zoom-start.zoom)>0.0001)) {
-                viewport.current=v;changed();
+                viewport.current=v;changed(true);
               }
             }}
             defaultViewport={graph.viewport} minZoom={0.1} maxZoom={2} deleteKeyCode={null}

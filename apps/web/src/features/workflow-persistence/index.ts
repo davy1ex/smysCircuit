@@ -16,6 +16,7 @@ export function useWorkflowPersistence(onSaved: (r: WorkflowRecord) => void) {
   const bindingsRef=useRef<Record<string,string>>({});
   const viewport=useRef({x:0,y:0,zoom:1});
   const version=useRef(0), savedVersion=useRef(0);
+  const contentVersion=useRef(0), savedContentVersion=useRef(0);
   const pending=useRef<Promise<WorkflowRecord | undefined> | undefined>(undefined);
   const failure=useRef<'failed'|'conflict' | undefined>(undefined);
   const timer=useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -31,12 +32,16 @@ export function useWorkflowPersistence(onSaved: (r: WorkflowRecord) => void) {
     failure.current=undefined;setError('');
     const task=(async()=>{
       while (savedVersion.current!==version.current) {
-        const base=recordRef.current!, captured=version.current;
+        const base=recordRef.current!, captured=version.current, content=contentVersion.current;
+        const viewportOnly=content===savedContentVersion.current;
         const graph=structuredClone({...graphRef.current!,viewport:viewport.current});
         const providerBindings=structuredClone(bindingsRef.current);
         setState('saving');
         try {
-          const saved=await api<WorkflowRecord>('/workflows/'+base.id,'PUT',{revision:base.revision,graph,providerBindings});
+          const saved=viewportOnly
+            ? await api<WorkflowRecord>('/workflows/'+base.id+'/viewport','PUT',{revision:base.revision,viewport:graph.viewport})
+            : await api<WorkflowRecord>('/workflows/'+base.id,'PUT',{revision:base.revision,graph,providerBindings});
+          savedContentVersion.current=content;
           recordRef.current=saved;setRecord(saved);onSaved(saved);
           savedVersion.current=captured;
           const changed=version.current!==captured;
@@ -58,8 +63,8 @@ export function useWorkflowPersistence(onSaved: (r: WorkflowRecord) => void) {
     clearTimer();
     if (!held.current && !failure.current) timer.current=setTimeout(()=>{void flush();},600);
   },[clearTimer,flush]);
-  const changed=useCallback(()=>{
-    version.current++;setDirty(true);
+  const changed=useCallback((presentationOnly=false)=>{
+    version.current++;if(!presentationOnly) contentVersion.current++;setDirty(true);
     if(failure.current==='failed') {failure.current=undefined;setError('');}
     if (!failure.current) setState(pending.current?'saving':'pending');
     schedule();
@@ -76,13 +81,13 @@ export function useWorkflowPersistence(onSaved: (r: WorkflowRecord) => void) {
   const load=useCallback((r:WorkflowRecord,b:Record<string,string>)=>{
     clearTimer();
     recordRef.current=r;graphRef.current=structuredClone(r.definition);bindingsRef.current=b;
-    viewport.current=r.definition.viewport;version.current=0;savedVersion.current=0;failure.current=undefined;
+    viewport.current=r.definition.viewport;version.current=0;savedVersion.current=0;contentVersion.current=0;savedContentVersion.current=0;failure.current=undefined;
     setRecord(r);setGraph(graphRef.current);setBindings(b);setDirty(false);setState('saved');setError('');
   },[clearTimer]);
   const hold=useCallback(()=>{held.current=true;clearTimer();},[clearTimer]);
   const resume=useCallback(()=>{held.current=false;if(version.current!==savedVersion.current) schedule();},[schedule]);
   const markConflict=useCallback((reason:string)=>{
-    if(version.current===savedVersion.current) version.current++;
+    if(version.current===savedVersion.current) {version.current++;contentVersion.current++;}
     failure.current='conflict';setDirty(true);setState('conflict');setError(reason);clearTimer();
   },[clearTimer]);
   const keepLocal=useCallback(async()=>{

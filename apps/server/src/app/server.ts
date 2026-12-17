@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { authorizationSchema, scopeSchema } from '@circuits/contracts';
+import { authorizationSchema, scopeSchema, workflowSchema } from '@circuits/contracts';
 import type { WorkflowRecord } from '@circuits/contracts';
 import { createRegistry } from '@circuits/components';
 import type { RegistryPort } from '@circuits/component-sdk';
@@ -119,6 +119,16 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
       store.db.prepare('DELETE FROM workflows WHERE id=?').run(id);
     });
     return {ok:true};
+  });
+  // Viewport edits carry their own presentation state and do not change the execution revision.
+  app.put('/api/workflows/:id/viewport', async req => {
+    const id=params.parse(req.params).id;
+    const {revision,viewport}=z.object({revision:z.number().int().positive(),viewport:workflowSchema.shape.viewport}).strict().parse(req.body);
+    const old=workflow(id);
+    if(old.revision!==revision) throw new SafeError('STALE','Workflow changed. Reload before saving the viewport.',409);
+    const definition={...old.definition,viewport};
+    store.db.prepare('UPDATE workflows SET definition=? WHERE id=? AND revision=?').run(JSON.stringify(definition),id,revision);
+    return workflow(id);
   });
   app.put('/api/workflows/:id', async req => {
     const id = params.parse(req.params).id;
