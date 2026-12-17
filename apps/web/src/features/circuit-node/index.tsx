@@ -43,7 +43,7 @@ export function nodeDimensions(manifest:Manifest,size?:CircuitNode['size']) {
 
 export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
   const {node,manifest,attempt,preview,connected,pinned,earlier,executionStatus,stale}=data;
-  const {overview}=useSemanticZoom();
+  const {overview,detailed}=useSemanticZoom();
   const updateInternals=useUpdateNodeInternals();
   const short=nodeDimensions(manifest,node.size).height<=220;
   useEffect(()=>{updateInternals(node.id);},[node.id,short,manifest.inputs.length,manifest.outputs.length,updateInternals]);
@@ -101,7 +101,9 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
   return <>
     <NodeResizer isVisible={selected && !data.readOnly} minWidth={NODE_MIN.width} minHeight={Math.max(NODE_MIN.height,32+Math.max(manifest.inputs.length,manifest.outputs.length)*12+80)} maxWidth={1000} maxHeight={1000}
       onResizeEnd={(_,p)=>resize(node.id,{width:p.width,height:p.height})}/>
-    <article data-category={manifest.category.toLowerCase()} data-accent={componentAccent(manifest)} data-short={short} data-readonly={!!data.readOnly} className={['circuit-card',accent,status,selected?'selected':'',overview?'overview-node':''].join(' ')}>
+    <article data-category={manifest.category.toLowerCase()} data-accent={componentAccent(manifest)} data-detail={detailed?'detailed':'standard'} data-short={short} data-readonly={!!data.readOnly} className={['circuit-card',accent,status,selected?'selected':'',overview?'overview-node':''].join(' ')}>
+      {overview && <div className="overview-identity" aria-hidden="true"><strong>{node.label}</strong>
+        <span>{manifest.category}</span><small>{status.replaceAll('_',' ')}</small></div>}
       <header className="node-header" onDoubleClick={e=>{e.stopPropagation();focus(node.id);}}>
         <span className={'state-dot '+status} title={status} role="img" aria-label={'Status: '+status}/>
         <strong title={node.label}>{node.label}</strong>

@@ -12,6 +12,40 @@ const from=(field,source,key,when)=>({op:'set',field,from:{source,field:key},...
 const inc=(field,when)=>({op:'increment',field,...(when?{when}: {})});
 const eq=(source,field,equals)=>({source,field,equals});
 const match=equals=>({source:'match',equals});
+// The visual regions are independent of the executable feedback scope.
+const regions=[
+  {id:'preparation',title:'Exercise preparation',color:'cyan',ids:'topic base generate initial initial-state'},
+  {id:'interaction',title:'Human interaction',color:'amber',ids:'spec state task feedback human action is-end submission-route end-event end-event-route end-details'},
+  {id:'interpretation',title:'Intent interpretation',color:'violet',ids:'submission-json state-json classification-request classify normalize event direct-end change-topic change-difficulty replace-needed'},
+  {id:'evaluation',title:'Evaluation and assistance',color:'violet',ids:'evaluation-route evaluation-json evaluation-request response-route evaluate replace normal-result response end-patch end-patch-route patch answer expected numeric'},
+  {id:'session',title:'Session state update',color:'cyan',ids:'update done'},
+  {id:'results',title:'Termination and results',color:'green',ids:'summary viewer'}
+];
+function arrangeRegions(nodes) {
+  const assigned=new Set();
+  const groups=[];
+  const width=1320, rowOffset=1050, gap=90;
+  const slots=[[0,0],[1,0],[2,0],[2,1],[1,1],[0,1]];
+  regions.forEach((region,index)=>{
+    const ids=new Set(region.ids.split(' '));
+    const members=nodes.filter(n=>ids.has(n.id));
+    const [col,row]=slots[index], x=col*(width+gap), y=row*rowOffset;
+    // Existing dependency depth is a useful local ordering within each region.
+    members.sort((a,b)=>a.position.x-b.position.x || a.position.y-b.position.y);
+    members.forEach((n,i)=>{
+      if(assigned.has(n.id)) throw Error('Duplicate region: '+n.id);
+      assigned.add(n.id);
+      n.position={x:x+40+(i%4)*320,y:y+130+Math.floor(i/4)*275};
+      n.size=n.type==='core.adaptive-interaction' ? {width:300,height:250} :
+        n.type==='core.structured-llm' ? {width:280,height:240} : {width:250,height:210};
+    });
+    if(members.length>16) throw Error('Region exceeds layout capacity');
+    if(members.length) groups.push({id:'region-'+region.id,title:region.title,color:region.color,opacity:0.06,
+      position:{x,y},size:{width,height:130+Math.ceil(members.length/4)*275},members:members.map(n=>n.id)});
+  });
+  if(assigned.size!==nodes.length) throw Error('Unassigned nodes: '+nodes.filter(n=>!assigned.has(n.id)).map(n=>n.id));
+  return groups;
+}
 function graph(name) {
   const nodes=[],edges=[];
   function node(id,type,label,config={}) {
@@ -39,7 +73,8 @@ function graph(name) {
       const d=visit(n.id), row=rows.get(d)??0;
       n.position={x:d*390,y:row*440};rows.set(d,row+1);
     }
-    return {formatVersion:1,name,nodes,edges,loops:[loop],budget,viewport:{x:0,y:0,zoom:1},bindings};
+    const groups=arrangeRegions(nodes);
+    return {formatVersion:1,name,nodes,edges,groups,loops:[loop],budget,viewport:{x:0,y:0,zoom:1},bindings};
   }
   return {node,wire,extract,update,stringify,model,finish,nodes};
 }
