@@ -8,7 +8,7 @@ export type FrameFlowNode=Node<{frame:GroupFrame;readOnly?:boolean;summary:{stat
 export function FrameCard({data,selected}:NodeProps<FrameFlowNode>) {
   const {frame,summary,resize,focus}=data;
   const {overview}=useSemanticZoom();
-  return <div className={'group-frame '+frame.color+' '+summary.status+(selected?' frame-selected':'')+(overview?' frame-compact':'')}
+  return <div data-narrow={frame.size.width<500} className={'group-frame '+frame.color+' '+summary.status+(selected?' frame-selected':'')+(overview?' frame-compact':'')}
     style={{'--frame-opacity':frame.opacity} as React.CSSProperties}>
     <NodeResizer isVisible={selected && !data.readOnly} minWidth={160} minHeight={100} maxWidth={20000} maxHeight={20000}
       onResizeEnd={(_,p)=>resize(frame.id,{x:p.x,y:p.y},{width:p.width,height:p.height})}/>
