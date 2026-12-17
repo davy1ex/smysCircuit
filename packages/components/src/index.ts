@@ -1,3 +1,5 @@
+import {logicComponents} from './logic.ts';
+export * from './logic.ts';
 import {componentDoc} from './documentation.ts';
 import { z } from 'zod';
 import {samplingComponent,inferenceSettingsComponent} from './inference.ts';
@@ -73,7 +75,7 @@ export const markdownComponent: ComponentDefinition = {
 };
 export function createRegistry() {
   const registry = new ComponentRegistry().register(textComponent).register(llmComponent).register(markdownComponent).register(humanInterlock).register(numberComponent).register(booleanComponent).register(samplingComponent).register(inferenceSettingsComponent);
-  for (const component of contextComponents) registry.register(component);
+  for (const component of [...contextComponents,...logicComponents]) registry.register(component);
   return registry;
 }
 
