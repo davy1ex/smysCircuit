@@ -91,3 +91,7 @@ Open **New → Brain Gym v3 — Adaptive Tutor** or **Adaptive Interview** to ex
 ## Complex circuits
 
 Use Navigate, frame focus and the optional overview map to inspect large graphs. See [Graph navigation](docs/GRAPH_NAVIGATION.md).
+
+## Personal Knowledge
+
+Open **Knowledge** to manage local profiles and explicitly imported text files. Connect individual sections or file copies through Context outputs. The three C004.1 examples create fictional resources on opening. See [Personal Knowledge](docs/PERSONAL_KNOWLEDGE.md).

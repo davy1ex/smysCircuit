@@ -27,7 +27,7 @@ Each row lists purpose, ports, configuration and operator support. All fields ar
 | `core.markdown` | Required `text:text` → no output | No fields; declared text input result. Displays committed Markdown and can preview an upstream stream. Local copy/download actions. | 01, 03, 06, 07, 08 |
 | `core.human-interlock` | Required `proposal:text` → `approved:text` after action | `mode` is approval, review or response in the editor. Pending actions appear automatically in the dock. Durable wait and explicit single-use action. No inference. | 06, 07 |
 
-The `task` and `json` data types exist in the type registry but have no dedicated built-in source or dock editor. No file, tool, Python, profile or parallel execution component is available. The [community example](../packages/components/src/community-example.ts) is trusted source code for manual registration, outside the default catalog.
+The `task` and `json` data types exist in the type registry but have no dedicated built-in source or dock editor. Profile and file sources are documented in the C004.1 section below. Tool, Python and parallel execution components are unavailable. The [community example](../packages/components/src/community-example.ts) is trusted source code for manual registration, outside the default catalog.
 
 ## Source and verification
 
@@ -87,3 +87,12 @@ The registry also exposes the versioned core.structured-json@1.0.0 type. Existin
 | `core.object-update` | Structured state and optional event, patch and Boolean match → updated structured state. Applies bounded ordered scalar rules. |
 
 All are version 1.0.0. See [Adaptive interaction](ADAPTIVE_INTERACTION.md) for authoring and limitations.
+
+## C004.1 knowledge sources
+
+| Type | Contract |
+|---|---|
+| `core.human-profile` | Select one local profile section. No inputs → `context:context`. Private selection requires acknowledgment. |
+| `core.local-text-file` | Select one explicitly imported text resource. No inputs → `context:context`. Refresh in Knowledge. Maximum 128 KiB. |
+
+Both are version 1.0.0. Their manifest metadata drives Node Library discovery. See [Personal Knowledge](PERSONAL_KNOWLEDGE.md).

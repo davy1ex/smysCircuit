@@ -142,3 +142,7 @@ Open Brain Gym v3 or Adaptive Interview from New → Examples. Edit the Structur
 ## Large graph layout
 
 Use explicit Group Frames for functional regions and keep loop membership separate. Follow the [layout conventions](GRAPH_NAVIGATION.md#authoring-patterns) and review the adaptive example generator.
+
+## Explicit personal context
+
+Add one Human Profile node per selected section. Wire each independently or combine them with Merge Context in the desired order. Use Local Text File for an imported copy. Inspect Context and Raw requests after an authorized run. See [Personal Knowledge](PERSONAL_KNOWLEDGE.md).

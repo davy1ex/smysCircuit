@@ -118,3 +118,7 @@ Use [Adaptive interaction](docs/ADAPTIVE_INTERACTION.md) for workflow-defined ac
 ## C003.10.2 graph navigation
 
 Preserve explicit graph semantics and user layouts. Follow the [graph navigation guide](docs/GRAPH_NAVIGATION.md) for visual regions, viewport saves and opt-in following. Stop for owner acceptance before C003.11 or C004.
+
+## C004.1 personal knowledge
+
+Use the existing Context protocol and registry for explicit profile and file sources. Preserve resource identity, revision provenance, private selection and plan-bound external transfer approval. See docs/PERSONAL_KNOWLEDGE.md. C003.11 is deferred. Stop for owner acceptance before C004.2.

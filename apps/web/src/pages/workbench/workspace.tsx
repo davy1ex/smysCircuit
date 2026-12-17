@@ -45,7 +45,9 @@ const examples=[
   ['brain-gym-v3','Brain Gym v3 — Adaptive Tutor'], ['adaptive-interview','Adaptive Interview'],
   ['temperature-bench','Temperature Bench'],
   ['intellectual-department','Intellectual Department'],
-  ['genesis-machine','Genesis Machine — The Future of Intelligence']
+  ['genesis-machine','Genesis Machine — The Future of Intelligence'],
+  ['personal-context-laboratory','Personal Context Laboratory'],
+  ['digital-conscience','Digital Conscience'],['writing-style-context','Writing Style Context']
 ] as const;
 const diagnostic=['context-laboratory','Context Laboratory'] as const;
 
@@ -148,7 +150,9 @@ export function Workspace() {
     if(working) return;
     setWorking(true);setNotice('');
     try {
-      const graph=example ? await api<Workflow>('/examples/'+example) : blank(name.trim() || 'Untitled circuit');
+      const knowledgeDemo=example && ['personal-context-laboratory','digital-conscience','writing-style-context'].includes(example);
+      const graph=knowledgeDemo ? await api<Workflow>('/knowledge/examples/'+example,'POST',{}) :
+        example ? await api<Workflow>('/examples/'+example) : blank(name.trim() || 'Untitled circuit');
       const r=await api<WorkflowRecord>('/workflows','POST',{graph});
       opened(r);setNewDialog(false);
     } catch(e) {setNotice(message(e));} finally {setWorking(false);}
@@ -269,12 +273,12 @@ export function Workspace() {
             <button disabled={working || activeRun?.workflowId===r.id} onClick={()=>void remove(r.id)}>Delete</button></>}
       </div>)}</div>
       <button onClick={openNew}><Icon name="plus" size={14}/> New circuit</button>
-      <div className="example-list"><strong>Examples</strong>{examples.map(([key,label])=><button key={key} disabled={working} onClick={()=>void create(key)}>{label}</button>)}</div>
+      <div className="example-list"><strong>Examples</strong><small>Knowledge examples create fresh fictional local resources.</small>{examples.map(([key,label])=><button key={key} disabled={working} onClick={()=>void create(key)}>{label}</button>)}</div>
       <div className="example-list"><strong>Diagnostics</strong><button disabled={working} onClick={()=>void create(diagnostic[0])}>{diagnostic[1]}</button></div>
     </div>}
     {newDialog && <div className="modal-backdrop"><section className="dialog" role="dialog" aria-label="New circuit"><h2>New circuit</h2>
       <label>Name<input value={name} onChange={e=>setName(e.target.value)} maxLength={200}/></label>
-      <div className="example-list"><strong>Examples</strong>{examples.map(([key,label])=><button key={key} disabled={working} onClick={()=>void create(key)}>{label} example</button>)}</div>
+      <div className="example-list"><strong>Examples</strong><small>Knowledge examples create fresh fictional local resources.</small>{examples.map(([key,label])=><button key={key} disabled={working} onClick={()=>void create(key)}>{label} example</button>)}</div>
       <div className="example-list"><strong>Diagnostics</strong><button disabled={working} onClick={()=>void create(diagnostic[0])}>{diagnostic[1]} example</button></div>
       <div className="actions"><button onClick={()=>setNewDialog(false)}>Cancel</button><button className="primary" disabled={working} onClick={()=>void create()}>Create</button></div>
     </section></div>}

@@ -155,3 +155,7 @@ Add a portable Russian-language example with opposing opinion contexts and a fac
 ## Genesis Machine active-time correction
 
 Set an explicit one-hour workflow budget in the Genesis example and provide a direct route from Monitor Mode to the budget editor after exhaustion.
+
+## C004.1
+
+Added revisioned local profiles, explicit text-file copies, selected Context sources, privacy review and three fictional demonstration circuits. Folder access and workflow profile writes remain planned.

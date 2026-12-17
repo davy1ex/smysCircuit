@@ -1,0 +1,33 @@
+{
+  "note": "Deterministic loopback fixture requests. No live model was called.",
+  "requests": [
+    {
+      "model": "fixture",
+      "stream": false,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Answer the task clearly. State assumptions when useful."
+        },
+        {
+          "role": "user",
+          "content": "Suggest a short plan for introducing a new service at a public library."
+        }
+      ]
+    },
+    {
+      "model": "fixture",
+      "stream": false,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Answer the task clearly. State assumptions when useful."
+        },
+        {
+          "role": "user",
+          "content": "Context protocol v1\n{\"request\":\"Suggest a short plan for introducing a new service at a public library.\",\"additionalContext\":[{\"sourceId\":\"profile:d6b25c72-3031-40d1-bbf9-299374d13bed/occupation\",\"label\":\"Fictional Morgan Vale / Occupation\",\"text\":\"Morgan designs public library services and studies how people find information in shared spaces.\",\"sensitivity\":\"private\",\"contentHash\":\"5bc4690c5b887bde64f6e6e05c0efa8f980738453ad84da1a6545eac83722839\",\"provenance\":{\"kind\":\"profile\",\"resourceId\":\"d6b25c72-3031-40d1-bbf9-299374d13bed\",\"sectionId\":\"occupation\",\"revision\":1}},{\"sourceId\":\"profile:d6b25c72-3031-40d1-bbf9-299374d13bed/principles\",\"label\":\"Fictional Morgan Vale / Principles\",\"text\":\"Prefer practical improvements that solve a demonstrated problem. Consider the opportunity cost of purchases.\",\"sensitivity\":\"private\",\"contentHash\":\"2efe96255d83000ab6add6b865002336ef0be94f26f17200f1988f938b7156aa\",\"provenance\":{\"kind\":\"profile\",\"resourceId\":\"d6b25c72-3031-40d1-bbf9-299374d13bed\",\"sectionId\":\"principles\",\"revision\":1}}]}"
+        }
+      ]
+    }
+  ]
+}

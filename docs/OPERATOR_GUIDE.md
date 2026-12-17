@@ -119,3 +119,7 @@ When a run waits, the Operator Dock opens the current task, feedback, available 
 ## Navigating a large circuit
 
 Use Navigate for active, waiting, failed and selected components. Locate on canvas from Results preserves the viewed run. Canvas following is opt-in and stops on manual navigation. See [Graph navigation](GRAPH_NAVIGATION.md).
+
+## Personal Knowledge
+
+Use **Knowledge** to manage profiles and imported text copies. Source selection is available in Node Focus and on the canvas. Private sources require explicit selection. External transfer requires a separate run authorization. See [Personal Knowledge](PERSONAL_KNOWLEDGE.md).

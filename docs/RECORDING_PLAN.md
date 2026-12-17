@@ -74,3 +74,7 @@ Record the complete Brain Gym overview, focus a region, then locate the waiting 
 ## Late Friend amnesia
 
 Open the [Late Friend workflow](WORKFLOW_DEMOS.md#15--controlled-amnesia-late-friend). Show the shared facts and the two opposing opinions, then run with owner approval. Read the actual responses. Select and disable both opinion context wires, run again with approval, and inspect Raw to show what each model received. Re-enable the wires for the original configuration. Fixture responses are suitable for rehearsing the interface and must be labeled as fixtures.
+
+## C004.1 recording
+
+Open the three Personal Knowledge examples with fictional resources. Show section editing, the private selection control, the two laboratory requests and a disconnected rerun. Show file refresh in Writing Style Context and the Digital Conscience comparison. Review all visible material before recording. Live inference requires separate owner approval.

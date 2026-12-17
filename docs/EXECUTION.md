@@ -95,3 +95,7 @@ Conditional routes emit one output. Missing connected values make ordinary downs
 ## Adaptive human requests
 
 The existing durable suspension lifecycle also accepts a validated interaction specification. Choices are checked against the persisted request before the component resumes. The output records the selected action, values and runtime interaction identity. See [Adaptive interaction](ADAPTIVE_INTERACTION.md) for budgets and lifecycle details.
+
+## Knowledge resolution
+
+Planning resolves selected resources and includes their content and revision in the plan hash. Start freezes resolved documents in the run snapshot. The registered source returns that node's frozen Context. Private input propagates through committed artifacts and the existing external transfer gate. Knowledge-dependent pins are rejected. Fully isolated resource nodes are skipped in whole-workflow runs. See [Personal Knowledge](PERSONAL_KNOWLEDGE.md).

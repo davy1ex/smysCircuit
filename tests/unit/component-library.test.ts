@@ -54,3 +54,15 @@ test('legacy metadata is explicitly marked and the default view is preview',()=>
   assert.ok(registry.catalog()[0]?.outputs[0]?.description);
   assert.equal(readLibraryPreference().view,'preview');
 });
+test('knowledge sources are discoverable and expose compatible Context outputs',()=>{
+  const registry=createRegistry(),catalog=registry.catalog(),types=registry.types.catalog();
+  const sources=compatibleCandidates(catalog,types,{type:'context',direction:'input'});
+  for(const [id,query] of [['core.human-profile','personal knowledge'],['core.local-text-file','local markdown']]) {
+    const m=catalog.find(c=>c.typeId===id)!;
+    assert.ok(matchesComponent(m,query!,types));
+    assert.ok(sources.some(c=>c.manifest.typeId===id && c.port==='context'));
+    const html=renderToStaticMarkup(createElement(ComponentPreview,{manifest:m}));
+    assert.match(html,/context/);
+    assert.doesNotMatch(html,/<input|<textarea/);
+  }
+});

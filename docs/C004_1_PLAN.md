@@ -17,3 +17,20 @@ Resource resolution is frozen with the run snapshot and its plan hash. Exported 
 ## Verification
 
 Add deterministic tests for revision conflicts, stable section identity, deletion, file limits, privacy, request isolation, portability and restart. Exercise the production browser workspace, source configuration and long text. Run clean install, lint, typecheck, tests, build and browser suite. Record actual results and capture fictional-only screenshots. Stop at C004.1 for owner acceptance. Folder access, automatic extraction, live inference, token instrumentation and C004.2 remain outside scope.
+
+## Checkpoint implementation
+
+C004.1a includes shared persistence and the management interface for profiles and file copies. C004.1b connects profile resolution to the existing execution snapshot and privacy policy. C004.1c registers the file source on the same resolver and Context protocol. Keeping the common storage and management together avoids a second resource lifecycle. C004.1d adds the examples, evidence and guides.
+
+## Acceptance mapping
+
+| ID | Evidence |
+|---|---|
+| C004.1-01 | Profile CRUD, stable section IDs and revision conflicts in knowledge-resources tests |
+| C004.1-02 | Browser editing, reload and file refresh in knowledge.spec |
+| C004.1-03 | Separate provider requests, disabled wires and immutable evidence in knowledge integration tests |
+| C004.1-04 | Private transfer denial and fictional demo execution in knowledge-demos tests |
+| C004.1-05 | Process restart with saved profile in interlock-restart |
+| C004.1-06 | Registry discovery and compatible Context ports in component-library tests |
+| C004.1-07 | Export, missing resources, Node Focus and visual evidence in knowledge.spec |
+| C004.1-08 | Owner review and separately authorized LM Studio acceptance in Acceptance |

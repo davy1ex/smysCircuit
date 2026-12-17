@@ -37,6 +37,14 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
   const privateOutput=output?.metadata?.sensitivity==='private' ||
     (manifest.renderer==='markdown' && attempt?.inputs.text?.[0]?.metadata?.sensitivity==='private');
   const display=attempt?.partial ?? text;
+  function renderOutput(value:string) {
+    const start=value.trimStart()[0];
+    if(attempt?.partial===undefined && (start==='{' || start==='[')) try {
+      const parsed:unknown=JSON.parse(value);
+      if(parsed && typeof parsed==='object') return <pre className="focus-json">{JSON.stringify(parsed,null,2)}</pre>;
+    } catch { /* Ordinary text uses the Markdown viewer. */ }
+    return <Markdown text={value}/>;
+  }
   const pendingHere=pending?.nodeId===node.id && (pending.runId===viewed?.id || initialTarget==='human') && (!selectedAttempt || pending.attemptId===selectedAttempt);
   useEffect(()=>{
     if(!initialTarget) return;
@@ -116,8 +124,8 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
         <p className="result-state">{attempt?.partial!==undefined?'Uncommitted · '+attempt.status:text!==undefined?'Committed artifact':attempt?.outputs?'Committed structured artifact':'No committed text'}</p>
         {attempt?.error && <p className="status-error">{attempt.error}</p>}
         {attempt?.rawResponse!==undefined && <details><summary>Original structured response</summary><pre>{attempt.rawResponse}</pre></details>}
-        {display!==undefined && (privateOutput ? <details><summary>Private output · reveal</summary><Markdown text={display}/></details> :
-          <><div className="focus-reading"><Markdown text={display}/></div><div className="viewer-actions">
+        {display!==undefined && (privateOutput ? <details><summary>Private output · reveal</summary>{renderOutput(display)}</details> :
+          <><div className="focus-reading">{renderOutput(display)}</div><div className="viewer-actions">
             <button onClick={()=>void navigator.clipboard.writeText(display)}>Copy</button>
             <button onClick={()=>downloadText(display)}>Download</button></div></>)}
         {attempt && display===undefined && <RecordedValues values={Object.fromEntries(Object.entries(attempt.outputs ?? {}).map(([k,v])=>[k,[v]]))}/>}

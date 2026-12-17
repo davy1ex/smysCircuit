@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {createServer} from 'node:net';
 import type {AddressInfo} from 'node:net';
-import {mkdtempSync,rmSync} from 'node:fs';
+import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import type {Run,RunPlan,WorkflowRecord,Provider} from '@circuits/contracts';
+import type {Run,RunPlan,WorkflowRecord,Provider,HumanProfile} from '@circuits/contracts';
 import {fixture} from '../fixtures/provider.ts';
 
 test('server shutdown and restart preserves the real interlock and does not repeat inference',async()=>{
@@ -71,7 +71,19 @@ test('server shutdown and restart preserves the real interlock and does not repe
     const changed=structuredClone(saved.definition);
     changed.nodes.find(n=>n.id==='input')!.config.text='A different request for the next run.';
     const edited=await req<WorkflowRecord>('/workflows/'+w.id,'PUT',{revision:saved.revision,graph:changed});
+    const profile=await req<HumanProfile>('/knowledge/profiles','POST',{name:'Fictional restart profile'});
+    const editedProfile=await req<HumanProfile>('/knowledge/profiles/'+profile.id,'PUT',{revision:profile.revision,
+      profile:{name:profile.name,sections:profile.sections.map((s,i)=>i===0?{...s,content:'Fictional restart evidence'}:s)}});
     await shutdown();await boot();
+    const restoredProfiles=await req<HumanProfile[]>('/knowledge/profiles');
+    assert.deepEqual(restoredProfiles.find(p=>p.id===profile.id),editedProfile);
+    if(process.env.CAPTURE_C0041) writeFileSync('docs/images/knowledge/restart-evidence.json',JSON.stringify({
+      note:'Isolated server process restart with a fictional profile and loopback provider fixture.',
+      profileId:profile.id,revisionBefore:editedProfile.revision,
+      revisionAfter:restoredProfiles.find(p=>p.id===profile.id)?.revision,
+      contentPreserved:restoredProfiles.find(p=>p.id===profile.id)?.sections[0]?.content==='Fictional restart evidence',
+      providerCallsBeforeResume:f.requests.length
+    },null,2));
     const restored=await wait('waiting_for_human');
     assert.equal(restored.attempts.find(a=>a.nodeId==='gate')!.interaction!.id,interaction.id);
     assert.equal(f.requests.length,1);

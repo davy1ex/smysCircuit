@@ -36,3 +36,7 @@ A run may contain multiple attempts for the same node. Each new attempt has its 
 ## Adaptive interaction
 
 An Interaction may carry a workflow-defined specification and a single recorded choice. The result is a structured artifact with runtime-assigned interaction identity. Session state remains an explicit workflow artifact. See [Adaptive interaction](ADAPTIVE_INTERACTION.md).
+
+## Personal knowledge
+
+Human profiles and local text files are separate revisioned resources. Profile sections have stable IDs, ordered content and sensitivity. Context documents may carry resource and section provenance. See [Personal Knowledge](PERSONAL_KNOWLEDGE.md) for the schemas and lifecycle.

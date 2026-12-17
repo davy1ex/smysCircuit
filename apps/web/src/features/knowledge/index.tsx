@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {FILE_MAX_BYTES,fileDataSchema,profileExportSchema} from '@circuits/contracts';
-import type {HumanProfile,LocalTextFile,ProfileData,ProfileSection} from '@circuits/contracts';
+import type {HumanProfile,LocalTextFile,ProfileData,ProfileSection,WorkflowRecord} from '@circuits/contracts';
 import {api,message} from '../../shared/api.ts';
 import {SurfaceDialog,TextAreaField} from '../../shared/text-editor/index.tsx';
 
@@ -18,6 +18,7 @@ async function readFile(file:File) {
 export function KnowledgeWorkspace({onClose}:{onClose:()=>void}) {
   const [profiles,setProfiles]=useState<HumanProfile[]>([]);
   const [files,setFiles]=useState<LocalTextFile[]>([]);
+  const [workflows,setWorkflows]=useState<WorkflowRecord[]>([]);
   const [selected,setSelected]=useState('');
   const [sectionId,setSectionId]=useState('');
   const [fileId,setFileId]=useState('');
@@ -32,9 +33,12 @@ export function KnowledgeWorkspace({onClose}:{onClose:()=>void}) {
   const current=profiles.find(p=>p.id===selected);
   const file=files.find(f=>f.id===fileId);
   const section=draft?.sections.find(s=>s.id===sectionId);
+  const references=workflows.flatMap(w=>w.definition.nodes.filter(n=>
+    selected && n.config.profileId===selected || fileId && n.config.fileId===fileId
+  ).map(n=>w.definition.name+' / '+n.label));
   async function reload() {
-    const [ps,fs]=await Promise.all([api<HumanProfile[]>('/knowledge/profiles'),api<LocalTextFile[]>('/knowledge/files')]);
-    setProfiles(ps);setFiles(fs);return {ps,fs};
+    const [ps,fs,ws]=await Promise.all([api<HumanProfile[]>('/knowledge/profiles'),api<LocalTextFile[]>('/knowledge/files'),api<WorkflowRecord[]>('/workflows')]);
+    setProfiles(ps);setFiles(fs);setWorkflows(ws);return {ps,fs};
   }
   useEffect(()=>{void reload().catch(e=>setError(message(e)));},[]);
   function canLeave() {return !dirty || window.confirm('Discard unsaved profile changes?');}
@@ -109,6 +113,9 @@ export function KnowledgeWorkspace({onClose}:{onClose:()=>void}) {
         }}/>
       </nav>
       <main className="knowledge-content">
+        {(current || file) && <details><summary>Saved workflow references · {references.length}</summary>
+          {references.length ? references.map((r,i)=><p key={i}>{r}</p>) : <p>No saved references.</p>}
+        </details>}
         {current && draft ? <>
           <div className="knowledge-actions">
             <label>Profile name<input value={draft.name} onChange={e=>changeDraft({...draft,name:e.target.value})}/></label>

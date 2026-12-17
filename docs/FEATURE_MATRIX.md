@@ -1,6 +1,6 @@
 # Feature inventory
 
-Status refers to C003.5. Evidence names point to tests, not owner acceptance.
+This inventory retains historical slice entries. Evidence names point to tests, not owner acceptance.
 
 | Capability | Status | Behavior and implementation | Evidence | Limits |
 |---|---|---|---|---|
@@ -90,3 +90,12 @@ Workflow-defined human actions, structured results, explicit session state and s
 ## C003.10.2
 
 Implemented graph overview, group focus, optional canvas follow, minimap and execution location. Hierarchical computational subgraphs remain future work. See [Graph navigation](GRAPH_NAVIGATION.md).
+
+## C004.1
+
+| Capability | Status | Evidence | Limits |
+|---|---|---|---|
+| Personal profiles | Implemented | knowledge-resources and knowledge browser tests | Local plaintext, explicit save |
+| Selected Context | Implemented | knowledge integration tests | One section per source node |
+| Local file copies | Implemented | knowledge demo tests | 128 KiB text, explicit refresh, no folders |
+| Profile updates from workflows | Planned | Change-set schema only | Separate approval and write component required |

@@ -4,6 +4,7 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {KnowledgeLibrary} from '../../apps/server/src/modules/knowledge/infrastructure/library.ts';
+import {profileChangeSetSchema,profileExportSchema} from '@circuits/contracts';
 import {Store} from '../../apps/server/src/shared/store.ts';
 
 test('profiles retain stable section IDs, revisions and explicit deletion across restart',()=>{
@@ -45,10 +46,21 @@ test('file resources enforce bounded text and explicit refresh',()=>{
     const updated=lib.saveFile({...data,content:'Updated'},file.id,file.revision);
     assert.notEqual(updated.contentHash,file.contentHash);
     assert.throws(()=>lib.saveFile(data,file.id,file.revision),/changed/);
-    for(const bad of [{...data,name:'secret.key'},{...data,content:'a'.repeat(131073)},{...data,content:'x\0y'}])
+    for(const bad of [{...data,name:'secret.key'},{...data,name:'../notes.md'},{...data,name:'/tmp/notes.md'},{...data,name:'folder\\notes.md'},{...data,content:'a'.repeat(131073)},{...data,content:'x\0y'}])
       assert.throws(()=>lib.saveFile(bad));
     lib.deleteFile(file.id,updated.revision);
     assert.throws(()=>lib.resolve('file',{fileId:file.id,allowPrivate:false}),/unavailable/);
   } finally {store.close();rmSync(directory,{recursive:true,force:true});}
 });
 
+
+test('profile proposals are bounded inert data with distinct section identities',()=>{
+  const proposal={profileId:'profile',expectedRevision:2,changes:[{sectionId:'style',content:'Fictional replacement'}]};
+  assert.deepEqual(profileChangeSetSchema.parse(proposal),proposal);
+  assert.equal(profileChangeSetSchema.safeParse({...proposal,expectedRevision:0}).success,false);
+  assert.equal(profileChangeSetSchema.safeParse({...proposal,changes:[...proposal.changes,...proposal.changes]}).success,false);
+  assert.equal(profileChangeSetSchema.safeParse({...proposal,approved:true}).success,false);
+  assert.equal(profileExportSchema.safeParse({format:'smys-human-profile',version:1,profile:{name:'Example',sections:[
+    {id:'same',name:'A',content:'',sensitivity:'private'},{id:'same',name:'B',content:'',sensitivity:'private'}
+  ]}}).success,false);
+});

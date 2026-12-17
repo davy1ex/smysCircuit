@@ -142,3 +142,7 @@ The registered Adaptive Interaction component uses the existing human suspension
 ## C003.10.2 presentation boundary
 
 Group focus, minimap and camera following consume existing graph and run state. Viewport-only saves preserve the workflow execution revision. See [Graph navigation](GRAPH_NAVIGATION.md) for the future subgraph boundary.
+
+## C004.1 knowledge boundary
+
+The knowledge library owns revisioned SQLite profiles and imported text copies. A narrow resolver supplies explicitly selected resources to the existing executor. Registry manifests declare resource source kinds and components receive only their node-scoped resolved Context. Run snapshots freeze documents and revisions. The existing provider privacy gate controls external transfer. See [Personal Knowledge](PERSONAL_KNOWLEDGE.md).

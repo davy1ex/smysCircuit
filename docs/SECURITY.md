@@ -52,3 +52,7 @@ Workflow-defined labels and task content are untrusted presentation data. Choice
 ## Workflow binding edits
 
 Local workflow bindings can change during execution. Runs retain the provider mapping and authorization captured in their snapshot. Changing a binding does not authorize a new call or redirect an existing run. Provider profile edits remain locked during execution.
+
+## Personal knowledge
+
+Profile and imported file content is plaintext in SQLite and may appear in run snapshots and request evidence. Private source selection and external transfer are separate explicit actions. The browser file picker imports a bounded copy and provides no persistent filesystem authority. No folder access or file writes are available. See [Personal Knowledge](PERSONAL_KNOWLEDGE.md) for retention and prompt-injection limitations.
