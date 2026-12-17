@@ -512,3 +512,16 @@ The initial local test environment denied loopback connections with EPERM. The a
 The first full browser run had one timeout in the unrelated controlled comparison and monitoring test while other checks were running. That test passed in isolation and the full suite passed on repetition without concurrent checks. The skipped branding capture refreshes existing recording images.
 
 [Diagnosis](C003_10_1_LIVE_DIAGNOSIS.md) records the observed owner interaction and the correction. Live classification, translation fidelity, reasoning quality and physical trackpad behavior await owner verification. Adaptive Interview now requires a configured provider. No later slice has started.
+
+## Waiting bindings and adaptive response corrections
+
+**IMPLEMENTED / OWNER REVIEW PENDING.** Node 24.24.0 on macOS. No live inference or probe was performed.
+
+| Command | Actual result |
+|---|---|
+| `npm run check` | PASS, lint, typecheck and 94 tests. |
+| `npm run build` | PASS, existing Vite chunk-size warning. |
+| `npm run test:e2e -- --max-failures=5` | PASS, 79 passed and 1 opt-in branding capture skipped. |
+| `npm run test:e2e -- tests/e2e/adaptive-interaction.spec.ts tests/e2e/binding-edits.spec.ts` | PASS, 4 tests on the final generated workflows. |
+
+The full browser run preceded the final replacement-branch refinement. Focused browser tests and the full automated check passed after that refinement. The binding regression verifies that a waiting run retains its original provider and a later run uses the new binding. The adaptive regression covers off-topic feedback and declined topic changes. Existing saved workflows retain their authored definitions. Open a new Brain Gym v3 example to use the corrected composition. Live provider compliance remains unverified.

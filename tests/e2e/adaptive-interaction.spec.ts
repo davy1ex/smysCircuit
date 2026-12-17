@@ -39,15 +39,14 @@ test('adaptive tutor presents one input and adapts the next task and clarificati
   const exercise='Solve 3x + 5 = 20. Explain your reasoning.';
   const russian='Решите 3x + 5 = 20. Объясните решение.';
   const evaluation=(overrides:Record<string,unknown>={})=>({
-    task:russian,feedback:'Вычтите 5 из обеих частей.',expected:5,newTask:false,acceptLanguage:false,
-    difficulty:'standard',topic:'Linear equations',correct:false,assessment:'other',...overrides
+    task:russian,feedback:'Вычтите 5 из обеих частей.',acceptLanguage:false,assessment:'other',...overrides
   });
   const f=await fixture('json',[
     JSON.stringify({task:exercise,expected:5,topic:'Linear equations',language:'English',difficulty:'standard'}),
     JSON.stringify(intent({changeLanguage:true,language:'Russian',assistance:'clarify'})),
     JSON.stringify(evaluation({acceptLanguage:true})),
     JSON.stringify(intent({hasAnswer:true,answer:'5. Вычитаем 5 и делим на 3.'})),
-    JSON.stringify(evaluation({feedback:'Верно.',correct:true,assessment:'correct'}))
+    JSON.stringify(evaluation({feedback:'Верно.',assessment:'correct'}))
   ]);
   let workflowId:string|undefined;
   try {

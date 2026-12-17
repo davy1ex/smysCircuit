@@ -23,28 +23,28 @@
       "input": "Linear equations. Start with 3x + 5 = 20 and require reasoning."
     },
     {
-      "input": "{\n  \"canonicalTask\": \"Solve 3x + 5 = 20. Explain your reasoning.\",\n  \"task\": \"Solve 3x + 5 = 20. Explain your reasoning.\",\n  \"feedback\": \"Show your reasoning with your answer.\",\n  \"expected\": 5,\n  \"topic\": \"Linear equations\",\n  \"language\": \"English\",\n  \"difficulty\": \"standard\",\n  \"interactions\": 0,\n  \"answers\": 0,\n  \"incorrect\": 0,\n  \"assistance\": 0,\n  \"endNote\": \"\",\n  \"done\": false,\n  \"reason\": \"\"\n}\n\n{\n  \"action\": \"continue\",\n  \"values\": {\n    \"text\": \"пиши на русском и поясни вопрос\"\n  },\n  \"text\": \"пиши на русском и поясни вопрос\",\n  \"interactionId\": \"4c6a3fc3-54c0-46ac-aacb-9bf9c904a0f1\"\n}"
+      "input": "{\n  \"canonicalTask\": \"Solve 3x + 5 = 20. Explain your reasoning.\",\n  \"task\": \"Solve 3x + 5 = 20. Explain your reasoning.\",\n  \"feedback\": \"Show your reasoning with your answer.\",\n  \"expected\": 5,\n  \"topic\": \"Linear equations\",\n  \"language\": \"English\",\n  \"difficulty\": \"standard\",\n  \"interactions\": 0,\n  \"answers\": 0,\n  \"incorrect\": 0,\n  \"assistance\": 0,\n  \"endNote\": \"\",\n  \"done\": false,\n  \"reason\": \"\"\n}\n\n{\n  \"action\": \"continue\",\n  \"values\": {\n    \"text\": \"пиши на русском и поясни вопрос\"\n  },\n  \"text\": \"пиши на русском и поясни вопрос\",\n  \"interactionId\": \"5019450d-81fd-4038-8021-bd9420940540\"\n}"
     },
     {
-      "input": "{\n  \"canonicalTask\": \"Solve 3x + 5 = 20. Explain your reasoning.\",\n  \"task\": \"Solve 3x + 5 = 20. Explain your reasoning.\",\n  \"feedback\": \"Show your reasoning with your answer.\",\n  \"expected\": 5,\n  \"topic\": \"Linear equations\",\n  \"language\": \"English\",\n  \"difficulty\": \"standard\",\n  \"interactions\": 0,\n  \"answers\": 0,\n  \"incorrect\": 0,\n  \"assistance\": 0,\n  \"endNote\": \"\",\n  \"done\": false,\n  \"reason\": \"\"\n}\n\n{\n  \"hasAnswer\": false,\n  \"answer\": \"\",\n  \"assistance\": \"clarify\",\n  \"language\": \"Russian\",\n  \"difficulty\": \"\",\n  \"topic\": \"\",\n  \"changeLanguage\": true,\n  \"changeDifficulty\": false,\n  \"changeTopic\": false,\n  \"advance\": false,\n  \"correctPrior\": false,\n  \"end\": false,\n  \"offTopic\": false,\n  \"directEnd\": false\n}\n\n{\n  \"action\": \"continue\",\n  \"values\": {\n    \"text\": \"пиши на русском и поясни вопрос\"\n  },\n  \"text\": \"пиши на русском и поясни вопрос\",\n  \"interactionId\": \"4c6a3fc3-54c0-46ac-aacb-9bf9c904a0f1\"\n}"
+      "input": "{\n  \"canonicalTask\": \"Solve 3x + 5 = 20. Explain your reasoning.\",\n  \"task\": \"Solve 3x + 5 = 20. Explain your reasoning.\",\n  \"feedback\": \"Show your reasoning with your answer.\",\n  \"expected\": 5,\n  \"topic\": \"Linear equations\",\n  \"language\": \"English\",\n  \"difficulty\": \"standard\",\n  \"interactions\": 0,\n  \"answers\": 0,\n  \"incorrect\": 0,\n  \"assistance\": 0,\n  \"endNote\": \"\",\n  \"done\": false,\n  \"reason\": \"\"\n}\n\n{\n  \"hasAnswer\": false,\n  \"answer\": \"\",\n  \"assistance\": \"clarify\",\n  \"language\": \"Russian\",\n  \"difficulty\": \"\",\n  \"topic\": \"\",\n  \"changeLanguage\": true,\n  \"changeDifficulty\": false,\n  \"changeTopic\": false,\n  \"advance\": false,\n  \"correctPrior\": false,\n  \"end\": false,\n  \"offTopic\": false,\n  \"directEnd\": false\n}\n\n{\n  \"action\": \"continue\",\n  \"values\": {\n    \"text\": \"пиши на русском и поясни вопрос\"\n  },\n  \"text\": \"пиши на русском и поясни вопрос\",\n  \"interactionId\": \"5019450d-81fd-4038-8021-bd9420940540\"\n}"
     },
     {
-      "input": "{\n  \"canonicalTask\": \"Solve 3x + 5 = 20. Explain your reasoning.\",\n  \"task\": \"Решите 3x + 5 = 20. Объясните решение.\",\n  \"feedback\": \"Вычтите 5 из обеих частей.\",\n  \"expected\": 5,\n  \"topic\": \"Linear equations\",\n  \"language\": \"Russian\",\n  \"difficulty\": \"standard\",\n  \"interactions\": 1,\n  \"answers\": 0,\n  \"incorrect\": 0,\n  \"assistance\": 1,\n  \"endNote\": \"\",\n  \"done\": false,\n  \"reason\": \"\"\n}\n\n{\n  \"action\": \"continue\",\n  \"values\": {\n    \"text\": \"Что означает 3x?\"\n  },\n  \"text\": \"Что означает 3x?\",\n  \"interactionId\": \"05465af9-d442-4c67-a719-a31d8ad09254\"\n}"
+      "input": "{\n  \"canonicalTask\": \"Solve 3x + 5 = 20. Explain your reasoning.\",\n  \"task\": \"Решите 3x + 5 = 20. Объясните решение.\",\n  \"feedback\": \"Вычтите 5 из обеих частей.\",\n  \"expected\": 5,\n  \"topic\": \"Linear equations\",\n  \"language\": \"Russian\",\n  \"difficulty\": \"standard\",\n  \"interactions\": 1,\n  \"answers\": 0,\n  \"incorrect\": 0,\n  \"assistance\": 1,\n  \"endNote\": \"\",\n  \"done\": false,\n  \"reason\": \"\"\n}\n\n{\n  \"action\": \"continue\",\n  \"values\": {\n    \"text\": \"Что означает 3x?\"\n  },\n  \"text\": \"Что означает 3x?\",\n  \"interactionId\": \"0e3b9789-6cdd-4830-97a1-a20b0eb970f8\"\n}"
     },
     {
-      "input": "{\n  \"canonicalTask\": \"Solve 3x + 5 = 20. Explain your reasoning.\",\n  \"task\": \"Решите 3x + 5 = 20. Объясните решение.\",\n  \"feedback\": \"Вычтите 5 из обеих частей.\",\n  \"expected\": 5,\n  \"topic\": \"Linear equations\",\n  \"language\": \"Russian\",\n  \"difficulty\": \"standard\",\n  \"interactions\": 1,\n  \"answers\": 0,\n  \"incorrect\": 0,\n  \"assistance\": 1,\n  \"endNote\": \"\",\n  \"done\": false,\n  \"reason\": \"\"\n}\n\n{\n  \"hasAnswer\": false,\n  \"answer\": \"\",\n  \"assistance\": \"clarify\",\n  \"language\": \"\",\n  \"difficulty\": \"\",\n  \"topic\": \"\",\n  \"changeLanguage\": false,\n  \"changeDifficulty\": false,\n  \"changeTopic\": false,\n  \"advance\": false,\n  \"correctPrior\": false,\n  \"end\": false,\n  \"offTopic\": false,\n  \"directEnd\": false\n}\n\n{\n  \"action\": \"continue\",\n  \"values\": {\n    \"text\": \"Что означает 3x?\"\n  },\n  \"text\": \"Что означает 3x?\",\n  \"interactionId\": \"05465af9-d442-4c67-a719-a31d8ad09254\"\n}"
+      "input": "{\n  \"canonicalTask\": \"Solve 3x + 5 = 20. Explain your reasoning.\",\n  \"task\": \"Решите 3x + 5 = 20. Объясните решение.\",\n  \"feedback\": \"Вычтите 5 из обеих частей.\",\n  \"expected\": 5,\n  \"topic\": \"Linear equations\",\n  \"language\": \"Russian\",\n  \"difficulty\": \"standard\",\n  \"interactions\": 1,\n  \"answers\": 0,\n  \"incorrect\": 0,\n  \"assistance\": 1,\n  \"endNote\": \"\",\n  \"done\": false,\n  \"reason\": \"\"\n}\n\n{\n  \"hasAnswer\": false,\n  \"answer\": \"\",\n  \"assistance\": \"clarify\",\n  \"language\": \"\",\n  \"difficulty\": \"\",\n  \"topic\": \"\",\n  \"changeLanguage\": false,\n  \"changeDifficulty\": false,\n  \"changeTopic\": false,\n  \"advance\": false,\n  \"correctPrior\": false,\n  \"end\": false,\n  \"offTopic\": false,\n  \"directEnd\": false\n}\n\n{\n  \"action\": \"continue\",\n  \"values\": {\n    \"text\": \"Что означает 3x?\"\n  },\n  \"text\": \"Что означает 3x?\",\n  \"interactionId\": \"0e3b9789-6cdd-4830-97a1-a20b0eb970f8\"\n}"
     },
     {
-      "input": "{\n  \"canonicalTask\": \"Solve 3x + 5 = 20. Explain your reasoning.\",\n  \"task\": \"Решите 3x + 5 = 20. Объясните решение.\",\n  \"feedback\": \"Коэффициент 3 умножается на x.\",\n  \"expected\": 5,\n  \"topic\": \"Linear equations\",\n  \"language\": \"Russian\",\n  \"difficulty\": \"standard\",\n  \"interactions\": 2,\n  \"answers\": 0,\n  \"incorrect\": 0,\n  \"assistance\": 2,\n  \"endNote\": \"\",\n  \"done\": false,\n  \"reason\": \"\"\n}\n\n{\n  \"action\": \"continue\",\n  \"values\": {\n    \"text\": \"x = 5, дай подсказку\"\n  },\n  \"text\": \"x = 5, дай подсказку\",\n  \"interactionId\": \"299a2f40-eb6f-4a30-8b2b-311e57819ce3\"\n}"
+      "input": "{\n  \"canonicalTask\": \"Solve 3x + 5 = 20. Explain your reasoning.\",\n  \"task\": \"Решите 3x + 5 = 20. Объясните решение.\",\n  \"feedback\": \"Коэффициент 3 умножается на x.\",\n  \"expected\": 5,\n  \"topic\": \"Linear equations\",\n  \"language\": \"Russian\",\n  \"difficulty\": \"standard\",\n  \"interactions\": 2,\n  \"answers\": 0,\n  \"incorrect\": 0,\n  \"assistance\": 2,\n  \"endNote\": \"\",\n  \"done\": false,\n  \"reason\": \"\"\n}\n\n{\n  \"action\": \"continue\",\n  \"values\": {\n    \"text\": \"x = 5, дай подсказку\"\n  },\n  \"text\": \"x = 5, дай подсказку\",\n  \"interactionId\": \"717915e9-a302-48bc-82ea-530bbbc8abe2\"\n}"
     },
     {
-      "input": "{\n  \"canonicalTask\": \"Solve 3x + 5 = 20. Explain your reasoning.\",\n  \"task\": \"Решите 3x + 5 = 20. Объясните решение.\",\n  \"feedback\": \"Коэффициент 3 умножается на x.\",\n  \"expected\": 5,\n  \"topic\": \"Linear equations\",\n  \"language\": \"Russian\",\n  \"difficulty\": \"standard\",\n  \"interactions\": 2,\n  \"answers\": 0,\n  \"incorrect\": 0,\n  \"assistance\": 2,\n  \"endNote\": \"\",\n  \"done\": false,\n  \"reason\": \"\"\n}\n\n{\n  \"hasAnswer\": true,\n  \"answer\": \"x = 5\",\n  \"assistance\": \"hint\",\n  \"language\": \"\",\n  \"difficulty\": \"\",\n  \"topic\": \"\",\n  \"changeLanguage\": false,\n  \"changeDifficulty\": false,\n  \"changeTopic\": false,\n  \"advance\": false,\n  \"correctPrior\": false,\n  \"end\": false,\n  \"offTopic\": false,\n  \"directEnd\": false\n}\n\n{\n  \"action\": \"continue\",\n  \"values\": {\n    \"text\": \"x = 5, дай подсказку\"\n  },\n  \"text\": \"x = 5, дай подсказку\",\n  \"interactionId\": \"299a2f40-eb6f-4a30-8b2b-311e57819ce3\"\n}"
+      "input": "{\n  \"canonicalTask\": \"Solve 3x + 5 = 20. Explain your reasoning.\",\n  \"task\": \"Решите 3x + 5 = 20. Объясните решение.\",\n  \"feedback\": \"Коэффициент 3 умножается на x.\",\n  \"expected\": 5,\n  \"topic\": \"Linear equations\",\n  \"language\": \"Russian\",\n  \"difficulty\": \"standard\",\n  \"interactions\": 2,\n  \"answers\": 0,\n  \"incorrect\": 0,\n  \"assistance\": 2,\n  \"endNote\": \"\",\n  \"done\": false,\n  \"reason\": \"\"\n}\n\n{\n  \"hasAnswer\": true,\n  \"answer\": \"x = 5\",\n  \"assistance\": \"hint\",\n  \"language\": \"\",\n  \"difficulty\": \"\",\n  \"topic\": \"\",\n  \"changeLanguage\": false,\n  \"changeDifficulty\": false,\n  \"changeTopic\": false,\n  \"advance\": false,\n  \"correctPrior\": false,\n  \"end\": false,\n  \"offTopic\": false,\n  \"directEnd\": false\n}\n\n{\n  \"action\": \"continue\",\n  \"values\": {\n    \"text\": \"x = 5, дай подсказку\"\n  },\n  \"text\": \"x = 5, дай подсказку\",\n  \"interactionId\": \"717915e9-a302-48bc-82ea-530bbbc8abe2\"\n}"
     },
     {
-      "input": "{\n  \"canonicalTask\": \"Solve 3x + 5 = 20. Explain your reasoning.\",\n  \"task\": \"Решите 3x + 5 = 20. Объясните решение.\",\n  \"feedback\": \"Покажите шаги решения.\",\n  \"expected\": 5,\n  \"topic\": \"Linear equations\",\n  \"language\": \"Russian\",\n  \"difficulty\": \"standard\",\n  \"interactions\": 3,\n  \"answers\": 1,\n  \"incorrect\": 0,\n  \"assistance\": 3,\n  \"endNote\": \"\",\n  \"done\": false,\n  \"reason\": \"\"\n}\n\n{\n  \"action\": \"continue\",\n  \"values\": {\n    \"text\": \"5. Вычитаем 5 и делим на 3.\"\n  },\n  \"text\": \"5. Вычитаем 5 и делим на 3.\",\n  \"interactionId\": \"3a77d024-3e3f-487e-911c-77c74fbe374c\"\n}"
+      "input": "{\n  \"canonicalTask\": \"Solve 3x + 5 = 20. Explain your reasoning.\",\n  \"task\": \"Решите 3x + 5 = 20. Объясните решение.\",\n  \"feedback\": \"Покажите шаги решения.\",\n  \"expected\": 5,\n  \"topic\": \"Linear equations\",\n  \"language\": \"Russian\",\n  \"difficulty\": \"standard\",\n  \"interactions\": 3,\n  \"answers\": 1,\n  \"incorrect\": 0,\n  \"assistance\": 3,\n  \"endNote\": \"\",\n  \"done\": false,\n  \"reason\": \"\"\n}\n\n{\n  \"action\": \"continue\",\n  \"values\": {\n    \"text\": \"5. Вычитаем 5 и делим на 3.\"\n  },\n  \"text\": \"5. Вычитаем 5 и делим на 3.\",\n  \"interactionId\": \"bb7c9621-9a89-4aae-aa4d-bcfe61bf2134\"\n}"
     },
     {
-      "input": "{\n  \"canonicalTask\": \"Solve 3x + 5 = 20. Explain your reasoning.\",\n  \"task\": \"Решите 3x + 5 = 20. Объясните решение.\",\n  \"feedback\": \"Покажите шаги решения.\",\n  \"expected\": 5,\n  \"topic\": \"Linear equations\",\n  \"language\": \"Russian\",\n  \"difficulty\": \"standard\",\n  \"interactions\": 3,\n  \"answers\": 1,\n  \"incorrect\": 0,\n  \"assistance\": 3,\n  \"endNote\": \"\",\n  \"done\": false,\n  \"reason\": \"\"\n}\n\n{\n  \"hasAnswer\": true,\n  \"answer\": \"5. Вычитаем 5 и делим на 3.\",\n  \"assistance\": \"none\",\n  \"language\": \"\",\n  \"difficulty\": \"\",\n  \"topic\": \"\",\n  \"changeLanguage\": false,\n  \"changeDifficulty\": false,\n  \"changeTopic\": false,\n  \"advance\": false,\n  \"correctPrior\": false,\n  \"end\": false,\n  \"offTopic\": false,\n  \"directEnd\": false\n}\n\n{\n  \"action\": \"continue\",\n  \"values\": {\n    \"text\": \"5. Вычитаем 5 и делим на 3.\"\n  },\n  \"text\": \"5. Вычитаем 5 и делим на 3.\",\n  \"interactionId\": \"3a77d024-3e3f-487e-911c-77c74fbe374c\"\n}"
+      "input": "{\n  \"canonicalTask\": \"Solve 3x + 5 = 20. Explain your reasoning.\",\n  \"task\": \"Решите 3x + 5 = 20. Объясните решение.\",\n  \"feedback\": \"Покажите шаги решения.\",\n  \"expected\": 5,\n  \"topic\": \"Linear equations\",\n  \"language\": \"Russian\",\n  \"difficulty\": \"standard\",\n  \"interactions\": 3,\n  \"answers\": 1,\n  \"incorrect\": 0,\n  \"assistance\": 3,\n  \"endNote\": \"\",\n  \"done\": false,\n  \"reason\": \"\"\n}\n\n{\n  \"hasAnswer\": true,\n  \"answer\": \"5. Вычитаем 5 и делим на 3.\",\n  \"assistance\": \"none\",\n  \"language\": \"\",\n  \"difficulty\": \"\",\n  \"topic\": \"\",\n  \"changeLanguage\": false,\n  \"changeDifficulty\": false,\n  \"changeTopic\": false,\n  \"advance\": false,\n  \"correctPrior\": false,\n  \"end\": false,\n  \"offTopic\": false,\n  \"directEnd\": false\n}\n\n{\n  \"action\": \"continue\",\n  \"values\": {\n    \"text\": \"5. Вычитаем 5 и делим на 3.\"\n  },\n  \"text\": \"5. Вычитаем 5 и делим на 3.\",\n  \"interactionId\": \"bb7c9621-9a89-4aae-aa4d-bcfe61bf2134\"\n}"
     }
   ],
   "transitions": [
@@ -60,24 +60,24 @@
               "text": "пиши на русском и поясни вопрос"
             },
             "text": "пиши на русском и поясни вопрос",
-            "interactionId": "4c6a3fc3-54c0-46ac-aacb-9bf9c904a0f1"
+            "interactionId": "5019450d-81fd-4038-8021-bd9420940540"
           },
-          "id": "af29b362-2957-439f-bcb8-3feac8eec200",
+          "id": "e296e572-2249-4315-b94d-3f8e9f1ecd0e",
           "source": {
             "nodeId": "human",
             "port": "result",
-            "runId": "ab72e079-11f3-49dc-92cc-183f136b8e9c",
-            "attemptId": "cd6788da-5c67-487b-bebb-093b1304c99f",
+            "runId": "8860211c-31f2-447d-bc5f-9284a6739f5e",
+            "attemptId": "0d45a888-87b4-49e9-913e-e0e8be1a459a",
             "loopId": "tutor-loop",
             "iteration": 1
           },
           "metadata": {
             "sensitivity": "normal",
             "derivedFrom": [
-              "2a3445f6-7fda-41f3-b6ca-71efe5bd5fed",
-              "bf3ef145-6806-4264-90c1-1e4de9b34b9c",
-              "63acfee0-356f-44ed-a0ca-5e5d5c0fc00a",
-              "bb504109-70f4-4be2-989e-870ebed31412"
+              "feb4a6e7-4c05-4339-8a83-f53c08a20b4b",
+              "8697fbed-924f-4a15-ba0f-1d1356433af6",
+              "1424c0ed-fbc5-46f5-bd84-a4b8e399c8cb",
+              "c1c349e9-66d2-435c-b2f9-b0f6c7896784"
             ]
           }
         }
@@ -157,19 +157,19 @@
             "end": false,
             "offTopic": false
           },
-          "id": "4e2e845f-192c-4d2a-927c-abd36c55e445",
+          "id": "0fa2412a-e845-4b16-8d6d-43f917d20ae8",
           "source": {
             "nodeId": "classify",
             "port": "result",
-            "runId": "ab72e079-11f3-49dc-92cc-183f136b8e9c",
-            "attemptId": "d4817acb-46ab-4661-9f30-5062328e850a",
+            "runId": "8860211c-31f2-447d-bc5f-9284a6739f5e",
+            "attemptId": "c4b5fd59-944f-4bac-a09c-b1bc0c3be1f5",
             "loopId": "tutor-loop",
             "iteration": 1
           },
           "metadata": {
             "sensitivity": "normal",
             "derivedFrom": [
-              "fa7c859f-207c-497c-968b-34a9a21babce"
+              "e45ecfc6-e604-4c31-9e23-11aca9da48e3"
             ]
           }
         }
@@ -184,27 +184,22 @@
           "value": {
             "task": "Решите 3x + 5 = 20. Объясните решение.",
             "feedback": "Вычтите 5 из обеих частей.",
-            "expected": 5,
-            "newTask": false,
             "acceptLanguage": true,
-            "difficulty": "standard",
-            "topic": "Linear equations",
-            "correct": false,
             "assessment": "other"
           },
-          "id": "4f820002-2be4-4848-b5be-72713c72f2d2",
+          "id": "7433791d-c232-43b9-9084-cce627f25426",
           "source": {
             "nodeId": "evaluate",
             "port": "result",
-            "runId": "ab72e079-11f3-49dc-92cc-183f136b8e9c",
-            "attemptId": "8a1576b4-e4f3-4c79-9c3e-0e3e4fce6df7",
+            "runId": "8860211c-31f2-447d-bc5f-9284a6739f5e",
+            "attemptId": "e9dc0f7e-b26c-4f64-8c22-7008efe70420",
             "loopId": "tutor-loop",
             "iteration": 1
           },
           "metadata": {
             "sensitivity": "normal",
             "derivedFrom": [
-              "fea26d86-b775-43be-ab32-3ce6cd4b56d4"
+              "8f39b168-7676-4296-b5b2-cbb8df17fb64"
             ]
           }
         }
@@ -232,22 +227,22 @@
             "done": false,
             "reason": ""
           },
-          "id": "7af47d2a-b176-4fc0-a2e7-82b004ecb6b0",
+          "id": "9d71908e-0794-42bd-8ed3-5d6fc2ece91d",
           "source": {
             "nodeId": "update",
             "port": "result",
-            "runId": "ab72e079-11f3-49dc-92cc-183f136b8e9c",
-            "attemptId": "b5a59271-2685-4886-8314-aeaa72511c74",
+            "runId": "8860211c-31f2-447d-bc5f-9284a6739f5e",
+            "attemptId": "6e8c5920-bf84-4269-b257-ce3afe8232ea",
             "loopId": "tutor-loop",
             "iteration": 1
           },
           "metadata": {
             "sensitivity": "normal",
             "derivedFrom": [
-              "63acfee0-356f-44ed-a0ca-5e5d5c0fc00a",
-              "7e4bbffb-e437-4bd7-bb3b-00464f8b36fa",
-              "cc20455a-3cec-4059-9c11-b333838729e4",
-              "1e640be9-4ce0-4870-acba-d25bc01445bc"
+              "1424c0ed-fbc5-46f5-bd84-a4b8e399c8cb",
+              "bc860d6c-6d54-4666-91a4-a9fcc9432d64",
+              "114467fa-4878-45db-9720-f9bac17d0358",
+              "5305c4ab-9e3c-4497-857b-e914a2edc99a"
             ]
           }
         }
@@ -265,24 +260,24 @@
               "text": "Что означает 3x?"
             },
             "text": "Что означает 3x?",
-            "interactionId": "05465af9-d442-4c67-a719-a31d8ad09254"
+            "interactionId": "0e3b9789-6cdd-4830-97a1-a20b0eb970f8"
           },
-          "id": "1d85a8ab-8a82-4205-8ea2-207776aec0f7",
+          "id": "c6e4eaf3-bf1c-4f1c-9fce-c40e27efcc9d",
           "source": {
             "nodeId": "human",
             "port": "result",
-            "runId": "ab72e079-11f3-49dc-92cc-183f136b8e9c",
-            "attemptId": "9df3bb5a-f876-486d-9e14-3174b6912342",
+            "runId": "8860211c-31f2-447d-bc5f-9284a6739f5e",
+            "attemptId": "b8fe4ce7-c2b4-4737-94b2-04e08c5aa117",
             "loopId": "tutor-loop",
             "iteration": 2
           },
           "metadata": {
             "sensitivity": "normal",
             "derivedFrom": [
-              "a08f1db6-7802-4f0a-8220-77034170cec7",
-              "bf3ef145-6806-4264-90c1-1e4de9b34b9c",
-              "e2503ac9-0889-435d-835d-d61ef9a7b413",
-              "42d432ed-6ee0-4d94-8ffd-30f46fc3f0d8"
+              "3bff6630-1515-48c4-ba11-f493ce5b3c8f",
+              "8697fbed-924f-4a15-ba0f-1d1356433af6",
+              "98a55794-02a2-4523-b9f4-d668469c3c6f",
+              "30e92d6f-9cfb-4354-8920-25ef11b496aa"
             ]
           }
         }
@@ -362,19 +357,19 @@
             "end": false,
             "offTopic": false
           },
-          "id": "268911ba-6b71-4796-96cb-b0e98af7c607",
+          "id": "56e7b0e4-3ae7-4814-8a20-15bbcb016e74",
           "source": {
             "nodeId": "classify",
             "port": "result",
-            "runId": "ab72e079-11f3-49dc-92cc-183f136b8e9c",
-            "attemptId": "9c99df33-9f16-4f6b-b67d-02a97c208353",
+            "runId": "8860211c-31f2-447d-bc5f-9284a6739f5e",
+            "attemptId": "aa6c8288-73a0-4169-9c81-73589399916e",
             "loopId": "tutor-loop",
             "iteration": 2
           },
           "metadata": {
             "sensitivity": "normal",
             "derivedFrom": [
-              "a0ca9dca-485e-42e6-b7b3-3bec4fa42695"
+              "b1f721de-05a5-465c-81ab-df294689e623"
             ]
           }
         }
@@ -389,27 +384,22 @@
           "value": {
             "task": "Решите 3x + 5 = 20. Объясните решение.",
             "feedback": "Коэффициент 3 умножается на x.",
-            "expected": 5,
-            "newTask": false,
             "acceptLanguage": false,
-            "difficulty": "standard",
-            "topic": "Linear equations",
-            "correct": false,
             "assessment": "other"
           },
-          "id": "7c291817-3385-462b-8001-03a4fe1f37ee",
+          "id": "52015f60-4106-49e0-badf-7df556769d7b",
           "source": {
             "nodeId": "evaluate",
             "port": "result",
-            "runId": "ab72e079-11f3-49dc-92cc-183f136b8e9c",
-            "attemptId": "77f0cf3e-cf5c-4f07-8b30-c5dce3a48fa0",
+            "runId": "8860211c-31f2-447d-bc5f-9284a6739f5e",
+            "attemptId": "44626da8-aaa3-457b-8964-abd3fb681fd5",
             "loopId": "tutor-loop",
             "iteration": 2
           },
           "metadata": {
             "sensitivity": "normal",
             "derivedFrom": [
-              "d261b611-cc06-4fd6-bf83-51639e8edcf9"
+              "ac93635f-2679-47a5-ae2f-92c2c05fdc36"
             ]
           }
         }
@@ -437,22 +427,22 @@
             "done": false,
             "reason": ""
           },
-          "id": "1a84644f-79c8-4d65-928b-f14e39b2b65f",
+          "id": "8396fca5-8230-4815-8a61-a34209a093e8",
           "source": {
             "nodeId": "update",
             "port": "result",
-            "runId": "ab72e079-11f3-49dc-92cc-183f136b8e9c",
-            "attemptId": "219034a6-3af8-4367-b44f-514b14501b86",
+            "runId": "8860211c-31f2-447d-bc5f-9284a6739f5e",
+            "attemptId": "7662c439-85b2-4941-86fb-c57c179866ef",
             "loopId": "tutor-loop",
             "iteration": 2
           },
           "metadata": {
             "sensitivity": "normal",
             "derivedFrom": [
-              "e2503ac9-0889-435d-835d-d61ef9a7b413",
-              "63e5ebeb-849b-425f-8e1c-bf0497773d5d",
-              "24cbc379-f87c-479b-aa0d-2d623648c264",
-              "18f17e03-6689-4db8-b23a-32a0560c79cc"
+              "98a55794-02a2-4523-b9f4-d668469c3c6f",
+              "8278599e-e39b-4684-bd03-e67ec0a27e0d",
+              "55e1a9d9-b18e-4786-859d-e874d1ef17df",
+              "be8816e9-c9d3-4694-a768-3a234edd269d"
             ]
           }
         }
@@ -470,24 +460,24 @@
               "text": "x = 5, дай подсказку"
             },
             "text": "x = 5, дай подсказку",
-            "interactionId": "299a2f40-eb6f-4a30-8b2b-311e57819ce3"
+            "interactionId": "717915e9-a302-48bc-82ea-530bbbc8abe2"
           },
-          "id": "e2c6900c-5432-4783-9b93-6178144de908",
+          "id": "aa85d8ec-d2e3-4337-bc88-4b23946d4924",
           "source": {
             "nodeId": "human",
             "port": "result",
-            "runId": "ab72e079-11f3-49dc-92cc-183f136b8e9c",
-            "attemptId": "5dfda77e-7e3a-46d2-a150-9f3ef0063148",
+            "runId": "8860211c-31f2-447d-bc5f-9284a6739f5e",
+            "attemptId": "6584676c-99f5-428a-8755-895d7b74cd06",
             "loopId": "tutor-loop",
             "iteration": 3
           },
           "metadata": {
             "sensitivity": "normal",
             "derivedFrom": [
-              "264973e1-6aed-47cc-8ddf-0a552a383f1f",
-              "bf3ef145-6806-4264-90c1-1e4de9b34b9c",
-              "d47f5811-6f01-4d34-bc03-0045584ddf4a",
-              "2e8622ff-edee-473b-83bb-d0ed82f341ae"
+              "8b8d1c03-d047-4f45-a58a-964f6670789c",
+              "8697fbed-924f-4a15-ba0f-1d1356433af6",
+              "c69fa416-2942-4570-acd8-cf7e0ec16369",
+              "580644a1-7e41-4873-acd6-9aea2e1434eb"
             ]
           }
         }
@@ -567,19 +557,19 @@
             "end": false,
             "offTopic": false
           },
-          "id": "37a6cbfe-e249-4a0e-b306-c081ba6e8c6f",
+          "id": "ed611800-9d6a-43b4-93e1-c9306a958a10",
           "source": {
             "nodeId": "classify",
             "port": "result",
-            "runId": "ab72e079-11f3-49dc-92cc-183f136b8e9c",
-            "attemptId": "0c772a91-4d5a-4c46-b3c3-0e7df8b520f1",
+            "runId": "8860211c-31f2-447d-bc5f-9284a6739f5e",
+            "attemptId": "afb6824a-096a-425d-a7ce-44456bf79c4a",
             "loopId": "tutor-loop",
             "iteration": 3
           },
           "metadata": {
             "sensitivity": "normal",
             "derivedFrom": [
-              "82b1fa59-caaa-4636-af0b-4483673cee98"
+              "e18c45be-e97d-475b-83e8-f3c63f995942"
             ]
           }
         }
@@ -594,27 +584,22 @@
           "value": {
             "task": "Решите 3x + 5 = 20. Объясните решение.",
             "feedback": "Покажите шаги решения.",
-            "expected": 5,
-            "newTask": false,
             "acceptLanguage": false,
-            "difficulty": "standard",
-            "topic": "Linear equations",
-            "correct": false,
             "assessment": "incomplete"
           },
-          "id": "4d10ac1d-02c7-40a8-8233-80d14f298a00",
+          "id": "842d0d84-5493-4dc7-9ab8-fea58397dea0",
           "source": {
             "nodeId": "evaluate",
             "port": "result",
-            "runId": "ab72e079-11f3-49dc-92cc-183f136b8e9c",
-            "attemptId": "75e1d900-1572-4931-ab15-2ca4898a50b7",
+            "runId": "8860211c-31f2-447d-bc5f-9284a6739f5e",
+            "attemptId": "38dcdfbb-8501-43d9-9cb7-d527c358c0a6",
             "loopId": "tutor-loop",
             "iteration": 3
           },
           "metadata": {
             "sensitivity": "normal",
             "derivedFrom": [
-              "4d7910b7-0794-4404-b9d6-6b23ba1b7601"
+              "c9aa3da7-90d4-41b4-9b26-5f7aa7b0b85e"
             ]
           }
         }
@@ -642,22 +627,22 @@
             "done": false,
             "reason": ""
           },
-          "id": "037e8d93-46e1-4128-b0ab-6197a5d278f7",
+          "id": "7fe51fba-df63-45bd-bdc7-57da142ca8ac",
           "source": {
             "nodeId": "update",
             "port": "result",
-            "runId": "ab72e079-11f3-49dc-92cc-183f136b8e9c",
-            "attemptId": "01b900b6-9ff7-4e6c-b66d-cf0eb81fb6dd",
+            "runId": "8860211c-31f2-447d-bc5f-9284a6739f5e",
+            "attemptId": "fd67280b-9888-448c-88e8-a016386ab66a",
             "loopId": "tutor-loop",
             "iteration": 3
           },
           "metadata": {
             "sensitivity": "normal",
             "derivedFrom": [
-              "d47f5811-6f01-4d34-bc03-0045584ddf4a",
-              "66c9fde4-9ee9-4a8a-8c65-a95504bbaf05",
-              "965b4300-c0ee-496d-9cd9-934e58aebc97",
-              "c250c5aa-2cc6-4b5a-a105-303db90e62ed"
+              "c69fa416-2942-4570-acd8-cf7e0ec16369",
+              "d2892403-2665-4a0c-b024-9bcbf5ad9558",
+              "d3052533-fd8f-476a-9042-6798b19131cd",
+              "c84cca4c-15c9-4f97-9665-2b65ff020211"
             ]
           }
         }
@@ -675,24 +660,24 @@
               "text": "5. Вычитаем 5 и делим на 3."
             },
             "text": "5. Вычитаем 5 и делим на 3.",
-            "interactionId": "3a77d024-3e3f-487e-911c-77c74fbe374c"
+            "interactionId": "bb7c9621-9a89-4aae-aa4d-bcfe61bf2134"
           },
-          "id": "088345dd-ad79-4205-b9d0-b430e7b99333",
+          "id": "2ab5d577-afff-4570-b41a-2256904cb489",
           "source": {
             "nodeId": "human",
             "port": "result",
-            "runId": "ab72e079-11f3-49dc-92cc-183f136b8e9c",
-            "attemptId": "5eca6ee7-c0a9-4387-9f3f-485e5df81b75",
+            "runId": "8860211c-31f2-447d-bc5f-9284a6739f5e",
+            "attemptId": "198ec57e-91f2-4d02-a4f8-b021a52df251",
             "loopId": "tutor-loop",
             "iteration": 4
           },
           "metadata": {
             "sensitivity": "normal",
             "derivedFrom": [
-              "6606d100-690a-4097-b8a6-d2ffbeb0645a",
-              "bf3ef145-6806-4264-90c1-1e4de9b34b9c",
-              "7d24691a-e13b-4542-8b09-3cbb151f0a11",
-              "3e1bad9b-d90d-4eaf-99c3-0d22cb4848bb"
+              "f301e9c9-3b59-43f2-b2a4-06b5d44e6575",
+              "8697fbed-924f-4a15-ba0f-1d1356433af6",
+              "651d8ac8-82db-4401-89d5-7704c6deac46",
+              "5719987a-fac5-490a-93b1-91cfc4d188cc"
             ]
           }
         }
@@ -772,19 +757,19 @@
             "end": false,
             "offTopic": false
           },
-          "id": "f229570a-7daf-4234-b1b6-16fb252b16ae",
+          "id": "3ad1cef1-4a6a-4686-b161-da1aed14bf2b",
           "source": {
             "nodeId": "classify",
             "port": "result",
-            "runId": "ab72e079-11f3-49dc-92cc-183f136b8e9c",
-            "attemptId": "5439b7fa-2aa2-4747-ad32-50f398b6262e",
+            "runId": "8860211c-31f2-447d-bc5f-9284a6739f5e",
+            "attemptId": "be536d39-6d0b-4889-9323-41550c3817e7",
             "loopId": "tutor-loop",
             "iteration": 4
           },
           "metadata": {
             "sensitivity": "normal",
             "derivedFrom": [
-              "5fee5c2f-05a2-4550-a3c8-aaf948120a06"
+              "f3c71cae-9e08-4b84-917e-c09b9928972b"
             ]
           }
         }
@@ -799,27 +784,22 @@
           "value": {
             "task": "Решите 3x + 5 = 20. Объясните решение.",
             "feedback": "Верно.",
-            "expected": 5,
-            "newTask": false,
             "acceptLanguage": false,
-            "difficulty": "standard",
-            "topic": "Linear equations",
-            "correct": true,
             "assessment": "correct"
           },
-          "id": "3171a62f-af4e-447a-8973-7a6eac1ecc26",
+          "id": "0b612bdd-07d9-49ce-adf3-db9c5d0a22fb",
           "source": {
             "nodeId": "evaluate",
             "port": "result",
-            "runId": "ab72e079-11f3-49dc-92cc-183f136b8e9c",
-            "attemptId": "f6051c86-a533-4739-b612-d29584624aac",
+            "runId": "8860211c-31f2-447d-bc5f-9284a6739f5e",
+            "attemptId": "40ab88ab-78ef-4ea7-a6c8-70466d6e0251",
             "loopId": "tutor-loop",
             "iteration": 4
           },
           "metadata": {
             "sensitivity": "normal",
             "derivedFrom": [
-              "edd488f5-cfb8-4389-a3d6-56cb0105a44a"
+              "6d15e690-ff5d-4d0e-b16e-4b22f5bff450"
             ]
           }
         }
@@ -847,22 +827,22 @@
             "done": true,
             "reason": "learning completed"
           },
-          "id": "33bc4f88-d60f-4d85-b37f-001b84ed5e2c",
+          "id": "0e17ca60-72e2-4779-887c-24afd9ee2fcf",
           "source": {
             "nodeId": "update",
             "port": "result",
-            "runId": "ab72e079-11f3-49dc-92cc-183f136b8e9c",
-            "attemptId": "65fc101d-9b02-4b11-8c48-61de91c66955",
+            "runId": "8860211c-31f2-447d-bc5f-9284a6739f5e",
+            "attemptId": "513ce70f-3aad-4fba-9520-e31e8e299525",
             "loopId": "tutor-loop",
             "iteration": 4
           },
           "metadata": {
             "sensitivity": "normal",
             "derivedFrom": [
-              "7d24691a-e13b-4542-8b09-3cbb151f0a11",
-              "ca428027-6745-4eaf-b374-dc9617edc3c9",
-              "1663b8c9-17f9-4034-a0ae-d8bd27ae3cec",
-              "152233d3-670b-4c02-ba18-b35b9ba8e8e7"
+              "651d8ac8-82db-4401-89d5-7704c6deac46",
+              "51668d9a-7983-4aef-adfa-9006e4ae4600",
+              "f035fc6b-9a38-4da6-9ccf-674aabc74812",
+              "b2282cfe-8144-41db-bb6d-642976137f4d"
             ]
           }
         }
