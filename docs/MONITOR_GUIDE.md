@@ -26,6 +26,7 @@ Use [Group Frames](GROUP_FRAMES.md) for explicit membership and readable stage n
 
 1. Launch with Node 24 using `npm ci`, `npm run build` and `npm start`. Open SMYS Circuits.
 2. Choose **New → Genesis Machine — The Future of Intelligence**. Select the local LM Studio profile on **Shared model** in the editor. Set per-call limits in Providers for the intended model.
+   The example has a 3,600-second workflow budget. Check older saved copies under **Workflow actions → Execution budgets**. If the active-time budget is exhausted in Monitor Mode, use **Open Graph and edit budget** to return to the editor and adjust it explicitly.
 3. Fit the canvas, review the question and start the run. Enter Monitor Mode and optionally fullscreen. Watch the real sequential stages.
 4. Stop or let the run finish. Open **Operator dock → Results** and select the invention report. Expand its Markdown and copy or preserve the result. Run history retains committed artifacts locally.
 5. For another take, explicitly start a new run after reviewing the previous result. Measure duration from the status strip or run timestamps. Eight calls are planned per full run. Actual duration depends on the local model and settings. No repeated run series is implemented.

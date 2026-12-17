@@ -905,7 +905,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
         {run?.status==='limited' && run.error==='Active execution duration exhausted' && <div className="pending-fallback" role="alert">
           <p>Workflow active-time budget reached. Provider request deadlines are separate.</p>
           {!monitor ? <button onClick={()=>setBudgetEditor(true)}>Edit execution budget</button> :
-            <p>Switch to Graph to edit the execution budget.</p>}
+            <button onClick={()=>{onMonitor(initial.id,false);setBudgetEditor(true);}}>Open Graph and edit budget</button>}
         </div>}
         {monitor && <div className="monitor-status">
           <span>{run?.status.replaceAll('_',' ') ?? 'Ready'}</span>

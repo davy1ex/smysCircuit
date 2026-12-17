@@ -573,3 +573,13 @@ The first integration test used a stale revision after binding the provider. Fet
 | Focused production browser test on port 4497 | PASS, opposing opinions, wire disabling and rerun. |
 
 The [portable example](../examples/workflows/15-late-friend-amnesia.json) uses four sequential calls and an explicit 1,800-second budget. Loopback fixtures verify request isolation. Live model responses remain unverified.
+
+## Genesis Machine active-time correction
+
+| Command | Actual result |
+|---|---|
+| `npm run check` | PASS, lint, typecheck and 104 automated tests. |
+| `npm run build` | PASS, existing Vite chunk-size warning. |
+| Focused production browser test on port 4497 | PASS, Monitor Mode opens Graph and the budget editor after exhaustion. |
+
+The affected saved workflow now has a 3,600-second budget. The general default remains 300 seconds. Verification used local fixtures and no live inference. See [runtime diagnosis](RUNTIME_LIMIT_DIAGNOSIS.md).

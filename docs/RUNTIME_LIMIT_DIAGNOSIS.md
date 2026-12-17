@@ -36,3 +36,9 @@ The portable Intellectual Department example now specifies 1,800 active seconds 
 The local saved workflow involved in the incident was updated through the revisioned workflow API to 1,800 active seconds. Only the budget changed. No run was started. Historical runs retain their original snapshots. Other saved workflows keep their existing budgets.
 
 An active-time exhaustion alert now opens the budget editor directly in Graph mode. Inspect **Workflow actions → Execution budgets** to change the value for any workflow. Reload an open editor if it reports a revision conflict after an external update.
+
+## Genesis Machine active-time correction
+
+The later Genesis Machine run reached 300,009 ms during the fourth inference call. Its snapshot had no explicit workflow budget and retained provider limits of 600/180 seconds. The eight-call portable example and its generator now specify a 3,600-second active-time budget. The affected saved workflow was updated through the revisioned local API, changing only its budget. No inference was started.
+
+Monitor Mode now offers **Open Graph and edit budget** after active-time exhaustion. The action switches to Graph and opens the existing budget editor. The general default remains 300 seconds, and the 3,600-second maximum still applies. Eight slow calls can exceed even one hour.

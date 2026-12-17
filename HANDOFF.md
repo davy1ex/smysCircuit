@@ -447,3 +447,7 @@ The affected saved workflow now has a 1,800-second active-time budget. No infere
 Open **New → Controlled Amnesia — Late Friend** after rebuilding and restarting. Select the local model on Shared model. Inspect the two opinion wires and the facts-only branch. See [the demo guide](docs/WORKFLOW_DEMOS.md#15--controlled-amnesia-late-friend) and [acceptance steps](docs/ACCEPTANCE.md#late-friend-amnesia-demonstration). Live inference requires owner approval.
 
 A separate saved copy named **Controlled Amnesia — Late Friend (4 branches)** is bound to the existing local LM Studio profile. It has no recorded runs. The other saved copy was left unchanged while its run was active.
+
+## Genesis Machine active-time correction
+
+The affected saved Genesis Machine now has a 3,600-second workflow budget. No run was started. Rebuild and restart for the updated example and Monitor Mode action. See [runtime diagnosis](docs/RUNTIME_LIMIT_DIAGNOSIS.md).
