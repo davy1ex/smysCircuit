@@ -304,3 +304,7 @@ Obtain owner approval before any live inference. Start the LM Studio local serve
 5. Repeat with an existing profile and test a concurrent edit. Refresh the review and approve again.
 
 See [Know Thyself](KNOW_THYSELF.md) for the separate LM Studio procedure, [browser evidence](images/know-thyself/) and [fixture trace](images/know-thyself/fixture-trace.json). Live inference requires owner approval.
+
+## C004.4 Copium Detector
+
+Follow the [manual LM Studio procedure](COPIUM_DETECTOR.md#manual-lm-studio-acceptance) after owner authorization. Bind the three profile sections, run, disable only Principles and rerun with unchanged settings. Inspect the Value Auditor requests and compare the recorded synthesis results. Verify Logic and Bias receive no profile context. Repeat with another decision. Model conclusions may agree. The [fixture trace](images/copium-detector/fixture-trace.json) and browser captures establish data flow and UI behavior only.

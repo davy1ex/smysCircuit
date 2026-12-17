@@ -151,3 +151,7 @@ Add one Human Profile node per selected section. Wire each independently or comb
 ## C004.2 interview composition
 
 Open [Know Thyself](KNOW_THYSELF.md) to inspect a bounded interview. Connect explicit state through Loop State and structured inference, then connect a revision-bound proposal to review and application. The write component requires a direct review output.
+
+## Controlled decision audits
+
+[Copium Detector](COPIUM_DETECTOR.md) composes three independent audits and a synthesis. Wire each selected profile section through Merge Context to the Value Auditor only. Disable an individual source wire to remove it from fresh runs. Keep other inputs and settings fixed when comparing results. Additional sections and explicitly imported Local Text File sources can use the same merge.

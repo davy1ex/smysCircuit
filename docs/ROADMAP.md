@@ -1,6 +1,6 @@
 # Current product sequence
 
-C004.2 is implemented for owner review. C003.11 and C004.3 remain deferred. C004.4 requires separate approval.
+C004.4 is implemented for owner review. C003.11 and C004.3 remain deferred.
 
 | Slice | Outcome |
 |---|---|
@@ -14,7 +14,7 @@ C004.2 is implemented for owner review. C003.11 and C004.3 remain deferred. C004
 | C005 — Component Workshop & Community Extensions | Reviewed source contributions |
 | C006 — Recording preparation and public release | Owner-approved release evidence |
 
-Copium Detector is a future demonstration using explicit human principles. Circuit Architect remains optional and experimental. Benchmarking, parameter sweeps, advanced instrumentation, loops, autonomous evolution, Python execution and parallel scheduling remain in the backlog. Future slices require owner approval.
+Copium Detector uses explicit human principles in C004.4. Circuit Architect remains optional and experimental. Benchmarking, parameter sweeps, advanced instrumentation, loops, autonomous evolution, Python execution and parallel scheduling remain in the backlog. Future slices require owner approval.
 
 ## Historical roadmap
 
@@ -93,4 +93,8 @@ C004.1 implements explicit local profiles, selected Context and bounded text-fil
 
 ## C004.2 checkpoint
 
-Know Thyself is implemented for owner acceptance. C003.11 and C004.3 remain deferred. C004.4 requires separate approval. See [Know Thyself](KNOW_THYSELF.md).
+Know Thyself is implemented for owner acceptance. C003.11 and C004.3 remain deferred. See [Know Thyself](KNOW_THYSELF.md).
+
+## C004.4
+
+Copium Detector is implemented for owner acceptance as a four-call reusable composition. It provides independent logic, bias and values audits, followed by synthesis. See [Copium Detector](COPIUM_DETECTOR.md). C003.11 and C004.3 remain deferred.
