@@ -1,15 +1,7 @@
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import remarkMath from 'remark-math';
-import rehypeKatex from 'rehype-katex';
+import {Markdown} from '../../shared/markdown/index.tsx';
+export {Markdown} from '../../shared/markdown/index.tsx';
 import {useState} from 'react';
 import {SurfaceDialog} from '../../shared/text-editor/index.tsx';
-export function Markdown({ text }: {text:string}) {
-  return <div className="markdown"><ReactMarkdown remarkPlugins={[remarkGfm,remarkMath]} rehypePlugins={[[rehypeKatex,{trust:false,strict:'ignore'}]]} skipHtml components={{
-    img: ({alt}) => <span className="image-placeholder">[Image: {alt || 'omitted'}]</span>,
-    a: ({children}) => <span className="md-link">{children}</span>
-  }}>{text}</ReactMarkdown></div>;
-}
 export function MarkdownViewer({text,label,state,expanded=false}:{text:string;label:string;state:string;expanded?:boolean}) {
   const [open,setOpen]=useState(false);
   const [source,setSource]=useState(false);
@@ -33,7 +25,7 @@ export function MarkdownViewer({text,label,state,expanded=false}:{text:string;la
     <div className="viewer-actions"><button onClick={()=>{setOpen(true);setSource(false);setNotice('');}}>Expand {label}</button>
       <button aria-label={'Copy '+label} onClick={()=>void copy(true)}>Copy</button>
       {notice && !open && <span role="status">{notice}</span>}</div>
-    {open && <SurfaceDialog title={label} onClose={()=>setOpen(false)}>
+    {open && <SurfaceDialog title={label} onClose={()=>setOpen(false)} fullScreen>
       <div className="viewer-toolbar"><span className="result-state">{state}</span>
         <button onClick={()=>setSource(!source)}>{source?'Rendered view':'Source view'}</button>
         <button onClick={()=>void copy(true)}>Copy source</button><button onClick={()=>void copy(false)}>Copy rendered</button>

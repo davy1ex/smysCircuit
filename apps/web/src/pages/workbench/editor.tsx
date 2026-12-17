@@ -267,7 +267,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
     const a=currentAttempt ?? (earlier ? runs.filter(r=>r.id!==run?.id).flatMap(r=>r.attempts).find(a=>a.nodeId===n.id && a.status==='succeeded') : undefined);
     const incoming=graph.edges.find(e=>e.enabled && e.target===n.id && e.targetPort==='text');
     const upstream=incoming ? run?.attempts.find(a=>a.nodeId===incoming.source) : undefined;
-    return [{id:n.id,type:'circuit' as const,position:n.position,selected:selectedIds.includes(n.id),dragHandle:'.node-header',
+    return [{id:n.id,type:'circuit' as const,position:n.position,zIndex:2,selected:selectedIds.includes(n.id),dragHandle:'.node-header',
       style:{width:n.size?.width ?? defaultNodeWidth(m), ...(n.size ? {height:n.size.height} : {})},
       data:{node:n,manifest:m,readOnly:monitor,attempt:a,canRespond:!dock.open && !!pending && pending.nodeId===n.id && a?.interaction?.id===pending.id && a?.component?.type===n.type && a?.component?.version===n.version,pinned:!!pins[n.id],earlier,
         executionStatus:execution?.runId===run?.id ? execution?.nodes[n.id] : currentAttempt?.status,
@@ -278,7 +278,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
   }) ?? [],[graph,manifest,run,selected,selectedIds,pins,runs,execution,dirty,record?.revision,pending,dock.open,monitor]);
   const frames:FrameFlowNode[] = useMemo(()=>(graph?.groups ?? []).map(f=>({
     id:f.id,type:'frame',position:f.position,selected:selectedGroups.includes(f.id),dragHandle:'.group-header',
-    style:{width:f.size.width,height:f.size.height},zIndex:-1,
+    style:{width:f.size.width,height:f.size.height},zIndex:1,
     data:{frame:f,readOnly:monitor,summary:groupSummary(f,run),resize:resizeFrame}
   })),[graph,selectedGroups,run,resizeFrame,monitor]);
   const edges: SignalEdge[] = useMemo(()=>graph?.edges.map(e=>({id:e.id,source:e.source,target:e.target,sourceHandle:e.sourcePort,targetHandle:e.targetPort,
@@ -827,6 +827,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
     </section></div>}
     {focusId && (()=>{const n=graph.nodes.find(n=>n.id===focusId);const m=n && manifest(n.type,n.version);
       return n && m ? <NodeFocus key={n.id} node={n} manifest={m} graph={graph} run={run} runs={runs} providers={providers} bindings={bindings}
+        rename={(id,label)=>edit(g=>({...g,nodes:g.nodes.map(x=>x.id===id?{...x,label}:x)}))}
         update={update} selectProvider={selectProvider} respond={respond} pending={pending} readOnly={monitor}
         onClose={()=>setFocusId(undefined)} start={scope=>{setFocusId(undefined);void start(scope);}}
         canRun={!busy && !activeRun && !probing}/> : null;})()}

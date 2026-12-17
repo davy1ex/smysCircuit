@@ -7,11 +7,12 @@ import {HumanInteraction} from '../../entities/human-interaction/index.tsx';
 import {api,message} from '../../shared/api.ts';
 import {RecordedValues} from './values.tsx';
 import {ResultNavigator,ResultComparison} from './history.tsx';
-import {PromptLibraryDialog} from '../prompt-library/index.tsx';
+import {PromptLibraryDialog} from '../../shared/prompt-library/index.tsx';
 
-export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,update,selectProvider,respond,pending,readOnly,onClose,start,canRun}:{
+export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,update,rename,selectProvider,respond,pending,readOnly,onClose,start,canRun}:{
   node:CircuitNode;manifest:Manifest;graph:Workflow;run?:Run;runs:Run[];providers:Provider[];bindings:Record<string,string>;
   update:(id:string,config:Record<string,unknown>)=>void;selectProvider:(id:string,key:string,provider:string)=>void;
+  rename:(id:string,label:string)=>void;
   respond:(interaction:Interaction,action:HumanAction)=>Promise<void>;pending?:Interaction;readOnly:boolean;
   onClose:()=>void;start:(scope:RunScope)=>void;canRun:boolean
 }) {
@@ -30,6 +31,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
   const privateOutput=output?.metadata?.sensitivity==='private' ||
     (manifest.renderer==='markdown' && attempt?.inputs.text?.[0]?.metadata?.sensitivity==='private');
   const display=attempt?.partial ?? text;
+  const pendingHere=pending?.nodeId===node.id && pending.runId===viewed?.id;
   const connected=(port:string|undefined)=>port ? graph.edges.find(e=>e.enabled && e.target===node.id && e.targetPort===port) : undefined;
   async function loadSnapshot() {
     if(!viewed) return;
@@ -43,14 +45,16 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
     <div className="focus-toolbar"><span>{attempt?.status.replaceAll('_',' ') ?? 'No recorded execution'}{viewed?' · '+viewed.id.slice(0,8):''}</span>
       {!readOnly && <span>Changes autosave</span>}
       {!readOnly && manifest.promptField && <button onClick={()=>setLibrary(true)}>Prompt Library</button>}
+      {!readOnly && <details><summary>Component label</summary><label>Label
+        <input aria-label="Component label" value={node.label} maxLength={200} onChange={e=>{if(e.target.value.trim()) rename(node.id,e.target.value);}}/></label></details>}
       {!readOnly && canRun && <button onClick={()=>start({mode:'upstream',nodeId:node.id})}>Run through node</button>}
       {isModel && <button onClick={()=>setWide(v=>!v)}>{wide?'Show input':'Widen output'}</button>}
       <label><input type="checkbox" checked={follow} onChange={e=>{setFollow(e.target.checked);if(!e.target.checked) setSelectedRun(viewed?.id);}}/> Follow latest</label>
       <button onClick={()=>setCompare(true)}>Compare results</button>
     </div>
     <ResultNavigator runs={runs} nodeId={node.id} runId={viewed?.id} select={id=>{setFollow(false);setSelectedRun(id);setSnapshot(undefined);}}/>
-    {pending?.nodeId===node.id && pending.runId===viewed?.id && <HumanInteraction key={pending.id} focused interaction={pending} onAction={a=>respond(pending,a)}/>}
-    <div className={'focus-layout '+(isModel?' model-focus':'')+(wide?' wide-output':'')}>
+    {pendingHere && pending && <div className="human-focus-session"><HumanInteraction key={pending.id} focused interaction={pending} onAction={a=>respond(pending,a)}/></div>}
+    {!pendingHere && <div className={'focus-layout '+(isModel?' model-focus':'')+(wide?' wide-output':'')}>
       {isModel && !wide && <section className="focus-pane"><h2>Recorded input</h2>
         {attempt ? <RecordedValues values={attempt.inputs}/> : <p>No recorded inputs.</p>}
         {attempt?.request && <details><summary>Actual provider request</summary><pre>{JSON.stringify(attempt.request,null,2)}</pre></details>}
@@ -78,7 +82,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
             <button onClick={()=>downloadText(display)}>Download</button></div></>)}
         {attempt && display===undefined && <RecordedValues values={Object.fromEntries(Object.entries(attempt.outputs ?? {}).map(([k,v])=>[k,[v]]))}/>}
       </section>}
-    </div>
+    </div>}
     {library && <PromptLibraryDialog initial={String(node.config[manifest.promptField ?? ''] ?? '')}
       onClose={()=>setLibrary(false)} onLoad={text=>{update(node.id,{[manifest.promptField!]:text});setLibrary(false);}}/>}
     </>}

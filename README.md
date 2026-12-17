@@ -62,3 +62,7 @@ Select nodes and choose **Group Selection** to organize the canvas. Frames move 
 ## Monitoring a circuit
 
 Use Monitor Mode to observe a running circuit on the existing canvas. The [Monitor Guide](docs/MONITOR_GUIDE.md) covers controls and recording with Genesis Machine.
+
+## Interactive workspace
+
+Use the component header arrow for full-screen editing and reading. Browse and compare stored results without starting inference. See the [interactive workspace guide](docs/INTERACTIVE_WORKSPACE.md) for acceptance steps and screenshots.

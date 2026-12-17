@@ -45,3 +45,7 @@ The [portable workflow](../examples/workflows/10-genesis-machine.json) contains 
 | Synthesis | Collect refinement and reviews, Synthesis context, Invention Report, Committed invention report |
 
 The three generators receive the same assembled problem independently. Reviewers receive the proposals and original problem. Refinement receives the reviews and proposals, and synthesis receives the refinement and source material. The eight inference components share one model reference. The example generator is [here](../scripts/generate-genesis-machine.mjs).
+
+## C003.8 display
+
+The status strip separates elapsed time, component progress, inference calls and reported usage. Bounded previews show actual stored or streaming content. Overview hides fine controls until hover or focus while retaining graph geometry. Open Node Focus for complete reading.

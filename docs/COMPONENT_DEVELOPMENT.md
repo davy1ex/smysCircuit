@@ -107,3 +107,7 @@ A registered component requires no changes to appear in a frame. Authors can add
 ## Reviewing components in Monitor Mode
 
 Register components through the existing registry and declare typed ports and capabilities. Verify status, committed output and failure inspection on the shared canvas. Custom renderers and presentation-driven events are outside this slice. See [Monitor Guide](MONITOR_GUIDE.md).
+
+## Presentation in C003.8
+
+Declare supported fields and operator controls in the manifest. [ConfigField](../apps/web/src/shared/config-editors/field.tsx) renders existing field kinds in Focus. [CircuitCard](../apps/web/src/features/circuit-node/index.tsx) supplies the shared shell and ports. New specialized widgets require a reviewed frontend change. See [Interactive workspace](INTERACTIVE_WORKSPACE.md).

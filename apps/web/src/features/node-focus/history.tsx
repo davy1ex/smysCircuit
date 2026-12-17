@@ -42,7 +42,12 @@ export function ResultComparison({runs,initialNode,initialRun,close}:{runs:Run[]
   const all=resultHistory(runs);
   const initial=all.find(r=>r.attempt.nodeId===initialNode && r.run.id===initialRun) ?? all.find(r=>r.attempt.nodeId===initialNode);
   const [left,setLeft]=useState(initial?resultKey(initial):'');
-  const [right,setRight]=useState(()=>{const other=all.find(r=>!initial || resultKey(r)!==resultKey(initial));return other?resultKey(other):'';});
+  const [right,setRight]=useState(()=>{
+    const others=all.filter(r=>!initial || resultKey(r)!==resultKey(initial));
+    const other=others.find(r=>r.attempt.nodeId===initialNode) ??
+      others.find(r=>!!r.attempt.request && r.run.id===initialRun) ?? others[0];
+    return other?resultKey(other):'';
+  });
   function column(key:string,set:(key:string)=>void,label:string) {
     const result=all.find(r=>resultKey(r)===key);
     return <div className="comparison-side"><label>{label}

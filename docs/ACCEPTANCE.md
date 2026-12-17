@@ -182,3 +182,7 @@ Run the local automated demonstration with `npm run build` followed by `npm run 
 - MON-08 Export and import Genesis, rebind the local provider and verify membership and exposed controls.
 
 For live review, obtain owner authorization for the provider and eight calls before running. Record actual duration and preserve the committed report. See [Monitor Guide](MONITOR_GUIDE.md).
+
+## C003.8 UX-01 through UX-09
+
+Follow the [interactive workspace acceptance procedure](INTERACTIVE_WORKSPACE.md#manual-acceptance) for writing, reading, refinement, independent inspection, human participation, comparison, zoom, monitoring and workspace isolation. Automated fixture coverage is separate from owner acceptance.

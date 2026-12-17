@@ -122,3 +122,7 @@ The workflow document optionally stores Group Frames alongside nodes and edges. 
 ## Monitoring presentation
 
 The workbench renders the existing React Flow graph in read-only mode. The execution view and recorded runs remain authoritative. Monitor metrics derive from run attempts and provider evidence. No scheduler or graph format changes are introduced.
+
+## C003.8 presentation
+
+Node Focus and comparison are frontend views over the mounted editor, existing attempts and immutable snapshots. The configuration disclosure reads the stored run snapshot through the local API. Semantic zoom affects presentation only. The scheduler and data protocol remain unchanged. See [Interactive workspace](INTERACTIVE_WORKSPACE.md).

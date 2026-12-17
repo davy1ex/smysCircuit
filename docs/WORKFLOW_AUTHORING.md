@@ -122,3 +122,7 @@ The independent branch receives only the task and circumstances, then the indepe
 ## Monitor-friendly circuits
 
 Use explicit Group Frame membership and short stage titles. Arrange dependencies in reading order and leave space for titles. Genesis Machine demonstrates shared model references, isolated generators, explicit proposal context and a committed report. See [Monitor Guide](MONITOR_GUIDE.md).
+
+## Focus and comparison
+
+Use portable node labels for meaningful titles. Focus edits the same revisioned configuration as the canvas. Result comparison reads actual run artifacts and never changes the graph. See [Interactive workspace](INTERACTIVE_WORKSPACE.md).

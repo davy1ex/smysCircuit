@@ -90,3 +90,7 @@ C003.6 implements presentation-only Group Frames and Intellectual Department. Re
 ## C003.7 Monitor Mode and Genesis Machine
 
 Monitor Mode shares the editor canvas, run state and Operator Dock. Presentation preferences stay local per workflow. Genesis Machine uses registered components and eight sequential inference calls. No automatic inference or repeated run series is authorized. See [Monitor Guide](docs/MONITOR_GUIDE.md). Stop for owner acceptance before C004.
+
+## C003.8 interactive workspace
+
+Node Focus, result navigation and comparison consume the existing graph and run state. See [Interactive workspace](docs/INTERACTIVE_WORKSPACE.md) for source references, extension limits, manual acceptance and fixture evidence. Preserve explicit human actions, private value disclosures, graph geometry and provider authorization. Stop at C003.8 for owner acceptance. C004.1 requires separate approval.

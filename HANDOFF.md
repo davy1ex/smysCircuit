@@ -289,3 +289,7 @@ Review [the full canvas](docs/images/c0037-genesis-monitor.png), [fixture stream
 Monitor preferences are local to each workflow. The existing editor, execution subscription and Operator Dock own graph, runtime and interaction state. The status strip reports wall time, scheduled and completed components, started requests, committed inference outputs and fully reported token totals. Unknown metrics remain unknown.
 
 A single run is the recommended first recording take. Measure its actual duration with the intended local model before considering a separately approved bounded series. Live model quality, recording duration and physical trackpad behavior remain unverified. No live inference, push, publication or tag was performed. C004 remains outside scope.
+
+## C003.8 review
+
+Review the [interactive workspace guide](docs/INTERACTIVE_WORKSPACE.md) for screenshots, manual acceptance and extension limits. Owner acceptance remains pending. C004.1 has not started.

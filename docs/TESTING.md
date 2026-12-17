@@ -42,3 +42,7 @@ Group contract, movement, clipboard remapping and snapshot summaries have unit c
 ## C003.7 verification
 
 Run `npm run build` before `npm run test:e2e`. Monitor coverage includes mode persistence and scoped stopping, fixture streaming, result inspection and Genesis completion. The integration test checks eight requests, explicit context and portable roundtrip. Capture evidence with `CAPTURE_C0037=1 npm run test:e2e -- tests/e2e/genesis-monitor.spec.ts`. Fixture responses are synthetic.
+
+## C003.8 evidence
+
+Run `npm run check`, `npm run build` and `npm run test:e2e` with Node 24. To refresh the interactive screenshots, run `CAPTURE_C0038=1 npm run test:e2e -- tests/e2e/interactive-workspace.spec.ts`. Tests use isolated loopback fixtures. Live-model and physical trackpad checks are manual and require owner participation.

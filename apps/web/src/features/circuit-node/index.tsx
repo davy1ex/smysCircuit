@@ -34,9 +34,10 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
   const isViewer = manifest.renderer === 'markdown';
   const isModel = manifest.capabilities.includes('llm');
   const accent = manifest.behavior==='human' ? 'human' : isViewer ? 'display' : isModel ? 'inference' : 'source';
-  const output = attempt?.status === 'succeeded' || attempt?.pinnedFrom
-    ? (isViewer ? attempt.inputs.text?.[0]?.value : Object.values(attempt.outputs ?? {})[0]?.value)
+  const artifact = attempt?.status === 'succeeded' || attempt?.pinnedFrom
+    ? (isViewer ? attempt.inputs.text?.[0] : Object.values(attempt.outputs ?? {})[0])
     : undefined;
+  const output = artifact?.metadata?.sensitivity==='private' ? undefined : artifact?.value;
   const outputText = typeof output === 'string' ? output : undefined;
   const status=executionStatus ?? attempt?.status ?? 'idle';
   const elapsed=attempt?.startedAt && attempt.endedAt
@@ -45,6 +46,15 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
   const providerField=manifest.fields.find(f=>f.kind==='provider' && !f.overriddenBy);
   const provider=providerField ? providers.find(p=>p.id===bindings[String(config[providerField.key] ?? '')]) : undefined;
   const monitor=attempt?.partial ?? outputText ?? (output!==undefined ? JSON.stringify(output,null,2) : undefined);
+  const modelPreview=isModel && <div className="card-result model-preview">
+    <small>{outputText!==undefined?(stale || earlier?'Historical · committed':'Committed result'):status==='running'?'Streaming · uncommitted':status==='failed'?'Failed':'Inference output'}</small>
+    <div className={'card-output'+(status==='running' && attempt?.partial!==undefined?' live-output':'')}>
+      {status==='running' && attempt?.partial!==undefined ? <Markdown text={attempt.partial}/> :
+        outputText!==undefined ? <Markdown text={outputText}/> : <span className="monitor-placeholder">{status==='running'?'Awaiting response':'Run to produce a response'}</span>}
+    </div>
+    {attempt?.error && <p className="status-error">{attempt.error}</p>}
+    {attempt?.partial && status==='failed' && <div className="monitor-text"><pre>{attempt.partial}</pre></div>}
+  </div>;
   return <><NodeResizer isVisible={selected && !data.readOnly} minWidth={230} minHeight={150} maxWidth={1000} maxHeight={1000}
     onResizeEnd={(_,p)=>resize(node.id,{width:p.width,height:p.height})} />
     <article style={compact?{'--overview-title-size':Math.min(42,Math.max(16,10/zoom))+'px'} as React.CSSProperties:undefined} data-category={manifest.category.toLowerCase()} className={['circuit-card',accent,status,selected?'selected':'',node.size?'sized-node':'',compact?'overview-node':''].join(' ')}>
@@ -77,12 +87,13 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
       {data.readOnly ? <div className={'monitor-node-body '+(isModel?'monitor-model-body':'')}>
         {isModel && (status==='running' && attempt?.partial!==undefined ? <StreamingPreview text={attempt.partial}/> :
           outputText!==undefined ? <div className="card-result"><small>Committed</small><Markdown text={outputText.slice(0,1200)}/></div> :
-          <small className="monitor-placeholder">{status==='running'?'Awaiting response':status.replaceAll('_',' ')}</small>)}
+          monitor!==undefined ? <div className="card-result"><small>Recorded output</small><pre>{monitor.slice(0,1200)}</pre></div> :
+          <small className="monitor-placeholder">{artifact?.metadata?.sensitivity==='private'?'Private output':status==='running'?'Awaiting response':status.replaceAll('_',' ')}</small>)}
         {status==='waiting_for_human' && <p>Waiting for human input</p>}
         {attempt?.error && <p className="status-error">{attempt.error}</p>}
         {data.canRespond && attempt?.interaction && <HumanInteraction key={attempt.interaction.id} interaction={attempt.interaction} onAction={a=>respond(attempt.interaction!,a)}/>}
-        {isViewer && outputText!==undefined && <><small>Committed report</small><MarkdownViewer expanded text={outputText} label={node.label} state="Committed artifact"/></>}
-      </div> : <div className="node-fields nodrag nowheel" inert={compact}>
+        {isViewer && outputText!==undefined && <button className="nodrag" onClick={()=>focus(node.id)}>Open report</button>}
+      </div> : <div className="node-fields nodrag nowheel">
         {earlier && <div className="partial-label">Earlier run · not executed in this scope</div>}
         {stale && <div className="stale-label">Earlier workflow revision</div>}
         {!isModel && status==='running' && attempt?.partial && <div className="live-output">
@@ -91,13 +102,18 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
         </div>}
         {attempt?.pinnedFrom && <div className="connected-source">Reused · {attempt.pinnedFrom.runId.slice(0,8)}</div>}
         {manifest.category==='Unresolved' && <div className="status-error">Unsupported {node.type} @ {node.version}</div>}
+        {modelPreview}
         {provider && <div className="connected-source">{provider.model} · {provider.endpoint}</div>}
         {data.canRespond && attempt?.interaction && <HumanInteraction key={attempt.interaction.id} interaction={attempt.interaction} onAction={a=>respond(attempt.interaction!,a)}/>}
         {attempt?.interaction?.action && <details className="output-disclosure">
           <summary>Human decision · {attempt.interaction.action.action}</summary>
           <div className="monitor-text"><pre>{JSON.stringify(attempt.interaction,null,2)}</pre></div>
         </details>}
-        {!isViewer && manifest.fields.map(f=>f.overriddenBy && connected?.[f.overriddenBy] ?
+        {!isViewer && manifest.fields.map(f=>isModel && f.kind==='text' && f.multiline && !(f.overriddenBy && connected?.[f.overriddenBy]) ?
+          <details className="model-config" key={f.key}><summary>{f.label}</summary>
+            <TextAreaField label={node.label+' '+f.label} maxLength={f.maxLength} value={String(config[f.key] ?? '')}
+              onChange={value=>update(node.id,{[f.key]:value})}/></details> :
+          f.overriddenBy && connected?.[f.overriddenBy] ?
           <div className="connected-source" key={f.key}>{f.label} · {connected[f.overriddenBy]}</div> :
           f.kind==='documents' ? <DocumentsEditor key={f.key} value={config[f.key]} onChange={value=>update(node.id,{[f.key]:value})}/> :
           f.kind==='sensitivity' ? <label className="field-row" key={f.key}><span>{f.label}</span>
@@ -138,21 +154,15 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
             <button onClick={()=>downloadText(outputText)}>Download</button>
           </div>}
         </>}
-        {!isViewer && (isModel ?
-          <div className="card-result model-preview"><small>{outputText!==undefined?(stale || earlier?'Historical · committed':'Committed result'):status==='running'?'Streaming · uncommitted':status==='failed'?'Failed':'Inference output'}</small>
-            <div className={'card-output'+(status==='running' && attempt?.partial!==undefined?' live-output':'')}>{status==='running' && attempt?.partial!==undefined ? <Markdown text={attempt.partial}/> :
-              outputText!==undefined ? <Markdown text={outputText}/> : <span className="monitor-placeholder">{status==='running'?'Awaiting response':'Run to produce a response'}</span>}</div>
-            {attempt?.error && <p className="status-error">{attempt.error}</p>}
-            {attempt?.partial && status==='failed' && <div className="monitor-text"><pre>{attempt.partial}</pre></div>}
-          </div> : monitor!==undefined && <details className="output-disclosure">
+        {!isViewer && !isModel && monitor!==undefined && <details className="output-disclosure">
           <summary>Output{attempt?.partial ? ' · partial' : ''}</summary>
           <div className="monitor-text"><pre>{monitor}</pre></div>
-        </details>)}
+        </details>}
         {isModel && outputText!==undefined && <details className="output-disclosure">
           <summary>Output details</summary><div className="monitor-text"><pre>{outputText}</pre></div>
         </details>}
       </div>}
-      {!data.readOnly && attempt && <details inert={compact} className="status-disclosure nodrag nowheel">
+      {!data.readOnly && attempt && <details className="status-disclosure nodrag nowheel">
         <summary><span className="status-label">{status}</span></summary>
         <div className="status-details">
           <div><span>Elapsed</span><code>{elapsed ?? '—'}</code></div>

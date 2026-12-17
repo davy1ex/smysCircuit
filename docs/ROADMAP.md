@@ -65,3 +65,7 @@ C003.6 adds presentation-only frames and the six-call department example. Owner 
 ## C003.7 — Monitor Mode and Genesis Machine
 
 The shared read-only canvas presentation and portable eight-call Genesis example are implemented for owner review. Bounded Run Series remains in the backlog pending separate approval and a measured need. C004 requires separate approval.
+
+## C003.8 checkpoint
+
+Interactive component presentation, Node Focus, result comparison, semantic zoom and monitor refinements are ready for owner review after verification. C004.1 remains separately authorized.
