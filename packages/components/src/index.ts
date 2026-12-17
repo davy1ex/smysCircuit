@@ -1,3 +1,5 @@
+import {knowledgeComponents} from './knowledge.ts';
+export * from './knowledge.ts';
 import {loopComponents} from './loop.ts';
 export * from './loop.ts';
 import {routingComponents} from './routing.ts';
@@ -83,7 +85,7 @@ export const markdownComponent: ComponentDefinition = {
 };
 export function createRegistry() {
   const registry = new ComponentRegistry().register(textComponent).register(llmComponent).register(markdownComponent).register(humanInterlock).register(adaptiveInteraction).register(numberComponent).register(booleanComponent).register(samplingComponent).register(inferenceSettingsComponent);
-  for (const component of [...contextComponents,...logicComponents,...routingComponents,...loopComponents,...adaptiveDataComponents]) registry.register(component);
+  for (const component of [...knowledgeComponents,...contextComponents,...logicComponents,...routingComponents,...loopComponents,...adaptiveDataComponents]) registry.register(component);
   return registry;
 }
 

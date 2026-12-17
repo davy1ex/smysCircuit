@@ -1,3 +1,4 @@
+import type {KnowledgeResolver,ResolvedKnowledge} from '../../knowledge/domain/port.ts';
 import {resolveGeneration,manifestForNode} from '@circuits/contracts';
 import { createHash, randomUUID } from 'node:crypto';
 import type { ArtifactValue, Attempt, Provider, Run, RunPlan, Authorization, WorkflowRecord, Workflow, RunScope, CircuitNode, Interaction } from '@circuits/contracts';
@@ -26,7 +27,7 @@ function remoteEndpoint(endpoint:string) {
 }
 const now = () => new Date().toISOString();
 type Continuation = {order:CircuitNode[]; reused:[string,Attempt][]; replay?:Record<string,ArtifactValue[]>; fingerprints:Record<string,string>; index:number};
-type Snapshot = { workflow: WorkflowRecord; providers: Provider[]; bindings: Record<string,Provider>; plan: RunPlan; authorization: Authorization };
+type Snapshot = { knowledge?:Record<string,ResolvedKnowledge>; workflow: WorkflowRecord; providers: Provider[]; bindings: Record<string,Provider>; plan: RunPlan; authorization: Authorization };
 function hasHumanBoundary(graph:Workflow,registry:RegistryPort,id:string,seen=new Set<string>()):boolean {
   if(seen.has(id)) return false;
   seen.add(id);
@@ -36,7 +37,7 @@ function hasHumanBoundary(graph:Workflow,registry:RegistryPort,id:string,seen=ne
 }
 export class Engine {
   private active?: { id: string; controller: AbortController; waiting?:string };
-  constructor(private repo: RunRepository, private registry: RegistryPort, private providers: ProviderGateway) {
+  constructor(private repo: RunRepository, private registry: RegistryPort, private providers: ProviderGateway, private knowledge?:KnowledgeResolver) {
     for (const run of this.repo.unfinished()) {
       if (run.status==='waiting_for_human') {
         const interaction=run.attempts.find(a=>a.status==='waiting_for_human')?.interaction;
@@ -58,13 +59,20 @@ export class Engine {
   get(id:string) { return this.repo.get(id); }
   events(id:string,after:number) { return this.repo.events(id,after); }
   pins(workflowId:string) { return this.repo.pins(workflowId); }
+  private hasKnowledgeAncestor(graph:Workflow,id:string,seen=new Set<string>()):boolean {
+    if(seen.has(id)) return false;
+    seen.add(id);
+    const n=graph.nodes.find(n=>n.id===id);
+    return !!n && (!!this.registry.get(n.type,n.version)?.manifest.resourceSource ||
+      graph.edges.filter(e=>e.enabled && e.target===id).some(e=>this.hasKnowledgeAncestor(graph,e.source,seen)));
+  }
   pin(workflow:WorkflowRecord,nodeId:string,runId?:string) {
     if (!runId) { this.repo.setPin(workflow.id,nodeId); return; }
     const node=workflow.definition.nodes.find(n=>n.id===nodeId);
     const def=node && this.registry.get(node.type,node.version);
     const run=this.repo.get(runId);
     const attempt=run.attempts.find(a=>a.nodeId===nodeId);
-    if (!def || dependsOnLoop(workflow.definition,nodeId) || dependsOnLoop((this.repo.snapshot(runId) as Snapshot).workflow.definition,nodeId) || hasHumanBoundary(workflow.definition,this.registry,nodeId) ||
+    if (!def || this.hasKnowledgeAncestor(workflow.definition,nodeId) || this.hasKnowledgeAncestor((this.repo.snapshot(runId) as Snapshot).workflow.definition,nodeId) || dependsOnLoop(workflow.definition,nodeId) || dependsOnLoop((this.repo.snapshot(runId) as Snapshot).workflow.definition,nodeId) || hasHumanBoundary(workflow.definition,this.registry,nodeId) ||
       hasHumanBoundary((this.repo.snapshot(runId) as Snapshot).workflow.definition,this.registry,nodeId) ||
       def.manifest.behavior==='sink' || def.manifest.outputs.length!==1 ||
       run.workflowId!==workflow.id || attempt?.status!=='succeeded' || !attempt.fingerprint ||
@@ -116,13 +124,20 @@ export class Engine {
     const order=all.filter(n=>selected.has(n.id));
     const bindings:Record<string,Provider>={};
     const profiles=new Map<string,Provider>();
+    const resolvedKnowledge:Record<string,ResolvedKnowledge>={};
+    const resolveKnowledge=(n:CircuitNode):ResolvedKnowledge|undefined=>{
+      const kind=this.registry.get(n.type,n.version)?.manifest.resourceSource;
+      if(!kind) return undefined;
+      if(!this.knowledge) throw new SafeError('RESOURCE_MISSING','Knowledge storage unavailable',422);
+      return resolvedKnowledge[n.id] ??= this.knowledge.resolve(kind,n.config);
+    };
     const fingerprintCache=new Map<string,string>();
     const fingerprint=(n:CircuitNode):string=>{
       const cached=fingerprintCache.get(n.id); if(cached) return cached;
       const def=this.registry.get(n.type,n.version)!;
       const providers=def.manifest.fields.filter(f=>f.kind==='provider' && !(f.overriddenBy && incoming(n.id).some(e=>e.targetPort===f.overriddenBy)))
         .map(f=>{ const alias=String(n.config[f.key] ?? ''); return [alias,this.providers.bound(workflow.id,alias)]; });
-      const value=digest({node:{id:n.id,type:n.type,version:n.version,config:n.config},providers,
+      const value=digest({node:{id:n.id,type:n.type,version:n.version,config:n.config},providers,knowledge:resolveKnowledge(n),
         inputs:incoming(n.id).map(e=>[e.id,e.source,e.sourcePort,e.targetPort,e.order,
           pins[e.source] ? this.repo.get(pins[e.source]!).attempts.find(a=>a.nodeId===e.source)?.outputs : fingerprint(nodes.get(e.source)!)])});
       fingerprintCache.set(n.id,value);return value;
@@ -158,6 +173,7 @@ export class Engine {
     for (const n of order) {
       const def=this.registry.get(n.type,n.version)!;
       if (reused.has(n.id)) continue;
+      resolveKnowledge(n);
       const ports=manifestForNode(def.manifest,n).inputs;
       const edges=incoming(n.id);
       if (replay && n.id===scope.nodeId) {
@@ -209,7 +225,7 @@ export class Engine {
       const privateInput=replay && n.id===scope.nodeId ? Object.values(replay).flat().some(privateValue)
         : incoming(n.id).some(e=>privateNodes.has(e.source));
       const docs=n.config.documents;
-      const privateConfig=n.config.sensitivity==='private' ||
+      const privateConfig=resolvedKnowledge[n.id]?.reference.sensitivity==='private' || n.config.sensitivity==='private' ||
         (Array.isArray(docs) && docs.some(d=>d && typeof d==='object' && d.sensitivity==='private'));
       if(privateInput || privateConfig) privateNodes.add(n.id);
       if(privateInput && this.registry.get(n.type,n.version)!.manifest.capabilities.includes('llm') &&
@@ -217,8 +233,9 @@ export class Engine {
     }
     const destinations=[...profiles.values()].sort((a,b)=>a.id.localeCompare(b.id));
     const reuseIdentity=[...reused].map(([id,a])=>[id,a.outputs]);
-    const hash=digest({workflow,scope,destinations,bindings,calls,sources,derived,requiresPrivateTransfer,reuseIdentity,replay,fingerprints});
-    const plan:RunPlan={hash,calls,destinations,sources,derived,...(requiresPrivateTransfer?{requiresPrivateTransfer:true}:{})};
+    const knowledge=Object.values(resolvedKnowledge).map(r=>r.reference);
+    const hash=digest({workflow,scope,destinations,bindings,calls,sources,derived,requiresPrivateTransfer,reuseIdentity,replay,fingerprints,resolvedKnowledge});
+    const plan:RunPlan={hash,calls,destinations,sources,derived,...(knowledge.length?{knowledge}:{}),...(requiresPrivateTransfer?{requiresPrivateTransfer:true}:{})};
     return {plan,order,bindings,reused,replay,fingerprints};
   }
   plan(workflow:WorkflowRecord,scope?:RunScope):RunPlan { return this.prepare(workflow,scope).plan; }
@@ -245,7 +262,15 @@ export class Engine {
       }), calls:0,activeMs:0,startedAt:now() };
     if(workflow.definition.groups) run.groups=structuredClone(workflow.definition.groups);
     if (scope) run.scope=scope;
-    const snapshot: Snapshot = { workflow:structuredClone(workflow), providers: plan.destinations, bindings, plan, authorization:auth };
+    const knowledge:Record<string,ResolvedKnowledge>={};
+    for(const n of order) {
+      const kind=this.registry.get(n.type,n.version)?.manifest.resourceSource;
+      if(kind && !prepared.reused.has(n.id)) {
+        if(!this.knowledge) throw new SafeError('RESOURCE_MISSING','Knowledge storage unavailable',422);
+        knowledge[n.id]=this.knowledge.resolve(kind,n.config);
+      }
+    }
+    const snapshot: Snapshot = { knowledge, workflow:structuredClone(workflow), providers: plan.destinations, bindings, plan, authorization:auth };
     this.repo.transaction(() => {
       this.repo.insert(run,snapshot);
       this.repo.event(run.id,'run.queued',undefined,{});
@@ -528,7 +553,7 @@ export class Engine {
             if(req.structured) { attempt.rawResponse=response; this.repo.save(run); }
             return response;
           } finally { flush(); }
-        }} : {};
+        }} : (def.manifest.resourceSource ? {knowledge:snap.knowledge?.[n.id]?.context} : {});
         const ctx={nodeId:n.id,iteration:loop ? run.loops?.[loop.id]?.iteration : undefined,config:n.config,inputs:attempt.inputs,signal,services};
         if (def.requestInteraction) {
           if(def.manifest.behavior!=='human' || !def.resume)
