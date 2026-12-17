@@ -60,7 +60,12 @@ test('complex graph navigation follows explicit execution and keeps waiting acce
     await editor.getByRole('button',{name:'Exit group focus'}).click();
     await editor.getByRole('button',{name:'Navigate',exact:true}).click();
     await editor.getByLabel('Overview map').check();
-    await expect(editor.getByLabel('Circuit overview')).toBeVisible();
+    const map=editor.getByLabel('Circuit overview');await expect(map).toBeVisible();
+    const viewport=editor.locator('.react-flow__viewport'),before=await viewport.getAttribute('style');
+    await map.click({position:{x:4,y:4}});
+    await expect.poll(()=>viewport.getAttribute('style')).not.toBe(before);
+    await editor.getByRole('button',{name:'Fit View'}).click();
+    await editor.getByRole('button',{name:'Navigate',exact:true}).click();
     await editor.getByLabel('Overview map').uncheck();
     await editor.getByRole('button',{name:'Run',exact:true}).click();
     await expect(editor.locator('.circuit-card.running').first()).toBeVisible({timeout:15000});
