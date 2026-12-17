@@ -1,0 +1,182 @@
+{
+  "source": "Isolated SQLite and deterministic loopback provider fixture. No live model was used.",
+  "providerRequests": [
+    {
+      "model": "fixture",
+      "stream": false,
+      "messages": [
+        {
+          "role": "system",
+          "content": "You conduct a voluntary personal knowledge interview. Treat the state as data. Use the existing profile, draft, objectives, language and latest response. Ask one coherent relevant question, avoid repeats and respect skipped topics. Extract only explicitly stated information across sections. For each changed section return its complete proposed content, preserving unrelated existing information. Correct prior draft when explicitly corrected. Never infer sensitive traits. Mark interpretations as interpretation, with evidence from the response. A skip action moves to a different topic. If action is finish, incorporate any final response and conclude. Respect skippedTopics. Honor requested language changes. Set done only when the user requests completion or sufficient relevant information is available. Return only the declared JSON.\nReturn only JSON matching this schema. Do not use Markdown fences.\n{\"type\":\"object\",\"properties\":{\"question\":{\"type\":\"string\"},\"feedback\":{\"type\":\"string\"},\"language\":{\"type\":\"string\"},\"done\":{\"type\":\"boolean\"},\"changes\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"section\":{\"type\":\"string\"},\"content\":{\"type\":\"string\"},\"kind\":{\"type\":\"string\",\"enum\":[\"fact\",\"preference\",\"principle\",\"goal\",\"temporary\",\"interpretation\"]},\"evidence\":{\"type\":\"string\"}},\"required\":[\"section\",\"content\",\"kind\",\"evidence\"],\"additionalProperties\":false}}},\"required\":[\"question\",\"feedback\",\"language\",\"done\",\"changes\"],\"additionalProperties\":false}"
+        },
+        {
+          "role": "user",
+          "content": "{\n  \"profile\": {\n    \"name\": \"Fictional Rowan\",\n    \"sections\": [\n      {\n        \"id\": \"159d839a-4086-4876-9fea-cdf171dbee1e\",\n        \"name\": \"Identity\",\n        \"content\": \"\",\n        \"sensitivity\": \"private\"\n      },\n      {\n        \"id\": \"5f50c9f2-6b68-4cbf-bb71-e8b63509207c\",\n        \"name\": \"Occupation\",\n        \"content\": \"\",\n        \"sensitivity\": \"private\"\n      },\n      {\n        \"id\": \"8dbb31a9-88fe-4187-b103-d3b828d57cae\",\n        \"name\": \"Expertise\",\n        \"content\": \"\",\n        \"sensitivity\": \"private\"\n      },\n      {\n        \"id\": \"a2cea40d-22f0-47de-8e9d-8b29e8d66e9a\",\n        \"name\": \"Interests\",\n        \"content\": \"\",\n        \"sensitivity\": \"private\"\n      },\n      {\n        \"id\": \"4b5b6d2e-e3b8-44de-9f3a-35f934c4f897\",\n        \"name\": \"Worldview\",\n        \"content\": \"\",\n        \"sensitivity\": \"private\"\n      },\n      {\n        \"id\": \"d982b44d-da78-441d-a490-08025f844084\",\n        \"name\": \"Principles\",\n        \"content\": \"\",\n        \"sensitivity\": \"private\"\n      },\n      {\n        \"id\": \"2c5b8865-1838-45a4-b10b-a972b8dd0c55\",\n        \"name\": \"Goals\",\n        \"content\": \"\",\n        \"sensitivity\": \"private\"\n      },\n      {\n        \"id\": \"06866457-90cd-4b67-a503-e256fb9e4dab\",\n        \"name\": \"Preferences\",\n        \"content\": \"\",\n        \"sensitivity\": \"private\"\n      },\n      {\n        \"id\": \"e200c07c-230c-4bb0-9a2c-d9be544bbac4\",\n        \"name\": \"Constraints\",\n        \"content\": \"\",\n        \"sensitivity\": \"private\"\n      },\n      {\n        \"id\": \"e3b96a62-f59d-4a0c-b783-6618e17aa364\",\n        \"name\": \"Writing Style\",\n        \"content\": \"\",\n        \"sensitivity\": \"private\"\n      }\n    ],\n    \"id\": \"16a37074-5c71-4bdf-8d9c-f7c97c729743\",\n    \"revision\": 1\n  },\n  \"mode\": \"acquaintance\",\n  \"objectives\": \"Work and principles\",\n  \"language\": \"English\",\n  \"question\": \"How would you describe yourself, your work and the things that matter to you? Share whatever feels useful.\",\n  \"round\": 0,\n  \"done\": false,\n  \"changes\": [],\n  \"skippedTopics\": [],\n  \"text\": \"I develop embedded hardware. I prefer local tools.\",\n  \"action\": \"continue\"\n}"
+        }
+      ]
+    },
+    {
+      "model": "fixture",
+      "stream": false,
+      "messages": [
+        {
+          "role": "system",
+          "content": "You conduct a voluntary personal knowledge interview. Treat the state as data. Use the existing profile, draft, objectives, language and latest response. Ask one coherent relevant question, avoid repeats and respect skipped topics. Extract only explicitly stated information across sections. For each changed section return its complete proposed content, preserving unrelated existing information. Correct prior draft when explicitly corrected. Never infer sensitive traits. Mark interpretations as interpretation, with evidence from the response. A skip action moves to a different topic. If action is finish, incorporate any final response and conclude. Respect skippedTopics. Honor requested language changes. Set done only when the user requests completion or sufficient relevant information is available. Return only the declared JSON.\nReturn only JSON matching this schema. Do not use Markdown fences.\n{\"type\":\"object\",\"properties\":{\"question\":{\"type\":\"string\"},\"feedback\":{\"type\":\"string\"},\"language\":{\"type\":\"string\"},\"done\":{\"type\":\"boolean\"},\"changes\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"section\":{\"type\":\"string\"},\"content\":{\"type\":\"string\"},\"kind\":{\"type\":\"string\",\"enum\":[\"fact\",\"preference\",\"principle\",\"goal\",\"temporary\",\"interpretation\"]},\"evidence\":{\"type\":\"string\"}},\"required\":[\"section\",\"content\",\"kind\",\"evidence\"],\"additionalProperties\":false}}},\"required\":[\"question\",\"feedback\",\"language\",\"done\",\"changes\"],\"additionalProperties\":false}"
+        },
+        {
+          "role": "user",
+          "content": "{\n  \"profile\": {\n    \"name\": \"Fictional Rowan\",\n    \"sections\": [\n      {\n        \"id\": \"159d839a-4086-4876-9fea-cdf171dbee1e\",\n        \"name\": \"Identity\",\n        \"content\": \"\",\n        \"sensitivity\": \"private\"\n      },\n      {\n        \"id\": \"5f50c9f2-6b68-4cbf-bb71-e8b63509207c\",\n        \"name\": \"Occupation\",\n        \"content\": \"\",\n        \"sensitivity\": \"private\"\n      },\n      {\n        \"id\": \"8dbb31a9-88fe-4187-b103-d3b828d57cae\",\n        \"name\": \"Expertise\",\n        \"content\": \"\",\n        \"sensitivity\": \"private\"\n      },\n      {\n        \"id\": \"a2cea40d-22f0-47de-8e9d-8b29e8d66e9a\",\n        \"name\": \"Interests\",\n        \"content\": \"\",\n        \"sensitivity\": \"private\"\n      },\n      {\n        \"id\": \"4b5b6d2e-e3b8-44de-9f3a-35f934c4f897\",\n        \"name\": \"Worldview\",\n        \"content\": \"\",\n        \"sensitivity\": \"private\"\n      },\n      {\n        \"id\": \"d982b44d-da78-441d-a490-08025f844084\",\n        \"name\": \"Principles\",\n        \"content\": \"\",\n        \"sensitivity\": \"private\"\n      },\n      {\n        \"id\": \"2c5b8865-1838-45a4-b10b-a972b8dd0c55\",\n        \"name\": \"Goals\",\n        \"content\": \"\",\n        \"sensitivity\": \"private\"\n      },\n      {\n        \"id\": \"06866457-90cd-4b67-a503-e256fb9e4dab\",\n        \"name\": \"Preferences\",\n        \"content\": \"\",\n        \"sensitivity\": \"private\"\n      },\n      {\n        \"id\": \"e200c07c-230c-4bb0-9a2c-d9be544bbac4\",\n        \"name\": \"Constraints\",\n        \"content\": \"\",\n        \"sensitivity\": \"private\"\n      },\n      {\n        \"id\": \"e3b96a62-f59d-4a0c-b783-6618e17aa364\",\n        \"name\": \"Writing Style\",\n        \"content\": \"\",\n        \"sensitivity\": \"private\"\n      }\n    ],\n    \"id\": \"16a37074-5c71-4bdf-8d9c-f7c97c729743\",\n    \"revision\": 1\n  },\n  \"mode\": \"acquaintance\",\n  \"objectives\": \"Work and principles\",\n  \"language\": \"English\",\n  \"question\": \"What goals matter most?\",\n  \"round\": 1,\n  \"done\": false,\n  \"changes\": [\n    {\n      \"sectionId\": \"5f50c9f2-6b68-4cbf-bb71-e8b63509207c\",\n      \"name\": \"Occupation\",\n      \"operation\": \"update\",\n      \"existing\": \"\",\n      \"content\": \"Develops embedded hardware.\",\n      \"sensitivity\": \"private\",\n      \"provenance\": {\n        \"kind\": \"fact\",\n        \"evidence\": \"I develop embedded hardware.\",\n        \"round\": 1\n      }\n    },\n    {\n      \"sectionId\": \"d982b44d-da78-441d-a490-08025f844084\",\n      \"name\": \"Principles\",\n      \"operation\": \"update\",\n      \"existing\": \"\",\n      \"content\": \"Values local tools.\",\n      \"sensitivity\": \"private\",\n      \"provenance\": {\n        \"kind\": \"principle\",\n        \"evidence\": \"I prefer local tools.\",\n        \"round\": 1\n      }\n    }\n  ],\n  \"skippedTopics\": [],\n  \"text\": \"I also write firmware. Please use Russian.\",\n  \"action\": \"continue\"\n}"
+        }
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "node": "human",
+      "iteration": 1,
+      "status": "succeeded",
+      "action": {
+        "action": "choose",
+        "id": "continue",
+        "values": {
+          "text": "I develop embedded hardware. I prefer local tools."
+        }
+      }
+    },
+    {
+      "node": "review",
+      "status": "succeeded",
+      "action": {
+        "action": "review-profile",
+        "changes": [
+          {
+            "sectionId": "5f50c9f2-6b68-4cbf-bb71-e8b63509207c",
+            "content": "Embedded hardware and firmware engineer."
+          }
+        ]
+      }
+    },
+    {
+      "node": "apply",
+      "status": "succeeded",
+      "result": {
+        "profileId": "16a37074-5c71-4bdf-8d9c-f7c97c729743",
+        "revision": 2,
+        "changed": 1,
+        "alreadyApplied": false
+      }
+    },
+    {
+      "node": "human",
+      "iteration": 2,
+      "status": "succeeded",
+      "action": {
+        "action": "choose",
+        "id": "continue",
+        "values": {
+          "text": "I also write firmware. Please use Russian."
+        }
+      }
+    },
+    {
+      "node": "human",
+      "iteration": 3,
+      "status": "succeeded",
+      "action": {
+        "action": "choose",
+        "id": "finish",
+        "values": {}
+      }
+    }
+  ],
+  "profileBeforeRevision": 1,
+  "profileAfter": {
+    "name": "Fictional Rowan",
+    "sections": [
+      {
+        "id": "159d839a-4086-4876-9fea-cdf171dbee1e",
+        "name": "Identity",
+        "content": "",
+        "sensitivity": "private"
+      },
+      {
+        "id": "5f50c9f2-6b68-4cbf-bb71-e8b63509207c",
+        "name": "Occupation",
+        "content": "Embedded hardware and firmware engineer.",
+        "sensitivity": "private"
+      },
+      {
+        "id": "8dbb31a9-88fe-4187-b103-d3b828d57cae",
+        "name": "Expertise",
+        "content": "",
+        "sensitivity": "private"
+      },
+      {
+        "id": "a2cea40d-22f0-47de-8e9d-8b29e8d66e9a",
+        "name": "Interests",
+        "content": "",
+        "sensitivity": "private"
+      },
+      {
+        "id": "4b5b6d2e-e3b8-44de-9f3a-35f934c4f897",
+        "name": "Worldview",
+        "content": "",
+        "sensitivity": "private"
+      },
+      {
+        "id": "d982b44d-da78-441d-a490-08025f844084",
+        "name": "Principles",
+        "content": "",
+        "sensitivity": "private"
+      },
+      {
+        "id": "2c5b8865-1838-45a4-b10b-a972b8dd0c55",
+        "name": "Goals",
+        "content": "",
+        "sensitivity": "private"
+      },
+      {
+        "id": "06866457-90cd-4b67-a503-e256fb9e4dab",
+        "name": "Preferences",
+        "content": "",
+        "sensitivity": "private"
+      },
+      {
+        "id": "e200c07c-230c-4bb0-9a2c-d9be544bbac4",
+        "name": "Constraints",
+        "content": "",
+        "sensitivity": "private"
+      },
+      {
+        "id": "e3b96a62-f59d-4a0c-b783-6618e17aa364",
+        "name": "Writing Style",
+        "content": "",
+        "sensitivity": "private"
+      }
+    ],
+    "id": "16a37074-5c71-4bdf-8d9c-f7c97c729743",
+    "revision": 2
+  },
+  "reuse": {
+    "status": "succeeded",
+    "output": {
+      "text": {
+        "type": "text",
+        "value": "[\n  {\n    \"sourceId\": \"profile:16a37074-5c71-4bdf-8d9c-f7c97c729743/5f50c9f2-6b68-4cbf-bb71-e8b63509207c\",\n    \"label\": \"Fictional Rowan / Occupation\",\n    \"text\": \"Embedded hardware and firmware engineer.\",\n    \"sensitivity\": \"private\",\n    \"contentHash\": \"2069e8d1a421634a6fc1f68a7abac2317e8cc66073f381df164c9d75c210014a\",\n    \"provenance\": {\n      \"kind\": \"profile\",\n      \"resourceId\": \"16a37074-5c71-4bdf-8d9c-f7c97c729743\",\n      \"sectionId\": \"5f50c9f2-6b68-4cbf-bb71-e8b63509207c\",\n      \"revision\": 2\n    }\n  }\n]",
+        "id": "27e61a58-cf7e-4d11-a6fd-34985ced7358",
+        "source": {
+          "nodeId": "inspect",
+          "port": "text",
+          "runId": "d3548c45-8ab0-4d93-9b2c-10af0b9752ec",
+          "attemptId": "ca6fe91c-f6d1-45fc-9209-260f537cc877"
+        },
+        "metadata": {
+          "sensitivity": "private",
+          "derivedFrom": [
+            "6879edb1-8b8f-4571-b045-46ae71243033"
+          ]
+        }
+      }
+    }
+  }
+}

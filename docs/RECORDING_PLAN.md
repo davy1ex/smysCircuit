@@ -78,3 +78,8 @@ Open the [Late Friend workflow](WORKFLOW_DEMOS.md#15--controlled-amnesia-late-fr
 ## C004.1 recording
 
 Open the three Personal Knowledge examples with fictional resources. Show section editing, the private selection control, the two laboratory requests and a disconnected rerun. Show file refresh in Writing Style Context and the Digital Conscience comparison. Review all visible material before recording. Live inference requires separate owner approval.
+
+
+## C004.2 recording
+
+Record a fictional profile interview, adaptive follow-up, draft review, edited selection, approved save and section drag into another circuit. Follow [Know Thyself](KNOW_THYSELF.md) for LM Studio setup and privacy checks.

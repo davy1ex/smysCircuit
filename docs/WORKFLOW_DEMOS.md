@@ -221,3 +221,8 @@ Open these examples from **New**. Each opening explicitly creates fresh fictiona
 Use [fixture request evidence](images/knowledge/fixture-requests.json) for the deterministic request comparison. It contains loopback fixture traffic and makes no claim about model quality. [Laptop workspace](images/knowledge/workspace-laptop.png) · [Desktop laboratory](images/knowledge/laboratory-desktop.png) · [Profile selection](images/knowledge/profile-source.png) · [File selection](images/knowledge/file-source.png) · [Digital Conscience](images/knowledge/digital-conscience.png) · [Writing Style](images/knowledge/writing-style.png).
 
 [Baseline request](images/knowledge/request-baseline.png) · [Personalized request](images/knowledge/request-personal.png) · [Resolved context](images/knowledge/resolved-context.png) · [Private transfer review](images/knowledge/private-transfer-review.png) · [Workflow export](images/knowledge/workflow-export.png) · [Missing resource](images/knowledge/missing-resource.png) · [Restart evidence](images/knowledge/restart-evidence.json). The external destination in the review screenshot was planned and cancelled without a request.
+
+
+## C004.2 Know Thyself
+
+The [portable workflow](../examples/workflows/19-know-thyself.json) is available under New. Select a local profile and provider before running. The [guide](KNOW_THYSELF.md) includes recording steps and links to deterministic evidence.

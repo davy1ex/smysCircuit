@@ -99,3 +99,11 @@ Implemented graph overview, group focus, optional canvas follow, minimap and exe
 | Selected Context | Implemented | knowledge integration tests | One section per source node |
 | Local file copies | Implemented | knowledge demo tests | 128 KiB text, explicit refresh, no folders |
 | Profile updates from workflows | Planned | Change-set schema only | Separate approval and write component required |
+
+
+## C004.2
+
+| Capability | Status | Evidence | Limits |
+|---|---|---|---|
+| Know Thyself | Implemented, owner acceptance pending | Interview integration and browser tests | Bounded local workflow |
+| Approved profile updates | Implemented | Transaction, conflict and authorization tests | Direct current-run review required |

@@ -63,3 +63,8 @@ The library's profile overview can open a saved workflow that references the pro
 ## Workspace screenshots
 
 [Empty library](images/knowledge-workspace/empty-library.png) · [Populated library](images/knowledge-workspace/populated-library.png) · [Profile overview](images/knowledge-workspace/profile-overview.png) · [Section editor](images/knowledge-workspace/section-editor.png) · [Document reader](images/knowledge-workspace/document-reader.png) · [Source insertion](images/knowledge-workspace/source-created.png) · [Source configuration](images/knowledge-workspace/source-configuration.png). The captures use fictional content and an isolated browser workspace.
+
+
+## C004.2 approved updates
+
+Knowledge now offers Start interview and Update through interview. The [Know Thyself guide](KNOW_THYSELF.md) explains the approved write component, revision conflicts, private transfer and reuse. Earlier C004.1 limits describe that historical checkpoint.

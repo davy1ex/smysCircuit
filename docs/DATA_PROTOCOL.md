@@ -58,3 +58,8 @@ The specification and result travel as bounded `core.structured-json@1.0.0` arti
 ## Knowledge provenance
 
 A resolved Context document may include `provenance` with kind, resourceId, optional sectionId and revision. The content hash still covers UTF-8 text. The existing ordered Context protocol and user-message envelope carry this metadata. Source content remains data. See [Personal Knowledge](PERSONAL_KNOWLEDGE.md).
+
+
+## C004.2 profile review
+
+Profile proposals remain structured values. A review action selects section IDs and edited content. The runtime validates these against the pending proposal. Interview artifacts retain private sensitivity through their explicit inputs. See [Know Thyself](KNOW_THYSELF.md).

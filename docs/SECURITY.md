@@ -56,3 +56,8 @@ Local workflow bindings can change during execution. Runs retain the provider ma
 ## Personal knowledge
 
 Profile and imported file content is plaintext in SQLite and may appear in run snapshots and request evidence. Private source selection and external transfer are separate explicit actions. The browser file picker imports a bounded copy and provides no persistent filesystem authority. No folder access or file writes are available. See [Personal Knowledge](PERSONAL_KNOWLEDGE.md) for retention and prompt-injection limitations.
+
+
+## C004.2 profile authority
+
+A profile write requires a single-use human review and a matching current-run artifact. The knowledge service checks the revision and section content in a SQLite transaction and records an idempotency receipt. Interview snapshots are private and external transfer requires separate plan authorization. Local evidence remains plaintext.

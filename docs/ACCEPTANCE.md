@@ -293,3 +293,14 @@ Obtain owner approval before any live inference. Start the LM Studio local serve
 3. Import a fictional Markdown file. Reveal its private content, read the rendered document, refresh it by selecting a file, and inspect its revision and hash. Try rename, export and confirmed deletion from the resource menu.
 4. Search the library, expand a profile and drag a section or document to the canvas. Check the configured reference in Node Focus. Verify private inclusion is initially off and no run or connection was created.
 5. Connect sources explicitly in an existing workflow. Reload and verify references persist. With separately approved provider access, review the existing private-transfer procedure in [Personal Knowledge acceptance](#c0041-personal-knowledge). No live inference is needed for this UX review.
+
+
+## C004.2 Know Thyself acceptance
+
+1. Create a fictional profile in Knowledge and start an interview.
+2. Bind an authorized local provider and run. Answer, skip or correct a topic, then finish.
+3. Reveal and edit a proposed section, exclude another and approve. Verify the profile revision and Open Profile action.
+4. Drag a saved section onto a different circuit and connect Context.
+5. Repeat with an existing profile and test a concurrent edit. Refresh the review and approve again.
+
+See [Know Thyself](KNOW_THYSELF.md) for the separate LM Studio procedure, [browser evidence](images/know-thyself/) and [fixture trace](images/know-thyself/fixture-trace.json). Live inference requires owner approval.

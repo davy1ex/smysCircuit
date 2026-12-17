@@ -125,3 +125,8 @@ Use Navigate for active, waiting, failed and selected components. Locate on canv
 ## Personal Knowledge
 
 Use **Knowledge** to manage profiles and imported text copies. Source selection is available in Node Focus and on the canvas. Private sources require explicit selection. External transfer requires a separate run authorization. See [Personal Knowledge](PERSONAL_KNOWLEDGE.md).
+
+
+## C004.2 Know Thyself
+
+Start an interview from a Knowledge profile. Bind a provider, run the circuit and use the Operator Dock to answer or finish. Review and select changes before saving, then open the profile from the completion action. See [Know Thyself](KNOW_THYSELF.md).

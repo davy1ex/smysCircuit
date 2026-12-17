@@ -96,3 +96,8 @@ All are version 1.0.0. See [Adaptive interaction](ADAPTIVE_INTERACTION.md) for a
 | `core.local-text-file` | Select one explicitly imported text resource. No inputs → `context:context`. Refresh in Knowledge. Maximum 128 KiB. |
 
 Both are version 1.0.0. Their manifest metadata drives Node Library discovery. See [Personal Knowledge](PERSONAL_KNOWLEDGE.md).
+
+
+## C004.2 knowledge components
+
+Profile Interview Source selects a revision-bound local profile. Update Knowledge Draft merges validated model suggestions. Profile Change Proposal prepares inert changes. Review Profile Changes records a human selection. Apply Profile Changes applies the verified selection transactionally. Each component exposes its contract and limitations in Node Library. See [Know Thyself](KNOW_THYSELF.md).

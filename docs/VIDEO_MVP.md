@@ -71,3 +71,8 @@ Fit Brain Gym v3, focus Human interaction, then return to the overview. Use Moni
 ## Personal context recording
 
 Use Personal Context Laboratory to show independent section wires and compare actual requests. Digital Conscience previews a decision comparison. Writing Style Context demonstrates an imported Markdown copy. Use fictional resources and obtain approval before live inference. See [Workflow demos](WORKFLOW_DEMOS.md#c0041-personal-knowledge).
+
+
+## C004.2 recording
+
+The [Know Thyself guide](KNOW_THYSELF.md) covers the recording sequence from profile creation through approved persistence and reuse in another circuit. Live inference requires owner authorization.
