@@ -1,0 +1,27 @@
+{
+  "format": "smys-human-profile",
+  "version": 1,
+  "profile": {
+    "name": "Съёмочный профиль — вымышленный",
+    "sections": [
+      {
+        "id": "principles",
+        "name": "Принципы",
+        "content": "Не беру рассрочку ради необязательных покупок. Сначала проверяю, решает ли покупка реальную проблему.",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "goals",
+        "name": "Цели",
+        "content": "Коплю на переезд в течение полугода.",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "constraints",
+        "name": "Ограничения",
+        "content": "Деньги на переезд уже отложены. Тратить их на покупки не планирую.",
+        "sensitivity": "normal"
+      }
+    ]
+  }
+}
