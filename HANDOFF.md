@@ -1,3 +1,13 @@
+# C004.2 Know Thyself handoff
+
+The implementation checkpoint is `b70fadc`. The [Know Thyself guide](docs/KNOW_THYSELF.md) describes the workflow, state, review, persistence, privacy and extension patterns. The [acceptance guide](docs/ACCEPTANCE.md) includes manual review steps. [Screenshots](docs/images/know-thyself/) and the [fixture trace](docs/images/know-thyself/fixture-trace.json) use fictional data and a deterministic loopback provider.
+
+Launch with Node 24 using `npm ci && npm run build && npm start`, then open [SMYS Circuits](http://127.0.0.1:4317). Open Knowledge, create or select a profile and choose Start interview. Select a configured provider, run the circuit and answer in the Operator Dock. Review and approve selected changes, then open the profile and drag a section into another circuit. Live inference requires separate owner authorization.
+
+The implementation uses the existing registry, bounded loop and durable human lifecycle. A scoped service validates the current-run review before a transactional profile update. The optional budget stop retains the last draft for review. Profile snapshots and run history remain local plaintext. Model quality and live LM Studio compatibility remain unverified. C003.11 and C004.3 remain deferred. Stop for owner acceptance before C004.4.
+
+---
+
 # C004.1.1 Knowledge workspace handoff
 
 Open Knowledge from the rail to search profiles and documents beside the canvas. Expand sections to add or drag a source, and use the resource menus for management. Profile editing and Markdown reading open in expanded surfaces. Private content requires explicit reveal, and inserted private sources require separate selection in Node Focus.

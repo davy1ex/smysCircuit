@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### C004.2 Know Thyself
+
+- Added an adaptive, editable personal knowledge interview with explicit profile selection and provider binding.
+- Added revision-bound section review, transactional approved writes and conflict refresh.
+- Added a portable workflow, recording guidance and deterministic browser and execution evidence.
+
 ### C004.1.1 Knowledge workspace
 
 - Added a searchable canvas-adjacent Knowledge library with contextual management actions and explicit source insertion.

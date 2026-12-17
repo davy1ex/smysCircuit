@@ -1,5 +1,22 @@
 # Status
 
+## C004.2 — Know Thyself
+
+**IMPLEMENTED / OWNER ACCEPTANCE PENDING.** Verified on macOS with Node 24.24.0. No live inference or provider probe was performed.
+
+| Command | Actual result |
+|---|---|
+| `npm ci --offline` | PASS, no vulnerabilities reported. npm warned about esbuild and fsevents install scripts. |
+| `npm run check` | PASS, lint, typecheck and 119 deterministic tests. |
+| `npm run build` | PASS, existing Vite chunk-size warning. |
+| `CAPTURE_C0042=1 npm run test:e2e -- tests/e2e/know-thyself.spec.ts tests/e2e/knowledge.spec.ts` | PASS, 3 production browser tests. |
+| `npm run test:e2e -- --max-failures=5` | PASS, 91 tests. One optional recording capture test skipped because its capture flag was unset. |
+| `CAPTURE_C0042_TRACE=1 node --import tsx --test tests/integration/know-thyself.test.ts` | PASS, 6 tests. The fixture trace records actual local requests and resource changes. |
+
+The initial full browser run exposed a test profile left in the shared test server. The interview test now removes its profile after use. The final complete run passed. Browser evidence covers laptop and desktop views, interview review and source insertion. The [Know Thyself guide](KNOW_THYSELF.md) links the [captures](images/know-thyself/) and [trace](images/know-thyself/fixture-trace.json).
+
+Live LM Studio behavior, model quality, physical trackpad behavior and owner acceptance remain unverified. C003.11 and C004.3 remain deferred. C004.4 requires separate approval.
+
 ## C004.1.1 — Knowledge Workspace UX
 
 **IMPLEMENTED / OWNER ACCEPTANCE PENDING.** The Knowledge library, profile editor and document reader share the existing resource APIs and canvas insertion path. No live inference was performed.

@@ -99,3 +99,8 @@ The existing durable suspension lifecycle also accepts a validated interaction s
 ## Knowledge resolution
 
 Planning resolves selected resources and includes their content and revision in the plan hash. Start freezes resolved documents in the run snapshot. The registered source returns that node's frozen Context. Private input propagates through committed artifacts and the existing external transfer gate. Knowledge-dependent pins are rejected. Fully isolated resource nodes are skipped in whole-workflow runs. See [Personal Knowledge](PERSONAL_KNOWLEDGE.md).
+
+
+## C004.2 approved profile writes
+
+The optional loop setting `stopOnModelBudget` requires one inference component and stops at an iteration boundary when the call budget is spent. The final state remains available downstream. Apply Profile Changes requires a direct current-run accepted review artifact. See [Know Thyself](KNOW_THYSELF.md).

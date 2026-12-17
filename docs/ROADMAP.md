@@ -1,6 +1,6 @@
 # Current product sequence
 
-C004.1 is implemented for owner review. C003.11 is deferred. C004.2 requires separate approval.
+C004.2 is implemented for owner review. C003.11 and C004.3 remain deferred. C004.4 requires separate approval.
 
 | Slice | Outcome |
 |---|---|
@@ -89,3 +89,8 @@ Graph readability and execution navigation await owner acceptance. Hierarchical 
 ## C004.1 — Human Profile & File Context
 
 C004.1 implements explicit local profiles, selected Context and bounded text-file copies for owner review. C003.11 Context Engineering & Resource Awareness is deferred and remains planned. Token instrumentation, folder access, Know Thyself, Deep Query and the complete Copium Detector remain outside this slice. C004.2 requires separate approval.
+
+
+## C004.2 checkpoint
+
+Know Thyself is implemented for owner acceptance. C003.11 and C004.3 remain deferred. C004.4 requires separate approval. See [Know Thyself](KNOW_THYSELF.md).

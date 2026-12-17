@@ -40,3 +40,8 @@ An Interaction may carry a workflow-defined specification and a single recorded 
 ## Personal knowledge
 
 Human profiles and local text files are separate revisioned resources. Profile sections have stable IDs, ordered content and sensitivity. Context documents may carry resource and section provenance. See [Personal Knowledge](PERSONAL_KNOWLEDGE.md) for the schemas and lifecycle.
+
+
+## C004.2 proposals
+
+A profile proposal binds section additions and updates to a profile revision and records existing content, proposed content, sensitivity and provenance. Review produces the selected edited proposal. Application receipts are stored separately from profile content. See [Know Thyself](KNOW_THYSELF.md).

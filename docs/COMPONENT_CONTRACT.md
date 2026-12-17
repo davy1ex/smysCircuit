@@ -93,3 +93,8 @@ Human components may return a validated optional `specification` with the existi
 ## Knowledge sources
 
 A manifest may declare `resourceSource` as profile or file. The executor supplies the node-scoped frozen Context through `services.knowledge`. Source configuration holds references and explicit private-selection permission. The service has no write operation. See [Personal Knowledge](PERSONAL_KNOWLEDGE.md).
+
+
+## C004.2 profile components
+
+The reviewed manifest markers `profileApproval` and `profileWrite` identify the human review and scoped write boundary. A write receives a runtime-scoped application service only after the direct approved artifact is verified. See [Know Thyself](KNOW_THYSELF.md).

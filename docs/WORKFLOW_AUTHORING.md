@@ -146,3 +146,8 @@ Use explicit Group Frames for functional regions and keep loop membership separa
 ## Explicit personal context
 
 Add one Human Profile node per selected section. Wire each independently or combine them with Merge Context in the desired order. Use Local Text File for an imported copy. Inspect Context and Raw requests after an authorized run. See [Personal Knowledge](PERSONAL_KNOWLEDGE.md).
+
+
+## C004.2 interview composition
+
+Open [Know Thyself](KNOW_THYSELF.md) to inspect a bounded interview. Connect explicit state through Loop State and structured inference, then connect a revision-bound proposal to review and application. The write component requires a direct review output.

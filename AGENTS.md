@@ -122,3 +122,8 @@ Preserve explicit graph semantics and user layouts. Follow the [graph navigation
 ## C004.1 personal knowledge
 
 Use the existing Context protocol and registry for explicit profile and file sources. Preserve resource identity, revision provenance, private selection and plan-bound external transfer approval. See docs/PERSONAL_KNOWLEDGE.md. C003.11 is deferred. Stop for owner acceptance before C004.2.
+
+
+## C004.2 Know Thyself
+
+Use the existing registry, bounded loop and durable human interaction. Profile writes require the exact current-run review and a revision-bound transaction. See [Know Thyself](docs/KNOW_THYSELF.md). Stop at C004.2 for owner acceptance. C004.3 and C003.11 remain deferred. C004.4 requires separate approval.

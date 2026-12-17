@@ -95,3 +95,8 @@ Use Navigate, frame focus and the optional overview map to inspect large graphs.
 ## Personal Knowledge
 
 Open **Knowledge** to manage local profiles and explicitly imported text files. Connect individual sections or file copies through Context outputs. The three C004.1 examples create fictional resources on opening. See [Personal Knowledge](docs/PERSONAL_KNOWLEDGE.md).
+
+
+## Know Thyself
+
+[Know Thyself](docs/KNOW_THYSELF.md) opens an adaptive personal knowledge interview from Knowledge. Review and approve changes before saving a reusable profile.

@@ -146,3 +146,8 @@ Group focus, minimap and camera following consume existing graph and run state. 
 ## C004.1 knowledge boundary
 
 The knowledge library owns revisioned SQLite profiles and imported text copies. A narrow resolver supplies explicitly selected resources to the existing executor. Registry manifests declare resource source kinds and components receive only their node-scoped resolved Context. Run snapshots freeze documents and revisions. The existing provider privacy gate controls external transfer. See [Personal Knowledge](PERSONAL_KNOWLEDGE.md).
+
+
+## C004.2 profile acquisition
+
+Know Thyself composes the existing executor with a profile snapshot, draft transformation, proposal, human review and a scoped profile application service. The runtime checks the direct review artifact against the accepted interaction. See [Know Thyself](KNOW_THYSELF.md).

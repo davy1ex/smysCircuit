@@ -69,3 +69,8 @@ Flat graphs can still have long crossing wires. Overview labels have finite spac
 ## C004.1 limits
 
 Personal resources and run evidence are plaintext. Retention and encrypted personal storage remain open. File copies require reselection to refresh. Folder access and approved profile writes require separate design. Knowledge-dependent pins are disabled to prevent stale resource reuse. See [Personal Knowledge](PERSONAL_KNOWLEDGE.md).
+
+
+## C004.2 limits
+
+Model quality and LM Studio compatibility require separately authorized owner testing. Structured output has no automatic repair. Profile snapshots and derived artifacts share the existing size bound. Interrupted active calls are not retried. See [Know Thyself](KNOW_THYSELF.md).
