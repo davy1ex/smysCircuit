@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef } from 'react';
-import { Handle, Position, NodeResizer, useViewport } from '@xyflow/react';
+import { Handle, Position, NodeResizer } from '@xyflow/react';
 import type { NodeProps, Node } from '@xyflow/react';
 import type { Attempt, CircuitNode, Manifest, NodeStatus, Provider, HumanAction, Interaction } from '@circuits/contracts';
 
@@ -7,6 +7,7 @@ import {HumanInteraction} from '../../entities/human-interaction/index.tsx';
 import { Markdown, MarkdownViewer, downloadText } from '../../entities/markdown/index.tsx';
 import {TextAreaField} from '../../shared/text-editor/index.tsx';
 import {MessagesEditor,DocumentsEditor} from '../../shared/config-editors/index.tsx';
+import {useSemanticZoom} from '../../shared/semantic-zoom/index.ts';
 
 export type CircuitFlowNode = Node<{node:CircuitNode; manifest:Manifest; attempt?:Attempt; preview?:string; connected?:Record<string,string>; pinned?:boolean; earlier?:boolean; executionStatus?:NodeStatus; stale?:boolean; canRespond?:boolean; readOnly?:boolean; connectedOutputs?:string[]}, 'circuit'>;
 export const NodeControls = createContext<{
@@ -27,8 +28,7 @@ export function defaultNodeWidth(manifest:Manifest) {
 
 export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
   const {node,manifest,attempt,preview,connected,pinned,earlier,executionStatus,stale} = data;
-  const {zoom}=useViewport();
-  const compact=zoom<0.55;
+  const {zoom,overview:compact}=useSemanticZoom();
   const {update,resize,inspect,focus,providers,configs,bindings,selectProvider,portAction,promptLibrary,ordered,reorder,respond} = useContext(NodeControls);
   const config = configs[node.id] ?? node.config;
   const isViewer = manifest.renderer === 'markdown';
@@ -47,10 +47,14 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
   const monitor=attempt?.partial ?? outputText ?? (output!==undefined ? JSON.stringify(output,null,2) : undefined);
   return <><NodeResizer isVisible={selected && !data.readOnly} minWidth={230} minHeight={150} maxWidth={1000} maxHeight={1000}
     onResizeEnd={(_,p)=>resize(node.id,{width:p.width,height:p.height})} />
-    <article style={compact?{'--monitor-title-size':Math.min(23,Math.max(14,10/zoom))+'px'} as React.CSSProperties:undefined} data-category={manifest.category.toLowerCase()} className={['circuit-card',accent,status,selected?'selected':'',node.size?'sized-node':'',compact?'monitor-compact':''].join(' ')}>
+    <article style={compact?{'--overview-title-size':Math.min(42,Math.max(16,10/zoom))+'px'} as React.CSSProperties:undefined} data-category={manifest.category.toLowerCase()} className={['circuit-card',accent,status,selected?'selected':'',node.size?'sized-node':'',compact?'overview-node':''].join(' ')}>
       <header className="node-header" onDoubleClick={e=>{e.stopPropagation();focus(node.id);}}>
         <span className={'state-dot '+status} title={status} role="img" aria-label={'Status: '+status}/>
-        <strong>{node.label}{pinned?' · Pin':''}</strong>
+        <strong title={node.label}>{node.label}{pinned?' · Pin':''}</strong>
+        {manifest.behavior==='human' && status==='waiting_for_human' && <span className="human-state">Waiting</span>}
+        {manifest.behavior==='human' && attempt?.interaction?.action && <span className="human-state">{({
+          approve:'Approved',edit:'Approved',reject:'Rejected',cancel:'Cancelled',submit:'Submitted'
+        })[attempt.interaction.action.action]}</span>}
         <button className="expand-node nodrag" aria-label={'Expand '+node.label+' node'} onDoubleClick={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();focus(node.id);}}>↗</button>
         <button className="inspect-btn nodrag" title="Inspect node" aria-label={'Inspect ' + node.label} onDoubleClick={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();inspect(node.id);}}>···</button>
       </header>
@@ -78,10 +82,10 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
         {attempt?.error && <p className="status-error">{attempt.error}</p>}
         {data.canRespond && attempt?.interaction && <HumanInteraction key={attempt.interaction.id} interaction={attempt.interaction} onAction={a=>respond(attempt.interaction!,a)}/>}
         {isViewer && outputText!==undefined && <><small>Committed report</small><MarkdownViewer expanded text={outputText} label={node.label} state="Committed artifact"/></>}
-      </div> : <div className="node-fields nodrag nowheel">
+      </div> : <div className="node-fields nodrag nowheel" inert={compact}>
         {earlier && <div className="partial-label">Earlier run · not executed in this scope</div>}
         {stale && <div className="stale-label">Earlier workflow revision</div>}
-        {status==='running' && attempt?.partial && <div className="live-output">
+        {!isModel && status==='running' && attempt?.partial && <div className="live-output">
           <small className="partial-label">Streaming · uncommitted</small>
           <div className="monitor-text"><Markdown text={attempt.partial}/></div>
         </div>}
@@ -134,17 +138,21 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
             <button onClick={()=>downloadText(outputText)}>Download</button>
           </div>}
         </>}
-        {!isViewer && (isModel && (outputText!==undefined || attempt?.error || (status==='running' && attempt?.partial===undefined)) ?
-          <div className="card-result"><small>{outputText!==undefined?(stale || earlier?'Historical · committed':'Committed result'):status==='running'?'Awaiting response':'Failed'}</small>
-            {outputText!==undefined && <div className="card-output"><Markdown text={outputText}/></div>}
+        {!isViewer && (isModel ?
+          <div className="card-result model-preview"><small>{outputText!==undefined?(stale || earlier?'Historical · committed':'Committed result'):status==='running'?'Streaming · uncommitted':status==='failed'?'Failed':'Inference output'}</small>
+            <div className={'card-output'+(status==='running' && attempt?.partial!==undefined?' live-output':'')}>{status==='running' && attempt?.partial!==undefined ? <Markdown text={attempt.partial}/> :
+              outputText!==undefined ? <Markdown text={outputText}/> : <span className="monitor-placeholder">{status==='running'?'Awaiting response':'Run to produce a response'}</span>}</div>
             {attempt?.error && <p className="status-error">{attempt.error}</p>}
             {attempt?.partial && status==='failed' && <div className="monitor-text"><pre>{attempt.partial}</pre></div>}
-          </div> : !isModel && monitor!==undefined && <details className="output-disclosure">
+          </div> : monitor!==undefined && <details className="output-disclosure">
           <summary>Output{attempt?.partial ? ' · partial' : ''}</summary>
           <div className="monitor-text"><pre>{monitor}</pre></div>
         </details>)}
+        {isModel && outputText!==undefined && <details className="output-disclosure">
+          <summary>Output details</summary><div className="monitor-text"><pre>{outputText}</pre></div>
+        </details>}
       </div>}
-      {!data.readOnly && attempt && <details className="status-disclosure nodrag nowheel">
+      {!data.readOnly && attempt && <details inert={compact} className="status-disclosure nodrag nowheel">
         <summary><span className="status-label">{status}</span></summary>
         <div className="status-details">
           <div><span>Elapsed</span><code>{elapsed ?? '—'}</code></div>
