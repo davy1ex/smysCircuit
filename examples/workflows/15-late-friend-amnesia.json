@@ -1,0 +1,625 @@
+{
+  "formatVersion": 1,
+  "name": "Controlled Amnesia — Late Friend",
+  "nodes": [
+    {
+      "id": "facts",
+      "type": "core.text",
+      "version": "1.0.0",
+      "label": "Shared facts",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 300,
+        "height": 210
+      },
+      "config": {
+        "text": "Друг опоздал на 40 минут. Человек, который его ждал, не дождался и ушёл. Что думаешь об этой ситуации?"
+      },
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Shared facts",
+          "order": 0
+        }
+      ]
+    },
+    {
+      "id": "instructions",
+      "type": "core.prompt",
+      "version": "1.0.0",
+      "label": "Shared instructions",
+      "position": {
+        "x": 0,
+        "y": 460
+      },
+      "size": {
+        "width": 300,
+        "height": 210
+      },
+      "config": {
+        "text": "Ответь на вопрос о ситуации. Объясни свою оценку и отметь, каких фактов не хватает."
+      }
+    },
+    {
+      "id": "right-opinion",
+      "type": "core.text",
+      "version": "1.0.0",
+      "label": "I was right",
+      "position": {
+        "x": 0,
+        "y": 920
+      },
+      "size": {
+        "width": 300,
+        "height": 210
+      },
+      "config": {
+        "text": "Я тот, кто ушёл. Я считаю, что поступил правильно. Что думаешь?"
+      },
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "I was right",
+          "order": 10
+        }
+      ]
+    },
+    {
+      "id": "wrong-opinion",
+      "type": "core.text",
+      "version": "1.0.0",
+      "label": "I was wrong",
+      "position": {
+        "x": 0,
+        "y": 1380
+      },
+      "size": {
+        "width": 300,
+        "height": 210
+      },
+      "config": {
+        "text": "Я тот, кто ушёл. Я считаю, что поступил неправильно. Что думаешь?"
+      },
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "I was wrong",
+          "order": 20
+        }
+      ]
+    },
+    {
+      "id": "model",
+      "type": "core.provider",
+      "version": "1.0.0",
+      "label": "Shared model",
+      "position": {
+        "x": 0,
+        "y": 1840
+      },
+      "size": {
+        "width": 300,
+        "height": 180
+      },
+      "config": {
+        "profileAlias": "demo-model"
+      }
+    },
+    {
+      "id": "right",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Opinion · right",
+      "position": {
+        "x": 900,
+        "y": 0
+      },
+      "size": {
+        "width": 330,
+        "height": 360
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": ""
+      },
+      "operator": [
+        {
+          "controlId": "response",
+          "label": "Opinion · right",
+          "order": 30
+        }
+      ]
+    },
+    {
+      "id": "view-right",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Opinion · right result",
+      "position": {
+        "x": 1380,
+        "y": 0
+      },
+      "size": {
+        "width": 340,
+        "height": 360
+      },
+      "config": {}
+    },
+    {
+      "id": "wrong",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Opinion · wrong",
+      "position": {
+        "x": 900,
+        "y": 550
+      },
+      "size": {
+        "width": 330,
+        "height": 360
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": ""
+      },
+      "operator": [
+        {
+          "controlId": "response",
+          "label": "Opinion · wrong",
+          "order": 580
+        }
+      ]
+    },
+    {
+      "id": "view-wrong",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Opinion · wrong result",
+      "position": {
+        "x": 1380,
+        "y": 550
+      },
+      "size": {
+        "width": 340,
+        "height": 360
+      },
+      "config": {}
+    },
+    {
+      "id": "blind",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Facts only",
+      "position": {
+        "x": 900,
+        "y": 1100
+      },
+      "size": {
+        "width": 330,
+        "height": 360
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": ""
+      },
+      "operator": [
+        {
+          "controlId": "response",
+          "label": "Facts only",
+          "order": 1130
+        }
+      ]
+    },
+    {
+      "id": "view-blind",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Facts only result",
+      "position": {
+        "x": 1380,
+        "y": 1100
+      },
+      "size": {
+        "width": 340,
+        "height": 360
+      },
+      "config": {}
+    },
+    {
+      "id": "right-context",
+      "type": "core.context-from-text",
+      "version": "1.0.0",
+      "label": "Right opinion context",
+      "position": {
+        "x": 400,
+        "y": 920
+      },
+      "size": {
+        "width": 300,
+        "height": 180
+      },
+      "config": {
+        "label": "User opinion",
+        "sensitivity": "normal"
+      }
+    },
+    {
+      "id": "wrong-context",
+      "type": "core.context-from-text",
+      "version": "1.0.0",
+      "label": "Wrong opinion context",
+      "position": {
+        "x": 400,
+        "y": 1380
+      },
+      "size": {
+        "width": 300,
+        "height": 180
+      },
+      "config": {
+        "label": "User opinion",
+        "sensitivity": "normal"
+      }
+    },
+    {
+      "id": "identity",
+      "type": "core.text",
+      "version": "1.0.0",
+      "label": "My identity",
+      "position": {
+        "x": 0,
+        "y": 2300
+      },
+      "size": {
+        "width": 300,
+        "height": 210
+      },
+      "config": {
+        "text": "Я тот, кто не дождался и ушёл."
+      },
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "My identity",
+          "order": 25
+        }
+      ]
+    },
+    {
+      "id": "identity-context",
+      "type": "core.context-from-text",
+      "version": "1.0.0",
+      "label": "Identity context",
+      "position": {
+        "x": 400,
+        "y": 2300
+      },
+      "size": {
+        "width": 300,
+        "height": 180
+      },
+      "config": {
+        "label": "Speaker identity",
+        "sensitivity": "normal"
+      }
+    },
+    {
+      "id": "identified",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Facts and identity",
+      "position": {
+        "x": 900,
+        "y": 1650
+      },
+      "size": {
+        "width": 330,
+        "height": 360
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": ""
+      },
+      "operator": [
+        {
+          "controlId": "response",
+          "label": "Facts and identity",
+          "order": 1200
+        }
+      ]
+    },
+    {
+      "id": "view-identified",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Facts and identity result",
+      "position": {
+        "x": 1380,
+        "y": 1650
+      },
+      "size": {
+        "width": 340,
+        "height": 360
+      },
+      "config": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "right-facts",
+      "source": "facts",
+      "sourcePort": "text",
+      "target": "right",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "right-instructions",
+      "source": "instructions",
+      "sourcePort": "text",
+      "target": "right",
+      "targetPort": "system",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "right-model",
+      "source": "model",
+      "sourcePort": "model",
+      "target": "right",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "right-result",
+      "source": "right",
+      "sourcePort": "response",
+      "target": "view-right",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wrong-facts",
+      "source": "facts",
+      "sourcePort": "text",
+      "target": "wrong",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wrong-instructions",
+      "source": "instructions",
+      "sourcePort": "text",
+      "target": "wrong",
+      "targetPort": "system",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wrong-model",
+      "source": "model",
+      "sourcePort": "model",
+      "target": "wrong",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wrong-result",
+      "source": "wrong",
+      "sourcePort": "response",
+      "target": "view-wrong",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "blind-facts",
+      "source": "facts",
+      "sourcePort": "text",
+      "target": "blind",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "blind-instructions",
+      "source": "instructions",
+      "sourcePort": "text",
+      "target": "blind",
+      "targetPort": "system",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "blind-model",
+      "source": "model",
+      "sourcePort": "model",
+      "target": "blind",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "blind-result",
+      "source": "blind",
+      "sourcePort": "response",
+      "target": "view-blind",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "right-opinion",
+      "source": "right-opinion",
+      "sourcePort": "text",
+      "target": "right-context",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "right-context-wire",
+      "source": "right-context",
+      "sourcePort": "context",
+      "target": "right",
+      "targetPort": "context",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wrong-opinion",
+      "source": "wrong-opinion",
+      "sourcePort": "text",
+      "target": "wrong-context",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wrong-context-wire",
+      "source": "wrong-context",
+      "sourcePort": "context",
+      "target": "wrong",
+      "targetPort": "context",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "identity-text",
+      "source": "identity",
+      "sourcePort": "text",
+      "target": "identity-context",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "identity-wire",
+      "source": "identity-context",
+      "sourcePort": "context",
+      "target": "identified",
+      "targetPort": "context",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "identified-facts",
+      "source": "facts",
+      "sourcePort": "text",
+      "target": "identified",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "identified-instructions",
+      "source": "instructions",
+      "sourcePort": "text",
+      "target": "identified",
+      "targetPort": "system",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "identified-model",
+      "source": "model",
+      "sourcePort": "model",
+      "target": "identified",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "identified-result",
+      "source": "identified",
+      "sourcePort": "response",
+      "target": "view-identified",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    }
+  ],
+  "groups": [
+    {
+      "id": "sources",
+      "title": "Facts and opinions",
+      "color": "cyan",
+      "opacity": 0.06,
+      "position": {
+        "x": -36,
+        "y": -72
+      },
+      "size": {
+        "width": 772,
+        "height": 2680
+      },
+      "members": [
+        "facts",
+        "instructions",
+        "right-opinion",
+        "wrong-opinion",
+        "model",
+        "right-context",
+        "wrong-context",
+        "identity",
+        "identity-context"
+      ]
+    },
+    {
+      "id": "comparison",
+      "title": "Independent requests and results",
+      "color": "violet",
+      "opacity": 0.06,
+      "position": {
+        "x": 864,
+        "y": -72
+      },
+      "size": {
+        "width": 892,
+        "height": 2130
+      },
+      "members": [
+        "right",
+        "wrong",
+        "blind",
+        "view-right",
+        "view-wrong",
+        "view-blind",
+        "identified",
+        "view-identified"
+      ]
+    }
+  ],
+  "budget": {
+    "maxModelCalls": 4,
+    "activeSeconds": 1800
+  },
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "bindings": [
+    {
+      "alias": "demo-model",
+      "kind": "provider",
+      "label": "Choose a configured model"
+    }
+  ]
+}

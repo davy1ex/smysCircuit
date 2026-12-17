@@ -70,3 +70,7 @@ Show the current task in the Operator Dock, submit an incorrect answer, request 
 ## C003.10.2 graph review
 
 Record the complete Brain Gym overview, focus a region, then locate the waiting interaction with the dock open. Demonstrate opt-in canvas follow and manual suspension. Use a deterministic fixture or obtain owner approval for live inference. See [Graph navigation](GRAPH_NAVIGATION.md).
+
+## Late Friend amnesia
+
+Open the [Late Friend workflow](WORKFLOW_DEMOS.md#15--controlled-amnesia-late-friend). Show the shared facts and the two opposing opinions, then run with owner approval. Read the actual responses. Select and disable both opinion context wires, run again with approval, and inspect Raw to show what each model received. Re-enable the wires for the original configuration. Fixture responses are suitable for rehearsing the interface and must be labeled as fixtures.

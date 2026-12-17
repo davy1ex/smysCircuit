@@ -259,3 +259,11 @@ The corrected [tutor trace](images/c003101/correction-tutor-trace.json) and [int
 7. Check keyboard navigation and reduced-motion settings. Review trackpad gestures on physical hardware. Confirm user-created copies remain unchanged.
 
 See [Graph navigation](GRAPH_NAVIGATION.md) for limits and [fixture screenshots](images/c003102/). Live provider calls require owner approval.
+
+## Late Friend amnesia demonstration
+
+1. Open **New → Controlled Amnesia — Late Friend** and select a trusted configured model on **Shared model**.
+2. Inspect **Shared facts**, **I was right** and **I was wrong**. Verify the facts do not identify the speaker and the opinions use opposite judgments.
+3. Use a deterministic fixture for automated checks. Obtain owner approval before any live Run. Inspect the four Raw requests and confirm each opinion reaches only its intended node. The identity-only request contains no judgment.
+4. Disable the two opinion context-to-inference wires using the wire controls or T. Run again with approval and verify the two opinion requests now contain only the shared facts and instructions. Disable the identity wire to remove that context too.
+5. Re-enable the wires. Compare the actual responses in the viewers or Operator Dock. A particular verdict is not required for acceptance.

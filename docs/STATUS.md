@@ -563,3 +563,13 @@ The initial reload test timed out because it clicked Run before the selected wor
 | Focused production browser test on port 4497 | PASS, active-time alert and budget editor. |
 
 The first integration test used a stale revision after binding the provider. Fetching the current revision corrected the test. Verification used local fixtures. No live inference was performed.
+
+## Late Friend amnesia demonstration
+
+| Command | Actual result |
+|---|---|
+| `npm run check` | PASS, lint, typecheck and 104 automated tests. |
+| `npm run build` | PASS, existing Vite chunk-size warning. |
+| Focused production browser test on port 4497 | PASS, opposing opinions, wire disabling and rerun. |
+
+The [portable example](../examples/workflows/15-late-friend-amnesia.json) uses four sequential calls and an explicit 1,800-second budget. Loopback fixtures verify request isolation. Live model responses remain unverified.
