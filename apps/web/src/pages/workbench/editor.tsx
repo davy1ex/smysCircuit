@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ReactFlow, Background, BackgroundVariant, useReactFlow, useViewport, useNodesInitialized } from '@xyflow/react';
+import { ReactFlow, Background, BackgroundVariant, MiniMap, useReactFlow, useViewport, useNodesInitialized } from '@xyflow/react';
 import type { Connection, Edge, NodeChange, EdgeChange, NodeTypes } from '@xyflow/react';
 import { compatibleTypes,manifestForNode,dependsOnLoop } from '@circuits/contracts';
 import type { DataTypeDescriptor, Manifest, Provider, WorkflowRecord, Run, RunPlan, RunEvent, RunScope, HumanAction, Interaction } from '@circuits/contracts';
@@ -19,6 +19,8 @@ import { api, ApiError, message } from '../../shared/api.ts';
 import { MonitorMetrics } from '../../features/monitor/index.tsx';
 import { ExecutionConsole } from '../../features/execution-console/index.tsx';
 import { Icon } from '../../shared/icons.tsx';
+import {comfortablyVisible,navigationDuration} from '../../shared/canvas-navigation/index.ts';
+import type {CanvasViewport} from '../../shared/canvas-navigation/index.ts';
 import { applyExecutionEvent, deliveryForEdge, executionView } from '../../shared/execution-view/index.ts';
 import type { ExecutionView } from '../../shared/execution-view/index.ts';
 import { SignalWire } from '../../features/signal-wire/index.tsx';
@@ -48,6 +50,14 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   const benchRef=useRef<HTMLDivElement>(null);
   const [fullscreen,setFullscreen]=useState(false);
   const [monitorFeed,setMonitorFeed]=useState(false);
+  const [canvasFollow,setCanvasFollow]=useState(false);
+  const [overviewMap,setOverviewMap]=useState(false);
+  const [focusedGroup,setFocusedGroup]=useState<string>();
+  const [navigationOpen,setNavigationOpen]=useState(false);
+  const [hasPrevious,setHasPrevious]=useState(false);
+  const previousViews=useRef<CanvasViewport[]>([]);
+  const lastFollow=useRef<string|undefined>(undefined);
+  const selectedRef=useRef<string|undefined>(undefined);
   const [fullscreenError,setFullscreenError]=useState('');
   useEffect(()=>{
     const sync=()=>setFullscreen(document.fullscreenElement===benchRef.current);
@@ -66,6 +76,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   const [types,setTypes]=useState<DataTypeDescriptor[]>([]);
   const [providers,setProviders] = useState<Provider[]>([]);
   const [selected,setSelected] = useState<string>();
+  selectedRef.current=selected;
   const [focusId,setFocusId]=useState<string>();
   const [focusTarget,setFocusTarget]=useState<FocusTarget>();
   const openFocus=useCallback((id:string,target?:FocusTarget)=>{setFocusTarget(target);setFocusId(id);},[]);
@@ -119,6 +130,33 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   const openRequest = useRef(0);
   const persistence=useWorkflowPersistence(onSaved);
   const {record,graph,bindings,dirty,state:saveState,error:saveError,graphRef,viewport,edit,editBindings,changed,load,flush,hold,resume,keepLocal,markConflict}=persistence;
+  const rememberView=useCallback(()=>{
+    const v=flow.getViewport();
+    previousViews.current=[...previousViews.current.slice(-9),v];setHasPrevious(true);
+  },[flow]);
+  const navigateNode=useCallback((nodeId:string,automatic=false)=>{
+    const n=flow.getNode(nodeId);if(!n || n.type!=='circuit') return;
+    if(!automatic) {setCanvasFollow(false);rememberView();setFocusedGroup(undefined);userViewChange.current=true;
+      setSelected(nodeId);setSelectedIds([nodeId]);setSelectedGroups([]);setEdgeSelected(undefined);}
+    const w=n.measured?.width ?? Number(n.style?.width ?? 300), h=n.measured?.height ?? Number(n.style?.height ?? 350);
+    const zoom=Math.max(0.8,Math.min(1.15,flow.getZoom()));
+    void flow.setCenter(n.position.x+(w||300)/2,n.position.y+(h||350)/2,{zoom,duration:navigationDuration()});
+  },[flow,rememberView]);
+  const focusGroup=useCallback((groupId:string)=>{
+    if(!graphRef.current?.groups?.some(g=>g.id===groupId)) return;
+    setCanvasFollow(false);rememberView();setFocusedGroup(groupId);setSelectedGroups([groupId]);setSelectedIds([]);setSelected(undefined);
+    userViewChange.current=true;
+    void flow.fitView({nodes:[{id:groupId}],padding:0.14,minZoom:0.1,maxZoom:1.15,duration:navigationDuration()});
+  },[flow,graphRef,rememberView]);
+  const fitComplete=useCallback(()=>{
+    setCanvasFollow(false);setFocusedGroup(undefined);rememberView();userViewChange.current=true;
+    void flow.fitView({padding:0.14,minZoom:0.1,maxZoom:1.15,duration:navigationDuration()});
+  },[flow,rememberView]);
+  const previousView=useCallback(()=>{
+    const v=previousViews.current.pop();if(!v) return;
+    setCanvasFollow(false);setFocusedGroup(undefined);setHasPrevious(!!previousViews.current.length);userViewChange.current=true;
+    void flow.setViewport(v,{duration:navigationDuration()});
+  },[flow]);
   useEffect(()=>{
     if(!active || !record || !graph) return;
     const key=record.id+':'+newKey;
@@ -319,8 +357,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   const frames:FrameFlowNode[] = useMemo(()=>(graph?.groups ?? []).map(f=>({
     id:f.id,type:'frame',position:f.position,selected:selectedGroups.includes(f.id),dragHandle:'.group-header',
     style:{width:f.size.width,height:f.size.height},zIndex:1,
-    data:{frame:f,readOnly:monitor,summary:groupSummary(f,run),resize:resizeFrame}
-  })),[graph,selectedGroups,run,resizeFrame,monitor]);
+    data:{frame:f,readOnly:monitor,summary:groupSummary(f,run),resize:resizeFrame,focus:focusGroup}
+  })),[graph,selectedGroups,run,resizeFrame,monitor,focusGroup]);
   const edges: SignalEdge[] = useMemo(()=>graph?.edges.map(e=>({id:e.id,source:e.source,target:e.target,sourceHandle:e.sourcePort,targetHandle:e.targetPort,
     selected:edgeSelected===e.id, type:'signal' as const,
     data:{signalType:(()=>{const n=graph.nodes.find(n=>n.id===e.source);return n && manifest(n.type,n.version)?.outputs.find(p=>p.id===e.sourcePort)?.type;})(),
@@ -364,9 +402,11 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
       for(const n of start.nodes.filter(n=>f.members.includes(n.id)))
         positions[n.id]={x:n.position.x+p.x-f.position.x,y:n.position.y+p.y-f.position.y};
     }
+    const members=graph?.groups?.find(g=>g.id===focusedGroup)?.members;
     return [...frames,...loops,...nodes].map(n=>({...n,style:resizePreview[n.id] ?? n.style,
+      className:members && n.type==='circuit' && !members.includes(n.id) ? 'outside-focus' : n.className,
       measured:measured[n.id],position:positions[n.id] ?? n.position}));
-  },[frames,loops,nodes,dragPositions,measured,resizePreview]);
+  },[frames,loops,nodes,dragPositions,measured,resizePreview,graph,focusedGroup]);
   function handleNodes(changes: NodeChange<BenchFlowNode>[]) {
     if(changes.some(c=>c.type==='dimensions' && c.resizing!==undefined)) setResizePreview(old=>{
       const next={...old};
@@ -602,12 +642,30 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   const attempt=run?.attempts.find(a=>a.nodeId===selected);
   const stale=!!run && (dirty || run.revision!==record?.revision);
   const selectedEdge=graph?.edges.find(e=>e.id===edgeSelected);
-  function focusEventNode(nodeId:string) {
-    if(!graph?.nodes.some(n=>n.id===nodeId)) return;
-    setSelected(nodeId);setSelectedIds([nodeId]);setEdgeSelected(undefined);
-    void flow.fitView({nodes:[{id:nodeId}],padding:0.6,maxZoom:1.15,
-      duration:window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 250});
-  }
+  const focusEventNode=useCallback((nodeId:string)=>navigateNode(nodeId),[navigateNode]);
+  const liveRun=!!run && ['queued','running','waiting_for_human'].includes(run.status) && activeRun?.id===run.id;
+  const liveAttempt=liveRun ? run?.attempts.find(a=>a.status==='waiting_for_human' || a.status==='running') : undefined;
+  const failedAttempt=run?.attempts.find(a=>a.status==='failed');
+  const activeKey=liveAttempt ? liveAttempt.nodeId+':'+(liveAttempt.id ?? liveAttempt.iteration ?? '') : undefined;
+  useEffect(()=>{
+    if(!liveRun) {setCanvasFollow(false);lastFollow.current=undefined;return;}
+    if(!canvasFollow || !liveAttempt || lastFollow.current===activeKey) return;
+    lastFollow.current=activeKey;
+    const n=flow.getNode(liveAttempt.nodeId), rect=canvas.current?.getBoundingClientRect();
+    if(!n || !rect) return;
+    const bounds={...n.position,width:n.measured?.width ?? 300,height:n.measured?.height ?? 350};
+    if(!comfortablyVisible(bounds,flow.getViewport(),rect.width,rect.height)) navigateNode(n.id,true);
+  },[liveRun,canvasFollow,activeKey,liveAttempt,flow,navigateNode]);
+  useEffect(()=>{setCanvasFollow(false);setFocusedGroup(undefined);previousViews.current=[];setHasPrevious(false);},[record?.id]);
+  useEffect(()=>{
+    const el=canvas.current;if(!el || !dock.open) return;
+    const observer=new ResizeObserver(()=>{
+      const id=selectedRef.current,n=id && flow.getNode(id),rect=el.getBoundingClientRect();
+      if(!n || !rect.width || !rect.height) return;
+      const bounds={...n.position,width:n.measured?.width ?? 300,height:n.measured?.height ?? 350};
+      if(!comfortablyVisible(bounds,flow.getViewport(),rect.width,rect.height,20)) navigateNode(n.id,true);
+    });observer.observe(el);return ()=>observer.disconnect();
+  },[dock.open,flow,navigateNode]);
   function copySelection():string|undefined {
     const g=graphRef.current;
     const ids=selectedIds;
@@ -800,6 +858,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
         </div>}
         {monitor && monitorFeed && <div className="monitor-feed"><ExecutionConsole events={events} run={run}
           names={Object.fromEntries(graph.nodes.map(n=>[n.id,n.label]))} onFocus={focusEventNode}/></div>}
+        <div className="canvas-scale" style={{'--canvas-inverse':Math.min(3.2,1/zoom)} as React.CSSProperties}>
         <NodeControls.Provider value={controls}>
           <ReactFlow<BenchFlowNode> nodesDraggable={!monitor} nodesConnectable={!monitor} selectionOnDrag={!monitor} key={newKey} nodes={renderedNodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} onNodesChange={handleNodes}
             multiSelectionKeyCode={['Meta','Control']}
@@ -842,7 +901,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
               setDragPositions({});
             }}
             onNodeClick={(e,n)=>{
-              setActionsOpen(false);setActionPosition(undefined);
+              setCanvasFollow(false);setActionsOpen(false);setActionPosition(undefined);
               if(n.type==='loop') return;
               if(n.type==='frame') {
                 if(monitor) return;
@@ -860,14 +919,14 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
               setEdgeSelected(undefined);
             }} onEdgeClick={(_,e)=>{setEdgeSelected(e.id);setSelected(undefined);setSelectedIds([]);setSelectedGroups([]);}}
             onNodeDoubleClick={(_,n)=>{if(n.type==='frame' && !monitor) setGroupEditor(true);}}
-            onMoveStart={(event,v)=>{moveStart.current=event || userViewChange.current ? v : undefined;}}
+            onMoveStart={(event,v)=>{if(event) setCanvasFollow(false);moveStart.current=event || userViewChange.current ? v : undefined;}}
             onMoveEnd={(event,v)=>{
               const start=moveStart.current;moveStart.current=undefined;userViewChange.current=false;
               if((event || start) && start && (Math.abs(v.x-start.x)>0.01 || Math.abs(v.y-start.y)>0.01 || Math.abs(v.zoom-start.zoom)>0.0001)) {
                 viewport.current=v;changed();
               }
             }}
-            defaultViewport={graph.viewport} minZoom={0.2} maxZoom={2} deleteKeyCode={null}
+            defaultViewport={graph.viewport} minZoom={0.1} maxZoom={2} deleteKeyCode={null}
             onDoubleClick={e=>{if(!monitor && (e.target as HTMLElement).classList.contains('react-flow__pane')) {
               const rect=canvas.current!.getBoundingClientRect();
               const pos=flow.screenToFlowPosition({x:e.clientX,y:e.clientY});
@@ -875,8 +934,13 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
             }}}
             zoomOnDoubleClick={false}>
             <Background variant={BackgroundVariant.Lines} gap={32} color="#202b31" />
+            {overviewMap && <MiniMap className="circuit-minimap" ariaLabel="Circuit overview" pannable zoomable
+              onClick={()=>{setCanvasFollow(false);userViewChange.current=true;}} onNodeClick={(_,n)=>{if(n.type==='circuit') navigateNode(n.id);}}
+              nodeColor={n=>n.type==='frame' ? ({cyan:'#358c99',violet:'#826cba',amber:'#a4824c',red:'#a85b5b',green:'#488b6d'}[String(graph.groups?.find(g=>g.id===n.id)?.color)] ?? '#358c99') :
+                n.type==='loop' ? 'transparent' : ({running:'#45dbea',waiting_for_human:'#efb467',failed:'#e06d69',succeeded:'#68d5a0'}[String(execution?.nodes[n.id])] ?? '#64737e')}
+              maskColor="#10171baa" nodeStrokeWidth={2}/> }
           </ReactFlow>
-        </NodeControls.Provider>
+        </NodeControls.Provider></div>
         {!monitor && discovery && <div className="canvas-palette discovery-palette" style={{left:discovery.left,top:discovery.top}}>
           <strong>Connect a component</strong><small>Compatible with {discovery.type}</small>
           <input autoFocus aria-label="Search compatible components" value={discoverySearch} onChange={e=>setDiscoverySearch(e.target.value)}/>
@@ -912,6 +976,21 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
                 }}/></label>)}
                 <p>{selectedFrame.members.length} members</p>
               </div>}
+        {(navigationOpen || focusedGroup) && <div className="canvas-navigation" aria-label="Canvas navigation">
+          {focusedGroup && <span>Group · {graph.groups?.find(g=>g.id===focusedGroup)?.title}</span>}
+          {navigationOpen && <>
+            <button disabled={!liveAttempt} onClick={()=>{if(liveAttempt) navigateNode(liveAttempt.nodeId);}}>Locate active</button>
+            <button disabled={!pending} onClick={()=>{if(pending) navigateNode(pending.nodeId);}}>Locate waiting</button>
+            <button disabled={!failedAttempt} onClick={()=>{if(failedAttempt) navigateNode(failedAttempt.nodeId);}}>Locate failure</button>
+            <button disabled={!selected} onClick={()=>{if(selected) navigateNode(selected);}}>Focus selected</button>
+            <button disabled={!selectedFrame} onClick={()=>{if(selectedFrame) focusGroup(selectedFrame.id);}}>Focus selected group</button>
+            <button onClick={fitComplete}>Fit complete workflow</button>
+            <button disabled={!hasPrevious} onClick={previousView}>Previous viewport</button>
+            <label><input type="checkbox" checked={canvasFollow} disabled={!liveRun} onChange={e=>{setCanvasFollow(e.target.checked);lastFollow.current=undefined;}}/> Follow execution on canvas</label>
+            <label><input type="checkbox" checked={overviewMap} onChange={e=>setOverviewMap(e.target.checked)}/> Overview map</label>
+          </>}
+          {focusedGroup && <button onClick={fitComplete}>Exit group focus</button>}
+        </div>}
         <div className="canvas-bottom">
           {!monitor && <><button aria-pressed={inspector} title="Toggle node inspector" aria-label="Toggle node inspector" onClick={()=>setInspector(!inspector)}><Icon name="inspect" size={16}/> Inspector</button>
             <button aria-pressed={consoleOpen} title="Toggle execution console" aria-label="Toggle execution console" onClick={()=>setConsoleOpen(!consoleOpen)}><Icon name="terminal" size={16}/> Console</button></>}
@@ -920,7 +999,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
           <button aria-label="Zoom out" title="Zoom out" onClick={()=>{userViewChange.current=true;void flow.zoomOut();}}><Icon name="minus" size={15}/></button>
           <span className="zoom-readout" aria-label="Canvas zoom">{Math.round(zoom*100)}%</span>
           <button aria-label="Zoom in" title="Zoom in" onClick={()=>{userViewChange.current=true;void flow.zoomIn();}}><Icon name="plus" size={15}/></button>
-          <button className="react-flow__controls-fitview" aria-label="Fit View" title="Fit View" onClick={()=>{userViewChange.current=true;void flow.fitView({padding:0.15,maxZoom:1.15});}}><Icon name="fit" size={16}/></button>
+          <button className="react-flow__controls-fitview" aria-label="Fit View" title="Fit View" onClick={fitComplete}><Icon name="fit" size={16}/></button>
+          <button aria-expanded={navigationOpen} onClick={()=>setNavigationOpen(v=>!v)}>Navigate</button>
         </div>
       </div>
       </div>
