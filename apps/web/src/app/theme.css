@@ -594,3 +594,17 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 var(--mono) }
 .focus-boundary .wire-core { stroke-dasharray:6 4 }
 .group-header,.monitor-mode .group-header { height:calc(24px * var(--canvas-inverse, 1)); max-height:80px }
 .group-frame[data-narrow=true] .group-header strong { font-size:calc(13px * var(--canvas-inverse, 1)) }
+
+.knowledge-layout,.knowledge-sections {display:flex;gap:20px;min-height:0}
+.knowledge-layout {flex:1;overflow:auto}
+.knowledge-nav,.knowledge-sections nav {display:flex;flex-direction:column;gap:6px;overflow:auto;min-width:170px;max-width:250px}
+.knowledge-nav {border-right:1px solid var(--border);padding-right:16px}
+.knowledge-nav button,.knowledge-sections nav button {text-align:left}
+.knowledge-content,.knowledge-sections section {flex:1;min-width:0;overflow:auto}
+.knowledge-content {display:flex;flex-direction:column;gap:18px}
+.knowledge-sections {flex:1}
+.knowledge-actions {display:flex;align-items:end;gap:10px;flex-wrap:wrap}
+.knowledge-actions label,.knowledge-nav label,.knowledge-source-field label {display:flex;flex-direction:column;gap:5px}
+.knowledge-source-field {display:flex;flex-direction:column;gap:8px}
+.knowledge-source-field label:has(input[type=checkbox]) {flex-direction:row;align-items:center}
+.knowledge-preview {white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}

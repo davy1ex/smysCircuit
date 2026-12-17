@@ -3,6 +3,7 @@ import {dialectSchema,generationSchema} from './inference.ts';
 import {choiceActionSchema} from './adaptive.ts';
 export * from './adaptive.ts';
 export * from './data.ts';
+export * from './knowledge.ts';
 export * from './structured.ts';
 
 export const valueType = z.enum(['text', 'json', 'task', 'context', 'messages', 'model-ref', 'core.structured-json@1.0.0', 'core.number@1.0.0', 'core.boolean@1.0.0', 'core.sampling-config@1.0.0', 'core.inference-options@1.0.0']);
@@ -55,7 +56,7 @@ export type ComponentDocumentation = {
   sideEffects:string[]; limitations:string[];
 };
 export type ComponentAccent = 'cyan'|'violet'|'amber'|'neutral'|'green';
-export type Field = { key: string; label: string; kind: 'text' | 'provider' | 'mode' | 'json' | 'documents' | 'sensitivity' | 'number' | 'boolean' | 'sampling' | 'inference'; min?:number; max?:number; step?:number; slider?:boolean; multiline?: boolean; overriddenBy?: string; options?:string[]; maxLength?:number };
+export type Field = { key: string; label: string; kind: 'text' | 'provider' | 'mode' | 'json' | 'documents' | 'sensitivity' | 'number' | 'boolean' | 'sampling' | 'inference' | 'profile-source' | 'file-source'; min?:number; max?:number; step?:number; slider?:boolean; multiline?: boolean; overriddenBy?: string; options?:string[]; maxLength?:number };
 export type OperatorControl =
   | {id:string;kind:'input';field:string;editor?:'text'|'documents'|'messages'|'number'|'boolean'|'sampling'|'inference';defaultExposure?:boolean}
   | {id:string;kind:'result';port:string;direction:'input'|'output';defaultExposure?:boolean}
@@ -73,7 +74,7 @@ export type ParameterPort = {id:string;field:string;key:string;type:string;descr
 export type Manifest = {
   typeId: string; version: string; label: string; category: string; description: string;
   inputs: Port[]; outputs: Port[]; defaults: Record<string, unknown>; fields: Field[];
-  loopState?:true; inputPolicy?:'one-active'; renderer?: 'markdown'; promptField?:string; orderedInputs?:boolean; capabilities: ('llm')[]; behavior: 'pure' | 'inference' | 'sink' | 'human'; configSchema: Record<string, unknown>;
+  resourceSource?:'profile'|'file'; loopState?:true; inputPolicy?:'one-active'; renderer?: 'markdown'; promptField?:string; orderedInputs?:boolean; capabilities: ('llm')[]; behavior: 'pure' | 'inference' | 'sink' | 'human'; configSchema: Record<string, unknown>;
   operator?:OperatorControl[]; parameterPorts?:ParameterPort[];
   documentation?:ComponentDocumentation; presentation?:{accent?:ComponentAccent};
 };
@@ -132,7 +133,7 @@ export const authorizationSchema = z.union([
   z.object({ ...authorizationBase, sensitivity: z.enum(['local', 'non-sensitive', 'sensitive']) }).strict()
 ]);
 export type Authorization = z.infer<typeof authorizationSchema>;
-export type RunPlan = { hash: string; calls: number; destinations: Provider[]; sources: { nodeId: string; text: string }[]; derived: boolean; requiresPrivateTransfer?:boolean };
+export type RunPlan = { hash: string; calls: number; destinations: Provider[]; sources: { nodeId: string; text: string }[]; derived: boolean; requiresPrivateTransfer?:boolean; knowledge?:import('./knowledge.ts').KnowledgeReference[] };
 export type ApiError = { code: string; message: string; requestId: string };
 
 export * from './request.ts';
