@@ -22,7 +22,7 @@
 
 ## Project information
 
-- [Security and privacy](../SECURITY.md) and [publication audit](PUBLICATION_SECURITY.md)
+- [Security and privacy](../SECURITY.md), [publication audit](PUBLICATION_SECURITY.md) and [third-party notices](../THIRD_PARTY_NOTICES.md)
 - [Roadmap](ROADMAP.md), [status](STATUS.md) and [technical debt](TECHNICAL_DEBT.md)
 - [Contributing](../CONTRIBUTING.md)
 - [Public roadmap](PUBLIC_ROADMAP.md) and [application screenshots](PUBLIC_SCREENSHOTS.md)

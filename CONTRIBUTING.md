@@ -45,4 +45,4 @@ Source extensions run with local OS permissions. Workflow imports cannot install
 
 ## Pull requests
 
-Keep changes focused. Explain behavior and security implications, include test results and update affected documentation. Review third-party redistribution terms. The project license awaits owner approval. Report security issues privately as described in [Security](SECURITY.md).
+Keep changes focused. Explain behavior and security implications, include test results and update affected documentation. Review third-party redistribution terms. Original project code is distributed under the [MIT License](LICENSE). Review [third-party notices](THIRD_PARTY_NOTICES.md) for other materials. Report security issues privately as described in [Security](SECURITY.md).
