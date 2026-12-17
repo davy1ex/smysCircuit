@@ -8,6 +8,7 @@ export type SafeProgress = { type: 'response.delta'; text: string } | { type: 'u
 export type InferenceRequest = { profileAlias: string; system: string; input: string; context?:Context; memory?:ExplicitMessage[]; localGeneration?:Generation; connectedGeneration?:Generation; structured?:{schema:JsonShape;mode:'local'|'native'} };
 export type ComponentContext = {
   nodeId?:string;
+  iteration?:number;
   config: Readonly<Record<string, unknown>>;
   inputs: Readonly<Record<string, readonly ArtifactValue[]>>;
   signal: AbortSignal;

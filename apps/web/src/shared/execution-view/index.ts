@@ -21,7 +21,7 @@ export function executionView(run:Run):ExecutionView {
   };
 }
 const terminal=(s:NodeStatus)=>!['queued','running','waiting_for_human'].includes(s);
-const terminalStatuses:NodeStatus[]=['succeeded','failed','cancelled','interrupted','skipped','inactive'];
+const terminalStatuses:NodeStatus[]=['succeeded','failed','cancelled','interrupted','skipped','inactive','limited'];
 
 // The subscription supplies its run identity. Selection and workflow edits never enter this reducer.
 export function applyExecutionEvent(view:ExecutionView,runId:string,event:RunEvent):ExecutionView {
@@ -29,7 +29,7 @@ export function applyExecutionEvent(view:ExecutionView,runId:string,event:RunEve
   let next={...view,lastSeq:event.seq};
   if(!view.live) return next;
   const id=event.nodeId;
-  if(event.type==='node.started' && id && (!view.nodes[id] || !terminal(view.nodes[id]!)))
+  if(event.type==='node.started' && id && (!view.nodes[id] || !terminal(view.nodes[id]!) || typeof event.data.iteration==='number'))
     next={...next,nodes:{...view.nodes,[id]:'running'}};
   if(event.type==='node.terminal' && id) {
     const status=event.data.status as NodeStatus;
@@ -37,6 +37,7 @@ export function applyExecutionEvent(view:ExecutionView,runId:string,event:RunEve
   }
   if(event.type==='human.requested' && id) next={...next,nodes:{...view.nodes,[id]:'waiting_for_human'}};
   if(event.type==='node.reused' && id) next={...next,nodes:{...view.nodes,[id]:'skipped'}};
+  if(event.type==='loop.iteration') next={...next,deliveries:{}};
   if(event.type==='inputs.resolved' && id && !terminal(view.nodes[id] ?? 'queued')) {
     const inputs=event.data.inputs as Record<string,ArtifactValue[]>|undefined;
     const deliveries={...view.deliveries};

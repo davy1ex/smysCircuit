@@ -26,9 +26,20 @@ export const groupSchema = z.object({
   color:groupColorSchema, opacity:z.number().finite().min(0.02).max(0.25), members:z.array(id).max(100)
 }).strict();
 export type GroupFrame = z.infer<typeof groupSchema>;
+const outputRefSchema=z.object({nodeId:id,port:id}).strict();
+export const loopSchema=z.object({
+  id,label:id,members:z.array(id).min(2).max(100),stateNode:id,
+  stateSource:outputRefSchema,condition:outputRefSchema,maxIterations:z.number().int().min(1).max(10)
+}).strict();
+export type LoopScope=z.infer<typeof loopSchema>;
+export const budgetSchema=z.object({
+  maxModelCalls:z.number().int().min(1).max(20),activeSeconds:z.number().int().min(1).max(3600)
+}).strict();
+export const DEFAULT_BUDGET={maxModelCalls:20,activeSeconds:300};
 export const workflowSchema = z.object({
   formatVersion: z.literal(1), name: id, nodes: z.array(nodeSchema).max(100),
   edges: z.array(edgeSchema).max(250), groups:z.array(groupSchema).max(100).optional(),
+  loops:z.array(loopSchema).max(20).optional(),budget:budgetSchema.optional(),
   viewport: positionSchema.extend({ zoom: z.number().min(0.1).max(3) }),
   bindings: z.array(z.object({ alias: id, kind: z.enum(['provider','profile','file','folder','prompt']), label: id }).strict()).max(100)
 }).strict();
@@ -60,7 +71,7 @@ export type ParameterPort = {id:string;field:string;key:string;type:string;descr
 export type Manifest = {
   typeId: string; version: string; label: string; category: string; description: string;
   inputs: Port[]; outputs: Port[]; defaults: Record<string, unknown>; fields: Field[];
-  inputPolicy?:'one-active'; renderer?: 'markdown'; promptField?:string; orderedInputs?:boolean; capabilities: ('llm')[]; behavior: 'pure' | 'inference' | 'sink' | 'human'; configSchema: Record<string, unknown>;
+  loopState?:true; inputPolicy?:'one-active'; renderer?: 'markdown'; promptField?:string; orderedInputs?:boolean; capabilities: ('llm')[]; behavior: 'pure' | 'inference' | 'sink' | 'human'; configSchema: Record<string, unknown>;
   operator?:OperatorControl[]; parameterPorts?:ParameterPort[];
   documentation?:ComponentDocumentation; presentation?:{accent?:ComponentAccent};
 };
@@ -77,7 +88,7 @@ export const providerInputSchema = z.object({
   runtimeLimits:runtimeLimitsSchema.optional(), dialect:dialectSchema.optional(), reasoningModel:z.boolean().optional(), generationDefaults:generationSchema.optional(), key: z.string().min(1).max(4096).optional(), removeKey: z.boolean().optional(), trustEndpoint: z.boolean().optional()
 }).strict().refine(v => !(v.key && v.removeKey), 'Choose replacement or removal');
 export type ProviderInput = z.infer<typeof providerInputSchema>;
-export type ArtifactValue = { type: string; value: unknown; id?: string; source?: { nodeId: string; port: string; runId: string }; metadata?: { sensitivity:'normal'|'private'; derivedFrom:string[] } };
+export type ArtifactValue = { type: string; value: unknown; id?: string; source?: { nodeId: string; port: string; runId: string; attemptId?:string; loopId?:string; iteration?:number }; metadata?: { sensitivity:'normal'|'private'; derivedFrom:string[] } };
 export const humanModeSchema = z.enum(['approval','review','response']);
 export type HumanMode = z.infer<typeof humanModeSchema>;
 export const humanActionSchema = z.discriminatedUnion('action', [
@@ -89,21 +100,24 @@ export const humanActionSchema = z.discriminatedUnion('action', [
 ]);
 export type HumanAction = z.infer<typeof humanActionSchema>;
 export type HumanRequest = {kind:'human'; mode:HumanMode; value:ArtifactValue};
-export type Interaction = {id:string; workflowId:string; runId:string; nodeId:string; request:HumanRequest; action?:HumanAction; at:string; actedAt?:string};
-export type RunStatus = 'queued' | 'running' | 'waiting_for_human' | 'succeeded' | 'failed' | 'cancelled' | 'interrupted';
+export type Interaction = {id:string; workflowId:string; runId:string; nodeId:string; attemptId?:string; loopId?:string; iteration?:number; request:HumanRequest; action?:HumanAction; at:string; actedAt?:string};
+export type RunStatus = 'queued' | 'running' | 'waiting_for_human' | 'succeeded' | 'failed' | 'cancelled' | 'interrupted' | 'limited';
 export type NodeStatus = RunStatus | 'skipped' | 'inactive';
 export type RunEvent = { seq: number; at: string; type: string; nodeId?: string; data: Record<string, unknown> };
 export type FailureDiagnostic = {
   code:string; stage?:'connecting'|'reading'|'streaming'; timeoutMs?:number; elapsedMs?:number; phase?:'first-response'|'streaming'|'reading'; httpStatus?:number
 };
 export type Attempt = {
-  nodeId: string; label?:string; status: NodeStatus; inputs: Record<string, ArtifactValue[]>;
+  nodeId: string; id?:string; loopId?:string; iteration?:number; label?:string; status: NodeStatus; inputs: Record<string, ArtifactValue[]>;
   rawResponse?:string; request?: Record<string, unknown>; generation?:import('./inference.ts').GenerationResolution; outputs?: Record<string, ArtifactValue>;
   error?: string; diagnostic?: FailureDiagnostic; partial?: string; firstContentAt?: string; usage?: Record<string, number>; startedAt?: string; endedAt?: string;
   interaction?: Interaction; fingerprint?: string; pinnedFrom?: {runId:string; artifactId:string};
   component?: {type:string;version:string}; provider?: Provider;
 };
-export type Run = { id: string; workflowId: string; revision: number; status: RunStatus; attempts: Attempt[]; calls: number; startedAt: string; endedAt?: string; error?: string; scope?:RunScope; groups?:GroupFrame[] };
+export type Run = { id: string; workflowId: string; revision: number; status: RunStatus; attempts: Attempt[]; calls: number; startedAt: string; endedAt?: string; error?: string; scope?:RunScope; groups?:GroupFrame[];
+  activeMs?:number; termination?:string;
+  loops?:Record<string,{iteration:number;maxIterations:number;reason?:'condition'|'iteration_limit';previous?:ArtifactValue}>;
+};
 export type ActiveRun = Pick<Run,'id'|'workflowId'|'status'>;
 const authorizationBase = { privateTransferApproved:z.literal(true).optional(), planHash: z.string().min(1), approved: z.literal(true), maxCalls: z.number().int().min(0).max(20) };
 export const authorizationSchema = z.union([

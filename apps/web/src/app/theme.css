@@ -533,3 +533,7 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 var(--mono) }
 
 .circuit-card.inactive { opacity:.48; border-style:dashed }
 .state-dot.inactive { background:#65727a; border:1px dashed #a3aeb6 }
+.loop-frame {width:100%;height:100%;border:2px dashed var(--signal-amber);border-radius:16px;background:#ffc66d08;pointer-events:none;position:relative}
+.loop-frame-header {position:absolute;top:6px;left:12px;display:flex;align-items:center;gap:12px;color:var(--signal-amber);font-size:13px;pointer-events:auto}
+.feedback-path {position:absolute;inset:0;overflow:visible;pointer-events:none}
+.feedback-path path {stroke:var(--signal-amber);stroke-width:2;stroke-dasharray:6 5;fill:none;opacity:.8}

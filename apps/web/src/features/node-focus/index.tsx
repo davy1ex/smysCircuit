@@ -22,9 +22,11 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
   const humanPane=useRef<HTMLDivElement>(null);
   const [selectedRun,setSelectedRun]=useState(run?.id);
   const [follow,setFollow]=useState(false);
+  const [selectedAttempt,setSelectedAttempt]=useState<string>();
   const [compare,setCompare]=useState(false);
   const viewed=follow ? runs[0] ?? run : runs.find(r=>r.id===selectedRun) ?? (run?.id===selectedRun?run:undefined);
-  const attempt=viewed?.attempts.find(a=>a.nodeId===node.id && a.component?.type===node.type && a.component?.version===node.version);
+  const matching=viewed?.attempts.filter(a=>a.nodeId===node.id && a.component?.type===node.type && a.component?.version===node.version) ?? [];
+  const attempt=(!follow && selectedAttempt ? matching.find(a=>a.id===selectedAttempt) : undefined) ?? matching.at(-1);
   const [snapshot,setSnapshot]=useState<{runId:string;config:Record<string,unknown>}>();
   const [error,setError]=useState('');
   const [wide,setWide]=useState(false);
@@ -35,7 +37,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
   const privateOutput=output?.metadata?.sensitivity==='private' ||
     (manifest.renderer==='markdown' && attempt?.inputs.text?.[0]?.metadata?.sensitivity==='private');
   const display=attempt?.partial ?? text;
-  const pendingHere=pending?.nodeId===node.id && (pending.runId===viewed?.id || initialTarget==='human');
+  const pendingHere=pending?.nodeId===node.id && (pending.runId===viewed?.id || initialTarget==='human') && (!selectedAttempt || pending.attemptId===selectedAttempt);
   useEffect(()=>{
     if(!initialTarget) return;
     const pane=initialTarget==='human' ? humanPane.current ?? configPane.current :
@@ -55,7 +57,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
   }
   return <SurfaceDialog title={node.label+' · Node Focus'} fullScreen onClose={()=>library?setLibrary(false):onClose()}>
     {compare ? <ResultComparison runs={runs} initialNode={node.id} initialRun={viewed?.id} close={()=>setCompare(false)}/> : <>
-    <div className="focus-toolbar"><span>{attempt?.status.replaceAll('_',' ') ?? 'No recorded execution'}{viewed?' · '+viewed.id.slice(0,8):''}</span>
+    <div className="focus-toolbar"><span>{attempt?.iteration ? 'Attempt '+attempt.iteration+' · ' : ''}{attempt?.status.replaceAll('_',' ') ?? 'No recorded execution'}{viewed?' · '+viewed.id.slice(0,8):''}</span>
       {!readOnly && <span>Changes autosave</span>}
       {!readOnly && manifest.promptField && <button onClick={()=>setLibrary(true)}>Prompt Library</button>}
       {!readOnly && <details><summary>Component label</summary><label>Label
@@ -65,7 +67,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
       <label><input type="checkbox" checked={follow} onChange={e=>{setFollow(e.target.checked);if(!e.target.checked) setSelectedRun(viewed?.id);}}/> Follow latest</label>
       <button onClick={()=>setCompare(true)}>Compare results</button>
     </div>
-    <ResultNavigator runs={runs} nodeId={node.id} runId={viewed?.id} select={id=>{setFollow(false);setSelectedRun(id);setSnapshot(undefined);}}/>
+    <ResultNavigator runs={runs} nodeId={node.id} runId={viewed?.id} attemptId={attempt?.id} select={r=>{setFollow(false);setSelectedRun(r.run.id);setSelectedAttempt(r.attempt.id);setSnapshot(undefined);}}/>
     {pendingHere && pending && <div className="human-focus-session" ref={humanPane} tabIndex={-1}><HumanInteraction key={pending.id} focused interaction={pending} onAction={a=>respond(pending,a)}/></div>}
     {!pendingHere && <div className={'focus-layout '+(isModel?' model-focus':'')+(wide?' wide-output':'')}>
       {isModel && !wide && <section className="focus-pane"><h2>Recorded input</h2>
@@ -112,6 +114,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
         <h2>{manifest.renderer==='markdown'?'Report':'Output'}</h2>
         <p className="result-state">{attempt?.partial!==undefined?'Uncommitted · '+attempt.status:text!==undefined?'Committed artifact':'No committed text'}</p>
         {attempt?.error && <p className="status-error">{attempt.error}</p>}
+        {attempt?.rawResponse!==undefined && <details><summary>Original structured response</summary><pre>{attempt.rawResponse}</pre></details>}
         {display!==undefined && (privateOutput ? <details><summary>Private output · reveal</summary><Markdown text={display}/></details> :
           <><div className="focus-reading"><Markdown text={display}/></div><div className="viewer-actions">
             <button onClick={()=>void navigator.clipboard.writeText(display)}>Copy</button>

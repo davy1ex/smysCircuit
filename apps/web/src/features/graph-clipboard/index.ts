@@ -1,10 +1,10 @@
 import { z } from 'zod';
-import { nodeSchema, edgeSchema, groupSchema, compatibleTypes,manifestForNode } from '@circuits/contracts';
+import { nodeSchema, edgeSchema, groupSchema, loopSchema, compatibleTypes,manifestForNode } from '@circuits/contracts';
 import type { CircuitEdge, CircuitNode, DataTypeDescriptor, Manifest, Workflow } from '@circuits/contracts';
 
 const prefix='thinking-circuits-fragment:';
 const fragmentSchema=z.object({
-  version:z.literal(1), nodes:z.array(nodeSchema).max(100), edges:z.array(edgeSchema).max(250),groups:z.array(groupSchema).max(100).optional()
+  version:z.literal(1), nodes:z.array(nodeSchema).max(100), edges:z.array(edgeSchema).max(250),groups:z.array(groupSchema).max(100).optional(),loops:z.array(loopSchema).max(20).optional()
 }).strict().refine(f=>f.nodes.length>0 || !!f.groups?.length);
 type Fragment=z.infer<typeof fragmentSchema>;
 export type ClipboardEntry={text:string;workflowId:string};
@@ -14,8 +14,10 @@ export function copyFragment(graph:Workflow, selected:readonly string[], selecte
   const ids=new Set(selected);
   const groups=graph.groups?.filter(g=>selectedGroups.includes(g.id));
   for(const g of groups ?? []) for(const id of g.members) ids.add(id);
+  for(const l of graph.loops ?? []) if(l.members.some(id=>ids.has(id))) for(const id of l.members) ids.add(id);
+  const loops=graph.loops?.filter(l=>l.members.every(id=>ids.has(id)));
   return prefix+JSON.stringify({version:1,nodes:graph.nodes.filter(n=>ids.has(n.id)),
-    edges:graph.edges.filter(e=>ids.has(e.source) && ids.has(e.target)),...(groups?.length?{groups}:{})});
+    edges:graph.edges.filter(e=>ids.has(e.source) && ids.has(e.target)),...(groups?.length?{groups}:{}),...(loops?.length?{loops}:{})});
 }
 function containsCredentialField(value:unknown):boolean {
   if(Array.isArray(value)) return value.some(containsCredentialField);
@@ -35,6 +37,8 @@ export function parseFragment(text:string, catalog:Manifest[], types:DataTypeDes
       members.add(id);
     }
   }
+  for(const l of f.loops ?? []) if(l.members.some(id=>!nodes.has(id)) || !l.members.includes(l.stateNode) ||
+    !l.members.includes(l.stateSource.nodeId) || !l.members.includes(l.condition.nodeId)) throw new Error('Invalid clipboard loop.');
   const manifest=(n:CircuitNode)=>catalog.find(m=>m.typeId===n.type && m.version===n.version);
   if(nodes.size!==f.nodes.length || new Set(f.edges.map(e=>e.id)).size!==f.edges.length ||
     f.nodes.some(n=>!manifest(n) || containsCredentialField(n.config))) throw new Error('Unsupported or invalid clipboard nodes.');
@@ -62,7 +66,7 @@ export function parseFragment(text:string, catalog:Manifest[], types:DataTypeDes
   return f;
 }
 export function pasteFragment(fragment:Fragment, graph:Workflow, catalog:Manifest[], sameWorkflow:boolean,
-  offset:{x:number;y:number}, makeId:()=>string):{nodes:CircuitNode[];edges:CircuitEdge[];groups:NonNullable<Workflow['groups']>;bindings:Workflow['bindings'];unbound:boolean} {
+  offset:{x:number;y:number}, makeId:()=>string):{nodes:CircuitNode[];edges:CircuitEdge[];groups:NonNullable<Workflow['groups']>;loops:NonNullable<Workflow['loops']>;bindings:Workflow['bindings'];unbound:boolean} {
   const ids=new Map(fragment.nodes.map(n=>[n.id,makeId()]));
   const bindings:Workflow['bindings']=[];
   const aliases=new Map<string,string>();
@@ -90,5 +94,8 @@ export function pasteFragment(fragment:Fragment, graph:Workflow, catalog:Manifes
   const edges=fragment.edges.map(e=>({...e,id:makeId(),source:ids.get(e.source)!,target:ids.get(e.target)!}));
   const groups=(fragment.groups ?? []).map(g=>({...structuredClone(g),id:makeId(),
     position:{x:g.position.x+offset.x,y:g.position.y+offset.y},members:g.members.map(id=>ids.get(id)!)}));
-  return {nodes,edges,groups,bindings,unbound};
+  const loops=(fragment.loops ?? []).map(l=>({...l,id:makeId(),members:l.members.map(id=>ids.get(id)!),
+    stateNode:ids.get(l.stateNode)!,stateSource:{...l.stateSource,nodeId:ids.get(l.stateSource.nodeId)!},
+    condition:{...l.condition,nodeId:ids.get(l.condition.nodeId)!}}));
+  return {nodes,edges,groups,loops,bindings,unbound};
 }
