@@ -35,3 +35,38 @@ export const profileChangeSetSchema=z.object({
 }).strict().refine(p=>new Set(p.changes.map(c=>c.sectionId)).size===p.changes.length,'Duplicate section changes');
 export type ProfileChangeSet=z.infer<typeof profileChangeSetSchema>;
 export const suggestedSections=['Identity','Occupation','Expertise','Interests','Worldview','Principles','Goals','Preferences','Constraints','Writing Style'] as const;
+
+export const profileTargetSchema=z.object({
+  profileId:z.string().max(100),allowPrivate:z.boolean(),
+  mode:z.enum(['acquaintance','update']),objectives:z.string().max(2000),language:z.string().max(80)
+}).strict();
+export const knowledgeKindSchema=z.enum(['fact','preference','principle','goal','temporary','interpretation']);
+export const draftChangeSchema=z.object({
+  section:z.string().trim().min(1).max(160),content:z.string().max(200000),
+  kind:knowledgeKindSchema,evidence:z.string().max(2000)
+}).strict();
+export const profileProposalChangeSchema=z.object({
+  sectionId:identity,name,operation:z.enum(['update','add']),existing:z.string().max(200000),
+  content:z.string().max(200000),sensitivity:sensitivitySchema,
+  provenance:z.object({kind:knowledgeKindSchema,evidence:z.string().max(2000),round:z.number().int().min(0).max(1000)}).strict()
+}).strict();
+export const profileProposalSchema=z.object({
+  profileId:identity,expectedRevision:z.number().int().positive(),
+  changes:z.array(profileProposalChangeSchema).max(100)
+}).strict().refine(p=>new Set(p.changes.map(c=>c.sectionId)).size===p.changes.length,'Duplicate section changes')
+  .refine(p=>!p.changes.length || profileChangeSetSchema.safeParse({profileId:p.profileId,expectedRevision:p.expectedRevision,
+    changes:p.changes.map(c=>({sectionId:c.sectionId,content:c.content}))}).success,'Invalid revision-bound changes');
+export type ProfileProposal=z.infer<typeof profileProposalSchema>;
+export const profileReviewActionSchema=z.object({
+  action:z.literal('review-profile'),
+  changes:z.array(z.object({sectionId:identity,content:z.string().max(200000)}).strict()).max(100)
+}).strict().refine(p=>new Set(p.changes.map(c=>c.sectionId)).size===p.changes.length,'Duplicate section changes');
+export const profileRefreshActionSchema=z.object({
+  action:z.literal('refresh-profile'),changes:z.array(z.object({sectionId:identity,content:z.string().max(200000)}).strict()).max(100)
+}).strict().refine(p=>new Set(p.changes.map(c=>c.sectionId)).size===p.changes.length,'Duplicate section changes');
+export function approvedProfileProposal(proposal:ProfileProposal,action:z.infer<typeof profileReviewActionSchema>):ProfileProposal {
+  const selected=new Map(action.changes.map(c=>[c.sectionId,c.content]));
+  if([...selected.keys()].some(id=>!proposal.changes.some(c=>c.sectionId===id))) throw new Error('Unknown proposed section');
+  return profileProposalSchema.parse({...proposal,changes:proposal.changes.filter(c=>selected.has(c.sectionId))
+    .map(c=>({...c,content:selected.get(c.sectionId)!}))});
+}

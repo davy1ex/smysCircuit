@@ -1,5 +1,5 @@
 import {createContext,useContext,useEffect,useState} from 'react';
-import type {HumanAction,Interaction,InteractionSpec} from '@circuits/contracts';
+import type {HumanAction,Interaction,InteractionSpec,ProfileProposal} from '@circuits/contracts';
 import {SurfaceDialog,TextAreaField} from '../../shared/text-editor/index.tsx';
 import {Markdown} from '../../shared/markdown/index.tsx';
 
@@ -66,9 +66,48 @@ function LegacyHumanInteraction({interaction,history=[],onAction,renderOriginal,
 
 type HumanProps={interaction:Interaction;history?:Interaction[];onAction:(a:HumanAction)=>Promise<void>;renderOriginal?:(text:string)=>React.ReactNode;focused?:boolean;inline?:boolean};
 export function HumanInteraction(props:HumanProps) {
+  if(props.interaction.request.profileReview) return <ProfileReviewInteraction {...props} proposal={props.interaction.request.profileReview}/>;
   return props.interaction.request.specification
     ? <AdaptiveHumanInteraction {...props} spec={props.interaction.request.specification}/>
     : <LegacyHumanInteraction {...props}/>;
+}
+function ProfileReviewInteraction({interaction,proposal,onAction,focused=false}:HumanProps & {proposal:ProfileProposal}) {
+  const drafts=useContext(Drafts),key=interaction.id+'/profile-review';
+  const [revealed,setRevealed]=useState<string[]>([]);
+  const [sending,setSending]=useState(false),[error,setError]=useState('');
+  type Entry={selected:boolean;content:string};
+  let saved:Record<string,Entry>={};
+  try {saved=JSON.parse(drafts.values[key] ?? '{}') as Record<string,Entry>;} catch {/* Start with the proposal. */}
+  const entries=Object.fromEntries(proposal.changes.map(c=>[c.sectionId,saved[c.sectionId] ?? {selected:true,content:c.content}])) as Record<string,Entry>;
+  function update(id:string,patch:Partial<Entry>) {drafts.set(key,JSON.stringify({...entries,[id]:{...entries[id],...patch}}));}
+  async function send(action:HumanAction) {
+    if(sending) return;
+    setSending(true);setError('');
+    try {await onAction(action);} catch(e) {setError(e instanceof Error?e.message:'Review failed');} finally {setSending(false);}
+  }
+  const unseen=proposal.changes.some(c=>c.sensitivity==='private' && entries[c.sectionId]?.selected && !revealed.includes(c.sectionId));
+  return <section className={'human-interaction profile-review nodrag nowheel'+(focused?' human-focused':'')} aria-label="Profile change review">
+    <div className="profile-review-content"><strong>Review profile changes</strong><small>Target revision {proposal.expectedRevision} · {proposal.changes.length} proposed</small>
+    <p>Choose sections and edit their proposed content before approving. Refresh keeps selected edits and creates a new review.</p>
+    {!proposal.changes.length && <p>No changes were proposed.</p>}
+    {proposal.changes.map(c=><section className="profile-review-section" key={c.sectionId}>
+      <label><input type="checkbox" checked={entries[c.sectionId]!.selected} onChange={e=>update(c.sectionId,{selected:e.target.checked})}/> {c.name} · {c.operation}</label>
+      <small>{c.provenance.kind} · round {c.provenance.round} · {c.sensitivity}</small>
+      {c.sensitivity==='private' && !revealed.includes(c.sectionId) ?
+        <button onClick={()=>setRevealed(old=>[...old,c.sectionId])}>Reveal private section</button> : <>
+          <details><summary>Existing content</summary><Markdown text={c.existing || '(Empty section)'}/></details>
+          {c.provenance.evidence && <details><summary>Model-reported evidence</summary><Markdown text={c.provenance.evidence}/></details>}
+          <div className="field-stack"><span>Proposed content</span><TextAreaField label={'Proposed '+c.name} value={entries[c.sectionId]!.content}
+            onChange={content=>update(c.sectionId,{content})}/></div>
+        </>}
+    </section>)}</div>
+    <div className="human-actions"><button disabled={sending} onClick={()=>void send({action:'reject'})}>Reject proposal</button>
+      <button disabled={sending} onClick={()=>void send({action:'refresh-profile',
+        changes:proposal.changes.filter(c=>entries[c.sectionId]!.selected).map(c=>({sectionId:c.sectionId,content:entries[c.sectionId]!.content}))})}>Refresh against current profile</button>
+      <button className="human-primary" disabled={sending || unseen} onClick={()=>void send({action:'review-profile',
+        changes:proposal.changes.filter(c=>entries[c.sectionId]!.selected).map(c=>({sectionId:c.sectionId,content:entries[c.sectionId]!.content}))})}>Approve selected changes</button></div>
+    {error && <p role="alert">{error}</p>}
+  </section>;
 }
 function AdaptiveHumanInteraction({interaction,spec,history=[],onAction,focused=false}:HumanProps & {spec:InteractionSpec}) {
   const drafts=useContext(Drafts);

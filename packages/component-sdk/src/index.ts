@@ -13,7 +13,7 @@ export type ComponentContext = {
   config: Readonly<Record<string, unknown>>;
   inputs: Readonly<Record<string, readonly ArtifactValue[]>>;
   signal: AbortSignal;
-  services: { knowledge?:Context; infer?: (request: InferenceRequest) => Promise<string> };
+  services: { knowledge?:Context; applyProfileChanges?: (proposal:import('@circuits/contracts').ProfileProposal)=>unknown; infer?: (request: InferenceRequest) => Promise<string> };
 };
 export type ComponentDefinition = {
   manifest: Manifest;

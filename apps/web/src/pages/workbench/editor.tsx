@@ -107,6 +107,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   const [search,setSearch] = useState('');
   const [settings,setSettings] = useState(false);
   const [knowledgeOpen,setKnowledgeOpen]=useState(false);
+  const [knowledgeProfile,setKnowledgeProfile]=useState<string>();
   const [transferPlan,setTransferPlan]=useState<RunPlan>();
   const transferDecision=useRef<((approved:boolean)=>void)|undefined>(undefined);
   function decideTransfer(approved:boolean) {
@@ -232,6 +233,10 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
     setEvents([]);
     // Keep the selected snapshot independent of the live subscription.
   },[run?.id]);
+  useEffect(()=>{
+    if(run?.status==='succeeded' && run.attempts.some(a=>a.component?.type==='core.apply-profile-changes' && a.status==='succeeded'))
+      window.dispatchEvent(new Event('knowledge-changed'));
+  },[run?.id,run?.status]);
   const observedRunId=activeRun?.workflowId===initial.id ? activeRun.id : run?.id;
   const shellStatus=activeRun?.workflowId===initial.id
     ? activeRun.status==='queued' && run?.id===activeRun.id && run.status!=='queued' ? run.status : activeRun.status
@@ -839,14 +844,14 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
           {label:'Workflows',icon:'folder',action:onWorkflows},
           {label:'Nodes',icon:'cube',accessible:'Components',active:library && !monitor,action:()=>{if(monitor) onMonitor(initial.id,false);setKnowledgeOpen(false);setLibrary(!library);}},
           {label:'Prompts',icon:'book',action:()=>setPromptDialog({})},
-          {label:'Knowledge',icon:'layers',active:knowledgeOpen,action:()=>{setLibrary(false);setKnowledgeOpen(v=>!v);}},
+          {label:'Knowledge',icon:'layers',active:knowledgeOpen,action:()=>{setLibrary(false);setKnowledgeProfile(undefined);setKnowledgeOpen(v=>!v);}},
           {label:'Models',icon:'model',accessible:'Providers',action:()=>setSettings(true)},
           {label:'History',icon:'history',active:historyOpen,action:()=>setHistoryOpen(v=>!v)},
           {label:'Operator',icon:'panel',accessible:'Toggle operator dock',active:dock.open,pending:!!pending,action:()=>onDock(initial.id,{open:!dock.open,maximized:false})}
         ]}/>
       {library && !monitor && <ComponentLibrary catalog={catalog} types={types} search={search} setSearch={setSearch} active={active}
         onClose={()=>setLibrary(false)} onAdd={m=>addNode(m)} onGroup={emptyGroup}/>}
-      {knowledgeOpen && <KnowledgeLibrary onClose={()=>setKnowledgeOpen(false)} onAdd={monitor?undefined:s=>void addKnowledge(s)}
+      {knowledgeOpen && <KnowledgeLibrary initialProfileId={knowledgeProfile} onClose={()=>setKnowledgeOpen(false)} onAdd={monitor?undefined:s=>void addKnowledge(s)}
         onOpenWorkflow={w=>{setKnowledgeOpen(false);onOpen(w);}}/>}
       {historyOpen && <aside className="shell-popover history-popover" aria-label="Execution history">
         <div className="side-heading"><strong>Execution history</strong><button aria-label="Close history" onClick={()=>setHistoryOpen(false)}>×</button></div>
@@ -963,6 +968,11 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
           a.interaction?.id===pending.id && a.component?.type===n.type && a.component?.version===n.version)) &&
           <div className="pending-fallback"><p>Waiting in the saved execution snapshot</p>
             <HumanInteraction key={pending.id} interaction={pending} onAction={a=>respond(pending,a)}/></div>}
+        {run?.status==='succeeded' && run.attempts.filter(a=>a.component?.type==='core.apply-profile-changes' && a.status==='succeeded').map(a=>{
+          const result=a.outputs?.result?.value as {profileId?:string;changed?:number}|undefined;
+          return result?.profileId ? <div className="pending-fallback" key={a.id}><span>Profile changes applied · {result.changed ?? 0} sections</span>
+            <button onClick={()=>{window.dispatchEvent(new Event('knowledge-changed'));setKnowledgeProfile(result.profileId);setKnowledgeOpen(true);}}>Open Profile</button></div> : null;
+        })}
         {run?.status==='limited' && run.error==='Active execution duration exhausted' && <div className="pending-fallback" role="alert">
           <p>Workflow active-time budget reached. Provider request deadlines are separate.</p>
           {!monitor ? <button onClick={()=>setBudgetEditor(true)}>Edit execution budget</button> :

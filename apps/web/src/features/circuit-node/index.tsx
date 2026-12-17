@@ -82,9 +82,9 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
         groupConnected={f.overriddenBy?connected?.[f.overriddenBy]:undefined}
         connected={Object.fromEntries((manifest.parameterPorts ?? []).filter(p=>p.field===f.key && connected?.[p.id]).map(p=>[p.key,connected![p.id]!]))}/></details>;
     if(f.kind==='number' || f.kind==='boolean') return <TypedField key={f.key} node={{...node,config}} field={f} value={config[f.key]} change={change}/>;
-    if(f.kind==='profile-source' || f.kind==='file-source') return <details key={f.key} className="model-config">
+    if(f.kind==='profile-source' || f.kind==='file-source' || f.kind==='profile-target') return <details key={f.key} className="model-config">
       <summary>{f.label} · {config.profileId || config.fileId ? 'Selected' : 'Unbound'}</summary>
-      <KnowledgeSourceField kind={f.kind==='profile-source'?'profile':'file'} config={config} onChange={patch=>update(node.id,patch)}/>
+      <KnowledgeSourceField kind={f.kind==='profile-target'?'target':f.kind==='profile-source'?'profile':'file'} config={config} onChange={patch=>update(node.id,patch)}/>
     </details>;
     if(f.kind==='documents') return <DocumentsEditor key={f.key} inline value={config[f.key]} onChange={change}/>;
     if(f.kind==='json') return <MessagesEditor key={f.key} inline value={config[f.key]} onChange={change}/>;
@@ -162,7 +162,7 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
             <HumanInteraction key={attempt.interaction.id} inline interaction={attempt.interaction} onAction={a=>respond(attempt.interaction!,a)}/>}
           {manifest.behavior==='human' && !data.canRespond && status==='waiting_for_human' && attempt?.interaction &&
             <div className="card-human-preview"><small>{attempt.interaction.request.mode==='response'?'Question':'Proposal'}</small>
-              <Markdown text={attempt.interaction.request.specification?.task ?? (typeof attempt.interaction.request.value.value==='string' ? attempt.interaction.request.value.value :
+              <Markdown text={attempt.interaction.request.profileReview ? 'Open profile review in Operator Dock.' : attempt.interaction.request.specification?.task ?? (typeof attempt.interaction.request.value.value==='string' ? attempt.interaction.request.value.value :
                 JSON.stringify(attempt.interaction.request.value.value,null,2))}/></div>}
           {manifest.behavior==='human' && !data.canRespond && status==='waiting_for_human' && <p>Waiting for human input</p>}
           {status==='failed' && attempt?.partial && <div className="monitor-text"><small>Failed · partial</small><pre>{attempt.partial}</pre></div>}

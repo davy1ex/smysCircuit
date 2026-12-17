@@ -64,3 +64,23 @@ test('profile proposals are bounded inert data with distinct section identities'
     {id:'same',name:'A',content:'',sensitivity:'private'},{id:'same',name:'B',content:'',sensitivity:'private'}
   ]}}).success,false);
 });
+
+test('profile application is atomic, revision-bound and idempotent',()=>{
+  const directory=mkdtempSync(join(tmpdir(),'smys-apply-')),store=new Store(directory);
+  try {
+    const lib=new KnowledgeLibrary(store),p=lib.createProfile('Fictional');
+    const s=p.sections[0]!,other=p.sections[1]!;
+    const change={sectionId:s.id,name:s.name,operation:'update' as const,existing:'',content:'Fictional identity',
+      sensitivity:s.sensitivity,provenance:{kind:'fact' as const,evidence:'Fictional identity',round:1}};
+    const proposal={profileId:p.id,expectedRevision:1,changes:[change]};
+    const approval={interactionId:'approval-1',runId:'run-1'};
+    assert.throws(()=>lib.apply({...proposal,changes:[change,{...change,sectionId:other.id,name:'Wrong'}]},approval));
+    assert.equal(lib.profile(p.id).revision,1);
+    const result=lib.apply(proposal,approval);
+    assert.equal(result.revision,2);
+    assert.equal(lib.apply(proposal,approval).alreadyApplied,true);
+    assert.throws(()=>lib.apply({...proposal,changes:[{...change,content:'Different'}]},approval),/receipt/);
+    assert.throws(()=>lib.apply(proposal,{interactionId:'approval-2',runId:'run-1'}),/changed/);
+    assert.equal(lib.profile(p.id).sections[1]!.content,other.content);
+  } finally {store.close();rmSync(directory,{recursive:true,force:true});}
+});
