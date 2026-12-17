@@ -153,6 +153,7 @@ export function OperatorDock({openFocus,readOnly,graph,catalog,run,runs,pending,
         {probing && <p className="result-state">Provider probe in progress.</p>}
         {failure && <section className="operator-failure" role="alert">
           <h2>Execution failed</h2><strong>{labelFor(failure,graph)}</strong><p>{failure.error ?? run?.error ?? 'Component failed'}</p>
+          <button onClick={()=>locate(failure.nodeId)}>Locate failure on canvas</button>
           {failure.diagnostic && <details><summary>Failure diagnostics</summary><pre>{readable(failure.diagnostic)}</pre></details>}
           {failure.partial!==undefined && <MarkdownViewer text={failure.partial} label="Failed output" state="Failed · uncommitted"/>}
           <button onClick={()=>evidence(failure.nodeId)}>Provider evidence</button>
@@ -183,6 +184,7 @@ export function OperatorDock({openFocus,readOnly,graph,catalog,run,runs,pending,
           </div>
           {chosen && <section className="operator-section" aria-label="Selected result">
             <h2>{labelFor(chosen,graph)}</h2><Output attempt={chosen} state={state} label={labelFor(chosen,graph)}/>
+            <button onClick={()=>locate(chosen.nodeId)}>Locate on canvas</button>
             <button onClick={()=>openFocus(chosen.nodeId)}>Open Node Focus</button>
             <button onClick={()=>evidence(chosen.nodeId)}>Inspect execution evidence</button></section>}
         </>}
