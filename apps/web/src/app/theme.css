@@ -530,3 +530,6 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 var(--mono) }
 .model-config { color:var(--muted); font-size:12px }
 .model-config summary { cursor:pointer; padding:4px 0 }
 .model-config .text-area-field { margin-top:5px }
+
+.circuit-card.inactive { opacity:.48; border-style:dashed }
+.state-dot.inactive { background:#65727a; border:1px dashed #a3aeb6 }
