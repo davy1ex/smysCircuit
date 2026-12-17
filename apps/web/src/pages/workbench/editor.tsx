@@ -135,7 +135,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   const [newKey,setNewKey] = useState(0);
   const openRequest = useRef(0);
   const persistence=useWorkflowPersistence(onSaved);
-  const {record,graph,bindings,dirty,state:saveState,error:saveError,graphRef,viewport,edit,editBindings,changed,load,flush,hold,resume,keepLocal,markConflict}=persistence;
+  const {record,graph,bindings,contentDirty,state:saveState,error:saveError,graphRef,viewport,edit,editBindings,changed,load,flush,hold,resume,keepLocal,markConflict}=persistence;
   const rememberView=useCallback(()=>{
     const v=flow.getViewport();
     previousViews.current=[...previousViews.current.slice(-9),v];setHasPrevious(true);
@@ -377,7 +377,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
       style:nodeDimensions(m,n.size),
       data:{node:n,manifest:m,readOnly:monitor,attempt:a,canRespond:!dock.open && !!pending && pending.nodeId===n.id && a?.interaction?.id===pending.id && a?.component?.type===n.type && a?.component?.version===n.version,pinned:!!pins[n.id],earlier,
         executionStatus:execution?.runId===run?.id ? execution?.nodes[n.id] : currentAttempt?.status,
-        stale:!!currentAttempt && (dirty || run?.revision!==record?.revision),
+        stale:!!currentAttempt && (contentDirty || run?.revision!==record?.revision),
         connectedOutputs:presentation.connectedOutputs,connected:presentation.connected,
         preview:upstream?.status==='running' ? upstream.partial : undefined}}];
   }).map(n=>{
@@ -387,7 +387,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
       Object.keys(data).every(k=>Object.is(data[k],old[k]));
     const result=same ? previous : n;
     nodeCache.current.set(n.id,result);return result;
-  }) ?? [],[graph,graphPresentation,attemptsByNode,earlierByNode,run,selectedIds,pins,execution,dirty,record?.revision,pending,dock.open,monitor]);
+  }) ?? [],[graph,graphPresentation,attemptsByNode,earlierByNode,run,selectedIds,pins,execution,contentDirty,record?.revision,pending,dock.open,monitor]);
   const frames:FrameFlowNode[] = useMemo(()=>(graph?.groups ?? []).map(f=>({
     id:f.id,type:'frame',position:f.position,selected:selectedGroups.includes(f.id),dragHandle:'.group-header',
     style:{width:f.size.width,height:f.size.height},zIndex:1,
@@ -674,7 +674,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   const selectedNode=graph?.nodes.find(n=>n.id===selected);
   const selectedFrame=graph?.groups?.find(f=>f.id===selectedGroups[0]);
   const attempt=run?.attempts.find(a=>a.nodeId===selected);
-  const stale=!!run && (dirty || run.revision!==record?.revision);
+  const stale=!!run && (contentDirty || run.revision!==record?.revision);
   const selectedEdge=graph?.edges.find(e=>e.id===edgeSelected);
   const focusEventNode=useCallback((nodeId:string)=>navigateNode(nodeId),[navigateNode]);
   const liveRun=!!run && ['queued','running','waiting_for_human'].includes(run.status) && activeRun?.id===run.id;
@@ -1072,7 +1072,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
         <div className="tabs">{['Settings','Inputs','Execution','Outputs','Raw','Circuit'].map(t=><button key={t} className={tab===t?'active':''} onClick={()=>setTab(t)}>{t}</button>)}</div>
         <div className="inspector-content">{tab==='Circuit' ? <div>
           <button onClick={()=>void preview()}>Preview circuit</button>
-          {plan && <>{(dirty || planRevision!==record.revision) && <p>Preview is out of date.</p>}<p>Maximum {plan.calls} model calls</p>{plan.destinations.map(p=><div key={p.id}>{p.model} · {p.endpoint}</div>)}
+          {plan && <>{(contentDirty || planRevision!==record.revision) && <p>Preview is out of date.</p>}<p>Maximum {plan.calls} model calls</p>{plan.destinations.map(p=><div key={p.id}>{p.model} · {p.endpoint}</div>)}
             {plan.derived && <p>Model output may be forwarded to another model.</p>}
             {plan.sources.map(s=><details key={s.nodeId}><summary>{s.nodeId}</summary><pre>{s.text}</pre></details>)}</>}
         </div> : !selectedNode ? <div>
