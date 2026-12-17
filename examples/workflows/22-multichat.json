@@ -1,0 +1,645 @@
+{
+  "formatVersion": 1,
+  "name": "MultiChat — Independent Perspectives",
+  "nodes": [
+    {
+      "id": "initial",
+      "type": "core.structured-value",
+      "version": "1.0.0",
+      "label": "Initial conversation",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "value": "{\n  \"version\": 1,\n  \"participants\": [\n    {\n      \"id\": \"human\",\n      \"name\": \"Human\",\n      \"kind\": \"human\"\n    },\n    {\n      \"id\": \"engineer\",\n      \"name\": \"Engineer\",\n      \"kind\": \"model\"\n    },\n    {\n      \"id\": \"critic\",\n      \"name\": \"Critic\",\n      \"kind\": \"model\"\n    },\n    {\n      \"id\": \"inventor\",\n      \"name\": \"Inventor\",\n      \"kind\": \"model\"\n    }\n  ],\n  \"events\": [],\n  \"ended\": false\n}"
+      }
+    },
+    {
+      "id": "spec",
+      "type": "core.structured-value",
+      "version": "1.0.0",
+      "label": "Message controls",
+      "position": {
+        "x": 0,
+        "y": 360
+      },
+      "config": {
+        "value": "{\n  \"title\": \"Conversation\",\n  \"task\": \"Write a message and select its recipients.\",\n  \"fields\": [\n    {\n      \"id\": \"text\",\n      \"label\": \"Message\",\n      \"required\": false,\n      \"maxLength\": 200000\n    },\n    {\n      \"id\": \"recipients\",\n      \"label\": \"Recipients\",\n      \"required\": false,\n      \"maxLength\": 2000,\n      \"options\": [\n        {\n          \"id\": \"engineer\",\n          \"label\": \"Engineer\"\n        },\n        {\n          \"id\": \"critic\",\n          \"label\": \"Critic\"\n        },\n        {\n          \"id\": \"inventor\",\n          \"label\": \"Inventor\"\n        }\n      ]\n    }\n  ],\n  \"actions\": [\n    {\n      \"id\": \"send\",\n      \"label\": \"Send\",\n      \"presentation\": \"primary\",\n      \"requiredFields\": [\n        \"text\",\n        \"recipients\"\n      ]\n    },\n    {\n      \"id\": \"end\",\n      \"label\": \"End session\",\n      \"presentation\": \"secondary\"\n    }\n  ]\n}"
+      }
+    },
+    {
+      "id": "state",
+      "type": "core.loop-state",
+      "version": "1.0.0",
+      "label": "Conversation state",
+      "position": {
+        "x": 380,
+        "y": 0
+      },
+      "config": {}
+    },
+    {
+      "id": "human",
+      "type": "core.adaptive-interaction",
+      "version": "1.0.0",
+      "label": "Human message",
+      "position": {
+        "x": 760,
+        "y": 0
+      },
+      "config": {
+        "stateFields": "",
+        "progressField": "",
+        "progressTotal": 10,
+        "progressLabel": "Turn"
+      }
+    },
+    {
+      "id": "receive",
+      "type": "core.conversation-append",
+      "version": "1.0.0",
+      "label": "Receive human message",
+      "position": {
+        "x": 1140,
+        "y": 0
+      },
+      "config": {
+        "sender": "human",
+        "recipients": "",
+        "mode": "action"
+      }
+    },
+    {
+      "id": "project-engineer",
+      "type": "core.conversation-project",
+      "version": "1.0.0",
+      "label": "Engineer history",
+      "position": {
+        "x": 1520,
+        "y": 0
+      },
+      "config": {
+        "participant": "engineer",
+        "includeHistory": true
+      }
+    },
+    {
+      "id": "model-engineer",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Engineer",
+      "position": {
+        "x": 1900,
+        "y": 0
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "demo-model",
+        "systemMode": "inline",
+        "systemPrompt": "Analyze the engineering trade-offs, constraints and practical risks."
+      }
+    },
+    {
+      "id": "append-engineer",
+      "type": "core.conversation-append",
+      "version": "1.0.0",
+      "label": "Commit Engineer",
+      "position": {
+        "x": 2280,
+        "y": 0
+      },
+      "config": {
+        "sender": "engineer",
+        "recipients": "human",
+        "mode": "message"
+      }
+    },
+    {
+      "id": "merge-engineer",
+      "type": "core.merge-structured",
+      "version": "1.0.0",
+      "label": "Continue Engineer",
+      "position": {
+        "x": 2660,
+        "y": 0
+      },
+      "config": {}
+    },
+    {
+      "id": "project-critic",
+      "type": "core.conversation-project",
+      "version": "1.0.0",
+      "label": "Critic history",
+      "position": {
+        "x": 3040,
+        "y": 0
+      },
+      "config": {
+        "participant": "critic",
+        "includeHistory": true
+      }
+    },
+    {
+      "id": "model-critic",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Critic",
+      "position": {
+        "x": 3420,
+        "y": 0
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "demo-model",
+        "systemMode": "inline",
+        "systemPrompt": "Examine assumptions and identify weaknesses. Explain your reasoning without predetermined conclusions."
+      }
+    },
+    {
+      "id": "append-critic",
+      "type": "core.conversation-append",
+      "version": "1.0.0",
+      "label": "Commit Critic",
+      "position": {
+        "x": 3800,
+        "y": 0
+      },
+      "config": {
+        "sender": "critic",
+        "recipients": "human",
+        "mode": "message"
+      }
+    },
+    {
+      "id": "merge-critic",
+      "type": "core.merge-structured",
+      "version": "1.0.0",
+      "label": "Continue Critic",
+      "position": {
+        "x": 4180,
+        "y": 0
+      },
+      "config": {}
+    },
+    {
+      "id": "project-inventor",
+      "type": "core.conversation-project",
+      "version": "1.0.0",
+      "label": "Inventor history",
+      "position": {
+        "x": 4560,
+        "y": 0
+      },
+      "config": {
+        "participant": "inventor",
+        "includeHistory": true
+      }
+    },
+    {
+      "id": "model-inventor",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Inventor",
+      "position": {
+        "x": 4940,
+        "y": 0
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "demo-model",
+        "systemMode": "inline",
+        "systemPrompt": "Explore creative alternatives and their trade-offs."
+      }
+    },
+    {
+      "id": "append-inventor",
+      "type": "core.conversation-append",
+      "version": "1.0.0",
+      "label": "Commit Inventor",
+      "position": {
+        "x": 5320,
+        "y": 0
+      },
+      "config": {
+        "sender": "inventor",
+        "recipients": "human",
+        "mode": "message"
+      }
+    },
+    {
+      "id": "merge-inventor",
+      "type": "core.merge-structured",
+      "version": "1.0.0",
+      "label": "Continue Inventor",
+      "position": {
+        "x": 5700,
+        "y": 0
+      },
+      "config": {}
+    },
+    {
+      "id": "viewer",
+      "type": "core.conversation-viewer",
+      "version": "1.0.0",
+      "label": "Conversation Viewer",
+      "position": {
+        "x": 6080,
+        "y": 0
+      },
+      "config": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "wire-0",
+      "source": "initial",
+      "sourcePort": "value",
+      "target": "state",
+      "targetPort": "initial",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-1",
+      "source": "spec",
+      "sourcePort": "value",
+      "target": "human",
+      "targetPort": "spec",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-2",
+      "source": "state",
+      "sourcePort": "state",
+      "target": "human",
+      "targetPort": "state",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-3",
+      "source": "state",
+      "sourcePort": "state",
+      "target": "receive",
+      "targetPort": "state",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-4",
+      "source": "human",
+      "sourcePort": "result",
+      "target": "receive",
+      "targetPort": "action",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-5",
+      "source": "receive",
+      "sourcePort": "state",
+      "target": "project-engineer",
+      "targetPort": "state",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-6",
+      "source": "project-engineer",
+      "sourcePort": "input",
+      "target": "model-engineer",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-7",
+      "source": "project-engineer",
+      "sourcePort": "memory",
+      "target": "model-engineer",
+      "targetPort": "memory",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-8",
+      "source": "project-engineer",
+      "sourcePort": "active",
+      "target": "append-engineer",
+      "targetPort": "state",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-9",
+      "source": "model-engineer",
+      "sourcePort": "response",
+      "target": "append-engineer",
+      "targetPort": "message",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-10",
+      "source": "project-engineer",
+      "sourcePort": "skip",
+      "target": "merge-engineer",
+      "targetPort": "first",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-11",
+      "source": "append-engineer",
+      "sourcePort": "state",
+      "target": "merge-engineer",
+      "targetPort": "second",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-12",
+      "source": "merge-engineer",
+      "sourcePort": "result",
+      "target": "project-critic",
+      "targetPort": "state",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-13",
+      "source": "project-critic",
+      "sourcePort": "input",
+      "target": "model-critic",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-14",
+      "source": "project-critic",
+      "sourcePort": "memory",
+      "target": "model-critic",
+      "targetPort": "memory",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-15",
+      "source": "project-critic",
+      "sourcePort": "active",
+      "target": "append-critic",
+      "targetPort": "state",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-16",
+      "source": "model-critic",
+      "sourcePort": "response",
+      "target": "append-critic",
+      "targetPort": "message",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-17",
+      "source": "project-critic",
+      "sourcePort": "skip",
+      "target": "merge-critic",
+      "targetPort": "first",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-18",
+      "source": "append-critic",
+      "sourcePort": "state",
+      "target": "merge-critic",
+      "targetPort": "second",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-19",
+      "source": "merge-critic",
+      "sourcePort": "result",
+      "target": "project-inventor",
+      "targetPort": "state",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-20",
+      "source": "project-inventor",
+      "sourcePort": "input",
+      "target": "model-inventor",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-21",
+      "source": "project-inventor",
+      "sourcePort": "memory",
+      "target": "model-inventor",
+      "targetPort": "memory",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-22",
+      "source": "project-inventor",
+      "sourcePort": "active",
+      "target": "append-inventor",
+      "targetPort": "state",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-23",
+      "source": "model-inventor",
+      "sourcePort": "response",
+      "target": "append-inventor",
+      "targetPort": "message",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-24",
+      "source": "project-inventor",
+      "sourcePort": "skip",
+      "target": "merge-inventor",
+      "targetPort": "first",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-25",
+      "source": "append-inventor",
+      "sourcePort": "state",
+      "target": "merge-inventor",
+      "targetPort": "second",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-26",
+      "source": "merge-inventor",
+      "sourcePort": "result",
+      "target": "viewer",
+      "targetPort": "state",
+      "enabled": true,
+      "order": 0
+    }
+  ],
+  "groups": [
+    {
+      "id": "setup",
+      "title": "HUMAN / INITIAL STATE",
+      "position": {
+        "x": -30,
+        "y": -60
+      },
+      "size": {
+        "width": 370,
+        "height": 820
+      },
+      "color": "amber",
+      "opacity": 0.08,
+      "members": [
+        "initial",
+        "spec"
+      ]
+    },
+    {
+      "id": "group-engineer",
+      "title": "ENGINEER",
+      "position": {
+        "x": 1490,
+        "y": -60
+      },
+      "size": {
+        "width": 1510,
+        "height": 460
+      },
+      "color": "violet",
+      "opacity": 0.08,
+      "members": [
+        "project-engineer",
+        "model-engineer",
+        "append-engineer",
+        "merge-engineer"
+      ]
+    },
+    {
+      "id": "group-critic",
+      "title": "CRITIC",
+      "position": {
+        "x": 3010,
+        "y": -60
+      },
+      "size": {
+        "width": 1510,
+        "height": 460
+      },
+      "color": "violet",
+      "opacity": 0.08,
+      "members": [
+        "project-critic",
+        "model-critic",
+        "append-critic",
+        "merge-critic"
+      ]
+    },
+    {
+      "id": "group-inventor",
+      "title": "INVENTOR",
+      "position": {
+        "x": 4530,
+        "y": -60
+      },
+      "size": {
+        "width": 1510,
+        "height": 460
+      },
+      "color": "violet",
+      "opacity": 0.08,
+      "members": [
+        "project-inventor",
+        "model-inventor",
+        "append-inventor",
+        "merge-inventor"
+      ]
+    },
+    {
+      "id": "output",
+      "title": "CONVERSATION OUTPUT",
+      "position": {
+        "x": 6050,
+        "y": -60
+      },
+      "size": {
+        "width": 370,
+        "height": 460
+      },
+      "color": "cyan",
+      "opacity": 0.08,
+      "members": [
+        "viewer"
+      ]
+    }
+  ],
+  "loops": [
+    {
+      "id": "conversation-loop",
+      "label": "Bounded conversation",
+      "members": [
+        "state",
+        "human",
+        "receive",
+        "project-engineer",
+        "model-engineer",
+        "append-engineer",
+        "merge-engineer",
+        "project-critic",
+        "model-critic",
+        "append-critic",
+        "merge-critic",
+        "project-inventor",
+        "model-inventor",
+        "append-inventor",
+        "merge-inventor",
+        "viewer"
+      ],
+      "stateNode": "state",
+      "stateSource": {
+        "nodeId": "viewer",
+        "port": "state"
+      },
+      "condition": {
+        "nodeId": "receive",
+        "port": "ended"
+      },
+      "maxIterations": 6
+    }
+  ],
+  "budget": {
+    "maxModelCalls": 20,
+    "activeSeconds": 300
+  },
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "bindings": [
+    {
+      "alias": "demo-model",
+      "kind": "provider",
+      "label": "Select a local provider"
+    }
+  ]
+}
