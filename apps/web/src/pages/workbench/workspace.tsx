@@ -40,6 +40,7 @@ const examples=[
   ['broken-telephone','Broken Telephone'],
   ['human-interlock',"I Didn't Ask You To"],
   ['brain-gym','Brain Gym'], ['brain-gym-v2','Brain Gym v2 — Adaptive Training'],
+  ['brain-gym-v3','Brain Gym v3 — Adaptive Tutor'], ['adaptive-interview','Adaptive Interview'],
   ['temperature-bench','Temperature Bench'],
   ['intellectual-department','Intellectual Department'],
   ['genesis-machine','Genesis Machine — The Future of Intelligence']

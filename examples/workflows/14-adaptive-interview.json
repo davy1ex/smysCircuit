@@ -1,0 +1,287 @@
+{
+  "formatVersion": 1,
+  "name": "Adaptive Interview",
+  "nodes": [
+    {
+      "id": "initial",
+      "type": "core.structured-value",
+      "version": "1.0.0",
+      "label": "Interview state",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "value": "{\n  \"task\": \"What are you trying to achieve?\",\n  \"feedback\": \"\",\n  \"step\": 1,\n  \"answerOne\": \"\",\n  \"answerTwo\": \"\",\n  \"interactions\": 0,\n  \"done\": false,\n  \"reason\": \"\"\n}"
+      }
+    },
+    {
+      "id": "spec",
+      "type": "core.structured-value",
+      "version": "1.0.0",
+      "label": "Interview actions",
+      "position": {
+        "x": 0,
+        "y": 440
+      },
+      "config": {
+        "value": "{\n  \"title\": \"Adaptive Interview\",\n  \"task\": \"Interview question\",\n  \"instructions\": \"Choose an action or enter a response.\",\n  \"fields\": [\n    {\n      \"id\": \"text\",\n      \"label\": \"Your input\",\n      \"required\": false,\n      \"maxLength\": 20000\n    }\n  ],\n  \"actions\": [\n    {\n      \"id\": \"answer\",\n      \"label\": \"Record answer\",\n      \"requiredFields\": [\n        \"text\"\n      ],\n      \"presentation\": \"primary\",\n      \"enabled\": true\n    },\n    {\n      \"id\": \"clarify\",\n      \"label\": \"Clarify question\",\n      \"requiredFields\": [],\n      \"presentation\": \"secondary\",\n      \"enabled\": true\n    },\n    {\n      \"id\": \"correct\",\n      \"label\": \"Correct first answer\",\n      \"requiredFields\": [\n        \"text\"\n      ],\n      \"presentation\": \"secondary\",\n      \"enabled\": true\n    },\n    {\n      \"id\": \"continue\",\n      \"label\": \"Continue\",\n      \"requiredFields\": [],\n      \"presentation\": \"secondary\",\n      \"enabled\": true\n    },\n    {\n      \"id\": \"end\",\n      \"label\": \"End interview\",\n      \"requiredFields\": [],\n      \"presentation\": \"danger\",\n      \"enabled\": true\n    }\n  ]\n}"
+      }
+    },
+    {
+      "id": "state",
+      "type": "core.loop-state",
+      "version": "1.0.0",
+      "label": "Interview state",
+      "position": {
+        "x": 400,
+        "y": 0
+      },
+      "config": {}
+    },
+    {
+      "id": "task",
+      "type": "core.field-extractor",
+      "version": "1.0.0",
+      "label": "task",
+      "position": {
+        "x": 800,
+        "y": 0
+      },
+      "config": {
+        "field": "task",
+        "type": "text"
+      }
+    },
+    {
+      "id": "feedback",
+      "type": "core.field-extractor",
+      "version": "1.0.0",
+      "label": "feedback",
+      "position": {
+        "x": 800,
+        "y": 440
+      },
+      "config": {
+        "field": "feedback",
+        "type": "text"
+      }
+    },
+    {
+      "id": "human",
+      "type": "core.adaptive-interaction",
+      "version": "1.0.0",
+      "label": "Interview interaction",
+      "position": {
+        "x": 1200,
+        "y": 0
+      },
+      "config": {
+        "stateFields": "step,interactions",
+        "progressField": "step",
+        "progressTotal": 2,
+        "progressLabel": "Question"
+      }
+    },
+    {
+      "id": "update",
+      "type": "core.object-update",
+      "version": "1.0.0",
+      "label": "Update interview state",
+      "position": {
+        "x": 1600,
+        "y": 0
+      },
+      "config": {
+        "rules": "[\n  {\n    \"op\": \"increment\",\n    \"field\": \"interactions\"\n  },\n  {\n    \"op\": \"set\",\n    \"field\": \"answerOne\",\n    \"from\": {\n      \"source\": \"event\",\n      \"field\": \"text\"\n    },\n    \"when\": [\n      {\n        \"source\": \"event\",\n        \"field\": \"action\",\n        \"equals\": \"answer\"\n      },\n      {\n        \"source\": \"state\",\n        \"field\": \"step\",\n        \"equals\": 1\n      }\n    ]\n  },\n  {\n    \"op\": \"set\",\n    \"field\": \"answerTwo\",\n    \"from\": {\n      \"source\": \"event\",\n      \"field\": \"text\"\n    },\n    \"when\": [\n      {\n        \"source\": \"event\",\n        \"field\": \"action\",\n        \"equals\": \"answer\"\n      },\n      {\n        \"source\": \"state\",\n        \"field\": \"step\",\n        \"equals\": 2\n      }\n    ]\n  },\n  {\n    \"op\": \"set\",\n    \"field\": \"answerOne\",\n    \"from\": {\n      \"source\": \"event\",\n      \"field\": \"text\"\n    },\n    \"when\": [\n      {\n        \"source\": \"event\",\n        \"field\": \"action\",\n        \"equals\": \"correct\"\n      }\n    ]\n  },\n  {\n    \"op\": \"set\",\n    \"field\": \"feedback\",\n    \"value\": \"Answer recorded.\",\n    \"when\": [\n      {\n        \"source\": \"event\",\n        \"field\": \"action\",\n        \"equals\": \"answer\"\n      }\n    ]\n  },\n  {\n    \"op\": \"set\",\n    \"field\": \"feedback\",\n    \"value\": \"The first answer has been corrected.\",\n    \"when\": [\n      {\n        \"source\": \"event\",\n        \"field\": \"action\",\n        \"equals\": \"correct\"\n      }\n    ]\n  },\n  {\n    \"op\": \"set\",\n    \"field\": \"feedback\",\n    \"value\": \"Describe the outcome in your own words. You can revise your first answer.\",\n    \"when\": [\n      {\n        \"source\": \"event\",\n        \"field\": \"action\",\n        \"equals\": \"clarify\"\n      },\n      {\n        \"source\": \"state\",\n        \"field\": \"step\",\n        \"equals\": 1\n      }\n    ]\n  },\n  {\n    \"op\": \"set\",\n    \"field\": \"feedback\",\n    \"value\": \"Describe how you would recognize success.\",\n    \"when\": [\n      {\n        \"source\": \"event\",\n        \"field\": \"action\",\n        \"equals\": \"clarify\"\n      },\n      {\n        \"source\": \"state\",\n        \"field\": \"step\",\n        \"equals\": 2\n      }\n    ]\n  },\n  {\n    \"op\": \"set\",\n    \"field\": \"task\",\n    \"value\": \"How would you recognize success?\",\n    \"when\": [\n      {\n        \"source\": \"event\",\n        \"field\": \"action\",\n        \"equals\": \"continue\"\n      },\n      {\n        \"source\": \"state\",\n        \"field\": \"step\",\n        \"equals\": 1\n      }\n    ]\n  },\n  {\n    \"op\": \"set\",\n    \"field\": \"feedback\",\n    \"value\": \"Continue with the next question.\",\n    \"when\": [\n      {\n        \"source\": \"event\",\n        \"field\": \"action\",\n        \"equals\": \"continue\"\n      },\n      {\n        \"source\": \"state\",\n        \"field\": \"step\",\n        \"equals\": 1\n      }\n    ]\n  },\n  {\n    \"op\": \"set\",\n    \"field\": \"done\",\n    \"value\": true,\n    \"when\": [\n      {\n        \"source\": \"event\",\n        \"field\": \"action\",\n        \"equals\": \"continue\"\n      },\n      {\n        \"source\": \"state\",\n        \"field\": \"step\",\n        \"equals\": 2\n      }\n    ]\n  },\n  {\n    \"op\": \"set\",\n    \"field\": \"reason\",\n    \"value\": \"interview completed\",\n    \"when\": [\n      {\n        \"source\": \"event\",\n        \"field\": \"action\",\n        \"equals\": \"continue\"\n      },\n      {\n        \"source\": \"state\",\n        \"field\": \"step\",\n        \"equals\": 2\n      }\n    ]\n  },\n  {\n    \"op\": \"set\",\n    \"field\": \"step\",\n    \"value\": 2,\n    \"when\": [\n      {\n        \"source\": \"event\",\n        \"field\": \"action\",\n        \"equals\": \"continue\"\n      },\n      {\n        \"source\": \"state\",\n        \"field\": \"step\",\n        \"equals\": 1\n      }\n    ]\n  },\n  {\n    \"op\": \"set\",\n    \"field\": \"done\",\n    \"value\": true,\n    \"when\": [\n      {\n        \"source\": \"event\",\n        \"field\": \"action\",\n        \"equals\": \"end\"\n      }\n    ]\n  },\n  {\n    \"op\": \"set\",\n    \"field\": \"reason\",\n    \"value\": \"operator ended interview\",\n    \"when\": [\n      {\n        \"source\": \"event\",\n        \"field\": \"action\",\n        \"equals\": \"end\"\n      }\n    ]\n  }\n]"
+      }
+    },
+    {
+      "id": "done",
+      "type": "core.field-extractor",
+      "version": "1.0.0",
+      "label": "done",
+      "position": {
+        "x": 2000,
+        "y": 0
+      },
+      "config": {
+        "field": "done",
+        "type": "boolean"
+      }
+    },
+    {
+      "id": "summary",
+      "type": "core.structured-to-text",
+      "version": "1.0.0",
+      "label": "summary",
+      "position": {
+        "x": 2000,
+        "y": 440
+      },
+      "config": {}
+    },
+    {
+      "id": "viewer",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Structured interview summary",
+      "position": {
+        "x": 2400,
+        "y": 440
+      },
+      "config": {},
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Interview summary",
+          "order": 10
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "wire-1",
+      "source": "initial",
+      "sourcePort": "value",
+      "target": "state",
+      "targetPort": "initial",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-2",
+      "source": "state",
+      "sourcePort": "state",
+      "target": "task",
+      "targetPort": "data",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-3",
+      "source": "state",
+      "sourcePort": "state",
+      "target": "feedback",
+      "targetPort": "data",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-4",
+      "source": "spec",
+      "sourcePort": "value",
+      "target": "human",
+      "targetPort": "spec",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-5",
+      "source": "state",
+      "sourcePort": "state",
+      "target": "human",
+      "targetPort": "state",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-6",
+      "source": "task",
+      "sourcePort": "text",
+      "target": "human",
+      "targetPort": "task",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-7",
+      "source": "feedback",
+      "sourcePort": "text",
+      "target": "human",
+      "targetPort": "feedback",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-8",
+      "source": "state",
+      "sourcePort": "state",
+      "target": "update",
+      "targetPort": "state",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-9",
+      "source": "human",
+      "sourcePort": "result",
+      "target": "update",
+      "targetPort": "event",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-10",
+      "source": "update",
+      "sourcePort": "result",
+      "target": "done",
+      "targetPort": "data",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-11",
+      "source": "update",
+      "sourcePort": "result",
+      "target": "summary",
+      "targetPort": "data",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-12",
+      "source": "summary",
+      "sourcePort": "text",
+      "target": "viewer",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    }
+  ],
+  "loops": [
+    {
+      "id": "interview-loop",
+      "label": "Interview session",
+      "members": [
+        "state",
+        "task",
+        "feedback",
+        "human",
+        "update",
+        "done"
+      ],
+      "stateNode": "state",
+      "stateSource": {
+        "nodeId": "update",
+        "port": "result"
+      },
+      "condition": {
+        "nodeId": "done",
+        "port": "boolean"
+      },
+      "maxIterations": 10
+    }
+  ],
+  "budget": {
+    "maxModelCalls": 1,
+    "activeSeconds": 300
+  },
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "bindings": []
+}
