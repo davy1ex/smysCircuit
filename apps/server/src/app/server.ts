@@ -77,10 +77,10 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     'controlled-amnesia':'03-controlled-amnesia', 'internet-argument-machine':'04-internet-argument-machine',
     'broken-telephone':'05-broken-telephone', 'human-interlock':'06-human-interlock',
     'brain-gym':'07-brain-gym', 'context-laboratory':'08-context-laboratory', 'intellectual-department':'09-intellectual-department', 'genesis-machine':'10-genesis-machine', 'temperature-bench':'11-temperature-bench', 'brain-gym-v2':'12-brain-gym-v2', 'brain-gym-v3':'13-brain-gym-v3', 'adaptive-interview':'14-adaptive-interview', 'late-friend-amnesia':'15-late-friend-amnesia',
-    'personal-context-laboratory':'16-personal-context-laboratory','digital-conscience':'17-digital-conscience','writing-style-context':'18-writing-style-context','know-thyself':'19-know-thyself'
+    'personal-context-laboratory':'16-personal-context-laboratory','digital-conscience':'17-digital-conscience','writing-style-context':'18-writing-style-context','know-thyself':'19-know-thyself','copium-detector':'20-copium-detector'
   } as const;
   app.get('/api/examples/:id', async req => {
-    const {id}=z.object({id:z.enum(['hello-intelligence','chatgpt-disassembled','controlled-amnesia','internet-argument-machine','broken-telephone','human-interlock','brain-gym','context-laboratory','intellectual-department','genesis-machine','temperature-bench','brain-gym-v2','brain-gym-v3','adaptive-interview','late-friend-amnesia','personal-context-laboratory','digital-conscience','writing-style-context','know-thyself'])}).parse(req.params);
+    const {id}=z.object({id:z.enum(['hello-intelligence','chatgpt-disassembled','controlled-amnesia','internet-argument-machine','broken-telephone','human-interlock','brain-gym','context-laboratory','intellectual-department','genesis-machine','temperature-bench','brain-gym-v2','brain-gym-v3','adaptive-interview','late-friend-amnesia','personal-context-laboratory','digital-conscience','writing-style-context','know-thyself','copium-detector'])}).parse(req.params);
     return JSON.parse(readFileSync(resolve('examples/workflows/'+examples[id]+'.json'),'utf8'));
   });
   app.post('/api/knowledge/interview-template',async req=>{

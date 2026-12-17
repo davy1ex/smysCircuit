@@ -637,3 +637,7 @@ The affected saved workflow now has a 3,600-second budget. The general default r
 | Focused production browser test on port 4497 | PASS, cancel, clear and rerun with a loopback fixture. |
 
 No live inference or existing user data deletion was performed. Owner visual acceptance remains pending. See [execution data clearing](EXECUTION_DATA_CLEARING.md).
+
+## C004.4 — Copium Detector
+
+The Russian recording workflow and fictional profile use existing components. The isolated snapshot passed lint, typecheck and 120 deterministic tests. The production browser scenario passed with a loopback fixture, including profile import, disconnection and comparison. No live inference was performed. Owner review of live model quality remains pending. See the [recording guide](COPIUM_RECORDING_RU.md).

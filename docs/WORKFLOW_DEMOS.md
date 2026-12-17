@@ -1,6 +1,6 @@
 # Workflow demos
 
-This collection covers the implemented workbench through C004.1. Open a template to create an independent, editable workflow. The portable definitions live in [examples/workflows](../examples/workflows). Context Laboratory is under Diagnostics. Copium Detector is planned material and is unavailable for execution.
+This collection covers the implemented workbench examples. Open a template to create an independent, editable workflow. The portable definitions live in [examples/workflows](../examples/workflows). Context Laboratory is under Diagnostics.
 
 ## Launch and configure
 
@@ -226,3 +226,8 @@ Use [fixture request evidence](images/knowledge/fixture-requests.json) for the d
 ## C004.2 Know Thyself
 
 The [portable workflow](../examples/workflows/19-know-thyself.json) is available under New. Select a local profile and provider before running. The [guide](KNOW_THYSELF.md) includes recording steps and links to deterministic evidence.
+## C004.4 — Copium Detector
+
+Open **New → Copium Detector — Искусственная совесть**. The Russian recording example runs three independent audits and synthesizes their reports. Select a provider and bind the profile sections before running. Import the [fictional Russian profile](../examples/knowledge/copium-recording-ru.json) through Knowledge for the recording.
+
+Disable the wire from Principles to Selected personal criteria and run again. Goals and Constraints remain connected. Inspect the Value Auditor request to verify the removed section is absent. See the [Russian recording guide](COPIUM_RECORDING_RU.md), [portable workflow](../examples/workflows/20-copium-detector.json) and [fixture trace](images/copium-detector/fixture-trace.json). Live model quality requires owner review.
