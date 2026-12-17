@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {dialectSchema,generationSchema} from './inference.ts';
+import {profileReviewActionSchema,profileRefreshActionSchema} from './knowledge.ts';
 import {choiceActionSchema} from './adaptive.ts';
 export * from './adaptive.ts';
 export * from './data.ts';
@@ -33,7 +34,7 @@ export type GroupFrame = z.infer<typeof groupSchema>;
 const outputRefSchema=z.object({nodeId:id,port:id}).strict();
 export const loopSchema=z.object({
   id,label:id,members:z.array(id).min(2).max(100),stateNode:id,
-  stateSource:outputRefSchema,condition:outputRefSchema,maxIterations:z.number().int().min(1).max(10)
+  stateSource:outputRefSchema,condition:outputRefSchema,maxIterations:z.number().int().min(1).max(10),stopOnModelBudget:z.literal(true).optional()
 }).strict();
 export type LoopScope=z.infer<typeof loopSchema>;
 export const budgetSchema=z.object({
@@ -57,7 +58,7 @@ export type ComponentDocumentation = {
   sideEffects:string[]; limitations:string[];
 };
 export type ComponentAccent = 'cyan'|'violet'|'amber'|'neutral'|'green';
-export type Field = { key: string; label: string; kind: 'text' | 'provider' | 'mode' | 'json' | 'documents' | 'sensitivity' | 'number' | 'boolean' | 'sampling' | 'inference' | 'profile-source' | 'file-source'; min?:number; max?:number; step?:number; slider?:boolean; multiline?: boolean; overriddenBy?: string; options?:string[]; maxLength?:number };
+export type Field = { key: string; label: string; kind: 'text' | 'provider' | 'mode' | 'json' | 'documents' | 'sensitivity' | 'number' | 'boolean' | 'sampling' | 'inference' | 'profile-source' | 'file-source' | 'profile-target'; min?:number; max?:number; step?:number; slider?:boolean; multiline?: boolean; overriddenBy?: string; options?:string[]; maxLength?:number };
 export type OperatorControl =
   | {id:string;kind:'input';field:string;editor?:'text'|'documents'|'messages'|'number'|'boolean'|'sampling'|'inference';defaultExposure?:boolean}
   | {id:string;kind:'result';port:string;direction:'input'|'output';defaultExposure?:boolean}
@@ -75,7 +76,7 @@ export type ParameterPort = {id:string;field:string;key:string;type:string;descr
 export type Manifest = {
   typeId: string; version: string; label: string; category: string; description: string;
   inputs: Port[]; outputs: Port[]; defaults: Record<string, unknown>; fields: Field[];
-  resourceSource?:'profile'|'file'; loopState?:true; inputPolicy?:'one-active'; renderer?: 'markdown'; promptField?:string; orderedInputs?:boolean; capabilities: ('llm')[]; behavior: 'pure' | 'inference' | 'sink' | 'human'; configSchema: Record<string, unknown>;
+  resourceSource?:'profile'|'file'|'profile-snapshot'; profileApproval?:true; profileWrite?:true; loopState?:true; inputPolicy?:'one-active'; renderer?: 'markdown'; promptField?:string; orderedInputs?:boolean; capabilities: ('llm')[]; behavior: 'pure' | 'inference' | 'sink' | 'human'; configSchema: Record<string, unknown>;
   operator?:OperatorControl[]; parameterPorts?:ParameterPort[];
   documentation?:ComponentDocumentation; presentation?:{accent?:ComponentAccent};
 };
@@ -101,6 +102,8 @@ export const humanModeSchema = z.enum(['approval','review','response']);
 export type HumanMode = z.infer<typeof humanModeSchema>;
 export const humanActionSchema = z.discriminatedUnion('action', [
   choiceActionSchema,
+  profileReviewActionSchema,
+  profileRefreshActionSchema,
   z.object({action:z.literal('approve')}).strict(),
   z.object({action:z.literal('edit'),value:z.string().min(1).max(200000)}).strict(),
   z.object({action:z.literal('submit'),value:z.string().min(1).max(200000)}).strict(),
@@ -108,7 +111,7 @@ export const humanActionSchema = z.discriminatedUnion('action', [
   z.object({action:z.literal('cancel')}).strict()
 ]);
 export type HumanAction = z.infer<typeof humanActionSchema>;
-export type HumanRequest = {kind:'human'; mode:HumanMode; value:ArtifactValue; specification?:import('./adaptive.ts').InteractionSpec};
+export type HumanRequest = {kind:'human'; mode:HumanMode; value:ArtifactValue; specification?:import('./adaptive.ts').InteractionSpec; profileReview?:import('./knowledge.ts').ProfileProposal};
 export type Interaction = {id:string; workflowId:string; runId:string; nodeId:string; attemptId?:string; loopId?:string; iteration?:number; request:HumanRequest; action?:HumanAction; at:string; actedAt?:string};
 export type RunStatus = 'queued' | 'running' | 'waiting_for_human' | 'succeeded' | 'failed' | 'cancelled' | 'interrupted' | 'limited';
 export type NodeStatus = RunStatus | 'skipped' | 'inactive';
@@ -125,7 +128,7 @@ export type Attempt = {
 };
 export type Run = { id: string; workflowId: string; revision: number; status: RunStatus; attempts: Attempt[]; calls: number; startedAt: string; endedAt?: string; error?: string; scope?:RunScope; groups?:GroupFrame[];
   activeMs?:number; termination?:string;
-  loops?:Record<string,{iteration:number;maxIterations:number;reason?:'condition'|'iteration_limit';previous?:ArtifactValue}>;
+  loops?:Record<string,{iteration:number;maxIterations:number;reason?:'condition'|'iteration_limit'|'model_budget';previous?:ArtifactValue}>;
 };
 export type ActiveRun = Pick<Run,'id'|'workflowId'|'status'>;
 const authorizationBase = { privateTransferApproved:z.literal(true).optional(), planHash: z.string().min(1), approved: z.literal(true), maxCalls: z.number().int().min(0).max(20) };

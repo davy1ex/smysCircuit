@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import type {DragEvent} from 'react';
 import {FILE_MAX_BYTES,fileDataSchema,profileExportSchema} from '@circuits/contracts';
-import type {HumanProfile,LocalTextFile,ProfileData,ProfileSection,WorkflowRecord} from '@circuits/contracts';
+import type {HumanProfile,LocalTextFile,ProfileData,ProfileSection,WorkflowRecord,Provider} from '@circuits/contracts';
 import {api,message} from '../../shared/api.ts';
 import {SurfaceDialog} from '../../shared/text-editor/index.tsx';
 import {Markdown} from '../../shared/markdown/index.tsx';
@@ -64,8 +64,9 @@ function Technical({id,revision,hash}:{id:string;revision:number;hash?:string}) 
     <dl><dt>Source ID</dt><dd>{id}</dd><dt>Revision</dt><dd>{revision}</dd>
       {hash && <><dt>SHA-256</dt><dd>{hash}</dd></>}</dl></details>;
 }
-type LibraryProps={onClose:()=>void;onAdd?:(s:KnowledgeSelection)=>void;onOpenWorkflow?:(w:WorkflowRecord)=>void};
-export function KnowledgeLibrary({onClose,onAdd,onOpenWorkflow}:LibraryProps) {
+type InterviewConfig={profileId:string;allowPrivate:boolean;mode:'acquaintance'|'update';objectives:string;language:string};
+type LibraryProps={initialProfileId?:string;onClose:()=>void;onAdd?:(s:KnowledgeSelection)=>void;onOpenWorkflow?:(w:WorkflowRecord)=>void};
+export function KnowledgeLibrary({onClose,onAdd,onOpenWorkflow,initialProfileId}:LibraryProps) {
   const [profiles,setProfiles]=useState<HumanProfile[]>([]);
   const [files,setFiles]=useState<LocalTextFile[]>([]);
   const [workflows,setWorkflows]=useState<WorkflowRecord[]>([]);
@@ -73,7 +74,11 @@ export function KnowledgeLibrary({onClose,onAdd,onOpenWorkflow}:LibraryProps) {
   const [error,setError]=useState('');
   const [loading,setLoading]=useState(true);
   const [expanded,setExpanded]=useState<string>();
-  const [editor,setEditor]=useState<string>();
+  const [editor,setEditor]=useState<string|undefined>(initialProfileId);
+  const [interview,setInterview]=useState<InterviewConfig>();
+  const [starting,setStarting]=useState(false);
+  const [providers,setProviders]=useState<Provider[]>([]);
+  const [providerId,setProviderId]=useState('');
   const [reader,setReader]=useState<string>();
   const [form,setForm]=useState<{kind:'profile'|'file'|'rename-profile'|'rename-file';id?:string;name:string}>();
   const [fileDraft,setFileDraft]=useState('');
@@ -107,6 +112,20 @@ export function KnowledgeLibrary({onClose,onAdd,onOpenWorkflow}:LibraryProps) {
       }
       setForm(undefined);setFileDraft('');
     });
+  }
+  function prepareInterview(p:HumanProfile) {
+    setEditor('');setProviderId('');void api<Provider[]>('/providers').then(setProviders).catch(e=>setError(message(e)));setInterview({profileId:p.id,allowPrivate:false,mode:p.sections.some(s=>s.content.trim())?'update':'acquaintance',objectives:'',language:'English'});setError('');
+  }
+  async function startInterview() {
+    if(!interview || starting) return;
+    setStarting(true);setError('');
+    try {
+      const graph=await api<import('@circuits/contracts').Workflow>('/knowledge/interview-template','POST',interview);
+      const record=await api<WorkflowRecord>('/workflows','POST',{graph});
+      if(providerId) await api('/workflows/'+record.id+'/provider-bindings/demo-model','PUT',{providerId});
+      const opened=providerId ? await api<WorkflowRecord>('/workflows/'+record.id) : record;
+      setInterview(undefined);onOpenWorkflow?.(opened);
+    } catch(e) {setError(message(e));} finally {setStarting(false);}
   }
   async function exportProfile(p:HumanProfile) {
     if(!window.confirm('Export this profile, including its private sections?')) return;
@@ -155,8 +174,9 @@ export function KnowledgeLibrary({onClose,onAdd,onOpenWorkflow}:LibraryProps) {
         !shownProfiles.length && !shownFiles.length ? <p className="muted">No matching resources.</p> : <>
           {!!shownProfiles.length && <section><h3>Profiles</h3>{shownProfiles.map(p=><article className="knowledge-card" key={p.id}>
             <div className="knowledge-card-head"><button className="knowledge-card-title" onClick={()=>setEditor(p.id)}><Icon name="book" size={17}/><span>{p.name}<small>Profile · {p.sections.length} sections</small></span></button>
-              <Menu><button onClick={()=>setEditor(p.id)}>Open profile</button><button onClick={()=>setForm({kind:'rename-profile',id:p.id,name:p.name})}>Rename</button>
+              <Menu><button onClick={()=>setEditor(p.id)}>Open profile</button><button onClick={()=>prepareInterview(p)}>Start interview</button><button onClick={()=>setForm({kind:'rename-profile',id:p.id,name:p.name})}>Rename</button>
                 <button onClick={()=>void exportProfile(p)}>Export</button><button onClick={()=>removeProfile(p)}>Delete</button></Menu></div>
+            <button className="knowledge-expand" onClick={()=>prepareInterview(p)}>Start interview</button>
             <button className="knowledge-expand" aria-expanded={expanded===p.id || !!query} onClick={()=>setExpanded(expanded===p.id?'':p.id)}>
               {expanded===p.id || query?'▾':'▸'} Sections</button>
             {(expanded===p.id || !!query) && <div className="knowledge-section-list">{p.sections.filter(s=>matches(p.name) || matches(s.name)).map(s=>{
@@ -188,7 +208,21 @@ export function KnowledgeLibrary({onClose,onAdd,onOpenWorkflow}:LibraryProps) {
       {error && <p role="alert">{error}</p>}
       <footer><button onClick={()=>setForm(undefined)}>Cancel</button><button className="primary" disabled={!form.name.trim()} onClick={()=>void submitForm()}>{form.kind.startsWith('rename')?'Save name':'Create'}</button></footer>
     </SurfaceDialog>}
-    {currentProfile && <ProfileEditor profile={currentProfile} workflows={workflows} onOpenWorkflow={onOpenWorkflow}
+    {interview && <SurfaceDialog title="Know Thyself · Start interview" onClose={()=>setInterview(undefined)}>
+      <p>Open an editable circuit for {profiles.find(p=>p.id===interview.profileId)?.name}. Choose a provider for the interview or select one in the circuit before running.</p>
+      <label>Interview mode<select value={interview.mode} onChange={e=>setInterview({...interview,mode:e.target.value as InterviewConfig['mode']})}>
+        <option value="acquaintance">Initial acquaintance</option><option value="update">Update profile</option></select></label>
+      <label>Objectives (optional)<textarea value={interview.objectives} maxLength={2000} onChange={e=>setInterview({...interview,objectives:e.target.value})}/></label>
+      <label>Inference provider<select value={providerId} onChange={e=>setProviderId(e.target.value)}>
+        <option value="">Select later in the circuit</option>{providers.map(p=><option key={p.id} value={p.id}>{p.alias} · {p.model}</option>)}
+      </select></label>
+      <label>Preferred language<input value={interview.language} maxLength={80} onChange={e=>setInterview({...interview,language:e.target.value})}/></label>
+      {profiles.find(p=>p.id===interview.profileId)?.sections.some(s=>s.sensitivity==='private' && !!s.content.trim()) &&
+        <label><input type="checkbox" checked={interview.allowPrivate} onChange={e=>setInterview({...interview,allowPrivate:e.target.checked})}/> Include private sections in this interview</label>}
+      {error && <p role="alert">{error}</p>}
+      <footer><button onClick={()=>setInterview(undefined)}>Cancel</button><button className="primary" disabled={starting} onClick={()=>void startInterview()}>Open interview circuit</button></footer>
+    </SurfaceDialog>}
+    {currentProfile && <ProfileEditor profile={currentProfile} onInterview={()=>prepareInterview(currentProfile)} workflows={workflows} onOpenWorkflow={onOpenWorkflow}
       onClose={()=>setEditor(undefined)} onSaved={p=>{setProfiles(old=>old.map(x=>x.id===p.id?p:x));changed();}}/>}
     {currentFile && <DocumentReader file={currentFile} onClose={()=>setReader(undefined)} onSaved={f=>{
       setFiles(old=>old.map(x=>x.id===f.id?f:x));changed();
@@ -196,7 +230,7 @@ export function KnowledgeLibrary({onClose,onAdd,onOpenWorkflow}:LibraryProps) {
   </>;
 }
 
-function ProfileEditor({profile,workflows,onOpenWorkflow,onClose,onSaved}:{profile:HumanProfile;workflows:WorkflowRecord[];
+function ProfileEditor({profile,workflows,onOpenWorkflow,onClose,onSaved,onInterview}:{profile:HumanProfile;workflows:WorkflowRecord[];onInterview:()=>void;
   onOpenWorkflow?:LibraryProps['onOpenWorkflow'];onClose:()=>void;onSaved:(p:HumanProfile)=>void}) {
   const [base,setBase]=useState(profile);
   const [draft,setDraft]=useState<ProfileData>({name:profile.name,sections:structuredClone(profile.sections)});
@@ -253,7 +287,7 @@ function ProfileEditor({profile,workflows,onOpenWorkflow,onClose,onSaved}:{profi
         <div className="profile-status"><span role="status">{status}</span><button className="primary" disabled={!dirty} onClick={()=>void save()}>Save changes</button></div>
         {error && <p role="alert">{error}</p>}
         {!section ? <>
-          <h1>Profile overview</h1><p className="muted">Manage the sections you want to make available to workflows.</p>
+          <h1>Profile overview</h1><button disabled={dirty} onClick={onInterview}>Update through interview</button><p className="muted">Manage the sections you want to make available to workflows.</p>
           <label>Profile name<input value={draft.name} maxLength={160} onChange={e=>update({...draft,name:e.target.value})}/></label>
           <div className="profile-summary"><strong>{draft.sections.filter(s=>s.content.trim()).length} of {draft.sections.length} sections filled</strong>
             <small>Optional. Empty sections are welcome.</small></div>

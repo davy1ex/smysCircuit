@@ -673,3 +673,19 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 var(--mono) }
 .surface-dialog[aria-label="Create profile"],.surface-dialog[aria-label="Rename resource"] {width:min(440px,90vw);height:auto;min-height:0;resize:none}
 .surface-dialog[aria-label="Create document"] {width:min(640px,90vw);height:auto;min-height:0;resize:none}
 .surface-dialog[aria-label="Create profile"] label,.surface-dialog[aria-label="Rename resource"] label,.surface-dialog[aria-label="Create document"] label {display:flex;flex-direction:column;gap:6px}
+.profile-review-section {display:grid;gap:8px;padding:12px 0;border-top:1px solid var(--border, #34424c)}
+.profile-review-section label {display:grid;gap:6px}
+.profile-review-section label:has(input[type=checkbox]) {display:flex;align-items:center}
+.profile-review-section textarea {width:100%;min-height:110px;resize:vertical}
+.surface-dialog[aria-label="Know Thyself · Start interview"] {width:min(540px,90vw);height:auto;min-height:0;resize:none}
+.surface-dialog[aria-label="Know Thyself · Start interview"] label {display:flex;flex-direction:column;gap:6px}
+.surface-dialog[aria-label="Know Thyself · Start interview"] label:has(input[type=checkbox]) {flex-direction:row;align-items:center}
+.surface-dialog[aria-label="Know Thyself · Start interview"] textarea {min-height:80px;resize:vertical}
+.profile-review-content {display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto;scrollbar-width:thin}
+.profile-review-content > strong,.profile-review-content > small {color:var(--signal-amber)}
+.operator-pending:has(.profile-review) {max-height:92%;overflow:hidden}
+.operator-pending .profile-review {min-height:0;overflow:hidden}
+.operator-pending .profile-review .human-actions,.human-focused.profile-review .human-actions {position:static;flex:none}
+.surface-dialog[aria-label="Know Thyself · Start interview"] {top:50%;bottom:auto;transform:translateY(-50%)}
+.operator-pending:has(.profile-review) {max-height:72%;flex:0 1 auto}
+.operator-pending .profile-review .profile-review-content,.human-focused.profile-review .profile-review-content {flex:1 1 auto}

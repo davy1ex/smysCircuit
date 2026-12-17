@@ -13,7 +13,8 @@ export const adaptiveInteraction:ComponentDefinition={
     inputs:[{id:'spec',type:STRUCTURED,required:true,description:'Interaction specification with actions and fields.'},
       {id:'task',type:'text',description:'Overrides the specification task.'},
       {id:'feedback',type:'text',description:'Overrides the latest feedback.'},
-      {id:'state',type:STRUCTURED,description:'Explicit session state for display.'}],
+      {id:'state',type:STRUCTURED,description:'Explicit session state for display.'},
+      {id:'context',type:'text',description:'Optional information shown in an expandable section.'}],
     outputs:[{id:'result',type:STRUCTURED,description:'Selected action, submitted values, optional text and runtime interaction identity.'}],
     defaults:{stateFields:'',progressField:'',progressTotal:8,progressLabel:'Progress'},fields:[
       {key:'stateFields',label:'Visible state fields (comma separated)',kind:'text'},
@@ -29,7 +30,8 @@ export const adaptiveInteraction:ComponentDefinition={
     const raw=ctx.inputs.spec?.[0];
     if(raw?.type!==STRUCTURED) throw new ComponentError('Expected structured interaction specification');
     const spec=interactionSpecSchema.parse(raw.value);
-    const task=ctx.inputs.task?.[0], feedback=ctx.inputs.feedback?.[0], state=ctx.inputs.state?.[0];
+    const task=ctx.inputs.task?.[0], feedback=ctx.inputs.feedback?.[0], state=ctx.inputs.state?.[0], context=ctx.inputs.context?.[0];
+    if(context) {if(context.type!=='text' || typeof context.value!=='string') throw new ComponentError('Invalid context'); spec.context=context.value;}
     if(task) {if(task.type!=='text' || typeof task.value!=='string') throw new ComponentError('Invalid task'); spec.task=task.value;}
     if(feedback) {if(feedback.type!=='text' || typeof feedback.value!=='string') throw new ComponentError('Invalid feedback'); spec.feedback=feedback.value;}
     if(state) {

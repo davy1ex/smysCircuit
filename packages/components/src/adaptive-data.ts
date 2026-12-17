@@ -23,11 +23,17 @@ function value(ctx:Parameters<ComponentDefinition['execute']>[0],port:string,typ
   return v.value;
 }
 export const structuredToText:ComponentDefinition={
-  manifest:{...base,capabilities:[],fields:[],typeId:'core.structured-to-text',label:'Structured to Text',
+  manifest:{...base,capabilities:[],typeId:'core.structured-to-text',label:'Structured to Text',
     description:'Serialize an explicit structured value as JSON text.',
-    documentation:componentDoc(['json','serialize','text'],['Connect state to an explicit model request.'],['Includes the entire connected value.']),
+    documentation:componentDoc(['json','serialize','text'],['Connect state to an explicit model request. Optionally omit display-only fields.'],['Omission applies to top-level object fields only.']),
+    fields:[{key:'omit',label:'Omit fields (comma separated)',kind:'text'}],configSchema:{type:'object',properties:{omit:{type:'string'}},additionalProperties:false},
     inputs:[{id:'data',type:STRUCTURED,required:true,description:'Value to serialize.'}],outputs:[{id:'text',type:'text',description:'Indented JSON text.'}]},
-  config:z.object({}).strict(),async execute(ctx){return {text:{type:'text',value:JSON.stringify(value(ctx,'data',STRUCTURED),null,2)}};}
+  config:z.object({omit:z.string().max(1000).optional()}).strict(),async execute(ctx){
+    const data=value(ctx,'data',STRUCTURED),keys=String(ctx.config.omit ?? '').split(',').map(s=>s.trim()).filter(Boolean);
+    if(keys.length && (!data || typeof data!=='object' || Array.isArray(data))) throw new ComponentError('Expected object for field omission');
+    const result=keys.length?Object.fromEntries(Object.entries(data as object).filter(([k])=>!keys.includes(k))):data;
+    return {text:{type:'text',value:JSON.stringify(result,null,2)}};
+  }
 };
 export const textEquals:ComponentDefinition={
   manifest:{...base,capabilities:[],typeId:'core.text-equals',label:'Text Equals',

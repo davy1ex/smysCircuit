@@ -47,7 +47,7 @@ const examples=[
   ['intellectual-department','Intellectual Department'],
   ['genesis-machine','Genesis Machine — The Future of Intelligence'],
   ['personal-context-laboratory','Personal Context Laboratory'],
-  ['digital-conscience','Digital Conscience'],['writing-style-context','Writing Style Context']
+  ['digital-conscience','Digital Conscience'],['writing-style-context','Writing Style Context'],['know-thyself','Know Thyself']
 ] as const;
 const diagnostic=['context-laboratory','Context Laboratory'] as const;
 

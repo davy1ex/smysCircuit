@@ -66,6 +66,11 @@ export class Store {
           CREATE TABLE IF NOT EXISTS knowledge_files (id TEXT PRIMARY KEY, revision INTEGER NOT NULL, body TEXT NOT NULL);
           INSERT INTO migrations VALUES (8);`));
       }
+      if (!this.db.prepare('SELECT version FROM migrations WHERE version=9').get()) {
+        this.transaction(()=>this.db.exec(`
+          CREATE TABLE IF NOT EXISTS profile_applications (interaction_id TEXT PRIMARY KEY, run_id TEXT NOT NULL, proposal TEXT NOT NULL, result TEXT NOT NULL);
+          INSERT INTO migrations VALUES (9);`));
+      }
       if (!this.db.prepare('SELECT version FROM migrations WHERE version=7').get()) {
         this.transaction(()=>this.db.exec(`
           ALTER TABLE providers ADD COLUMN generation_profile TEXT;

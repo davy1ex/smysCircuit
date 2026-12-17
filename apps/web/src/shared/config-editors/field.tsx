@@ -19,7 +19,7 @@ export function ConfigField({node,field,connected,parameterConnections,readOnly,
     <TypedField node={node} field={f} value={value} change={change}/>
     {node.type==='core.number' && f.key==='value' && <NumberSlider node={node} change={change}/>}
   </>;
-  if(f.kind==='profile-source' || f.kind==='file-source') return <KnowledgeSourceField kind={f.kind==='profile-source'?'profile':'file'} config={node.config} onChange={patch=>update(node.id,patch)}/>;
+  if(f.kind==='profile-source' || f.kind==='file-source' || f.kind==='profile-target') return <KnowledgeSourceField kind={f.kind==='profile-target'?'target':f.kind==='profile-source'?'profile':'file'} config={node.config} onChange={patch=>update(node.id,patch)}/>;
   if(f.kind==='provider') return <label className="field-stack">{f.label}
     <select value={bindings[String(value ?? '')] ?? ''} onChange={e=>selectProvider(node.id,f.key,e.target.value)}>
       <option value="">Select provider</option>{providers.map(p=><option key={p.id} value={p.id}>{p.alias} · {p.model}</option>)}

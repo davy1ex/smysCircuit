@@ -1,6 +1,6 @@
 import {randomUUID,createHash} from 'node:crypto';
-import {profileDataSchema,profileExportSchema,fileDataSchema,profileSourceSchema,fileSourceSchema,suggestedSections} from '@circuits/contracts';
-import type {HumanProfile,LocalTextFile,KnowledgeReference,ProfileData} from '@circuits/contracts';
+import {profileDataSchema,profileExportSchema,fileDataSchema,profileSourceSchema,fileSourceSchema,profileTargetSchema,profileProposalSchema,suggestedSections} from '@circuits/contracts';
+import type {HumanProfile,LocalTextFile,KnowledgeReference,ProfileData,ProfileProposal} from '@circuits/contracts';
 import type {Store} from '../../../shared/store.ts';
 import type {KnowledgeResolver,ResolvedKnowledge} from '../domain/port.ts';
 import {SafeError} from '../../../shared/errors.ts';
@@ -43,6 +43,53 @@ export class KnowledgeLibrary implements KnowledgeResolver {
   updateProfile(id:string,revision:number,data:unknown):HumanProfile {
     this.save('human_profiles',profileDataSchema.parse(data),id,revision);return this.profile(id);
   }
+  rebase(raw:ProfileProposal):ProfileProposal {
+    const proposal=profileProposalSchema.parse(raw),p=this.profile(proposal.profileId);
+    const changes=proposal.changes.map(c=>{
+      const current=p.sections.find(s=>s.id===c.sectionId);
+      if(c.operation==='update' && !current) throw new SafeError('CONFLICT','A proposed section was deleted. Reject and start a new review.',409);
+      if(c.operation==='add' && (current || p.sections.some(s=>s.name.toLowerCase()===c.name.toLowerCase())))
+        throw new SafeError('CONFLICT','A proposed new section now exists. Reject and start a new review.',409);
+      return current ? {...c,name:current.name,existing:current.content,sensitivity:current.sensitivity} : c;
+    });
+    return profileProposalSchema.parse({...proposal,expectedRevision:p.revision,changes});
+  }
+  apply(raw:ProfileProposal,approval:{interactionId:string;runId:string}) {
+    const proposal=profileProposalSchema.parse(raw);
+    let result:{profileId:string;revision:number;changed:number;alreadyApplied:boolean};
+    this.store.transaction(()=>{
+      const previous=this.store.db.prepare('SELECT run_id,proposal,result FROM profile_applications WHERE interaction_id=?')
+        .get(approval.interactionId) as {run_id:string;proposal:string;result:string}|undefined;
+      if(previous) {
+        if(previous.run_id!==approval.runId || previous.proposal!==JSON.stringify(proposal))
+          throw new SafeError('APPROVAL','Approval receipt does not match',409);
+        result={...JSON.parse(previous.result),alreadyApplied:true};return;
+      }
+      const p=this.profile(proposal.profileId);
+      if(p.revision!==proposal.expectedRevision) throw new SafeError('STALE','Profile changed. Draft preserved. Review against the current profile.',409);
+      const sections=structuredClone(p.sections);
+      for(const c of proposal.changes) {
+        const index=sections.findIndex(s=>s.id===c.sectionId);
+        if(c.operation==='update') {
+          const s=sections[index];
+          if(!s || s.name!==c.name || s.content!==c.existing || s.sensitivity!==c.sensitivity)
+            throw new SafeError('STALE','Profile section changed. Review the draft again.',409);
+          sections[index]={...s,content:c.content};
+        } else {
+          if(index>=0 || c.existing || sections.some(s=>s.name.toLowerCase()===c.name.toLowerCase()))
+            throw new SafeError('CONFLICT','A proposed section already exists.',409);
+          sections.push({id:c.sectionId,name:c.name,content:c.content,sensitivity:c.sensitivity});
+        }
+      }
+      const body=profileDataSchema.parse({name:p.name,sections});
+
+      if(proposal.changes.length) this.save('human_profiles',body,p.id,p.revision);
+      result={profileId:p.id,revision:p.revision+(proposal.changes.length?1:0),changed:proposal.changes.length,alreadyApplied:false};
+      this.store.db.prepare('INSERT INTO profile_applications VALUES (?,?,?,?)')
+        .run(approval.interactionId,approval.runId,JSON.stringify(proposal),JSON.stringify(result));
+    });
+    return result!;
+  }
   deleteProfile(id:string,revision:number) {this.remove('human_profiles',id,revision);}
   exportProfile(id:string) {
     const {name,sections}=this.profile(id);
@@ -63,8 +110,17 @@ export class KnowledgeLibrary implements KnowledgeResolver {
     return this.file(this.save('knowledge_files',fileDataSchema.parse(raw),id,revision));
   }
   deleteFile(id:string,revision:number) {this.remove('knowledge_files',id,revision);}
-  resolve(kind:'profile'|'file',config:Record<string,unknown>):ResolvedKnowledge {
+  resolve(kind:'profile'|'file'|'profile-snapshot',config:Record<string,unknown>):ResolvedKnowledge {
     let reference:KnowledgeReference,content:string;
+    if(kind==='profile-snapshot') {
+      const c=profileTargetSchema.parse(config),p=this.profile(c.profileId);
+      const sensitive=p.sections.some(s=>s.sensitivity==='private' && !!s.content.trim());
+      if(sensitive && !c.allowPrivate) throw new SafeError('PRIVATE_SELECTION','Explicitly enable private profile content.',403);
+      reference={kind:'profile',resourceId:p.id,revision:p.revision,label:p.name,sensitivity:'private'};
+      content=JSON.stringify(p);
+      const doc={sourceId:'profile:'+p.id,label:p.name,text:content,sensitivity:reference.sensitivity,contentHash:hash(content)};
+      return {reference,context:[{...doc,provenance:{kind:'profile',resourceId:p.id,revision:p.revision}}]};
+    }
     if(kind==='profile') {
       const c=profileSourceSchema.parse(config);
       const p=this.profile(c.profileId),s=p.sections.find(s=>s.id===c.sectionId);

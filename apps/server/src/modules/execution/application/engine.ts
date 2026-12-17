@@ -4,7 +4,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { ArtifactValue, Attempt, Provider, Run, RunPlan, Authorization, WorkflowRecord, Workflow, RunScope, CircuitNode, Interaction } from '@circuits/contracts';
 import {ComponentError} from '@circuits/component-sdk';
 import type { RegistryPort } from '@circuits/component-sdk';
-import { contextSchema, makeContextDocument, humanActionSchema, runtimeLimitsSchema, DEFAULT_BUDGET, dependsOnLoop, validateChoice, interactionSpecSchema } from '@circuits/contracts';
+import { contextSchema, makeContextDocument, humanActionSchema, runtimeLimitsSchema, DEFAULT_BUDGET, dependsOnLoop, validateChoice, interactionSpecSchema, profileProposalSchema, approvedProfileProposal, profileReviewActionSchema } from '@circuits/contracts';
 import type { RunRepository } from '../domain/repository.ts';
 import { SafeError, safeMessage } from '../../../shared/errors.ts';
 import type { ProviderGateway } from '../../providers/application/port.ts';
@@ -272,7 +272,7 @@ export class Engine {
     if (auth.planHash !== plan.hash || auth.maxCalls !== plan.calls) throw new SafeError('STALE', 'Plan changed. Review it again.', 409);
     if ('mode' in auth && order.some(n => {
       const m=this.registry.get(n.type,n.version)!.manifest;
-      return m.behavior==='human' ? !this.registry.get(n.type,n.version)?.resume || m.capabilities.length!==0 : m.behavior==='sink' ? m.renderer!=='markdown' || m.capabilities.length!==0
+      return m.behavior==='human' ? !this.registry.get(n.type,n.version)?.resume || m.capabilities.length!==0 : m.behavior==='sink' ? (!m.profileWrite && m.renderer!=='markdown') || m.capabilities.length!==0
         : m.behavior==='pure' ? m.capabilities.length!==0
         : m.behavior!=='inference' || m.capabilities.length!==1 || m.capabilities[0]!=='llm';
     })) throw new SafeError('CONSENT','This component requires separate authorization',403);
@@ -341,7 +341,32 @@ export class Engine {
     if(row.state!=='pending' || run.status!=='waiting_for_human' || this.active?.waiting!==i.id)
       throw new SafeError('STALE','Interaction is no longer pending',409);
     const mode=i.request.mode;
-    if (i.request.specification ? (action.action!=='cancel' && (action.action!=='choose' || !validateChoice(i.request.specification,action))) : !(action.action==='cancel' || (mode==='response' ? action.action==='submit' :
+    if(action.action==='refresh-profile') {
+      if(!i.request.profileReview || !this.knowledge) throw new SafeError('ACTION','Profile review is unavailable',422);
+      let edited;
+      try {edited=approvedProfileProposal(i.request.profileReview,{action:'review-profile',changes:action.changes});}
+      catch {throw new SafeError('ACTION','Invalid profile selection',422);}
+      const proposal=this.knowledge.rebase(edited);
+      const next:Interaction={...i,id:randomUUID(),at:now(),request:{...i.request,
+        value:{type:'core.structured-json@1.0.0',value:proposal},profileReview:proposal}};
+      const attempt=run.attempts.find(a=>a.id===i.attemptId)!;
+      attempt.interaction=next;
+      this.repo.transaction(()=>{
+        this.repo.resolve(i,'superseded');this.repo.suspend(next,row.continuation);this.repo.save(run);
+        this.repo.event(runId,'human.refreshed',i.nodeId,{previousId:i.id,interactionId:next.id});
+      });
+      this.active.waiting=next.id;
+      return run;
+    }
+    if(i.request.profileReview) {
+      if(action.action!=='cancel' && action.action!=='reject') {
+        if(action.action!=='review-profile') throw new SafeError('ACTION','Explicit profile review required',422);
+        try {approvedProfileProposal(i.request.profileReview,action);} catch {throw new SafeError('ACTION','Invalid profile selection',422);}
+        if(!this.knowledge || this.knowledge.rebase(i.request.profileReview).expectedRevision!==i.request.profileReview.expectedRevision)
+          throw new SafeError('STALE','Profile changed. Refresh the review against the current profile.',409);
+      }
+    } else if(action.action==='review-profile') throw new SafeError('ACTION','Profile review is not available',422);
+    else if (i.request.specification ? (action.action!=='cancel'  && (action.action!=='choose' || !validateChoice(i.request.specification,action))) : !(action.action==='cancel' || (mode==='response' ? action.action==='submit' :
       action.action==='approve' || action.action==='reject' || (mode==='review' && action.action==='edit'))))
       throw new SafeError('ACTION','Action is not valid for this interaction',422);
     if(action.action==='cancel' || action.action==='reject') {
@@ -404,7 +429,7 @@ export class Engine {
           throw new SafeError('OUTPUT','Invalid context content hash');
       }
       const inputs=Object.values(attempt.inputs).flat();
-      const isPrivate=inputs.some(privateValue) || (p.type==='context' && contextSchema.parse(value.value).some(d=>d.sensitivity==='private'));
+      const isPrivate=value.metadata?.sensitivity==='private' || inputs.some(privateValue) || (p.type==='context' && contextSchema.parse(value.value).some(d=>d.sensitivity==='private'));
       committed[p.id]={type:p.type,value:structuredClone(value.value),id:randomUUID(),
         source:{nodeId:n.id,port:p.id,runId:run.id,attemptId:attempt.id,
           ...(attempt.loopId?{loopId:attempt.loopId,iteration:attempt.iteration}:{})},
@@ -461,8 +486,8 @@ export class Engine {
           const state=outputs.get(ending.stateSource.nodeId)?.[ending.stateSource.port];
           if(done?.type!=='core.boolean@1.0.0' || typeof done.value!=='boolean' || state?.type!=='core.structured-json@1.0.0')
             throw new SafeError('LOOP','Loop condition or state is inactive or invalid');
-          if(done.value || progress.iteration>=ending.maxIterations) {
-            progress.reason=done.value?'condition':'iteration_limit';
+          if(done.value || progress.iteration>=ending.maxIterations || ending.stopOnModelBudget && run.calls>=budget.maxModelCalls) {
+            progress.reason=done.value?'condition':progress.iteration>=ending.maxIterations?'iteration_limit':'model_budget';
             progress.previous=state;
             this.repo.event(run.id,'loop.terminal',undefined,{loopId:ending.id,iteration:progress.iteration,reason:progress.reason});
             this.repo.save(run);
@@ -575,6 +600,26 @@ export class Engine {
             if(req.structured) { attempt.rawResponse=response; this.repo.save(run); }
             return response;
           } finally { flush(); }
+        }} : def.manifest.profileWrite ? {applyProfileChanges:(proposal:import('@circuits/contracts').ProfileProposal)=>{
+          const input=attempt.inputs.approved?.[0],source=input?.source;
+          if(!input?.id || !source || source.runId!==run.id || !source.attemptId || !this.knowledge)
+            throw new SafeError('APPROVAL','A current profile review is required',403);
+          const origin=run.attempts.find(a=>a.id===source.attemptId && a.nodeId===source.nodeId);
+          const node=order.find(n=>n.id===source.nodeId);
+          const approval=origin?.interaction;
+          if(!node || !this.registry.get(node.type,node.version)?.manifest.profileApproval || !approval ||
+            origin?.outputs?.[source.port]?.id!==input.id || approval.runId!==run.id ||
+            approval.action?.action!=='review-profile' || !approval.request.profileReview)
+            throw new SafeError('APPROVAL','A current profile review is required',403);
+          const stored=this.repo.interaction(approval.id);
+          const action=profileReviewActionSchema.parse(stored.interaction.action);
+          const expected=approvedProfileProposal(stored.interaction.request.profileReview!,action);
+          if(stored.state!=='accepted' || stored.interaction.runId!==run.id ||
+            JSON.stringify(expected)!==JSON.stringify(profileProposalSchema.parse(proposal)))
+            throw new SafeError('APPROVAL','Approved changes do not match',403);
+          const result=this.knowledge.apply(expected,{interactionId:approval.id,runId:run.id});
+          this.repo.event(run.id,'profile.applied',n.id,{interactionId:approval.id,result});
+          return result;
         }} : (def.manifest.resourceSource ? {knowledge:snap.knowledge?.[n.id]?.context} : {});
         const ctx={nodeId:n.id,iteration:loop ? run.loops?.[loop.id]?.iteration : undefined,config:n.config,inputs:attempt.inputs,signal,services};
         if (def.requestInteraction) {
@@ -583,6 +628,10 @@ export class Engine {
           const request=await def.requestInteraction(ctx);
           if(signal.aborted) throw new SafeError('CANCELLED','Cancelled');
           if(request.specification) request.specification=interactionSpecSchema.parse(request.specification);
+          if(request.profileReview) {
+            if(!def.manifest.profileApproval) throw new SafeError('COMPONENT','Profile review is not declared');
+            request.profileReview=profileProposalSchema.parse(request.profileReview);
+          }
           if(!this.registry.types.validate(request.value.type,request.value.value)) throw new SafeError('INPUT','Invalid interaction value');
           const interaction:Interaction={id:randomUUID(),workflowId:run.workflowId,runId:run.id,nodeId:n.id,
             attemptId:attempt.id,loopId:attempt.loopId,iteration:attempt.iteration,request,at:now()};

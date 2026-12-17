@@ -86,6 +86,9 @@ export function validateGraph(raw: unknown, registry: RegistryPort, complete: bo
       if(!nodes.has(id) || owner.has(id)) return invalid('Invalid or overlapping loop membership');
       owner.set(id,loop.id);
     }
+    if(loop.stopOnModelBudget && loop.members.filter(id=>{
+      const n=nodes.get(id)!;return registry.get(n.type,n.version)?.manifest.capabilities.includes('llm');
+    }).length!==1) return invalid('Budget-stopping loops require exactly one model component');
     const state=nodes.get(loop.stateNode);
     if(!state || owner.get(state.id)!==loop.id || !registry.get(state.type,state.version)?.manifest.loopState)
       return invalid('Loop requires a member Loop State');
