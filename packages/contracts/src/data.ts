@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {structuredJsonSchema} from './structured.ts';
+import {knowledgeProvenanceSchema} from './knowledge.ts';
 
 export const sensitivitySchema = z.enum(['normal','private']);
 export type Sensitivity = z.infer<typeof sensitivitySchema>;
@@ -7,7 +8,7 @@ export const contextConfigDocumentSchema = z.object({
   sourceId:z.string().min(1).max(256), label:z.string().max(200),
   text:z.string().max(200000), sensitivity:sensitivitySchema
 }).strict();
-export const contextDocumentSchema = contextConfigDocumentSchema.extend({contentHash:z.string().regex(/^[a-f0-9]{64}$/)}).strict();
+export const contextDocumentSchema = contextConfigDocumentSchema.extend({contentHash:z.string().regex(/^[a-f0-9]{64}$/),provenance:knowledgeProvenanceSchema.optional()}).strict();
 export const contextSchema = z.array(contextDocumentSchema).max(200);
 export type ContextDocument = z.infer<typeof contextDocumentSchema>;
 export type Context = ContextDocument[];

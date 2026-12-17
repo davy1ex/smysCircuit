@@ -1,3 +1,4 @@
+import {KnowledgeWorkspace} from '../../features/knowledge/index.tsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ReactFlow, Background, BackgroundVariant, MiniMap, useReactFlow, useStore, useNodesInitialized } from '@xyflow/react';
 import type { Connection, Edge, NodeChange, EdgeChange, NodeTypes } from '@xyflow/react';
@@ -102,6 +103,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   const [tab,setTab] = useState('Inputs');
   const [search,setSearch] = useState('');
   const [settings,setSettings] = useState(false);
+  const [knowledgeOpen,setKnowledgeOpen]=useState(false);
   const [promptDialog,setPromptDialog]=useState<{nodeId?:string}>();
   const [exportDialog,setExportDialog]=useState(false);
   const [pins,setPins]=useState<Record<string,string>>({});
@@ -553,7 +555,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
       if(!saved) return;
       const p=await api<RunPlan>('/workflows/'+saved.id+'/plan','POST',{revision:saved.revision,...(scope?{scope}:{})});
       setPlan(p);setPlanRevision(saved.revision);
-      if(p.requiresPrivateTransfer && !window.confirm('Send private context to these external provider destinations for this run?\n'+p.destinations.map(d=>d.endpoint).join('\n'))) return;
+      if(p.requiresPrivateTransfer && !window.confirm('Send private context to these external provider destinations for this run?\n'+(p.knowledge ?? []).filter(k=>k.sensitivity==='private').map(k=>k.label).join('\n')+'\n'+p.destinations.map(d=>d.endpoint).join('\n'))) return;
       const r=await api<Run>('/workflows/'+saved.id+'/runs','POST',{planHash:p.hash,approved:true,maxCalls:p.calls,mode:'configured',revision:saved.revision,
         ...(p.requiresPrivateTransfer?{privateTransferApproved:true}:{}),...(scope?{scope}:{})});
       setRun(r);onRunStarted(r);void loadRuns(saved.id);
@@ -786,6 +788,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
           {label:'Workflows',icon:'folder',action:onWorkflows},
           {label:'Nodes',icon:'cube',accessible:'Components',active:library && !monitor,action:()=>{if(monitor) onMonitor(initial.id,false);setLibrary(!library);}},
           {label:'Prompts',icon:'book',action:()=>setPromptDialog({})},
+          {label:'Knowledge',icon:'layers',action:()=>setKnowledgeOpen(true)},
           {label:'Models',icon:'model',accessible:'Providers',action:()=>setSettings(true)},
           {label:'History',icon:'history',active:historyOpen,action:()=>setHistoryOpen(v=>!v)},
           {label:'Operator',icon:'panel',accessible:'Toggle operator dock',active:dock.open,pending:!!pending,action:()=>onDock(initial.id,{open:!dock.open,maximized:false})}
@@ -1101,6 +1104,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
         <div className="inspector-content">{tab==='Circuit' ? <div>
           <button onClick={()=>void preview()}>Preview circuit</button>
           {plan && <>{(contentDirty || planRevision!==record.revision) && <p>Preview is out of date.</p>}<p>Maximum {plan.calls} model calls</p>{plan.destinations.map(p=><div key={p.id}>{p.model} · {p.endpoint}</div>)}
+            {plan.knowledge?.map((k,i)=><p key={i}>{k.label} · r{k.revision} · {k.sensitivity}</p>)}
             {plan.derived && <p>Model output may be forwarded to another model.</p>}
             {plan.sources.map(s=><details key={s.nodeId}><summary>{s.nodeId}</summary><pre>{s.text}</pre></details>)}</>}
         </div> : !selectedNode ? <div>
@@ -1135,6 +1139,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
         update={update} selectProvider={selectProvider} exposeParameters={exposeParameters} respond={respond} pending={pending} readOnly={monitor}
         onClose={()=>setFocusId(undefined)} start={scope=>{setFocusId(undefined);void start(scope);}}
         canRun={!busy && !activeRun && !probing && !dependsOnLoop(graph,n.id)} loopRestricted={dependsOnLoop(graph,n.id)}/> : null;})()}
+    {knowledgeOpen && <KnowledgeWorkspace onClose={()=>{setKnowledgeOpen(false);window.dispatchEvent(new Event('knowledge-changed'));}}/>}
     {promptDialog && <PromptLibraryDialog initial={promptDialog.nodeId ? String(graph.nodes.find(n=>n.id===promptDialog.nodeId)?.config.text ?? '') : undefined}
       onClose={()=>setPromptDialog(undefined)} onLoad={promptDialog.nodeId ? text=>{update(promptDialog.nodeId!,{text});setPromptDialog(undefined);} : undefined}/>}
     {settings && <ProvidersDialog providers={providers} onClose={()=>setSettings(false)} onChange={loadProviders} />}

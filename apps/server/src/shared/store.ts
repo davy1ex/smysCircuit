@@ -60,6 +60,12 @@ export class Store {
           ALTER TABLE providers ADD COLUMN runtime_limits TEXT;
           INSERT INTO migrations VALUES (6);`));
       }
+      if (!this.db.prepare('SELECT version FROM migrations WHERE version=8').get()) {
+        this.transaction(()=>this.db.exec(`
+          CREATE TABLE IF NOT EXISTS human_profiles (id TEXT PRIMARY KEY, revision INTEGER NOT NULL, body TEXT NOT NULL);
+          CREATE TABLE IF NOT EXISTS knowledge_files (id TEXT PRIMARY KEY, revision INTEGER NOT NULL, body TEXT NOT NULL);
+          INSERT INTO migrations VALUES (8);`));
+      }
       if (!this.db.prepare('SELECT version FROM migrations WHERE version=7').get()) {
         this.transaction(()=>this.db.exec(`
           ALTER TABLE providers ADD COLUMN generation_profile TEXT;

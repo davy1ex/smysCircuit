@@ -15,6 +15,7 @@ import type { RuntimeClock } from '../modules/providers/infrastructure/runtime-l
 import { validateGraph, migrateWorkflow } from '../modules/workflows/domain/graph.ts';
 import { Engine } from '../modules/execution/application/engine.ts';
 import { SqliteRunRepository } from '../modules/execution/infrastructure/sqlite.ts';
+import {KnowledgeLibrary} from '../modules/knowledge/infrastructure/library.ts';
 import { PromptLibrary } from '../modules/prompts/infrastructure/library.ts';
 
 export function createApp(options: { directory: string; devOrigin?: string; webRoot?: string; registry?: RegistryPort; providerTimeoutMs?:number; providerClock?:RuntimeClock }) {
@@ -23,6 +24,7 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   let providers: Providers;
   try { providers=new Providers(store,options.providerTimeoutMs,options.providerClock); } catch (e) { store.close(); throw e; }
   const runRepository = new SqliteRunRepository(store);
+  const knowledge = new KnowledgeLibrary(store);
   const engine = new Engine(runRepository,registry,providers);
   const prompts = new PromptLibrary(store);
   const app = Fastify({ logger: false, bodyLimit: 1048576 });
@@ -156,6 +158,31 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     return workflow(id);
   });
   app.get('/api/providers', async () => providers.list());
+  app.get('/api/knowledge/profiles',async()=>knowledge.profiles());
+  app.post('/api/knowledge/profiles',async(req,reply)=>{
+    const {name}=z.object({name:z.string().min(1).max(160)}).strict().parse(req.body);
+    return reply.code(201).send(knowledge.createProfile(name));
+  });
+  app.put('/api/knowledge/profiles/:id',async req=>{
+    const {revision,profile}=z.object({revision:z.number().int().positive(),profile:z.unknown()}).strict().parse(req.body);
+    return knowledge.updateProfile(params.parse(req.params).id,revision,profile);
+  });
+  app.delete('/api/knowledge/profiles/:id',async req=>{
+    const {revision}=z.object({revision:z.number().int().positive()}).strict().parse(req.body);
+    knowledge.deleteProfile(params.parse(req.params).id,revision);return {ok:true};
+  });
+  app.get('/api/knowledge/profiles/:id/export',async req=>knowledge.exportProfile(params.parse(req.params).id));
+  app.post('/api/knowledge/import',async(req,reply)=>reply.code(201).send(knowledge.importProfile(req.body)));
+  app.get('/api/knowledge/files',async()=>knowledge.files());
+  app.post('/api/knowledge/files',async(req,reply)=>reply.code(201).send(knowledge.saveFile(req.body)));
+  app.put('/api/knowledge/files/:id',async req=>{
+    const {revision,file}=z.object({revision:z.number().int().positive(),file:z.unknown()}).strict().parse(req.body);
+    return knowledge.saveFile(file,params.parse(req.params).id,revision);
+  });
+  app.delete('/api/knowledge/files/:id',async req=>{
+    const {revision}=z.object({revision:z.number().int().positive()}).strict().parse(req.body);
+    knowledge.deleteFile(params.parse(req.params).id,revision);return {ok:true};
+  });
   app.get('/api/prompts', async () => prompts.list());
   app.post('/api/prompts', async (req,reply) => reply.code(201).send(prompts.save(req.body)));
   app.put('/api/prompts/:id', async req => prompts.save(req.body,params.parse(req.params).id));

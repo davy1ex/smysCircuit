@@ -1,3 +1,4 @@
+import {KnowledgeWorkspace} from '../../features/knowledge/index.tsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
 import type { ActiveRun, Provider, Run, Workflow, WorkflowRecord } from '@circuits/contracts';
@@ -84,7 +85,7 @@ export function Workspace() {
   const [strip,setStrip]=useState<HTMLDivElement|null>(null);
   const [overflow,setOverflow]=useState(false);
   const [tabMenu,setTabMenu]=useState(false);
-  const [emptyDialog,setEmptyDialog]=useState<'providers'|'prompts'>();
+  const [emptyDialog,setEmptyDialog]=useState<'providers'|'prompts'|'knowledge'>();
   const [providers,setProviders]=useState<Provider[]>([]);
   const loadProviders=useCallback(async()=>setProviders(await api<Provider[]>('/providers')),[]);
   const runGeneration=useRef(0);
@@ -243,6 +244,7 @@ export function Workspace() {
           {label:'Workflows',icon:'folder',action:()=>setLibrary(v=>!v)},
           {label:'Nodes',icon:'cube',accessible:'Components',disabled:true,action:()=>{}},
           {label:'Prompts',icon:'book',action:()=>setEmptyDialog('prompts')},
+          {label:'Knowledge',icon:'layers',action:()=>setEmptyDialog('knowledge')},
           {label:'Models',icon:'model',accessible:'Providers',action:()=>{void loadProviders().then(()=>setEmptyDialog('providers')).catch(e=>setNotice(message(e)));}},
           {label:'History',icon:'history',disabled:true,action:()=>{}},
           {label:'Operator',icon:'panel',accessible:'Toggle operator dock',disabled:true,action:()=>{}}
@@ -250,6 +252,7 @@ export function Workspace() {
         <div className="empty-workspace"><p>No workflows open.</p><button onClick={()=>setLibrary(true)}>Open workflow library</button><button onClick={openNew}>New circuit</button></div>
       </div>
     </div>}
+    {emptyDialog==='knowledge' && <KnowledgeWorkspace onClose={()=>setEmptyDialog(undefined)}/> }
     {emptyDialog==='prompts' && <PromptLibraryDialog onClose={()=>setEmptyDialog(undefined)}/>}
     {emptyDialog==='providers' && <ProvidersDialog providers={providers} onClose={()=>setEmptyDialog(undefined)}
       onChange={async()=>{await loadProviders();}}/>}
