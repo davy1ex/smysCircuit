@@ -2,7 +2,7 @@ import { NodeResizer, useViewport } from '@xyflow/react';
 import type { Node, NodeProps } from '@xyflow/react';
 import type { GroupFrame, NodeStatus } from '@circuits/contracts';
 
-export type FrameFlowNode=Node<{frame:GroupFrame;summary:{status:NodeStatus|'idle';completed:number;total:number;active?:string};
+export type FrameFlowNode=Node<{frame:GroupFrame;readOnly?:boolean;summary:{status:NodeStatus|'idle';completed:number;total:number;active?:string};
   resize:(id:string,position:{x:number;y:number},size:{width:number;height:number})=>void},'frame'>;
 export function FrameCard({data,selected}:NodeProps<FrameFlowNode>) {
   const {frame,summary,resize}=data;
@@ -10,7 +10,7 @@ export function FrameCard({data,selected}:NodeProps<FrameFlowNode>) {
   return <div className={'group-frame '+frame.color+' '+summary.status+(selected?' frame-selected':'')}
     style={{'--frame-opacity':frame.opacity,'--group-title-size':Math.min(40,Math.max(20,12/zoom))+'px',
       '--group-status-size':Math.min(32,Math.max(12,10/zoom))+'px'} as React.CSSProperties}>
-    <NodeResizer isVisible={selected} minWidth={160} minHeight={100} maxWidth={20000} maxHeight={20000}
+    <NodeResizer isVisible={selected && !data.readOnly} minWidth={160} minHeight={100} maxWidth={20000} maxHeight={20000}
       onResizeEnd={(_,p)=>resize(frame.id,{x:p.x,y:p.y},{width:p.width,height:p.height})}/>
     <header className="group-header"><strong>{frame.title}</strong>
       {summary.status!=='idle' && <small title={summary.active ? 'Member: '+summary.active : undefined}>

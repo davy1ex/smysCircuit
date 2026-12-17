@@ -7,7 +7,7 @@ import {DocumentsEditor,MessagesEditor} from '../../shared/config-editors/index.
 
 export type DockPreference={open:boolean;width:number;maximized:boolean;mode:'operate'|'results'|'node';followRun?:boolean;resultNodeId?:string};
 type Props={
-  graph:Workflow; catalog:Manifest[]; run?:Run; runs:Run[]; pending?:Interaction; stale:boolean; historical:boolean;
+  readOnly?:boolean; graph:Workflow; catalog:Manifest[]; run?:Run; runs:Run[]; pending?:Interaction; stale:boolean; historical:boolean;
   selected?:string; dock:DockPreference; change:(patch:Partial<DockPreference>)=>void;
   update:(id:string,config:Record<string,unknown>)=>void;
   providers:Provider[];bindings:Record<string,string>;selectProvider:(id:string,field:string,providerId:string)=>void;
@@ -46,7 +46,7 @@ function Output({attempt,state,label}:{attempt?:Attempt;state:string;label:strin
   </>;
 }
 
-export function OperatorDock({graph,catalog,run,runs,pending,stale,historical,selected,dock,change,update,respond,locate,evidence,
+export function OperatorDock({readOnly,graph,catalog,run,runs,pending,stale,historical,selected,dock,change,update,respond,locate,evidence,
   selectRun,start,stop,canRun,canStop,probing,providers,bindings,selectProvider}:Props) {
   const tabPrefix=useId();
   const [filter,setFilter]=useState<'all'|'inference'>('all');
@@ -89,7 +89,7 @@ export function OperatorDock({graph,catalog,run,runs,pending,stale,historical,se
         onChange={value=>update(node.id,{[control.field]:value})} rows={5}/>;
     const sensitive=control.editor==='documents' || control.editor==='messages' || field?.overriddenBy==='system' || node.type==='core.prompt';
     return <section className="operator-section" key={node.id+control.id}><h2>{label}</h2>
-      {sensitive ? <details><summary>Show {field?.label ?? label}</summary>{editor}</details> : editor}</section>;
+      {readOnly ? <p>{sensitive ? "Editing available in Editor Mode" : String(node.config[control.field] ?? "")}</p> : sensitive ? <details><summary>Show {field?.label ?? label}</summary>{editor}</details> : editor}</section>;
   }
   const finals=entries.filter(e=>e.control.kind==='result' && !graph.edges.some(edge=>edge.enabled && edge.source===e.node.id));
   function finalResult(entry:typeof entries[number]) {
@@ -183,7 +183,7 @@ export function OperatorDock({graph,catalog,run,runs,pending,stale,historical,se
         <div className="operator-row"><h2>{focus.label}</h2><button onClick={()=>locate(focus.id)}>Locate on canvas</button></div>
         <section className="operator-section"><h2>Output</h2><Output attempt={focusAttempt} state={state} label={focus.label}/></section>
         <section className="operator-section"><h2>Configuration · current workflow</h2>
-          {focusManifest.fields.map(f=>configField(focus,focusManifest,f))}
+          {readOnly ? <p>Configuration is read-only in Monitor Mode.</p> : focusManifest.fields.map(f=>configField(focus,focusManifest,f))}
           {!focusManifest.fields.length && <p>No editable fields.</p>}</section>
         <section className="operator-section"><h2>Recorded inputs</h2>
           {focusAttempt ? <Values values={focusAttempt.inputs} state={state} label={focus.label+' input'}/> : <p>No recorded inputs.</p>}</section>

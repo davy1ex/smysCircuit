@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useEffect, useRef } from 'react';
 import { Handle, Position, NodeResizer } from '@xyflow/react';
 import type { NodeProps, Node } from '@xyflow/react';
 import type { Attempt, CircuitNode, Manifest, NodeStatus, Provider, HumanAction, Interaction } from '@circuits/contracts';
@@ -8,7 +8,7 @@ import { Markdown, MarkdownViewer, downloadText } from '../../entities/markdown/
 import {TextAreaField} from '../../shared/text-editor/index.tsx';
 import {MessagesEditor,DocumentsEditor} from '../../shared/config-editors/index.tsx';
 
-export type CircuitFlowNode = Node<{node:CircuitNode; manifest:Manifest; attempt?:Attempt; preview?:string; connected?:Record<string,string>; pinned?:boolean; earlier?:boolean; executionStatus?:NodeStatus; stale?:boolean; canRespond?:boolean}, 'circuit'>;
+export type CircuitFlowNode = Node<{node:CircuitNode; manifest:Manifest; attempt?:Attempt; preview?:string; connected?:Record<string,string>; pinned?:boolean; earlier?:boolean; executionStatus?:NodeStatus; stale?:boolean; canRespond?:boolean; readOnly?:boolean}, 'circuit'>;
 export const NodeControls = createContext<{
   update:(id:string, config:Record<string,unknown>)=>void; resize:(id:string,size:{width:number;height:number})=>void;
   inspect:(id:string)=>void; providers:Provider[]; bindings:Record<string,string>;
@@ -43,7 +43,7 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
   const providerField=manifest.fields.find(f=>f.kind==='provider' && !f.overriddenBy);
   const provider=providerField ? providers.find(p=>p.id===bindings[String(config[providerField.key] ?? '')]) : undefined;
   const monitor=attempt?.partial ?? outputText ?? (output!==undefined ? JSON.stringify(output,null,2) : undefined);
-  return <><NodeResizer isVisible={selected} minWidth={230} minHeight={150} maxWidth={1000} maxHeight={1000}
+  return <><NodeResizer isVisible={selected && !data.readOnly} minWidth={230} minHeight={150} maxWidth={1000} maxHeight={1000}
     onResizeEnd={(_,p)=>resize(node.id,{width:p.width,height:p.height})} />
     <article data-category={manifest.category.toLowerCase()} className={['circuit-card',accent,status,selected?'selected':'',node.size?'sized-node':''].join(' ')}>
       <header className="node-header">
@@ -55,19 +55,25 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
         <div className="port-column">
           {manifest.inputs.map(p=><div className="port-row input-port" key={p.id}>
             <Handle type="target" position={Position.Left} id={p.id} className={'type-'+p.type}/>
-            <button className="port-button nodrag" title={p.type} aria-label={'Connect input '+node.label+' '+p.id} onClick={()=>portAction(node.id,p.id,'input')}>{p.id}</button>
+            <button disabled={data.readOnly} className="port-button nodrag" title={p.type} aria-label={'Connect input '+node.label+' '+p.id} onClick={()=>portAction(node.id,p.id,'input')}>{p.id}</button>
             {p.id!==p.type && <small>{p.type}</small>}
           </div>)}
         </div>
         <div className="port-column outgoing">
           {manifest.outputs.map(p=><div className="port-row output-port" key={p.id}>
             {p.id!==p.type && <small>{p.type}</small>}
-            <button className="port-button nodrag" title={p.type} aria-label={'Connect output '+node.label+' '+p.id} onClick={()=>portAction(node.id,p.id,'output')}>{p.id}</button>
+            <button disabled={data.readOnly} className="port-button nodrag" title={p.type} aria-label={'Connect output '+node.label+' '+p.id} onClick={()=>portAction(node.id,p.id,'output')}>{p.id}</button>
             <Handle type="source" position={Position.Right} id={p.id} className={'type-'+p.type}/>
           </div>)}
         </div>
       </div>}
-      <div className="node-fields nodrag nowheel">
+      {data.readOnly ? <div className="monitor-node-body">
+        {status==='running' && attempt?.partial!==undefined && <StreamingPreview text={attempt.partial}/>}
+        {status==='waiting_for_human' && <p>Waiting for human input</p>}
+        {attempt?.error && <p className="status-error">{attempt.error}</p>}
+        {data.canRespond && attempt?.interaction && <HumanInteraction key={attempt.interaction.id} interaction={attempt.interaction} onAction={a=>respond(attempt.interaction!,a)}/>}
+        {isViewer && outputText!==undefined && <><small>Committed report</small><MarkdownViewer expanded text={outputText} label={node.label} state="Committed artifact"/></>}
+      </div> : <div className="node-fields nodrag nowheel">
         {earlier && <div className="partial-label">Earlier run · not executed in this scope</div>}
         {stale && <div className="stale-label">Earlier workflow revision</div>}
         {status==='running' && attempt?.partial && <div className="live-output">
@@ -127,8 +133,8 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
           <summary>Output{attempt?.partial ? ' · partial' : status==='running' ? ' · live' : ''}</summary>
           {monitor!==undefined ? <div className="monitor-text"><pre>{monitor}</pre></div> : <div className="viewer-placeholder">No output yet</div>}
         </details>}
-      </div>
-      {attempt && <details className="status-disclosure nodrag nowheel">
+      </div>}
+      {!data.readOnly && attempt && <details className="status-disclosure nodrag nowheel">
         <summary><span className="status-label">{status}</span></summary>
         <div className="status-details">
           <div><span>Elapsed</span><code>{elapsed ?? '—'}</code></div>
@@ -140,4 +146,11 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
       </details>}
     </article>
   </>;
+}
+
+function StreamingPreview({text}:{text:string}) {
+  const ref=useRef<HTMLPreElement>(null);
+  useEffect(()=>{if(ref.current) ref.current.scrollTop=ref.current.scrollHeight;},[text]);
+  return <div className="monitor-stream"><small>Streaming · uncommitted</small>
+    <pre ref={ref}>{text.slice(-1200)}</pre></div>;
 }
