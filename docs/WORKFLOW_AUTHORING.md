@@ -130,3 +130,7 @@ Use portable node labels for meaningful titles. Focus edits the same revisioned 
 ## Programmable settings
 
 Connect Number to an exposed Sampling Settings field, then connect its sampling output to LLM Inference. Use Node Focus to expose or restore fields. Disabled wires use local values on the next run. See [Temperature Bench](../examples/workflows/11-temperature-bench.json) and [Inference configuration](INFERENCE_CONFIGURATION.md).
+
+## Conditional and feedback workflows
+
+Use Conditional Route and Branch Merge for mutually exclusive paths. Select Loop State and its dependent body nodes, then choose Create feedback scope from Node actions. Specify the state output, Boolean completion output and finite iteration limit. Connect initial state from outside the scope. Use Workflow actions to edit budgets. See [Conditional execution](CONDITIONAL_EXECUTION.md) for valid boundaries and examples.

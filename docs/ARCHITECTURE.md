@@ -130,3 +130,7 @@ Node Focus and comparison are frontend views over the mounted editor, existing a
 ## C003.9 generation configuration
 
 The shared type registry and component registry remain authoritative. Optional parameter ports are resolved from manifest declarations and node exposure. The provider adapter maps validated generation fields to the selected API dialect. The engine records resolution with the attempt. See [Inference configuration](INFERENCE_CONFIGURATION.md).
+
+## C003.10 execution scopes
+
+The existing sequential engine schedules disjoint bounded regions as collapsed DAG vertices and executes each body in topological order. Registry-declared routing emits only active outputs. Iteration attempts and artifacts retain separate identities. The same SQLite run body and durable interaction continuation store the iteration state. No additional executor or database table is introduced. See [Conditional execution](CONDITIONAL_EXECUTION.md).

@@ -78,3 +78,7 @@ Visual frames support explicit membership, movement, resizing, fit, clipboard re
 ## C003.9
 
 Typed primitives, provider-aware settings, optional parameter ports and Temperature Bench are implemented. Provider compatibility is configured manually. Fixture requests verify transmitted fields. Live model behavior remains unverified. See [Inference configuration](INFERENCE_CONFIGURATION.md).
+
+## C003.10
+
+Structured inference, typed logic, Boolean routing, branch merge, bounded feedback, durable repeated human interaction and iteration history are implemented. Brain Gym v2 is the editable acceptance example. Nested loops, arbitrary cycles and external tools remain outside scope.

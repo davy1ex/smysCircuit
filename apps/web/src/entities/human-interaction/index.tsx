@@ -8,7 +8,7 @@ export function HumanDraftProvider({children}:{children:React.ReactNode}) {
   const [values,setValues]=useState<Record<string,string>>({});
   return <Drafts.Provider value={{values,set:(id,value)=>setValues(old=>({...old,[id]:value}))}}>{children}</Drafts.Provider>;
 }
-export function HumanInteraction({interaction,onAction,renderOriginal,focused=false,inline=false}:{interaction:Interaction;onAction:(a:HumanAction)=>Promise<void>;renderOriginal?:(text:string)=>React.ReactNode;focused?:boolean;inline?:boolean}) {
+export function HumanInteraction({interaction,history=[],onAction,renderOriginal,focused=false,inline=false}:{interaction:Interaction;history?:Interaction[];onAction:(a:HumanAction)=>Promise<void>;renderOriginal?:(text:string)=>React.ReactNode;focused?:boolean;inline?:boolean}) {
   const {request}=interaction;
   const original=typeof request.value.value==='string' ? request.value.value : JSON.stringify(request.value.value,null,2);
   const drafts=useContext(Drafts);
@@ -31,7 +31,7 @@ export function HumanInteraction({interaction,onAction,renderOriginal,focused=fa
   }
   return <section className={'human-interaction nodrag nowheel'+(focused?' human-focused':'')} aria-label="Human interaction">
     <strong>{request.mode==='response'?'HUMAN RESPONSE':'HUMAN INTERLOCK'}</strong>
-    <small>{request.mode==='response'?'WAITING FOR ANSWER':'WAITING FOR OPERATOR'} · {Math.floor(seconds/60)}:{String(seconds%60).padStart(2,'0')}</small>
+    <small>{interaction.iteration?'Attempt '+interaction.iteration+' · ':''}{request.mode==='response'?'WAITING FOR ANSWER':'WAITING FOR OPERATOR'} · {Math.floor(seconds/60)}:{String(seconds%60).padStart(2,'0')}</small>
     {focused && <small>Requested {new Date(interaction.at).toLocaleString()}</small>}
     {focused ? <div className="human-original"><h3>{request.mode==='response'?'Question':'Original proposal'}</h3><Markdown text={original}/></div> :
       renderOriginal ? <div className="field-stack"><span>{request.mode==='response'?'Question':'Original proposal'}</span>
@@ -49,6 +49,11 @@ export function HumanInteraction({interaction,onAction,renderOriginal,focused=fa
       {focused || inline ? <textarea aria-label={request.mode==='response'?'Your answer':'Edited task'} value={value} maxLength={200000} onChange={e=>setValue(e.target.value)}/> :
         <TextAreaField label={request.mode==='response'?'Your answer':'Edited task'} value={value} onChange={setValue}/>}
     </div>}
+    {!!history.length && <details><summary>Previous answers ({history.length})</summary>
+      {history.map(i=><section key={i.id}><strong>Attempt {i.iteration}</strong>
+        <p>Question</p><pre>{String(i.request.value.value)}</pre>
+        <p>Answer</p><pre>{i.action && 'value' in i.action?i.action.value:'No answer recorded'}</pre></section>)}
+    </details>}
     <div className="human-actions">
       <button disabled={sending} onClick={()=>void send({action:request.mode==='response'?'cancel':'reject'})}>{request.mode==='response'?'Cancel':'Reject'}</button>
       {request.mode!=='response' && <button disabled={sending} onClick={()=>void send({action:'approve'})}>Approve original</button>}

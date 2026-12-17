@@ -452,3 +452,16 @@ Verification on macOS with Node 24.24.0
 The initial full browser run exposed a provider dialog selector collision. The dialog class was corrected. A later slider refinement preserves manually entered values between steps and supports keyboard stepping. A targeted capture run passed the bench and layout tests but encountered a Chromium context startup timeout. An intervening full run hit the same startup timeout and was stopped. The final full run passed all 70 tests without retries.
 
 [Request evidence](images/c0039-request-evidence.json) contains actual loopback fixture request bodies. The [bench](images/c0039-bench.png), [Number](images/c0039-number.png), [Sampling Settings](images/c0039-sampling.png), [inference configuration](images/c0039-inference.png) and [comparison](images/c0039-comparison.png) captures were visually inspected. The fixture returns identical text across branches and provides no evidence of model behavior. Live inference, physical trackpad testing and owner acceptance remain pending.
+
+## C003.10 — Conditional execution and bounded feedback
+
+**IMPLEMENTED / OWNER REVIEW PENDING.** Node 24.24.0 on macOS. No live inference or provider probe was performed.
+
+| Command | Actual result |
+|---|---|
+| `npm ci --offline` | PASS, zero vulnerabilities. npm warned about esbuild and fsevents install scripts. |
+| `npm run check` | PASS, lint, typecheck and 81 deterministic tests. |
+| `npm run build` | PASS, existing Vite chunk-size warning. |
+| `npm run test:e2e -- --max-failures=5` | PASS, 74 passed and 1 recording-only test skipped. |
+
+The first full browser run exposed a library selector ambiguity and a result-key compatibility issue. Both were corrected and the affected browser tests passed. [Brain Gym evidence](images/c00310/evidence.json) and [restart evidence](images/c00310/restart-evidence.json) use a deterministic loopback provider. See [acceptance](ACCEPTANCE.md#c00310-owner-review) for live review and physical trackpad checks.

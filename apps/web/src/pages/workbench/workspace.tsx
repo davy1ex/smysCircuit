@@ -39,7 +39,7 @@ const examples=[
   ['internet-argument-machine','Internet Argument Machine'],
   ['broken-telephone','Broken Telephone'],
   ['human-interlock',"I Didn't Ask You To"],
-  ['brain-gym','Brain Gym'],
+  ['brain-gym','Brain Gym'], ['brain-gym-v2','Brain Gym v2 — Adaptive Training'],
   ['temperature-bench','Temperature Bench'],
   ['intellectual-department','Intellectual Department'],
   ['genesis-machine','Genesis Machine — The Future of Intelligence']
@@ -193,7 +193,7 @@ export function Workspace() {
     } catch(e) {setNotice(message(e));} finally {setWorking(false);}
   }
   const tabBar=<div className="workspace-tabs">
-    <span className="shell-brand"><span className="brand-icon" aria-hidden="true"><Icon name="scope" size={24}/></span><strong>SMYS Circuits</strong></span>
+    <span className="shell-brand"><span className="brand-icon" aria-hidden="true"><img src="/brand/mark.svg" alt=""/></span><strong>SMYS Circuits</strong></span>
     <button className="new-circuit" onClick={openNew} title="New circuit"><Icon name="plus" size={15}/> New</button>
     <div ref={setStrip} className="workspace-tab-strip" role="tablist" aria-label="Open workflows">
       {tabs.map(id=>{

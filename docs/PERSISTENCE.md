@@ -101,3 +101,7 @@ Migration 4 adds the interactions table and a unique pending-request index per r
 ## C003.5.3 provider limits
 
 Migration 6 adds nullable providers.runtime_limits as JSON. Existing rows retain their identity and revision and resolve to 60 seconds total, 60 seconds inactivity and no explicit token limit. Saving a profile writes validated limits and advances its revision. An older client that omits limits on update preserves them. Existing run history remains unchanged. A pre-migration waiting snapshot uses legacy defaults when delivered. Limits and local provider records remain outside portable workflow definitions.
+
+## C003.10
+
+Loop progress, invocation identities and active elapsed time are stored in the existing run JSON. Artifacts retain UUIDs and iteration provenance. Pending interaction continuation stores the body position and resumes the frozen snapshot. Existing SQLite tables and historical rows remain compatible. See [Conditional execution](CONDITIONAL_EXECUTION.md).

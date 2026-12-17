@@ -52,3 +52,7 @@ Number and Boolean edit typed values. Sampling and Inference Settings use the sa
 ## Desktop shell integration
 
 The Node Library and contextual Actions menu use the same editor state as Node Focus. Direct expansion controls remain on component cards. Library details and previews never create executable nodes. Use the canvas presentation selector to switch Graph and Monitor while retaining selection and viewport.
+
+## Iteration history
+
+Node Focus offers an Iteration history selector for repeated invocations. Each entry reads the committed artifacts and recorded inputs of that invocation. Results and Compare results use the same stored evidence. Loop-dependent nodes require a complete workflow run for execution.

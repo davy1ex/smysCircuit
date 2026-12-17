@@ -27,3 +27,31 @@ Workflow actions exposes maximum model calls (default 20, range 1–20) and acti
 ## Authoring limits
 
 Use Structured Value for initial state, Loop State for the index and carried value, and Field Extractor for typed fields. Connect the updated structured value and Boolean decision within the scope. Do not draw an ordinary feedback wire. Group Frames remain presentation-only. Partial clipboard selection expands to include the entire loop. Imported definitions are validated before execution.
+
+## Schema example
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "correct": {"type": "boolean"},
+    "feedback": {"type": "string"}
+  },
+  "required": ["correct", "feedback"],
+  "additionalProperties": false
+}
+```
+
+Native mode requires an object root and all properties required. The OpenAI dialect sends a JSON schema response format. Generic, LM Studio and vLLM dialects use local instruction mode in this implementation. Provider and model support must be verified by the operator.
+
+The Brain Gym numeric check accepts a leading signed decimal or an expression beginning with x = followed by a number. The model separately evaluates the reasoning. Update the expected number and topic together when editing the example. For conceptual exercises, replace the numeric check with an appropriate explicit criterion.
+
+Loop scopes are independent from visual Group Frames. The example uses a structured evaluator result as the next state and the conjunction of the evaluator and numeric check as its stop condition. The final route uses that same conjunction.
+
+## Valid and invalid connections
+
+A valid branch connects a Boolean and a text value to Conditional Route, then connects each output to its own consumer. Connect the two consumer outputs to Branch Merge. The selected consumer runs and the other becomes inactive. The merge receives one value.
+
+A valid feedback scope connects an initial Structured Value outside the scope to Loop State. Inside the scope, use Field Extractor and Boolean Logic to compute the stop condition, and connect an updated structured value to the scope's state source. Declare a finite iteration limit and connect downstream consumers to the scope's results.
+
+An ordinary edge from a downstream node back to Loop State is invalid. The state return is declared in scope settings. A path that exits and re-enters the scope, overlapping scopes, and a missing Boolean condition are also invalid. Connecting two simultaneously active values to Branch Merge fails at execution.

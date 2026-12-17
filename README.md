@@ -1,6 +1,6 @@
 # SMYS Circuits
 
-SMYS Circuits is a local visual workspace for wiring, running and inspecting explicit LLM workflows. It supports typed connections, ordered context, reusable prompts, scoped execution, pins, streaming inspection, visual Group Frames and portable definitions. Ten editable examples cover inference, explicit inputs, controlled comparisons, human interaction and Intellectual Department. Context Laboratory is available under Diagnostics. Copium Detector remains planned.
+SMYS Circuits is a local visual workspace for wiring, running and inspecting explicit LLM workflows. It supports typed connections, ordered context, reusable prompts, scoped execution, pins, streaming inspection, visual Group Frames and portable definitions. Editable examples cover inference, explicit inputs, controlled comparisons, human interaction and Intellectual Department. Context Laboratory is available under Diagnostics. Copium Detector remains planned.
 
 ## Launch
 
@@ -74,3 +74,7 @@ Use Temperature Bench from New to explore typed generation settings. See [Infere
 ## Node Library
 
 Open Nodes on the navigation rail to browse registry-derived previews or a compact list. Search by description, tag or port type, bookmark components, inspect their details, and click or drag to add them. Drag a connection into empty canvas to discover compatible components. See the [operator guide](docs/OPERATOR_GUIDE.md#desktop-shell-and-node-library) and [component contract](docs/COMPONENT_CONTRACT.md#component-metadata-and-discovery).
+
+## Conditional execution
+
+Use Conditional Route, Branch Merge and bounded Feedback Scopes for explicit branching and repetition. Brain Gym v2 demonstrates durable retries and iteration history. See [Conditional execution](docs/CONDITIONAL_EXECUTION.md) and [workflow demos](docs/WORKFLOW_DEMOS.md).

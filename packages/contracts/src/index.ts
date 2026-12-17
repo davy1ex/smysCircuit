@@ -137,3 +137,10 @@ export function manifestForNode(manifest:Manifest,node:Pick<CircuitNode,'exposed
   const exposed=new Set(node.exposedInputs ?? []);
   return {...manifest,inputs:[...manifest.inputs,...(manifest.parameterPorts ?? []).filter(p=>exposed.has(p.id)).map(p=>({id:p.id,type:p.type}))]};
 }
+
+export function dependsOnLoop(graph:Workflow,id:string,seen=new Set<string>()):boolean {
+  if(seen.has(id)) return false;
+  seen.add(id);
+  return !!graph.loops?.some(l=>l.members.includes(id)) ||
+    graph.edges.some(e=>e.enabled && e.target===id && dependsOnLoop(graph,e.source,seen));
+}

@@ -28,3 +28,7 @@ A Group Frame has an ID, title, optional description, position, size, palette co
 ## Generation evidence
 
 An attempt may retain a generation resolution with requested and effective values, field sources, API fields and warnings. Provider metadata and actual request bodies are captured independently. Historical attempts without generation evidence remain readable.
+
+## C003.10 invocation identity
+
+A run may contain multiple attempts for the same node. Each new attempt has its own ID and optional loop ID and iteration. Artifact provenance includes the attempt identity. Human interactions reference the exact attempt. Optional workflow loop scopes and budgets are portable definition data.

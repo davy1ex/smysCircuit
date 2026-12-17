@@ -58,3 +58,7 @@ Open Temperature Bench, select the shared provider and fit the canvas. Record th
 Use Hello Intelligence for the normal editor and Node Focus. Use Intellectual Department for the grouped circuit and active frame view. Use Genesis Machine for Monitor Mode, Brain Gym for human waiting, and Temperature Bench for typed settings. Capture actual execution only with a deterministic local fixture or an owner-authorized provider. Live inference and probes require separate approval.
 
 The [shell captures](images/shell/) include the baseline, desktop sizes, library, grouped canvas, active fixture execution, Monitor Mode and Node Focus. Refresh the recording views with `CAPTURE_SMYS_SHELL=1 npm run test:e2e -- tests/e2e/branding-shell.spec.ts tests/e2e/genesis-monitor.spec.ts` after building. Captures use local fixture responses and show fixture workflow names where applicable.
+
+## C003.10 recording
+
+Open Brain Gym v2, focus the feedback scope and run with an owner-approved provider. Record answer 9, the hint and answer 5 with reasoning. Show the final outcome and evaluator iteration history. Capture a separate five-incorrect-answer run for the limit outcome. Live calls require explicit owner approval.

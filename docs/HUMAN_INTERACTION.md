@@ -32,3 +32,7 @@ flowchart TD
 A restart during active work interrupts the run without retrying it. An external provider may have received a request before the process stopped. Exactly-once external execution is not guaranteed. A crash after accepting an action and before continuation starts is treated as an interrupted active run. Historical approvals never authorize new work. Node-only and replay operations targeting an interlock or its descendants are rejected. Pins beyond an interlock cannot bypass it. Run Upstream or a full run requests a new decision.
 
 Local execution records contain plaintext human responses, like other artifact values. Portable definitions exclude run history and decisions. Human approval controls workflow execution only. Provider trust and private-transfer authorization remain separate.
+
+## Repeated interaction
+
+Each loop iteration creates a fresh interaction ID tied to its invocation. A previous action cannot resolve a later request. The pending interaction and continuation survive restart. Previous questions and answers remain available in the human view and Node Focus. No human action is submitted automatically.

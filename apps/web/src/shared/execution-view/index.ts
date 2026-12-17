@@ -7,6 +7,7 @@ export type ExecutionView = {
   lastSeq:number;
   nodes:Record<string,NodeStatus>;
   deliveries:Record<string,Delivery>;
+  attempts?:Record<string,string>;
 };
 export const deliveryKey=(source:string,port:string,target:string,input:string)=>
   JSON.stringify([source,port,target,input]);
@@ -29,6 +30,16 @@ export function applyExecutionEvent(view:ExecutionView,runId:string,event:RunEve
   let next={...view,lastSeq:event.seq};
   if(!view.live) return next;
   const id=event.nodeId;
+  if(id && typeof event.data.attemptId==='string' && view.attempts?.[id] &&
+    view.attempts[id]!==event.data.attemptId && event.type!=='node.started') return next;
+  if(event.type==='node.started' && id && typeof event.data.attemptId==='string')
+    next={...next,attempts:{...view.attempts,[id]:event.data.attemptId}};
+  if(event.type==='loop.iteration') {
+    const members=Array.isArray(event.data.members)?event.data.members.filter((v):v is string=>typeof v==='string'):[];
+    const nodes={...view.nodes}, attempts={...view.attempts};
+    for(const member of members) {nodes[member]='queued';delete attempts[member];}
+    next={...next,nodes,attempts,deliveries:{}};
+  }
   if(event.type==='node.started' && id && (!view.nodes[id] || !terminal(view.nodes[id]!) || typeof event.data.iteration==='number'))
     next={...next,nodes:{...view.nodes,[id]:'running'}};
   if(event.type==='node.terminal' && id) {
@@ -37,7 +48,6 @@ export function applyExecutionEvent(view:ExecutionView,runId:string,event:RunEve
   }
   if(event.type==='human.requested' && id) next={...next,nodes:{...view.nodes,[id]:'waiting_for_human'}};
   if(event.type==='node.reused' && id) next={...next,nodes:{...view.nodes,[id]:'skipped'}};
-  if(event.type==='loop.iteration') next={...next,deliveries:{}};
   if(event.type==='inputs.resolved' && id && !terminal(view.nodes[id] ?? 'queued')) {
     const inputs=event.data.inputs as Record<string,ArtifactValue[]>|undefined;
     const deliveries={...view.deliveries};

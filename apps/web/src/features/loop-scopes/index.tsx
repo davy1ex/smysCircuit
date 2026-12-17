@@ -4,13 +4,14 @@ import {BOOLEAN,STRUCTURED,DEFAULT_BUDGET} from '@circuits/contracts';
 import type {LoopScope,Manifest,Workflow} from '@circuits/contracts';
 import {SurfaceDialog} from '../../shared/text-editor/index.tsx';
 
-export type LoopFlowNode=Node<{loop:LoopScope;feedbackPath?:string;progress?:{iteration:number;reason?:string};edit:()=>void;readOnly:boolean},'loop'>;
+export type LoopFlowNode=Node<{loop:LoopScope;feedbackPath?:string;progress?:{iteration:number;reason?:string};edit:()=>void;focus:()=>void;readOnly:boolean},'loop'>;
 export function LoopFrame({data}:NodeProps<LoopFlowNode>) {
   return <div className="loop-frame">
     {data.feedbackPath && <svg className="feedback-path" width="100%" height="100%"><path d={data.feedbackPath}/></svg>}
     <header className="loop-frame-header">
     <strong>{data.loop.label}</strong><span>{data.progress?data.progress.iteration+' / ': 'Max '}{data.loop.maxIterations}
       {data.progress?.reason?' · '+data.progress.reason.replaceAll('_',' '):''}</span>
+    <button className="nodrag" onClick={e=>{e.stopPropagation();data.focus();}}>Focus scope</button>
     {!data.readOnly && <button className="nodrag" onClick={e=>{e.stopPropagation();data.edit();}}>Settings</button>}
   </header></div>;
 }

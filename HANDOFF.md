@@ -337,3 +337,39 @@ The registered components are Number (`core.number`), Boolean (`core.boolean`), 
 Review the [Number](docs/images/c0039-number.png), [Sampling Settings](docs/images/c0039-sampling.png), [expanded inference settings](docs/images/c0039-inference.png), [Temperature Bench](docs/images/c0039-bench.png) and [historical comparison](docs/images/c0039-comparison.png). The [portable workflow](examples/workflows/11-temperature-bench.json) and [sanitized HTTP evidence](docs/images/c0039-request-evidence.json) show the three configured temperatures. Fixture outputs are identical by design and do not establish model behavior.
 
 The [inference reference](docs/INFERENCE_CONFIGURATION.md) includes manual LM Studio verification. The linked guides cover component development, protocol, API, execution, security, workflow authoring, operator interaction and recording. C003.10 can build on the typed primitives and registry without changing the existing sequential scheduler. Conditional execution and bounded loops require separate approval.
+
+## C003.10 review
+
+Owner acceptance is pending. The checkpoints are `2896603` for structured data and logic, `29f85d0` for conditional execution, and `fb34f48` for bounded feedback. The final Brain Gym checkpoint is the commit containing this handoff. Find its hash with `git log -1 --oneline`.
+
+### Architecture and contracts
+
+The existing sequential registry executor collapses explicit, disjoint loop scopes into the outer dependency graph. Ordinary edges remain acyclic. The scope carries one declared structured state artifact and checks a Boolean condition after each iteration. A true condition wins on the last iteration. A false condition at the limit completes the scope with an iteration-limit outcome. Downstream nodes receive the final committed outputs. Loop nesting and arbitrary cycles are unsupported.
+
+Conditional Route commits only the chosen output. Ordinary nodes with a missing connected input become inactive without running. Branch Merge accepts exactly one available input, becomes inactive with zero and fails with two. Inactive nodes produce no artifacts or side effects.
+
+The new registered components are Structured Inference (`core.structured-llm`), Field Extractor (`core.field-extractor`), Comparator (`core.compare`), Boolean Logic (`core.boolean-logic`), Numeric Answer Check (`core.numeric-answer-check`), text and structured Conditional Route and Branch Merge (`core.route-text`, `core.route-structured`, `core.merge-text`, `core.merge-structured`), Structured Value (`core.structured-value`) and Loop State (`core.loop-state`). The new wire type is `core.structured-json@1.0.0`. Existing number, Boolean and text types remain in use.
+
+Each invocation has an identity, scope and one-based iteration. Committed artifacts retain invocation identity and lineage. Human requests have separate single-use action IDs. SQLite persists the frozen run, pending request and continuation position. Resuming a human wait does not repeat completed calls. Interrupted active computation is not automatically retried. The sequential slot stays occupied while waiting. Loop members and descendants do not support partial runs, replay or pins.
+
+Workflow budgets default to 20 model calls and 300 active seconds. Calls count at dispatch. A further call after the limit stops the run with budget exhaustion. Active time excludes human waits and accumulates across continuations. Provider deadlines remain separate. A technically successful run can report training not passed after five incorrect attempts.
+
+### Brain Gym and evidence
+
+Open **New → Brain Gym v2 — Adaptive Training**. Bind the model to an approved provider on Exercise Generator and Answer Evaluator. Opening and editing make no calls. With owner approval, run once, submit 9, then submit 5 with reasoning. Inspect the hint, the second interaction and final feedback. Open Answer Evaluator in Node Focus and select either attempt using Iteration history. Results remains the navigation surface for other components.
+
+The [portable workflow](examples/workflows/12-brain-gym-v2.json) keeps the original exercise as explicit context. A numeric check and the model's reasoning assessment must both pass. The expected number and topic must be edited together for another exercise. The [second attempt](docs/images/c00310/second-attempt.png) and [evaluator history](docs/images/c00310/iteration-history.png) show the production interface using a deterministic loopback provider.
+
+The [execution evidence](docs/images/c00310/evidence.json) contains the incorrect-answer and retry trace, actual sanitized requests, successful fifth attempt and five-incorrect exhaustion. The [restart evidence](docs/images/c00310/restart-evidence.json) shows the same second interaction restored with two calls already made, then completion with three total calls. Fixture responses establish execution and interface behavior. Model quality remains unverified.
+
+### Verification and review
+
+Use Node 24 on macOS and run `npm ci`, `npm run build` and `npm start`. Open [the workbench](http://127.0.0.1:4317). Follow [C003.10 acceptance](docs/ACCEPTANCE.md#c00310-owner-review) for exhaustion, restart, cancellation, budget and export checks. Obtain owner approval for the destination, model and maximum number of live calls before running. A full Brain Gym attempt needs at most six calls. Verify physical trackpad behavior on the owner's hardware.
+
+[Status](docs/STATUS.md#c00310--conditional-execution-and-bounded-feedback) records automated results. [Conditional execution](docs/CONDITIONAL_EXECUTION.md) is the authoritative reference for schema limits, valid scope construction, branch semantics, budgets and persistence. The component catalog, authoring, protocol, security, operator, monitor, testing and recording guides were updated alongside the implementation.
+
+### Limits and future work
+
+Native structured output is available for the explicit OpenAI dialect. Other configured dialects use local schema instructions and validation. There are no automatic repairs or retries. Numeric answer checking supports a leading number or an x assignment. Reasoning assessment can be wrong. Live provider behavior, visual owner acceptance and physical trackpad interaction remain unverified.
+
+Know Thyself and Deep Query can reuse typed state, conditional paths and durable human interactions. Their data sources, privacy rules and any external capabilities require separate design and approval. No live inference, push, publication or tag was performed. C004 has not started.

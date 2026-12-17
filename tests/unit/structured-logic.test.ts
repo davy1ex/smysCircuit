@@ -37,3 +37,11 @@ test('field extraction, comparison and Boolean operations use typed values',asyn
   assert.equal((await booleanLogic.execute(ctx({operation:'or'},bools))).result?.value,true);
   assert.equal((await booleanLogic.execute(ctx({operation:'not'},bools))).result?.value,true);
 });
+
+test('numeric answer check recognizes explicit leading values and leaves reasoning to the evaluator',async()=>{
+  const {numericAnswerCheck}=await import('@circuits/components');
+  for(const [answer,expected] of [['9',false],['5. Subtract 5',true],['x = 5',true],['Subtract 5 first',false],['5.2',false]] as const) {
+    const result=await numericAnswerCheck.execute(ctx({}, {answer:[{type:'text',value:answer}],expected:[{type:NUMBER,value:5}]}));
+    assert.equal(result.matches?.value,expected);
+  }
+});

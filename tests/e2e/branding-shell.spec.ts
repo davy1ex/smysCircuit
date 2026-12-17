@@ -20,7 +20,7 @@ test('registry library previews, search, details, bookmarks and view preferences
   await library.getByLabel('Search components').fill('sampling-config');
   await expect(library.locator('.library-item')).toHaveCount(2);
   await library.getByLabel('Search components').fill('LLM Inference');
-  const preview=library.locator('.component-preview');
+  const preview=library.locator('.library-card').filter({has:page.getByRole('button',{name:'Details for LLM Inference'})}).locator('.component-preview');
   await expect(preview).toContainText('core.sampling-config@1.0.0');
   await expect(preview).toContainText('Required');
   await expect(preview).toContainText('Optional');

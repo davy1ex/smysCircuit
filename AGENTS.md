@@ -106,3 +106,7 @@ Use the official name SMYS Circuits in user-facing material. Keep internal ident
 ## Component documentation acceptance
 
 Every new component must provide meaningful manifest metadata for its display name, description, category, version, author, searchable tags, usage examples, side effects and limitations. Describe each port and any fallback or configurable exposure. Include a documentation reference where available. Verify discovery, previews, search, registration and compatibility. Legacy definitions remain valid with visibly incomplete documentation until their authors supply it. Follow the [component contract](docs/COMPONENT_CONTRACT.md) and [development guide](docs/COMPONENT_DEVELOPMENT.md).
+
+## C003.10 checkpoint
+
+Conditional routing and bounded feedback use the existing sequential registry executor. Keep loop membership explicit, state typed, iterations finite and human actions single-use. Consult [Conditional execution](docs/CONDITIONAL_EXECUTION.md). Brain Gym v2 uses a numeric check alongside model evaluation. Stop for owner acceptance before C004.

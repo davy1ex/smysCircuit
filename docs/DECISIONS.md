@@ -22,3 +22,7 @@ Product direction grounded in owner discussion; implementation choices below are
 | D015 | Dark neon instrument-bench default theme | Owner visual direction; exact palette and token mapping proposed, subject to manual review. |
 
 Open decisions: final name; actual provider(s)/live budget; profile storage path and file root UX; final keyboard mapping; retention defaults; exact prompt editing experience; whether to prioritize extra role presets vs optional Python/search after core; copyright holder; publication channel and license approval. Resolve when material to active slice, not all before bootstrapping.
+
+## D016 — Structured bounded feedback
+
+C003.10 retains the registry executor and DAG validation. Disjoint loop scopes are collapsed for outer scheduling, with explicit state and Boolean references. Routing commits only the selected branch. Iteration IDs and durable human actions share the existing run repository. The limits and compatibility rules are specified in [Conditional execution](CONDITIONAL_EXECUTION.md).

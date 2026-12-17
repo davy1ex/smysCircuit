@@ -1,6 +1,6 @@
 # Workflow demos
 
-This collection covers the implemented workbench through C003.6. Open a template to create an independent, editable workflow. The portable definitions live in [examples/workflows](../examples/workflows). Context Laboratory is under Diagnostics. Copium Detector is planned material and is unavailable for execution.
+This collection covers the implemented workbench through C003.10. Open a template to create an independent, editable workflow. The portable definitions live in [examples/workflows](../examples/workflows). Context Laboratory is under Diagnostics. Copium Detector is planned material and is unavailable for execution.
 
 ## Launch and configure
 
@@ -170,3 +170,13 @@ Use the existing Hello Intelligence, ChatGPT Disassembled, Controlled Amnesia, I
 [Portable definition](../examples/workflows/11-temperature-bench.json) · [Canvas](images/c0039-bench.png) · [Number](images/c0039-number.png) · [Sampling](images/c0039-sampling.png) · [Inference](images/c0039-inference.png) · [Comparison](images/c0039-comparison.png) · [Fixture requests](images/c0039-request-evidence.json)
 
 Open the example, select the shared provider and explicitly Run after authorization. Three branches use temperatures 0.1, 0.5 and 1.0 with identical task and system instructions. Edit a Number and repeat to inspect historical evidence. Screenshots use identical deterministic fixture responses and establish interface behavior only. See [Inference configuration](INFERENCE_CONFIGURATION.md).
+
+## Brain Gym v2 — Adaptive Training
+
+Open Brain Gym v2 from New and bind the demo-model alias to a configured provider. The default exercise asks for the solution of 3x + 5 = 20 and reasoning. The original exercise is generated once and supplied as explicit context on each evaluation. The answer and attempt index are explicit request input. The evaluator returns structured feedback, assessment and a hint. A deterministic numeric check verifies the leading answer against the editable Expected Answer source. Both checks must pass.
+
+Enter 9, read the hint and submit 5 with reasoning. The loop ends after the correct response. Five incorrect responses produce a completed workflow with a training-not-passed outcome. The expected number and topic should be updated together for another numeric exercise. Reasoning assessment remains model-dependent and can be mistaken.
+
+The portable definition is [12-brain-gym-v2.json](../examples/workflows/12-brain-gym-v2.json). It uses the configured local provider binding and contains no fixture provider or execution history. The original Brain Gym remains available.
+
+[Second attempt](images/c00310/second-attempt.png) · [Evaluator history](images/c00310/iteration-history.png) · [Fixture trace and requests](images/c00310/evidence.json) · [Restart evidence](images/c00310/restart-evidence.json)

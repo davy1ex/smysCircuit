@@ -66,7 +66,7 @@ export function OperatorDock({openFocus,readOnly,graph,catalog,run,runs,pending,
   }).sort((a,b)=>a.order-b.order || a.node.id.localeCompare(b.node.id));
   const attempts=run?.attempts ?? [];
   const isInference=(a:Attempt)=>catalog.some(m=>m.typeId===a.component?.type && m.version===a.component?.version && m.capabilities.includes('llm'));
-  const candidates=attempts.filter(a=>filter==='all' || isInference(a));
+  const candidates=[...new Map(attempts.filter(a=>filter==='all' || isInference(a)).map(a=>[a.nodeId,a])).values()];
   const active=candidates.find(a=>a.status==='running' || a.status==='waiting_for_human');
   const failure=attempts.find(a=>a.status==='failed');
   const latest=[...candidates].filter(a=>a.status==='succeeded' || a.pinnedFrom).sort((a,b)=>(b.endedAt ?? '').localeCompare(a.endedAt ?? ''))[0];
@@ -78,7 +78,7 @@ export function OperatorDock({openFocus,readOnly,graph,catalog,run,runs,pending,
   },[run?.id,chosen?.nodeId,dock.resultNodeId,dock.followRun,change,attempts]);
   const focus=graph.nodes.find(n=>n.id===selected);
   const focusManifest=focus && manifestFor(focus);
-  const focusAttempt=focus && attempts.find(a=>a.nodeId===focus.id && a.component?.type===focus.type && a.component?.version===focus.version);
+  const focusAttempt=focus && attempts.filter(a=>a.nodeId===focus.id && a.component?.type===focus.type && a.component?.version===focus.version).at(-1);
   const state=resultState(historical,stale);
   function input(entry:typeof entries[number]) {
     const {node,manifest,control,label}=entry;
@@ -142,7 +142,8 @@ export function OperatorDock({openFocus,readOnly,graph,catalog,run,runs,pending,
     {pending && <section className="operator-pending"><h2>Action required</h2>
       <div className="operator-row"><span>{graph.nodes.find(n=>n.id===pending.nodeId)?.label ?? 'Saved execution snapshot'}</span>
         <button onClick={()=>{change({mode:'node'});locate(pending.nodeId);}}>Go to waiting node</button></div>
-      <HumanInteraction renderOriginal={text=><Markdown text={text}/>} key={pending.id} interaction={pending} onAction={a=>respond(pending,a)}/></section>}
+      <HumanInteraction history={attempts.filter(a=>a.nodeId===pending.nodeId && a.interaction?.id!==pending.id && !!a.interaction?.action)
+        .flatMap(a=>a.interaction?[a.interaction]:[])} renderOriginal={text=><Markdown text={text}/>} key={pending.id} interaction={pending} onAction={a=>respond(pending,a)}/></section>}
     <div className="operator-scroll" role="tabpanel" id={tabPrefix+'-panel-'+dock.mode} aria-labelledby={tabPrefix+'-tab-'+dock.mode} key={dock.mode}>
       <div className="operator-content">
       {dock.mode==='operate' && <>
@@ -168,7 +169,7 @@ export function OperatorDock({openFocus,readOnly,graph,catalog,run,runs,pending,
             {runs.map((r,i)=><option key={r.id} value={r.id}>{i===0?'Latest · ':''}{new Date(r.startedAt).toLocaleString()} · {r.status.replaceAll('_',' ')}</option>)}
           </select></label>
         {run && <>
-          <div className="operator-row"><span className="operator-status">{historical?'Historical · ':''}{run.status.replaceAll('_',' ')} · {attempts.length} components</span>
+          <div className="operator-row"><span className="operator-status">{historical?'Historical · ':''}{run.status.replaceAll('_',' ')} · {new Set(attempts.map(a=>a.nodeId)).size} components</span>
             <label className="dock-follow"><input type="checkbox" checked={!!dock.followRun} onChange={e=>change({followRun:e.target.checked,resultNodeId:chosen?.nodeId})}/> Follow Run</label></div>
           <label className="dock-label">Components
             <select aria-label="Component filter" value={filter} onChange={e=>{
@@ -178,7 +179,7 @@ export function OperatorDock({openFocus,readOnly,graph,catalog,run,runs,pending,
           <div className="dock-result-list" aria-label="Execution components">
             {candidates.map(a=><button key={a.nodeId} aria-pressed={chosen?.nodeId===a.nodeId}
               onClick={()=>change({resultNodeId:a.nodeId,followRun:false})}>
-              <span>{labelFor(a,graph)}</span><small className={'attempt-status '+a.status}>{statusLabel(a)}</small></button>)}
+              <span>{labelFor(a,graph)}{a.iteration?' · Attempt '+a.iteration:''}</span><small className={'attempt-status '+a.status}>{statusLabel(a)}</small></button>)}
           </div>
           {chosen && <section className="operator-section" aria-label="Selected result">
             <h2>{labelFor(chosen,graph)}</h2><Output attempt={chosen} state={state} label={labelFor(chosen,graph)}/>

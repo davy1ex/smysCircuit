@@ -55,3 +55,7 @@ Use Node Focus for substantial reading and editing, then return to the canvas fo
 ## Temperature Bench
 
 Show the shared inputs, change a typed temperature source and inspect the recorded request. Compare outputs after separately authorized runs. Repeated controlled trials are needed for empirical conclusions.
+
+## Adaptive training
+
+Brain Gym v2 demonstrates an incorrect answer, a useful hint, a second human interaction and a successful result. Capture the feedback scope and use Node Focus to inspect both evaluator attempts. See [recording plan](RECORDING_PLAN.md).

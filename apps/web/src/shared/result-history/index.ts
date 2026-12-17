@@ -1,6 +1,6 @@
 import type {Attempt,Run} from '@circuits/contracts';
 export type ResultRef={run:Run;attempt:Attempt};
-export const resultKey=(r:ResultRef)=>JSON.stringify([r.run.id,r.attempt.id ?? r.attempt.nodeId]);
+export const resultKey=(r:ResultRef)=>JSON.stringify([r.run.id,r.attempt.iteration ? r.attempt.id ?? r.attempt.nodeId : r.attempt.nodeId]);
 export function resultHistory(runs:Run[],nodeId?:string):ResultRef[] {
   return runs.flatMap(run=>run.attempts.filter(a=>
     (!nodeId || a.nodeId===nodeId) && (a.outputs!==undefined || a.partial!==undefined || a.status==='failed' ||

@@ -7,7 +7,7 @@ import {componentDoc} from './documentation.ts';
 const config=z.object({}).strict();
 function routing(type:string,suffix:string):ComponentDefinition[] {
   const base={version:'1.0.0',category:'Control flow',behavior:'pure',capabilities:[],fields:[],defaults:{},configSchema:{type:'object',additionalProperties:false}} as const;
-  const port=(id:string,t:string,required=true)=>({id,type:t,required,description:id+' value.'});
+  const port=(id:string,t:string,required=true)=>({id,type:t,required,description:({data:'Value to route.',condition:'Boolean selecting the active branch.',true:'Value when the condition is true.',false:'Value when the condition is false.',first:'First mutually exclusive branch.',second:'Second mutually exclusive branch.',result:'The single active branch value.'} as Record<string,string>)[id] ?? id});
   return [{
     manifest:{...base,capabilities:[],fields:[],typeId:'core.route-'+suffix,label:'Conditional Route · '+suffix,
       description:'Emits data on the branch selected by a Boolean condition.',documentation:componentDoc(['if','branch','conditional','route'],['Connect a Boolean and data, then wire each branch.'],['Only the selected output is committed.']),

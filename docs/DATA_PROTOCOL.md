@@ -46,3 +46,7 @@ Human Interlock uses existing TEXT ports. Its output preserves the exact approve
 ## C003.9 typed values
 
 The registry adds `core.number@1.0.0`, `core.boolean@1.0.0`, `core.sampling-config@1.0.0` and `core.inference-options@1.0.0`. Numbers must be finite and Booleans remain explicit. Structured values use strict schemas and JSON serialization. Compatibility remains exact. See [Inference configuration](INFERENCE_CONFIGURATION.md) for field ranges and composition.
+
+## C003.10
+
+The versioned structured JSON type is bounded and validated without coercion. Structured Inference supports a documented JSON schema subset and retains original responses on validation failure. See [Conditional execution](CONDITIONAL_EXECUTION.md) for schema and serialization limits.

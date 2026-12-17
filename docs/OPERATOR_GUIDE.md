@@ -107,3 +107,7 @@ Use the navigation rail for Workflows, Nodes, Prompts, Models, History and Opera
 Open Nodes to browse the registry. Preview is the default and List is available for compact browsing. Search by description, tag, category or port type as well as name. Expand categories, bookmark components and open Details to inspect usage and limits. Click a component to add it or drag it to the desired canvas position. Drag a handle to empty canvas and select a compatible port to create a wire. Configurable inputs require the labeled exposure action.
 
 Select a node or frame and open Actions, or right-click it for contextual operations. The canvas bottom-right controls handle zoom, fit and technical tools. Workflow actions contains import and export. Pending human actions remain available through the Operator Dock.
+
+## Feedback and attempts
+
+Use Focus scope on a dashed Feedback Loop frame to inspect its body. The header shows the current iteration and limit. Respond through the Operator Dock or the existing human view. Previous answers are expandable. Open an evaluator in Node Focus and choose Iteration history to inspect each recorded result. See [Brain Gym v2](WORKFLOW_DEMOS.md#brain-gym-v2--adaptive-training).

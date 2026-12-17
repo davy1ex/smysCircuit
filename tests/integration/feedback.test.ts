@@ -117,6 +117,25 @@ test('bounded feedback preserves attempts, state and a second durable human requ
     server.engine.cancel(next.id);
     completed=await wait(next.id,'cancelled');
     assert.equal(completed.calls,1);assert.equal(completed.loops?.loop?.iteration,1);
+    await req('/providers/'+p.id,'PUT',{alias:p.alias,endpoint:p.endpoint,model:p.model,stream:true,
+      runtimeLimits:{requestDeadlineSeconds:1,streamInactivitySeconds:1}});
+    next=await begin();await answer(next.id,'9');
+    completed=await wait(next.id,'failed');
+    assert.equal(completed.calls,1);
+    assert.ok(['REQUEST_DEADLINE','STREAM_INACTIVITY'].includes(completed.attempts.find(a=>a.nodeId==='evaluate')?.diagnostic?.code ?? ''));
+    assert.equal(completed.loops?.loop?.iteration,1);
+    // Native mode sends a schema only to an explicitly selected OpenAI dialect.
+    f.setMode('json');
+    await req('/providers/'+p.id,'PUT',{alias:p.alias,endpoint:p.endpoint,model:p.model,stream:false,dialect:'openai'});
+    const native=structuredClone(saved.definition);
+    native.nodes.find(n=>n.id==='evaluate')!.config.mode='native';
+    saved=(await req<WorkflowRecord>('/workflows/'+w.id,'PUT',{revision:saved.revision,graph:native})).data;
+    responses[f.requests.length]='{"correct":true,"hint":"Correct"}';
+    next=await begin();await answer(next.id,'5');
+    completed=await wait(next.id,'succeeded');
+    assert.equal(completed.loops?.loop?.reason,'condition');
+    assert.equal((f.requests.at(-1)!.body.response_format as {type:string}).type,'json_schema');
+
 
 
   } finally {await server.engine.stop();await server.app.close();await f.close();rmSync(directory,{recursive:true,force:true});}
