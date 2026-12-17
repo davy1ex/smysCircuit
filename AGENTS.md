@@ -114,3 +114,7 @@ Conditional routing and bounded feedback use the existing sequential registry ex
 ## C003.10.1 adaptive interaction
 
 Use [Adaptive interaction](docs/ADAPTIVE_INTERACTION.md) for workflow-defined actions, explicit state and shared human presentation. Preserve the existing durable interlock lifecycle and bounded execution. Direct actions require no intent classification. Stop for owner acceptance before C003.11 or C004.
+
+## C003.10.2 graph navigation
+
+Preserve explicit graph semantics and user layouts. Follow the [graph navigation guide](docs/GRAPH_NAVIGATION.md) for visual regions, viewport saves and opt-in following. Stop for owner acceptance before C003.11 or C004.

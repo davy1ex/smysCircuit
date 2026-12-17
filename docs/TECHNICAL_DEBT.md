@@ -61,3 +61,7 @@ Loop bodies are disjoint and sequential. State is one structured JSON value, and
 ## C003.10.1 limits
 
 Adaptive presentation supports text fields and action buttons. Free-text intent and conceptual assessment depend on the configured model. Live quality remains unverified. Drafts are in memory until reload. See [Adaptive interaction](ADAPTIVE_INTERACTION.md).
+
+## C003.10.2 limits
+
+Flat graphs can still have long crossing wires. Overview labels have finite space. Loop outlines bound explicit members and intersecting frames. Physical trackpad and live provider review remain pending. See [Graph navigation](GRAPH_NAVIGATION.md).

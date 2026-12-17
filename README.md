@@ -85,3 +85,7 @@ Use Conditional Route, Branch Merge and bounded Feedback Scopes for explicit bra
 ## Adaptive interaction
 
 Open **New → Brain Gym v3 — Adaptive Tutor** or **Adaptive Interview** to explore workflow-defined human actions. Both examples require a configured trusted provider. They interpret one free-text submission at a time and retain accepted preferences. See [Adaptive interaction](docs/ADAPTIVE_INTERACTION.md) and [C003.10.1 acceptance](docs/ACCEPTANCE.md#c003101-adaptive-interaction).
+
+## Complex circuits
+
+Use Navigate, frame focus and the optional overview map to inspect large graphs. See [Graph navigation](docs/GRAPH_NAVIGATION.md).

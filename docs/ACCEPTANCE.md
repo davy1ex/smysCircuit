@@ -247,3 +247,15 @@ The corrected [tutor trace](images/c003101/correction-tutor-trace.json) and [int
 3. Obtain owner approval for the destination, exact exercise input and maximum of 17 calls before running Brain Gym v3. Opening the example does not call the provider.
 4. Run once. Check the generated exercise, submit an incorrect answer, request a hint, then enter a correct answer with reasoning. Inspect the observed feedback, classification, call count and final state. Record any malformed output or timeouts. Do not retry automatically.
 5. On a separate approved run, request a language change and clarification in the same submission, then submit off-topic text. Compare actual behavior with the deterministic evidence. Record the model and observed limitations without recording credentials.
+
+## C003.10.2 graph readability
+
+1. Open a new Brain Gym v3 example at 1280×800 and 1440×900. Fit View and verify all six regions appear. Focus Human interaction and exit group focus.
+2. Open Navigate, enable the overview map and click a distant area. Return to the previous viewport. Check zoom at 25%, 40%, 75%, 100%, 150% and 200% and inspect port alignment. Hover or focus a card to reveal controls.
+3. Configure an owner-approved provider or use the deterministic browser fixture. Run once. Enable canvas follow, pan manually and verify following stops. Locate the waiting interaction with the Operator Dock open. Submit or end explicitly.
+4. Exercise a failed local fixture run and locate the failed component. Browse a historical result and locate its producer without changing the selected run.
+5. Open Genesis Machine in Monitor Mode and inspect its active region. Open Intellectual Department and locate an intermediate result. Resize the dock and verify the selected card stays visible.
+6. Pan, save, switch workflows and reload. Verify the viewport is restored. Simulate a conflicting edit in another client and confirm local edits remain available for explicit recovery. A temporary server failure should offer Retry save.
+7. Check keyboard navigation and reduced-motion settings. Review trackpad gestures on physical hardware. Confirm user-created copies remain unchanged.
+
+See [Graph navigation](GRAPH_NAVIGATION.md) for limits and [fixture screenshots](images/c003102/). Live provider calls require owner approval.

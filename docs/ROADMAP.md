@@ -81,3 +81,7 @@ Conditional execution and bounded feedback are implemented for owner review. Bra
 ## C003.10.1
 
 Adaptive human interaction adds workflow-defined actions, shared presentation and two portable examples. Owner acceptance remains pending. C003.11 and C004 require separate approval.
+
+## C003.10.2 checkpoint
+
+Graph readability and execution navigation await owner acceptance. Hierarchical subgraphs remain a separate future design. C003.11 and C004 require separate approval.

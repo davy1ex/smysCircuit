@@ -57,3 +57,7 @@ Choose Monitor Mode in the canvas presentation selector. Return to Graph using t
 ## Feedback scopes
 
 Monitor Mode uses the same canvas and run state. The scope header shows the observed iteration and termination reason. Component metrics distinguish unique nodes from invocations and model calls. Focus scope adjusts the viewport without starting execution.
+
+## Large circuit monitoring
+
+Monitor Mode shows observed active components and offers location and optional canvas following. Fit View returns to the complete circuit. See [Graph navigation](GRAPH_NAVIGATION.md) for recording and motion limits.

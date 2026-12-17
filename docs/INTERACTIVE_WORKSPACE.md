@@ -60,3 +60,7 @@ Node Focus offers an Iteration history selector for repeated invocations. Each e
 ## Adaptive interaction surfaces
 
 Canvas, Operator Dock and Node Focus render the same pending specification and share drafts. Action submission is explicit. Long task and feedback content scrolls, and action controls remain reachable. Previous interactions show recorded choices. See [Adaptive interaction](ADAPTIVE_INTERACTION.md).
+
+## Canvas location
+
+Locate a result on the canvas from Results or Node. The selected run remains unchanged. See [Graph navigation](GRAPH_NAVIGATION.md).

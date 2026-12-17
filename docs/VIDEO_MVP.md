@@ -63,3 +63,7 @@ Brain Gym v2 demonstrates an incorrect answer, a useful hint, a second human int
 ## Adaptive interaction demonstration
 
 Brain Gym v3 shows direct actions, feedback, independent counters and language changes. Adaptive Interview demonstrates the same contract without inference. Use the [manual acceptance procedure](ACCEPTANCE.md#c003101-adaptive-interaction) and obtain owner approval before any live provider calls.
+
+## Large circuit recording
+
+Fit Brain Gym v3, focus Human interaction, then return to the overview. Use Monitor Mode for Genesis Machine and record actual execution only. See [Recording plan](RECORDING_PLAN.md).

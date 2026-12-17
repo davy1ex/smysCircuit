@@ -135,3 +135,7 @@ Corrected the Brain Gym v3 and Adaptive Interview compositions. Both use a singl
 ## Corrections — waiting runs and adaptive responses
 
 Allow revisioned workflow binding edits while a different run waits. Active runs retain their frozen provider mappings. Brain Gym uses a presentation-only response schema for ordinary turns and requests a numeric criterion only for a new exercise. Off-topic responses no longer require a numeric or Boolean answer assessment.
+
+## C003.10.2
+
+Compact adaptive example layouts, shared overview presentation, execution navigation, optional canvas follow and minimap. Viewport-only saves preserve execution revisions.

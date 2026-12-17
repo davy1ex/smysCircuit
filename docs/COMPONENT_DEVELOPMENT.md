@@ -155,3 +155,7 @@ Register any new type and its exact ports in source. A component with `inputPoli
 ## Adaptive human components
 
 Use the registered Adaptive Interaction for workflow-authored tasks and actions. A trusted source extension can return a specification validated by `interactionSpecSchema` and implement resume with the runtime-assigned interaction ID. Keep execution and permissions in the existing runtime. Test unknown actions, required fields, stale requests, cancellation and restart. See [Adaptive interaction](ADAPTIVE_INTERACTION.md).
+
+## Presentation in large circuits
+
+Component manifests continue to define ports and controls. Shared semantic zoom retains handle positions and exposes full controls on focus. See [Graph navigation](GRAPH_NAVIGATION.md).
