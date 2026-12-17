@@ -60,7 +60,7 @@ export type ParameterPort = {id:string;field:string;key:string;type:string;descr
 export type Manifest = {
   typeId: string; version: string; label: string; category: string; description: string;
   inputs: Port[]; outputs: Port[]; defaults: Record<string, unknown>; fields: Field[];
-  renderer?: 'markdown'; promptField?:string; orderedInputs?:boolean; capabilities: ('llm')[]; behavior: 'pure' | 'inference' | 'sink' | 'human'; configSchema: Record<string, unknown>;
+  inputPolicy?:'one-active'; renderer?: 'markdown'; promptField?:string; orderedInputs?:boolean; capabilities: ('llm')[]; behavior: 'pure' | 'inference' | 'sink' | 'human'; configSchema: Record<string, unknown>;
   operator?:OperatorControl[]; parameterPorts?:ParameterPort[];
   documentation?:ComponentDocumentation; presentation?:{accent?:ComponentAccent};
 };
@@ -91,7 +91,7 @@ export type HumanAction = z.infer<typeof humanActionSchema>;
 export type HumanRequest = {kind:'human'; mode:HumanMode; value:ArtifactValue};
 export type Interaction = {id:string; workflowId:string; runId:string; nodeId:string; request:HumanRequest; action?:HumanAction; at:string; actedAt?:string};
 export type RunStatus = 'queued' | 'running' | 'waiting_for_human' | 'succeeded' | 'failed' | 'cancelled' | 'interrupted';
-export type NodeStatus = RunStatus | 'skipped';
+export type NodeStatus = RunStatus | 'skipped' | 'inactive';
 export type RunEvent = { seq: number; at: string; type: string; nodeId?: string; data: Record<string, unknown> };
 export type FailureDiagnostic = {
   code:string; stage?:'connecting'|'reading'|'streaming'; timeoutMs?:number; elapsedMs?:number; phase?:'first-response'|'streaming'|'reading'; httpStatus?:number

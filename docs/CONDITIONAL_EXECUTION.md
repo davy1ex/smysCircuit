@@ -7,3 +7,7 @@ Structured Inference requests JSON in local mode through explicit schema instruc
 Field Extractor requires a named field and an explicit output type. Only the matching typed output is produced alongside the structured value. Comparator orders finite numbers. Boolean Logic accepts actual Booleans and supports AND, OR and NOT.
 
 See the Node Library for port descriptions, examples and limitations. Tests use deterministic fixtures.
+
+## Branches
+
+Conditional Route accepts text or structured JSON and a Boolean. It commits only the selected output. An ordinary node with any connected input absent becomes inactive, and this propagates downstream. Branch Merge accepts exactly one available input. With zero it becomes inactive, and with two it fails. Inactive nodes never execute or produce artifacts. Failures and cancellation stop the run separately. No previous run supplies an inactive input. Optional typed extractor outputs follow the same absence rule.

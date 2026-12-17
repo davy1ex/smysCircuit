@@ -298,11 +298,11 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
       description:'Unsupported component',inputs:[],outputs:[],defaults:{},fields:[],capabilities:[],behavior:'pure' as const,configSchema:{}
     };
     const m=manifestForNode(base,n);
-    const currentAttempt=run?.attempts.find(a=>a.nodeId===n.id);
+    const currentAttempt=run?.attempts.filter(a=>a.nodeId===n.id).at(-1);
     const earlier=!!run?.scope && run.scope.mode!=='workflow' && !currentAttempt;
     const a=currentAttempt ?? (earlier ? runs.filter(r=>r.id!==run?.id).flatMap(r=>r.attempts).find(a=>a.nodeId===n.id && a.status==='succeeded') : undefined);
     const incoming=graph.edges.find(e=>e.enabled && e.target===n.id && e.targetPort==='text');
-    const upstream=incoming ? run?.attempts.find(a=>a.nodeId===incoming.source) : undefined;
+    const upstream=incoming ? run?.attempts.filter(a=>a.nodeId===incoming.source).at(-1) : undefined;
     return [{id:n.id,type:'circuit' as const,position:n.position,zIndex:2,selected:selectedIds.includes(n.id),dragHandle:'.node-header',
       style:nodeDimensions(m,n.size),
       data:{node:n,manifest:m,readOnly:monitor,attempt:a,canRespond:!dock.open && !!pending && pending.nodeId===n.id && a?.interaction?.id===pending.id && a?.component?.type===n.type && a?.component?.version===n.version,pinned:!!pins[n.id],earlier,

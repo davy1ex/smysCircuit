@@ -841,3 +841,34 @@ test('Temperature Bench sends three distinct configurations and preserves histor
     },null,2)+'\n');
   } finally {await s.close();await f.close();}
 });
+
+test('conditional routing never invokes the inactive model branch and merges only active values',async()=>{
+  const f=await fixture('json');const s=await setup();
+  try {
+    const p=await configure(s,f.endpoint,false);
+    const original=(await s.req<WorkflowRecord[]>('/workflows')).data[0]!.definition;
+    const template=(type:string,id:string,config:Record<string,unknown>={})=>({id,type,version:'1.0.0',label:id,position:{x:0,y:0},config});
+    const edge=(source:string,sourcePort:string,target:string,targetPort:string)=>({id:source+sourcePort+target+targetPort,source,sourcePort,target,targetPort,enabled:true,order:0});
+    const graph={...original,name:'Branch test',nodes:[
+      template('core.text','text',{text:'Question'}),template('core.boolean','condition',{value:false}),
+      template('core.route-text','route'),template('core.llm','model',{modelMode:'inline',profileAlias:'demo-model',systemMode:'inline',systemPrompt:''}),
+      template('core.merge-text','merge'),template('core.markdown','view')
+    ],edges:[edge('text','text','route','data'),edge('condition','boolean','route','condition'),
+      edge('route','true','model','input'),edge('model','response','merge','first'),
+      edge('route','false','merge','second'),edge('merge','result','view','text')]};
+    const created=(await s.req<WorkflowRecord>('/workflows','POST',{graph})).data;
+    await s.req('/workflows/'+created.id+'/provider-bindings/demo-model','PUT',{providerId:p.id});
+    let w=(await s.req<WorkflowRecord>('/workflows/'+created.id)).data;
+    let r=await s.wait((await start(s,w)).id);
+    assert.equal(r.status,'succeeded');assert.equal(r.calls,0);assert.equal(f.requests.length,0);
+    assert.equal(r.attempts.find(a=>a.nodeId==='model')?.status,'inactive');
+    assert.equal(r.attempts.find(a=>a.nodeId==='merge')?.outputs?.result?.value,'Question');
+    graph.nodes.find(n=>n.id==='condition')!.config={value:true};
+    const saved=await s.req<WorkflowRecord>('/workflows/'+w.id,'PUT',{revision:w.revision,graph});
+    assert.equal(saved.status,200);w=saved.data;
+    r=await s.wait((await start(s,w)).id);
+    assert.equal(r.status,'succeeded');assert.equal(r.calls,1);assert.equal(f.requests.length,1);
+    assert.equal(r.attempts.find(a=>a.nodeId==='route')?.outputs?.false,undefined);
+    assert.equal(r.attempts.find(a=>a.nodeId==='merge')?.outputs?.result?.value,'# Result\n\nExact text.');
+  } finally {await s.close();await f.close();}
+});

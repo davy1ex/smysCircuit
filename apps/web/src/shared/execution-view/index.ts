@@ -21,7 +21,7 @@ export function executionView(run:Run):ExecutionView {
   };
 }
 const terminal=(s:NodeStatus)=>!['queued','running','waiting_for_human'].includes(s);
-const terminalStatuses:NodeStatus[]=['succeeded','failed','cancelled','interrupted','skipped'];
+const terminalStatuses:NodeStatus[]=['succeeded','failed','cancelled','interrupted','skipped','inactive'];
 
 // The subscription supplies its run identity. Selection and workflow edits never enter this reducer.
 export function applyExecutionEvent(view:ExecutionView,runId:string,event:RunEvent):ExecutionView {

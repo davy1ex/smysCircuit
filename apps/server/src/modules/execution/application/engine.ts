@@ -388,6 +388,16 @@ export class Engine {
         }
         attempt.fingerprint=fingerprints[n.id];
         attempt.component={type:n.type,version:n.version};
+        const incomingEdges=graph.edges.filter(e=>e.enabled && e.target===n.id);
+        const missing=incomingEdges.filter(e=>!outputs.get(e.source)?.[e.sourcePort]);
+        const isReplay=!!replay && run.scope?.nodeId===n.id;
+        const inactive=!isReplay && (def.manifest.inputPolicy==='one-active'
+          ? missing.length===incomingEdges.length : missing.length>0);
+        if(inactive) {
+          attempt.status='inactive'; attempt.endedAt=now();
+          this.repo.save(run); this.repo.event(run.id,'node.terminal',n.id,{status:'inactive'});
+          continue;
+        }
         current = attempt; attempt.status = 'running'; attempt.startedAt = now();
         this.repo.event(run.id,'node.started',n.id,{});
         if (replay && run.scope?.nodeId===n.id) {
@@ -395,6 +405,7 @@ export class Engine {
         }
         else for (const e of graph.edges.filter(e => e.enabled && e.target === n.id).sort((a,b) => a.order-b.order || a.id.localeCompare(b.id))) {
           const value = outputs.get(e.source)?.[e.sourcePort];
+          if (!value && def.manifest.inputPolicy==='one-active') continue;
           if (!value) throw new SafeError('INPUT','Missing committed input');
           const port=manifestForNode(def.manifest,n).inputs.find(p=>p.id===e.targetPort);
           if (!port || !this.registry.types.compatible(value.type,port.type) || !this.registry.types.validate(port.type,value.value))
