@@ -10,7 +10,7 @@ For independent chat, address AI responses to the human only. For shared discuss
 
 ## Visibility and limits
 
-Events record sender, recipients, sequence, turn and source artifact. The viewer can display all committed events while projection selects only addressed or authored events. Own responses become assistant messages. Other senders become attributed user data in a JSON envelope. System instructions remain separate. The final incoming message is the current request. Disable Include previous messages on a projection to remove its earlier history from the next run. The current message remains present.
+Events record sender, recipients, sequence, turn and source artifact. The viewer can display all committed events while projection selects only addressed or authored events. Own responses become assistant messages. Other senders become attributed user data in a JSON envelope. System instructions remain separate. The final incoming message is the current request. Disable the memory wire from Conversation Projection to LLM Inference to remove earlier history from the next run. The current message remains present. The projection also offers an Include previous messages setting.
 
 Each run uses its frozen graph and provider bindings. To record a comparison, finish or stop the run, change the wire or projection setting, then start a new run with a unique sentinel. Inspect actual provider requests in Node Focus. Connect knowledge only to the intended inference node. Private data retains its sensitivity and remote transfer requires separate authorization.
 
@@ -23,3 +23,31 @@ Send two turns in Chat Reconstructed and inspect the second request. In MultiCha
 ## Recording
 
 Show the graph, open the viewer, send a question and follow up. Open MultiChat and select all, then one recipient. Show the explicit communication wiring in Conference. Run the autonomous variant and show its limit. Inspect recorded requests and disable history for a fresh run. Use actual responses for recording and label fixture evidence as fixture data.
+
+## Local model walkthrough
+
+Start LM Studio's local server and load a model. In **Providers**, configure its displayed OpenAI-compatible base URL (commonly `http://localhost:1234/v1`) and exact model ID. Use a trusted local endpoint and enable streaming if supported. Check the runtime deadlines for the model. Saving a provider or opening a template makes no inference call.
+
+With owner authorization for live inference, select **New**, choose a conversation example, select the configured provider and click **Open circuit**. The resulting circuit can be edited and exported. Open **Conversation** on the canvas toolbar and click **Run workflow**. The shared provider can be changed per inference node. The open-unbound option permits later configuration.
+
+1. **Chat Reconstructed** — select Assistant, send a question and a follow-up. Open Assistant in Node Focus and expand **Actual provider request** to inspect the earlier turn. End session when finished.
+2. **MultiChat** — select Engineer, Critic and Inventor and send a topic. Read their separate panels. Select only Critic for the next message and send. Inspect the requests to confirm the other two received no new call. End session.
+3. **Intellectual Conference** — submit a topic once. Follow Proposer, Critic and Reviewer in the timeline and inspect their explicitly addressed inputs. The workflow ends after its configured rounds.
+4. **The Useless Messenger** — submit one topic and watch the participants exchange messages without further human input. The workflow stops at its configured limit. Stop run cancels an active call.
+
+For recording, show each graph briefly, then use the conversation workspace. In MultiChat capture the all-recipient message and the single-recipient follow-up. In Conference show the explicit recipient labels. In Useless Messenger capture the running and succeeded states and call count. For a memory comparison, end the chat, select the wire from Assistant history’s memory output to Assistant’s memory input, choose **Disable wire**, start a new run and inspect the second request. Each new run makes new calls. Obtain authorization before each live run.
+
+The [12 browser captures](images/c0051/) use deterministic loopback responses. The [request evidence](images/c0051/fixture-requests.json) records fixture traffic only. Live LM Studio compatibility and response quality remain for owner review.
+
+## Example sizes
+
+| Workflow | Nodes | Wires | Execution |
+|---|---:|---:|---|
+| Chat Reconstructed | 10 | 13 | One selected assistant per turn |
+| MultiChat | 18 | 27 | Up to three independently addressed participants per turn |
+| Intellectual Conference | 20 | 28 | Three participants over three rounds |
+| The Useless Messenger | 20 | 28 | Three participants over three rounds after one human topic |
+
+The two bounded group examples share an executable topology and differ in presentation. To change selective communication, edit the recipient IDs on a participant's Conversation Append node, then start a new run. Only explicitly delivered events enter another participant's projection.
+
+The [fictional private-knowledge request trace](images/c0051/fixture-knowledge-requests.json) shows the connected Engineer request alongside the independent Critic and Inventor requests. The captured follow-up addresses Critic alone.

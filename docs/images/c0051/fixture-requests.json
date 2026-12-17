@@ -1,0 +1,613 @@
+{
+  "source": "Actual local deterministic streaming fixture requests. No live model was called.",
+  "ranges": {
+    "chat": [
+      0,
+      2
+    ],
+    "disconnected": [
+      2,
+      4
+    ],
+    "multi": [
+      4,
+      8
+    ],
+    "conference": [
+      8,
+      17
+    ],
+    "autonomous": [
+      17,
+      26
+    ]
+  },
+  "requests": [
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Respond helpfully to the user."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"CHAT_TOPIC_SENTINEL\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Respond helpfully to the user."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"CHAT_TOPIC_SENTINEL\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "Fixture response 1.\n\nA working project benefits from a measured migration. Identify the constraints and test the smallest change first."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"CHAT_FOLLOWUP_SENTINEL\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Respond helpfully to the user."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"DISCONNECTED_FIRST\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Respond helpfully to the user."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"DISCONNECTED_SECOND\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Analyze the engineering trade-offs, constraints and practical risks."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"ALL_PERSPECTIVES_SENTINEL\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Examine assumptions and identify weaknesses. Explain your reasoning without predetermined conclusions."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"ALL_PERSPECTIVES_SENTINEL\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Explore creative alternatives and their trade-offs."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"ALL_PERSPECTIVES_SENTINEL\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Examine assumptions and identify weaknesses. Explain your reasoning without predetermined conclusions."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"ALL_PERSPECTIVES_SENTINEL\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "Fixture response 6.\n\nExplore a small prototype and an incremental alternative. Measure both before choosing a direction."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"CRITIC_ONLY_SENTINEL\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Develop a clear proposal and respond to relevant feedback."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"SHARED_TOPIC_SENTINEL\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Examine assumptions and identify weaknesses. Explain your reasoning without predetermined conclusions."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Fixture response 9.\\n\\nExplore a small prototype and an incremental alternative. Measure both before choosing a direction.\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Review the discussion and identify a justified next step."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Fixture response 9.\\n\\nExplore a small prototype and an incremental alternative. Measure both before choosing a direction.\"}"
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"critic\",\"senderName\":\"Critic\",\"content\":\"Fixture response 10.\\n\\nA working project benefits from a measured migration. Identify the constraints and test the smallest change first.\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Develop a clear proposal and respond to relevant feedback."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"SHARED_TOPIC_SENTINEL\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "Fixture response 9.\n\nExplore a small prototype and an incremental alternative. Measure both before choosing a direction."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"reviewer\",\"senderName\":\"Reviewer\",\"content\":\"Fixture response 11.\\n\\nCheck the assumptions behind the proposal. Compare maintenance costs and establish a rollback path.\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Examine assumptions and identify weaknesses. Explain your reasoning without predetermined conclusions."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Fixture response 9.\\n\\nExplore a small prototype and an incremental alternative. Measure both before choosing a direction.\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "Fixture response 10.\n\nA working project benefits from a measured migration. Identify the constraints and test the smallest change first."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Fixture response 12.\\n\\nExplore a small prototype and an incremental alternative. Measure both before choosing a direction.\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Review the discussion and identify a justified next step."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Fixture response 9.\\n\\nExplore a small prototype and an incremental alternative. Measure both before choosing a direction.\"}"
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"critic\",\"senderName\":\"Critic\",\"content\":\"Fixture response 10.\\n\\nA working project benefits from a measured migration. Identify the constraints and test the smallest change first.\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "Fixture response 11.\n\nCheck the assumptions behind the proposal. Compare maintenance costs and establish a rollback path."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Fixture response 12.\\n\\nExplore a small prototype and an incremental alternative. Measure both before choosing a direction.\"}"
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"critic\",\"senderName\":\"Critic\",\"content\":\"Fixture response 13.\\n\\nA working project benefits from a measured migration. Identify the constraints and test the smallest change first.\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Develop a clear proposal and respond to relevant feedback."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"SHARED_TOPIC_SENTINEL\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "Fixture response 9.\n\nExplore a small prototype and an incremental alternative. Measure both before choosing a direction."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"reviewer\",\"senderName\":\"Reviewer\",\"content\":\"Fixture response 11.\\n\\nCheck the assumptions behind the proposal. Compare maintenance costs and establish a rollback path.\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "Fixture response 12.\n\nExplore a small prototype and an incremental alternative. Measure both before choosing a direction."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"reviewer\",\"senderName\":\"Reviewer\",\"content\":\"Fixture response 14.\\n\\nCheck the assumptions behind the proposal. Compare maintenance costs and establish a rollback path.\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Examine assumptions and identify weaknesses. Explain your reasoning without predetermined conclusions."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Fixture response 9.\\n\\nExplore a small prototype and an incremental alternative. Measure both before choosing a direction.\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "Fixture response 10.\n\nA working project benefits from a measured migration. Identify the constraints and test the smallest change first."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Fixture response 12.\\n\\nExplore a small prototype and an incremental alternative. Measure both before choosing a direction.\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "Fixture response 13.\n\nA working project benefits from a measured migration. Identify the constraints and test the smallest change first."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Fixture response 15.\\n\\nExplore a small prototype and an incremental alternative. Measure both before choosing a direction.\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Review the discussion and identify a justified next step."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Fixture response 9.\\n\\nExplore a small prototype and an incremental alternative. Measure both before choosing a direction.\"}"
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"critic\",\"senderName\":\"Critic\",\"content\":\"Fixture response 10.\\n\\nA working project benefits from a measured migration. Identify the constraints and test the smallest change first.\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "Fixture response 11.\n\nCheck the assumptions behind the proposal. Compare maintenance costs and establish a rollback path."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Fixture response 12.\\n\\nExplore a small prototype and an incremental alternative. Measure both before choosing a direction.\"}"
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"critic\",\"senderName\":\"Critic\",\"content\":\"Fixture response 13.\\n\\nA working project benefits from a measured migration. Identify the constraints and test the smallest change first.\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "Fixture response 14.\n\nCheck the assumptions behind the proposal. Compare maintenance costs and establish a rollback path."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Fixture response 15.\\n\\nExplore a small prototype and an incremental alternative. Measure both before choosing a direction.\"}"
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"critic\",\"senderName\":\"Critic\",\"content\":\"Fixture response 16.\\n\\nA working project benefits from a measured migration. Identify the constraints and test the smallest change first.\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Develop a clear proposal and respond to relevant feedback."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"AUTONOMOUS_TOPIC_SENTINEL\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Examine assumptions and identify weaknesses. Explain your reasoning without predetermined conclusions."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Fixture response 18.\\n\\nExplore a small prototype and an incremental alternative. Measure both before choosing a direction.\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Review the discussion and identify a justified next step."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Fixture response 18.\\n\\nExplore a small prototype and an incremental alternative. Measure both before choosing a direction.\"}"
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"critic\",\"senderName\":\"Critic\",\"content\":\"Fixture response 19.\\n\\nA working project benefits from a measured migration. Identify the constraints and test the smallest change first.\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Develop a clear proposal and respond to relevant feedback."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"AUTONOMOUS_TOPIC_SENTINEL\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "Fixture response 18.\n\nExplore a small prototype and an incremental alternative. Measure both before choosing a direction."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"reviewer\",\"senderName\":\"Reviewer\",\"content\":\"Fixture response 20.\\n\\nCheck the assumptions behind the proposal. Compare maintenance costs and establish a rollback path.\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Examine assumptions and identify weaknesses. Explain your reasoning without predetermined conclusions."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Fixture response 18.\\n\\nExplore a small prototype and an incremental alternative. Measure both before choosing a direction.\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "Fixture response 19.\n\nA working project benefits from a measured migration. Identify the constraints and test the smallest change first."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Fixture response 21.\\n\\nExplore a small prototype and an incremental alternative. Measure both before choosing a direction.\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Review the discussion and identify a justified next step."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Fixture response 18.\\n\\nExplore a small prototype and an incremental alternative. Measure both before choosing a direction.\"}"
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"critic\",\"senderName\":\"Critic\",\"content\":\"Fixture response 19.\\n\\nA working project benefits from a measured migration. Identify the constraints and test the smallest change first.\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "Fixture response 20.\n\nCheck the assumptions behind the proposal. Compare maintenance costs and establish a rollback path."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Fixture response 21.\\n\\nExplore a small prototype and an incremental alternative. Measure both before choosing a direction.\"}"
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"critic\",\"senderName\":\"Critic\",\"content\":\"Fixture response 22.\\n\\nA working project benefits from a measured migration. Identify the constraints and test the smallest change first.\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Develop a clear proposal and respond to relevant feedback."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"AUTONOMOUS_TOPIC_SENTINEL\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "Fixture response 18.\n\nExplore a small prototype and an incremental alternative. Measure both before choosing a direction."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"reviewer\",\"senderName\":\"Reviewer\",\"content\":\"Fixture response 20.\\n\\nCheck the assumptions behind the proposal. Compare maintenance costs and establish a rollback path.\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "Fixture response 21.\n\nExplore a small prototype and an incremental alternative. Measure both before choosing a direction."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"reviewer\",\"senderName\":\"Reviewer\",\"content\":\"Fixture response 23.\\n\\nCheck the assumptions behind the proposal. Compare maintenance costs and establish a rollback path.\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Examine assumptions and identify weaknesses. Explain your reasoning without predetermined conclusions."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Fixture response 18.\\n\\nExplore a small prototype and an incremental alternative. Measure both before choosing a direction.\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "Fixture response 19.\n\nA working project benefits from a measured migration. Identify the constraints and test the smallest change first."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Fixture response 21.\\n\\nExplore a small prototype and an incremental alternative. Measure both before choosing a direction.\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "Fixture response 22.\n\nA working project benefits from a measured migration. Identify the constraints and test the smallest change first."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Fixture response 24.\\n\\nExplore a small prototype and an incremental alternative. Measure both before choosing a direction.\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Review the discussion and identify a justified next step."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Fixture response 18.\\n\\nExplore a small prototype and an incremental alternative. Measure both before choosing a direction.\"}"
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"critic\",\"senderName\":\"Critic\",\"content\":\"Fixture response 19.\\n\\nA working project benefits from a measured migration. Identify the constraints and test the smallest change first.\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "Fixture response 20.\n\nCheck the assumptions behind the proposal. Compare maintenance costs and establish a rollback path."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Fixture response 21.\\n\\nExplore a small prototype and an incremental alternative. Measure both before choosing a direction.\"}"
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"critic\",\"senderName\":\"Critic\",\"content\":\"Fixture response 22.\\n\\nA working project benefits from a measured migration. Identify the constraints and test the smallest change first.\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "Fixture response 23.\n\nCheck the assumptions behind the proposal. Compare maintenance costs and establish a rollback path."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Fixture response 24.\\n\\nExplore a small prototype and an incremental alternative. Measure both before choosing a direction.\"}"
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"critic\",\"senderName\":\"Critic\",\"content\":\"Fixture response 25.\\n\\nA working project benefits from a measured migration. Identify the constraints and test the smallest change first.\"}"
+        }
+      ]
+    }
+  ],
+  "disconnected": {
+    "model": "fixture-model",
+    "stream": true,
+    "messages": [
+      {
+        "role": "system",
+        "content": "Respond helpfully to the user."
+      },
+      {
+        "role": "user",
+        "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"DISCONNECTED_SECOND\"}"
+      }
+    ]
+  }
+}

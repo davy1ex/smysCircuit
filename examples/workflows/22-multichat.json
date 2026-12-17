@@ -21,11 +21,11 @@
       "version": "1.0.0",
       "label": "Message controls",
       "position": {
-        "x": 0,
-        "y": 360
+        "x": 360,
+        "y": 0
       },
       "config": {
-        "value": "{\n  \"title\": \"Conversation\",\n  \"task\": \"Write a message and select its recipients.\",\n  \"fields\": [\n    {\n      \"id\": \"text\",\n      \"label\": \"Message\",\n      \"required\": false,\n      \"maxLength\": 200000\n    },\n    {\n      \"id\": \"recipients\",\n      \"label\": \"Recipients\",\n      \"required\": false,\n      \"maxLength\": 2000,\n      \"options\": [\n        {\n          \"id\": \"engineer\",\n          \"label\": \"Engineer\"\n        },\n        {\n          \"id\": \"critic\",\n          \"label\": \"Critic\"\n        },\n        {\n          \"id\": \"inventor\",\n          \"label\": \"Inventor\"\n        }\n      ]\n    }\n  ],\n  \"actions\": [\n    {\n      \"id\": \"send\",\n      \"label\": \"Send\",\n      \"presentation\": \"primary\",\n      \"requiredFields\": [\n        \"text\",\n        \"recipients\"\n      ]\n    },\n    {\n      \"id\": \"end\",\n      \"label\": \"End session\",\n      \"presentation\": \"secondary\"\n    }\n  ]\n}"
+        "value": "{\n  \"presentation\": \"conversation\",\n  \"title\": \"Conversation\",\n  \"task\": \"Write a message and select its recipients.\",\n  \"fields\": [\n    {\n      \"id\": \"text\",\n      \"label\": \"Message\",\n      \"required\": false,\n      \"maxLength\": 200000\n    },\n    {\n      \"id\": \"recipients\",\n      \"label\": \"Recipients\",\n      \"required\": false,\n      \"maxLength\": 2000,\n      \"options\": [\n        {\n          \"id\": \"engineer\",\n          \"label\": \"Engineer\"\n        },\n        {\n          \"id\": \"critic\",\n          \"label\": \"Critic\"\n        },\n        {\n          \"id\": \"inventor\",\n          \"label\": \"Inventor\"\n        }\n      ]\n    }\n  ],\n  \"actions\": [\n    {\n      \"id\": \"send\",\n      \"label\": \"Send\",\n      \"presentation\": \"primary\",\n      \"requiredFields\": [\n        \"text\",\n        \"recipients\"\n      ]\n    },\n    {\n      \"id\": \"end\",\n      \"label\": \"End session\",\n      \"presentation\": \"secondary\"\n    }\n  ]\n}"
       }
     },
     {
@@ -34,7 +34,7 @@
       "version": "1.0.0",
       "label": "Conversation state",
       "position": {
-        "x": 380,
+        "x": 720,
         "y": 0
       },
       "config": {}
@@ -45,7 +45,7 @@
       "version": "1.0.0",
       "label": "Human message",
       "position": {
-        "x": 760,
+        "x": 1080,
         "y": 0
       },
       "config": {
@@ -61,7 +61,7 @@
       "version": "1.0.0",
       "label": "Receive human message",
       "position": {
-        "x": 1140,
+        "x": 1440,
         "y": 0
       },
       "config": {
@@ -76,8 +76,8 @@
       "version": "1.0.0",
       "label": "Engineer history",
       "position": {
-        "x": 1520,
-        "y": 0
+        "x": 0,
+        "y": 560
       },
       "config": {
         "participant": "engineer",
@@ -90,8 +90,8 @@
       "version": "1.0.0",
       "label": "Engineer",
       "position": {
-        "x": 1900,
-        "y": 0
+        "x": 380,
+        "y": 560
       },
       "config": {
         "modelMode": "inline",
@@ -106,8 +106,8 @@
       "version": "1.0.0",
       "label": "Commit Engineer",
       "position": {
-        "x": 2280,
-        "y": 0
+        "x": 0,
+        "y": 960
       },
       "config": {
         "sender": "engineer",
@@ -121,8 +121,8 @@
       "version": "1.0.0",
       "label": "Continue Engineer",
       "position": {
-        "x": 2660,
-        "y": 0
+        "x": 380,
+        "y": 960
       },
       "config": {}
     },
@@ -132,8 +132,8 @@
       "version": "1.0.0",
       "label": "Critic history",
       "position": {
-        "x": 3040,
-        "y": 0
+        "x": 760,
+        "y": 560
       },
       "config": {
         "participant": "critic",
@@ -146,8 +146,8 @@
       "version": "1.0.0",
       "label": "Critic",
       "position": {
-        "x": 3420,
-        "y": 0
+        "x": 1140,
+        "y": 560
       },
       "config": {
         "modelMode": "inline",
@@ -162,8 +162,8 @@
       "version": "1.0.0",
       "label": "Commit Critic",
       "position": {
-        "x": 3800,
-        "y": 0
+        "x": 760,
+        "y": 960
       },
       "config": {
         "sender": "critic",
@@ -177,8 +177,8 @@
       "version": "1.0.0",
       "label": "Continue Critic",
       "position": {
-        "x": 4180,
-        "y": 0
+        "x": 1140,
+        "y": 960
       },
       "config": {}
     },
@@ -188,8 +188,8 @@
       "version": "1.0.0",
       "label": "Inventor history",
       "position": {
-        "x": 4560,
-        "y": 0
+        "x": 1520,
+        "y": 560
       },
       "config": {
         "participant": "inventor",
@@ -202,8 +202,8 @@
       "version": "1.0.0",
       "label": "Inventor",
       "position": {
-        "x": 4940,
-        "y": 0
+        "x": 1900,
+        "y": 560
       },
       "config": {
         "modelMode": "inline",
@@ -218,8 +218,8 @@
       "version": "1.0.0",
       "label": "Commit Inventor",
       "position": {
-        "x": 5320,
-        "y": 0
+        "x": 1520,
+        "y": 960
       },
       "config": {
         "sender": "inventor",
@@ -233,8 +233,8 @@
       "version": "1.0.0",
       "label": "Continue Inventor",
       "position": {
-        "x": 5700,
-        "y": 0
+        "x": 1900,
+        "y": 960
       },
       "config": {}
     },
@@ -244,8 +244,8 @@
       "version": "1.0.0",
       "label": "Conversation Viewer",
       "position": {
-        "x": 6080,
-        "y": 0
+        "x": 2280,
+        "y": 960
       },
       "config": {
         "layout": "participants"
@@ -507,14 +507,14 @@
   "groups": [
     {
       "id": "setup",
-      "title": "HUMAN / INITIAL STATE",
+      "title": "INITIAL STATE",
       "position": {
         "x": -30,
         "y": -60
       },
       "size": {
-        "width": 370,
-        "height": 820
+        "width": 730,
+        "height": 460
       },
       "color": "amber",
       "opacity": 0.08,
@@ -524,15 +524,34 @@
       ]
     },
     {
-      "id": "group-engineer",
-      "title": "ENGINEER",
+      "id": "human-group",
+      "title": "HUMAN INPUT",
       "position": {
-        "x": 1490,
+        "x": 690,
         "y": -60
       },
       "size": {
-        "width": 1510,
-        "height": 460
+        "width": 1090,
+        "height": 520
+      },
+      "color": "amber",
+      "opacity": 0.08,
+      "members": [
+        "state",
+        "human",
+        "receive"
+      ]
+    },
+    {
+      "id": "group-engineer",
+      "title": "ENGINEER",
+      "position": {
+        "x": -30,
+        "y": 500
+      },
+      "size": {
+        "width": 750,
+        "height": 860
       },
       "color": "violet",
       "opacity": 0.08,
@@ -547,12 +566,12 @@
       "id": "group-critic",
       "title": "CRITIC",
       "position": {
-        "x": 3010,
-        "y": -60
+        "x": 730,
+        "y": 500
       },
       "size": {
-        "width": 1510,
-        "height": 460
+        "width": 750,
+        "height": 860
       },
       "color": "violet",
       "opacity": 0.08,
@@ -567,12 +586,12 @@
       "id": "group-inventor",
       "title": "INVENTOR",
       "position": {
-        "x": 4530,
-        "y": -60
+        "x": 1490,
+        "y": 500
       },
       "size": {
-        "width": 1510,
-        "height": 460
+        "width": 750,
+        "height": 860
       },
       "color": "violet",
       "opacity": 0.08,
@@ -585,10 +604,10 @@
     },
     {
       "id": "output",
-      "title": "CONVERSATION OUTPUT",
+      "title": "OUTPUT",
       "position": {
-        "x": 6050,
-        "y": -60
+        "x": 2250,
+        "y": 900
       },
       "size": {
         "width": 370,

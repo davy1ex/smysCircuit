@@ -1,0 +1,69 @@
+{
+  "source": "Actual loopback fixture requests using a fictional private sentinel.",
+  "initial": [
+    {
+      "model": "fixture",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Analyze the engineering trade-offs, constraints and practical risks."
+        },
+        {
+          "role": "user",
+          "content": "Context protocol v1\n{\"request\":\"Conversation message v1\\n{\\\"senderId\\\":\\\"human\\\",\\\"senderName\\\":\\\"Human\\\",\\\"content\\\":\\\"ALL_PARTICIPANTS_SENTINEL\\\"}\",\"additionalContext\":[{\"sourceId\":\"profile:6a761ddf-e9ca-4e08-9ece-1a6ae114e22c/795e7a18-bdaa-43dc-8e27-ca2de489575c\",\"label\":\"Fictional conversation profile / Identity\",\"text\":\"PRIVATE_KNOWLEDGE_SENTINEL\",\"sensitivity\":\"private\",\"contentHash\":\"f29cd22aa52bf07047ff9d686ca5071b0ebf5a9f4edeaebe52a1d06b3bd623b3\",\"provenance\":{\"kind\":\"profile\",\"resourceId\":\"6a761ddf-e9ca-4e08-9ece-1a6ae114e22c\",\"sectionId\":\"795e7a18-bdaa-43dc-8e27-ca2de489575c\",\"revision\":2}}]}"
+        }
+      ]
+    },
+    {
+      "model": "fixture",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Examine assumptions and identify weaknesses. Explain your reasoning without predetermined conclusions."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"ALL_PARTICIPANTS_SENTINEL\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Explore creative alternatives and their trade-offs."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"ALL_PARTICIPANTS_SENTINEL\"}"
+        }
+      ]
+    }
+  ],
+  "selected": {
+    "model": "fixture",
+    "stream": true,
+    "messages": [
+      {
+        "role": "system",
+        "content": "Examine assumptions and identify weaknesses. Explain your reasoning without predetermined conclusions."
+      },
+      {
+        "role": "user",
+        "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"ALL_PARTICIPANTS_SENTINEL\"}"
+      },
+      {
+        "role": "assistant",
+        "content": "FIXTURE_RESPONSE_5"
+      },
+      {
+        "role": "user",
+        "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"ONLY_CRITIC_SENTINEL\"}"
+      }
+    ]
+  }
+}

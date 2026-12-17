@@ -312,6 +312,12 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     return engine.act(id,runId,interactionId,req.body);
   });
   app.post('/api/runs/:id/cancel', async req => engine.cancel(params.parse(req.params).id));
+  app.get('/api/runs/:id/graph', async req => {
+    const id=params.parse(req.params).id;
+    engine.get(id);
+    const snapshot=runRepository.snapshot(id) as {workflow:WorkflowRecord};
+    return snapshot.workflow.definition;
+  });
   app.get('/api/runs/:id/nodes/:nodeId', async req => {
     const { id,nodeId } = z.object({id:z.string(),nodeId:z.string()}).parse(req.params);
     const attempt = engine.get(id).attempts.find(a => a.nodeId === nodeId);

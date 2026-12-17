@@ -960,6 +960,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
             <button className="primary" title="Run workflow (Cmd/Ctrl+Enter)" onClick={()=>void start()}
               disabled={busy || !!activeRun || probing || (!!run && !terminal(run))}><Icon name="play" size={15}/> Run</button>
             <button className="stop" onClick={()=>void stop()} disabled={activeRun?.workflowId!==initial.id}><Icon name="stop" size={15}/> Stop</button>
+            {graph.nodes.filter(n=>manifest(n.type,n.version)?.renderer==='conversation').map(n=>
+              <button key={n.id} onClick={()=>openFocus(n.id)}>Conversation</button>)}
             <button aria-label="Operator dock" aria-pressed={dock.open} title="Operator dock" onClick={()=>onDock(initial.id,{open:!dock.open,maximized:false})}><Icon name="panel" size={16}/></button>
           </div>
         </div>
@@ -1215,6 +1217,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
         rename={(id,label)=>edit(g=>({...g,nodes:g.nodes.map(x=>x.id===id?{...x,label}:x)}))}
         update={update} selectProvider={selectProvider} exposeParameters={exposeParameters} respond={respond} pending={pending} readOnly={monitor}
         onClose={()=>setFocusId(undefined)} start={scope=>{setFocusId(undefined);void start(scope);}}
+        startWorkflow={()=>void start()} stopWorkflow={()=>void stop()} canStartWorkflow={!busy && !activeRun && !probing}
+        canStopWorkflow={activeRun?.workflowId===initial.id}
         canRun={!busy && !activeRun && !probing && !dependsOnLoop(graph,n.id)} loopRestricted={dependsOnLoop(graph,n.id)}/> : null;})()}
     {transferPlan && <SurfaceDialog title="Authorize private context transfer" onClose={()=>decideTransfer(false)}>
       <p>This run may send private context to the following external destinations. Review the sources and destinations before authorizing.</p>

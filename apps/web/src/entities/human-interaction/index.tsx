@@ -122,11 +122,17 @@ function AdaptiveHumanInteraction({interaction,spec,history=[],onAction,focused=
     try {await onAction(action);} catch(e) {setError(e instanceof Error?e.message:'Action failed');}
     finally {setSending(false);}
   }
-  return <section className={'human-interaction adaptive-interaction nodrag nowheel'+(focused?' human-focused':'')} aria-label="Human interaction">
+  const validField=(id:string)=>{
+    const field=spec.fields.find(f=>f.id===id), value=values[id];
+    if(!value?.trim()) return false;
+    if(!field?.options) return true;
+    try {const selected:unknown=JSON.parse(value);return Array.isArray(selected) && selected.length>0;} catch {return false;}
+  };
+  return <section className={'human-interaction adaptive-interaction nodrag nowheel'+(spec.presentation==='conversation'?' conversation-composer':'')+(focused?' human-focused':'')} aria-label="Human interaction">
     <div className="adaptive-content">
     <strong>{spec.title}</strong><small>WAITING FOR HUMAN</small>
     {spec.instructions && <p>{spec.instructions}</p>}
-    <div className="adaptive-task"><Markdown text={spec.task}/></div>
+    {spec.presentation!=='conversation' && <div className="adaptive-task"><Markdown text={spec.task}/></div>}
     {spec.context && <details><summary>Relevant information</summary><Markdown text={spec.context}/></details>}
     {spec.feedback && <div className="adaptive-feedback"><small>Latest feedback</small><Markdown text={spec.feedback}/></div>}
     {spec.progress && <div className="adaptive-progress"><span>{spec.progress.label ?? 'Progress'} · {spec.progress.current} / {spec.progress.total}</span>
@@ -138,7 +144,9 @@ function AdaptiveHumanInteraction({interaction,spec,history=[],onAction,focused=
           const next=e.target.checked?[...selected,option.id]:selected.filter(id=>id!==option.id);
           drafts.set(draftKey,JSON.stringify({...values,[field.id]:JSON.stringify(next)}));
         }}/>{option.label}</label>;
-      })}</fieldset> : <TextAreaField label={field.label} value={values[field.id] ?? ''} maxLength={field.maxLength} placeholder={field.placeholder}
+      })}</fieldset> : spec.presentation==='conversation' ?
+      <textarea aria-label={field.label} placeholder={field.placeholder ?? 'Write a message…'} value={values[field.id] ?? ''} maxLength={field.maxLength}
+        onChange={e=>drafts.set(draftKey,JSON.stringify({...values,[field.id]:e.target.value}))}/> : <TextAreaField label={field.label} value={values[field.id] ?? ''} maxLength={field.maxLength} placeholder={field.placeholder}
         onChange={v=>drafts.set(draftKey,JSON.stringify({...values,[field.id]:v}))}/>}</div>)}
     {spec.state && Object.keys(spec.state).length>0 && <details><summary>Session state</summary>
       <dl>{Object.entries(spec.state).map(([key,v])=><div key={key}><dt>{key}</dt><dd>{String(v ?? '—')}</dd></div>)}</dl></details>}
@@ -149,7 +157,7 @@ function AdaptiveHumanInteraction({interaction,spec,history=[],onAction,focused=
     </div>
     <div className="human-actions adaptive-actions">{spec.actions.map(action=><button key={action.id}
       className={action.presentation==='primary'?'human-primary':action.presentation==='danger'?'human-danger':''}
-      title={action.description} disabled={sending || !action.enabled || [...spec.fields.filter(f=>f.required).map(f=>f.id),...action.requiredFields].some(id=>!values[id]?.trim())}
+      title={action.description} disabled={sending || !action.enabled || [...spec.fields.filter(f=>f.required).map(f=>f.id),...action.requiredFields].some(id=>!validField(id))}
       onClick={()=>void send({action:'choose',id:action.id,values})}>{action.label}</button>)}
       {spec.showCancel!==false && <button disabled={sending} onClick={()=>void send({action:'cancel'})}>Cancel run</button>}
     </div>

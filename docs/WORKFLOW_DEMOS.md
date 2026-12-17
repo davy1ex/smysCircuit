@@ -235,3 +235,9 @@ Disable the wire from Principles to Selected personal criteria and run again. Go
 ## C005.1 programmable conversations
 
 See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targeted architecture audit](CONVERSATION_ARCHITECTURE.md) for the contracts, usage, limits and acceptance procedure.
+
+### C005.1 conversation templates
+
+All four examples are available under **New → Examples**. Choose an existing provider in the opening dialog or open unbound. Each opening creates an independent editable workflow. The portable files are [Chat](../examples/workflows/21-chat-reconstructed.json), [MultiChat](../examples/workflows/22-multichat.json), [Conference](../examples/workflows/23-intellectual-conference.json) and [Useless Messenger](../examples/workflows/24-useless-messenger.json).
+
+Follow the [local model walkthrough and recording sequence](PROGRAMMABLE_CONVERSATIONS.md#local-model-walkthrough). The templates require no fixture resources or JSON editing.

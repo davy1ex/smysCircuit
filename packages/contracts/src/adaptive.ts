@@ -12,7 +12,7 @@ export const interactionActionSchema=z.object({
   requiredFields:z.array(key).max(20).default([]),presentation:z.enum(['primary','secondary','danger']).default('secondary')
 }).strict();
 export const interactionSpecSchema=z.object({
-  title:z.string().min(1).max(200),instructions:short.optional(),task:z.string().min(1).max(200000),
+  presentation:z.enum(['conversation']).optional(),title:z.string().min(1).max(200),instructions:short.optional(),task:z.string().min(1).max(200000),
   showCancel:z.boolean().optional(),
   context:z.string().max(200000).optional(),feedback:z.string().max(200000).optional(),
   progress:z.object({current:z.number().finite().min(0),total:z.number().finite().positive(),label:z.string().max(120).optional()}).strict().optional(),
