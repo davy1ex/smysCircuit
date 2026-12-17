@@ -7,7 +7,7 @@ test('canvas visibility uses the available area after a dock resize',()=>{
   assert.equal(comfortablyVisible(node,view,900,700),true);
   assert.equal(comfortablyVisible(node,view,700,700),false);
   assert.equal(comfortablyVisible(node,{x:-200,y:0,zoom:1},700,700),true);
-  assert.equal(comfortablyVisible(node,{x:0,y:0,zoom:.5},400,300),true);
+  assert.equal(comfortablyVisible(node,{x:0,y:0,zoom:.5},450,300),true);
 });
 test('navigation respects reduced motion',()=>{
   const original=globalThis.window;

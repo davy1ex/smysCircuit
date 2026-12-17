@@ -149,7 +149,7 @@
   display:flex; position:absolute; inset:8px; z-index:2; flex-direction:column;
   justify-content:center; gap:5px; pointer-events:none; overflow:hidden;
 }
-.circuit-card.overview-node:not(:hover):not(:focus-within) > :is(.node-header,.card-content,.card-status) { visibility:hidden }
+.circuit-card.overview-node:not(:hover):not(:focus-within) > :is(.node-header,.card-content,.card-status) { opacity:0 }
 .circuit-card.overview-node:not(:hover):not(:focus-within) .port-row :is(.port-button,small) { visibility:hidden }
 .overview-identity strong { color:var(--text); font-size:calc(16px * var(--canvas-inverse, 1)); line-height:1.08; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden }
 .overview-identity span,.overview-identity small { color:var(--muted); font-size:calc(10px * var(--canvas-inverse, 1)); line-height:1.15; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
@@ -159,3 +159,9 @@
 .circuit-card.failed { border:2px solid var(--error) }
 .circuit-card.succeeded { border-color:var(--success) }
 .circuit-card.overview-node:not(:hover):not(:focus-within) .port-row .react-flow__handle { opacity:.65 }
+.overview-identity strong { font-size:calc(13px * var(--canvas-inverse, 1)); -webkit-line-clamp:3; overflow-wrap:normal }
+.circuit-card .overview-identity { inset:4px; gap:2px }
+.overview-identity strong { font-size:calc(12px * var(--canvas-inverse, 1)); flex:0 1 auto }
+.overview-identity span,.overview-identity small { font-size:calc(9px * var(--canvas-inverse, 1)); flex:none }
+.circuit-card[data-detail=standard] .card-markdown { font-size:12px; line-height:1.35 }
+.circuit-card[data-detail=standard] .card-secondary { max-height:26% }

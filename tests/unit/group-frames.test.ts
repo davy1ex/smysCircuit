@@ -32,6 +32,7 @@ test('runtime summaries use snapshot membership and only scheduled attempts',()=
   const run:Run={id:'run',workflowId:'w',revision:1,status:'waiting_for_human',calls:0,startedAt:'now',
     groups:[f],attempts:[{nodeId:f.members[0]!,status:'succeeded',inputs:{}},{nodeId:f.members[1]!,status:'waiting_for_human',inputs:{}}]};
   assert.deepEqual(groupSummary({...f,members:[]},run),{status:'waiting_for_human',completed:1,total:2,active:f.members[1]});
+  assert.deepEqual(groupSummary(f,run,{[f.members[1]!]:'running'}),{status:'running',completed:1,total:2,active:f.members[1]});
   assert.equal(groupSummary(f,{...run,attempts:[{nodeId:f.members[0]!,status:'failed',inputs:{}}]}).status,'failed');
   assert.equal(groupSummary(f,{...run,attempts:[{nodeId:f.members[0]!,status:'cancelled',inputs:{}}]}).status,'cancelled');
   assert.equal(groupSummary(f,{...run,groups:undefined}).status,'idle');

@@ -142,7 +142,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   },[flow]);
   const navigateNode=useCallback((nodeId:string,automatic=false)=>{
     const n=flow.getNode(nodeId);if(!n || n.type!=='circuit') return;
-    if(!automatic) {setCanvasFollow(false);rememberView();setFocusedGroup(undefined);userViewChange.current=true;
+    if(!automatic) {setNavigationOpen(false);setCanvasFollow(false);rememberView();setFocusedGroup(undefined);userViewChange.current=true;
       setSelected(nodeId);setSelectedIds([nodeId]);setSelectedGroups([]);setEdgeSelected(undefined);}
     const w=n.measured?.width ?? Number(n.style?.width ?? 300), h=n.measured?.height ?? Number(n.style?.height ?? 350);
     const zoom=Math.max(0.8,Math.min(1.15,flow.getZoom()));
@@ -150,17 +150,17 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   },[flow,rememberView]);
   const focusGroup=useCallback((groupId:string)=>{
     if(!graphRef.current?.groups?.some(g=>g.id===groupId)) return;
-    setCanvasFollow(false);rememberView();setFocusedGroup(groupId);setSelectedGroups([groupId]);setSelectedIds([]);setSelected(undefined);
+    setNavigationOpen(false);setCanvasFollow(false);rememberView();setFocusedGroup(groupId);setSelectedGroups([groupId]);setSelectedIds([]);setSelected(undefined);
     userViewChange.current=true;
     void flow.fitView({nodes:[{id:groupId}],padding:0.14,minZoom:0.1,maxZoom:1.15,duration:navigationDuration()});
   },[flow,graphRef,rememberView]);
   const fitComplete=useCallback(()=>{
-    setCanvasFollow(false);setFocusedGroup(undefined);rememberView();userViewChange.current=true;
-    void flow.fitView({padding:0.14,minZoom:0.1,maxZoom:1.15,duration:navigationDuration()});
-  },[flow,rememberView]);
+    setNavigationOpen(false);setCanvasFollow(false);if(focusedGroup) setSelectedGroups([]);setFocusedGroup(undefined);setGroupEditor(false);rememberView();userViewChange.current=true;
+    void flow.fitView({padding:0.22,minZoom:0.1,maxZoom:1.15,duration:navigationDuration()});
+  },[flow,rememberView,focusedGroup]);
   const previousView=useCallback(()=>{
     const v=previousViews.current.pop();if(!v) return;
-    setCanvasFollow(false);setFocusedGroup(undefined);setHasPrevious(!!previousViews.current.length);userViewChange.current=true;
+    setNavigationOpen(false);setCanvasFollow(false);setFocusedGroup(undefined);setHasPrevious(!!previousViews.current.length);userViewChange.current=true;
     void flow.setViewport(v,{duration:navigationDuration()});
   },[flow]);
   useEffect(()=>{
@@ -391,15 +391,21 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   const frames:FrameFlowNode[] = useMemo(()=>(graph?.groups ?? []).map(f=>({
     id:f.id,type:'frame',position:f.position,selected:selectedGroups.includes(f.id),dragHandle:'.group-header',
     style:{width:f.size.width,height:f.size.height},zIndex:1,
-    data:{frame:f,readOnly:monitor,summary:groupSummary(f,run),resize:resizeFrame,focus:focusGroup}
-  })),[graph,selectedGroups,run,resizeFrame,monitor,focusGroup]);
+    data:{frame:f,readOnly:monitor,summary:(()=>{const summary=groupSummary(f,run,execution?.runId===run?.id ? execution?.nodes : undefined);return {...summary,active:graph?.nodes.find(n=>n.id===summary.active)?.label ?? summary.active};})(),resize:resizeFrame,focus:focusGroup}
+  })),[graph,selectedGroups,run,execution,resizeFrame,monitor,focusGroup]);
   const edges: SignalEdge[] = useMemo(()=>graph?.edges.map(e=>({id:e.id,source:e.source,target:e.target,sourceHandle:e.sourcePort,targetHandle:e.targetPort,
     selected:edgeSelected===e.id, type:'signal' as const,
-    data:{signalType:(()=>{const n=graph.nodes.find(n=>n.id===e.source);return n && manifest(n.type,n.version)?.outputs.find(p=>p.id===e.sourcePort)?.type;})(),
-      inactive:(()=>{const a=run?.attempts.filter(a=>a.nodeId===e.source).at(-1);
+    data:{signalType:graphPresentation.get(e.source)?.manifest.outputs.find(p=>p.id===e.sourcePort)?.type,
+      activePath:(()=>{const a=attemptsByNode.get(e.target);return !!a && ['running','waiting_for_human'].includes(a.status) && Object.values(a.inputs).flat().some(v=>v.source?.nodeId===e.source && v.source.port===e.sourcePort);})(),
+      inactive:(()=>{const a=attemptsByNode.get(e.source);
         return a?.status==='inactive' || (a?.status==='succeeded' && !a.outputs?.[e.sourcePort]);})(),
       delivery:deliveryForEdge(execution,run?.id,e)},
-    className:e.enabled ? 'wire' : 'wire disabled'})) ?? [],[graph,edgeSelected,run,execution,manifest]);
+    className:(e.enabled ? 'wire' : 'wire disabled')+(()=>{
+      const members=graph.groups?.find(g=>g.id===focusedGroup)?.members;
+      if(!members) return '';
+      const source=members.includes(e.source),target=members.includes(e.target);
+      return source && target ? '' : source || target ? ' focus-boundary' : ' outside-focus';
+    })()})) ?? [],[graph,edgeSelected,run,execution,graphPresentation,attemptsByNode,focusedGroup]);
   function onNodesChange(changes: NodeChange<BenchFlowNode>[]) {
     for (const c of changes) {
       if(c.type==='select' && selectingBox.current) {
@@ -420,7 +426,13 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   const [dragPositions,setDragPositions] = useState<Record<string,{x:number;y:number}>>({});
   const loops:LoopFlowNode[]=useMemo(()=>(graph?.loops ?? []).map(loop=>{
     const members=graph!.nodes.filter(n=>loop.members.includes(n.id));
-    const frame=fitFrame(members,undefined,measured);
+    const raw=fitFrame(members,undefined,measured);
+    const regionBounds=(graph?.groups ?? []).filter(g=>g.members.some(id=>loop.members.includes(id)));
+    const left=Math.min(raw.position.x,...regionBounds.map(g=>g.position.x))-24;
+    const top=Math.min(raw.position.y,...regionBounds.map(g=>g.position.y))-90;
+    const right=Math.max(raw.position.x+raw.size.width,...regionBounds.map(g=>g.position.x+g.size.width))+24;
+    const bottom=Math.max(raw.position.y+raw.size.height,...regionBounds.map(g=>g.position.y+g.size.height))+24;
+    const frame={position:{x:left,y:top},size:{width:right-left,height:bottom-top}};
     const source=members.find(n=>n.id===loop.stateSource.nodeId),target=members.find(n=>n.id===loop.stateNode);
     const middle=(n:NonNullable<typeof source>)=>n.position.y-frame.position.y+(n.size?.height ?? measured[n.id]?.height ?? 360)/2;
     const feedbackPath=source && target ? 'M '+(source.position.x-frame.position.x)+' '+middle(source)+
@@ -973,7 +985,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
             zoomOnDoubleClick={false}>
             <Background variant={BackgroundVariant.Lines} gap={32} color="#202b31" />
             {overviewMap && <MiniMap className="circuit-minimap" ariaLabel="Circuit overview" pannable zoomable
-              onClick={()=>{setCanvasFollow(false);userViewChange.current=true;}} onNodeClick={(_,n)=>{if(n.type==='circuit') navigateNode(n.id);}}
+              onClick={()=>{setCanvasFollow(false);rememberView();userViewChange.current=true;}} onNodeClick={(_,n)=>{if(n.type==='circuit') navigateNode(n.id);}}
               nodeColor={n=>n.type==='frame' ? ({cyan:'#358c99',violet:'#826cba',amber:'#a4824c',red:'#a85b5b',green:'#488b6d'}[String(graph.groups?.find(g=>g.id===n.id)?.color)] ?? '#358c99') :
                 n.type==='loop' ? 'transparent' : ({running:'#45dbea',waiting_for_human:'#efb467',failed:'#e06d69',succeeded:'#68d5a0'}[String(execution?.nodes[n.id])] ?? '#64737e')}
               maskColor="#10171baa" nodeStrokeWidth={2}/> }

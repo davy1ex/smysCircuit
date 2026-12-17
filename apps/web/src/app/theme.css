@@ -582,3 +582,15 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 var(--mono) }
 .group-focus { padding:2px 6px; font-size:calc(13px * var(--canvas-inverse, 1)); color:var(--frame); background:transparent; border:1px solid color-mix(in srgb,var(--frame) 45%,transparent) }
 .group-frame { border-width:2px }
 .group-frame.running { border-color:var(--frame) }
+.loop-frame { background:transparent; border-width:1px; border-color:color-mix(in srgb,var(--signal-amber) 55%,transparent) }
+.loop-frame-header { font-size:calc(12px * var(--canvas-inverse, 1)); background:var(--canvas); padding:2px 6px; border-radius:4px }
+.group-frame { position:relative }
+.group-header small,.frame-compact .group-header small {
+  position:absolute; bottom:3px; left:8px; max-width:calc(100% - 16px);
+  font-size:calc(10px * var(--canvas-inverse, 1)); line-height:1; pointer-events:none;
+}
+.group-header strong,.frame-compact .group-header strong { font-size:calc(16px * var(--canvas-inverse, 1)) }
+.signal-wire.active-path .wire-core { stroke-width:3px; opacity:1 }
+.focus-boundary .wire-core { stroke-dasharray:6 4 }
+.group-header,.monitor-mode .group-header { height:calc(24px * var(--canvas-inverse, 1)); max-height:80px }
+.group-frame[data-narrow=true] .group-header strong { font-size:calc(13px * var(--canvas-inverse, 1)) }

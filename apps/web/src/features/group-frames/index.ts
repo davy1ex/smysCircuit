@@ -30,15 +30,16 @@ export function moveFrames(graph:Workflow, positions:Record<string,{x:number;y:n
       positions[n.id] ? {...n,position:positions[n.id]!} : n;
   })};
 }
-export function groupSummary(group:GroupFrame, run?:Run):{status:NodeStatus|'idle';completed:number;total:number;active?:string} {
+export function groupSummary(group:GroupFrame, run?:Run, observed?:Record<string,NodeStatus>):{status:NodeStatus|'idle';completed:number;total:number;active?:string} {
   const snapshot=run?.groups?.find(g=>g.id===group.id);
   if(!run || !snapshot) return {status:'idle',completed:0,total:0};
   const attempts=[...new Map(run.attempts.filter(a=>snapshot.members.includes(a.nodeId)).map(a=>[a.nodeId,a])).values()];
+  const states=attempts.map(a=>({...a,status:observed?.[a.nodeId] ?? a.status}));
   const status=(['failed','waiting_for_human','running','interrupted','cancelled','queued','skipped','inactive','succeeded'] as NodeStatus[])
-    .find(s=>attempts.some(a=>a.status===s)) ?? 'idle';
-  const active=attempts.find(a=>a.status==='running' || a.status==='waiting_for_human' || a.status==='failed');
+    .find(s=>states.some(a=>a.status===s)) ?? 'idle';
+  const active=states.find(a=>a.status==='running' || a.status==='waiting_for_human' || a.status==='failed');
   const terminalStatus=(status==='skipped' || status==='queued') && (run.status==='cancelled' || run.status==='interrupted') ? run.status : status;
-  return {status:terminalStatus,completed:attempts.filter(a=>a.status==='succeeded').length,total:attempts.length,active:active?.nodeId};
+  return {status:terminalStatus,completed:states.filter(a=>a.status==='succeeded').length,total:attempts.length,active:active?.nodeId};
 }
 
 export { FrameCard } from './frame.tsx';
