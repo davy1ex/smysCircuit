@@ -111,3 +111,7 @@ Implemented graph overview, group focus, optional canvas follow, minimap and exe
 ## C004.4
 
 The [Copium Detector](COPIUM_DETECTOR.md) uses existing components, Operator Dock and Node Focus. Explicit source wires control selected profile context. The local fixture verifies fresh runs and recorded comparison. No new component or runtime is required.
+
+## C005.1 programmable conversations
+
+See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targeted architecture audit](CONVERSATION_ARCHITECTURE.md) for the contracts, usage, limits and acceptance procedure.

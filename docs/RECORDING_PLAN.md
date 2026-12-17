@@ -87,3 +87,7 @@ Record a fictional profile interview, adaptive follow-up, draft review, edited s
 ## C004.4 Copium Detector
 
 Fit the graph, preview the selected Principles section, and record an authorized run. Open the audit and final reports. Disable the Principles wire, run again and compare recorded syntheses. Show actual requests for both runs. Follow the [recording checklist](COPIUM_DETECTOR.md#recording-checklist) and [Russian notes](COPIUM_RECORDING_RU.md).
+
+## C005.1 programmable conversations
+
+See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targeted architecture audit](CONVERSATION_ARCHITECTURE.md) for the contracts, usage, limits and acceptance procedure.

@@ -247,7 +247,16 @@
         "x": 6080,
         "y": 0
       },
-      "config": {}
+      "config": {
+        "layout": "participants"
+      },
+      "operator": [
+        {
+          "controlId": "conversation",
+          "label": "Conversation",
+          "order": 0
+        }
+      ]
     }
   ],
   "edges": [

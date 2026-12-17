@@ -155,3 +155,7 @@ Open [Know Thyself](KNOW_THYSELF.md) to inspect a bounded interview. Connect exp
 ## Controlled decision audits
 
 [Copium Detector](COPIUM_DETECTOR.md) composes three independent audits and a synthesis. Wire each selected profile section through Merge Context to the Value Auditor only. Disable an individual source wire to remove it from fresh runs. Keep other inputs and settings fixed when comparing results. Additional sections and explicitly imported Local Text File sources can use the same merge.
+
+## C005.1 programmable conversations
+
+See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targeted architecture audit](CONVERSATION_ARCHITECTURE.md) for the contracts, usage, limits and acceptance procedure.

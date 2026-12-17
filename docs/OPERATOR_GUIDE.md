@@ -130,3 +130,7 @@ Use **Knowledge** to manage profiles and imported text copies. Source selection 
 ## C004.2 Know Thyself
 
 Start an interview from a Knowledge profile. Bind a provider, run the circuit and use the Operator Dock to answer or finish. Review and select changes before saving, then open the profile from the completion action. See [Know Thyself](KNOW_THYSELF.md).
+
+## C005.1 programmable conversations
+
+See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targeted architecture audit](CONVERSATION_ARCHITECTURE.md) for the contracts, usage, limits and acceptance procedure.

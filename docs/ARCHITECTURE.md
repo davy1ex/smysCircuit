@@ -151,3 +151,7 @@ The knowledge library owns revisioned SQLite profiles and imported text copies. 
 ## C004.2 profile acquisition
 
 Know Thyself composes the existing executor with a profile snapshot, draft transformation, proposal, human review and a scoped profile application service. The runtime checks the direct review artifact against the accepted interaction. See [Know Thyself](KNOW_THYSELF.md).
+
+## C005.1 programmable conversations
+
+See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targeted architecture audit](CONVERSATION_ARCHITECTURE.md) for the contracts, usage, limits and acceptance procedure.

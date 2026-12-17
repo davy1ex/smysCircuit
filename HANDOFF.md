@@ -507,3 +507,11 @@ Open **New → Copium Detector — Artificial Conscience**, import the [fictiona
 ### C004.4 review
 
 See the [authoritative guide](docs/COPIUM_DETECTOR.md) for setup, exact prompts, context dependencies, privacy and manual LM Studio acceptance. The [fixture trace](docs/images/copium-detector/fixture-trace.json) records connected and disconnected requests. [Browser captures](docs/images/copium-detector/) show the actual local fixture UI. No live inference was authorized or performed. Stop for owner acceptance.
+
+## C005.1 programmable conversations
+
+See [Programmable Conversations](docs/PROGRAMMABLE_CONVERSATIONS.md) and the [targeted architecture audit](docs/CONVERSATION_ARCHITECTURE.md) for the contracts, usage, limits and acceptance procedure.
+
+### C005.1 handoff
+
+Launch with Node 24, npm ci, npm run build and npm start. Open New and select one of the four conversation examples. Follow [Programmable Conversations](docs/PROGRAMMABLE_CONVERSATIONS.md) for provider setup, recording and manual LM Studio acceptance. The audit is in [Conversation Architecture](docs/CONVERSATION_ARCHITECTURE.md). Fixture requests cover sequential calls and recipient isolation. Browser visual acceptance and screenshots remain outstanding. C005.2 has not started.

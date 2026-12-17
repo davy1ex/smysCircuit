@@ -104,3 +104,7 @@ Planning resolves selected resources and includes their content and revision in 
 ## C004.2 approved profile writes
 
 The optional loop setting `stopOnModelBudget` requires one inference component and stops at an iteration boundary when the call budget is spent. The final state remains available downstream. Apply Profile Changes requires a direct current-run accepted review artifact. See [Know Thyself](KNOW_THYSELF.md).
+
+## C005.1 programmable conversations
+
+See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targeted architecture audit](CONVERSATION_ARCHITECTURE.md) for the contracts, usage, limits and acceptance procedure.

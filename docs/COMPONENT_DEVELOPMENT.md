@@ -174,3 +174,7 @@ A new resource kind needs an approved resolver, manifest and configuration contr
 ## C004.2 acquisition patterns
 
 Compose profile acquisition with Profile Interview Source, Update Knowledge Draft, Profile Change Proposal, Review Profile Changes and Apply Profile Changes. Review the [Know Thyself guide](KNOW_THYSELF.md) and manifests before extending the graph. The write service grants no general database access.
+
+## C005.1 programmable conversations
+
+See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targeted architecture audit](CONVERSATION_ARCHITECTURE.md) for the contracts, usage, limits and acceptance procedure.

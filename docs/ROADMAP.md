@@ -98,3 +98,7 @@ Know Thyself is implemented for owner acceptance. C003.11 and C004.3 remain defe
 ## C004.4
 
 Copium Detector is implemented for owner acceptance as a four-call reusable composition. It provides independent logic, bias and values audits, followed by synthesis. See [Copium Detector](COPIUM_DETECTOR.md). C003.11 and C004.3 remain deferred.
+
+## C005.1 programmable conversations
+
+See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targeted architecture audit](CONVERSATION_ARCHITECTURE.md) for the contracts, usage, limits and acceptance procedure.

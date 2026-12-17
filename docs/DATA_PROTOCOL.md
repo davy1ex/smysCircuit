@@ -63,3 +63,7 @@ A resolved Context document may include `provenance` with kind, resourceId, opti
 ## C004.2 profile review
 
 Profile proposals remain structured values. A review action selects section IDs and edited content. The runtime validates these against the pending proposal. Interview artifacts retain private sensitivity through their explicit inputs. See [Know Thyself](KNOW_THYSELF.md).
+
+## C005.1 programmable conversations
+
+See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targeted architecture audit](CONVERSATION_ARCHITECTURE.md) for the contracts, usage, limits and acceptance procedure.

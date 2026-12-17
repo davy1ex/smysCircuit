@@ -45,3 +45,7 @@ Human profiles and local text files are separate revisioned resources. Profile s
 ## C004.2 proposals
 
 A profile proposal binds section additions and updates to a profile revision and records existing content, proposed content, sensitivity and provenance. Review produces the selected edited proposal. Application receipts are stored separately from profile content. See [Know Thyself](KNOW_THYSELF.md).
+
+## C005.1 programmable conversations
+
+See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targeted architecture audit](CONVERSATION_ARCHITECTURE.md) for the contracts, usage, limits and acceptance procedure.
