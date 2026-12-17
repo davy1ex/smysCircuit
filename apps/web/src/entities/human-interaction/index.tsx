@@ -1,4 +1,4 @@
-import {createContext,useContext,useState} from 'react';
+import {createContext,useContext,useEffect,useState} from 'react';
 import type {HumanAction,Interaction} from '@circuits/contracts';
 import {SurfaceDialog,TextAreaField} from '../../shared/text-editor/index.tsx';
 import {Markdown} from '../markdown/index.tsx';
@@ -17,6 +17,12 @@ export function HumanInteraction({interaction,onAction,renderOriginal,focused=fa
   const [sending,setSending]=useState(false);
   const [error,setError]=useState('');
   const [expanded,setExpanded]=useState(false);
+  const [now,setNow]=useState(Date.now);
+  useEffect(()=>{
+    const timer=setInterval(()=>setNow(Date.now()),1000);
+    return ()=>clearInterval(timer);
+  },[]);
+  const seconds=Math.max(0,Math.floor((now-Date.parse(interaction.at))/1000));
   async function send(action:HumanAction) {
     if(sending) return;
     setSending(true);setError('');
@@ -25,7 +31,7 @@ export function HumanInteraction({interaction,onAction,renderOriginal,focused=fa
   }
   return <section className={'human-interaction nodrag nowheel'+(focused?' human-focused':'')} aria-label="Human interaction">
     <strong>{request.mode==='response'?'HUMAN RESPONSE':'HUMAN INTERLOCK'}</strong>
-    <small>{request.mode==='response'?'WAITING FOR ANSWER':'WAITING FOR OPERATOR'}</small>
+    <small>{request.mode==='response'?'WAITING FOR ANSWER':'WAITING FOR OPERATOR'} · {Math.floor(seconds/60)}:{String(seconds%60).padStart(2,'0')}</small>
     {focused && <small>Requested {new Date(interaction.at).toLocaleString()}</small>}
     {focused ? <div className="human-original"><h3>{request.mode==='response'?'Question':'Original proposal'}</h3><Markdown text={original}/></div> :
       renderOriginal ? <div className="field-stack"><span>{request.mode==='response'?'Question':'Original proposal'}</span>

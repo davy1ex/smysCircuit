@@ -483,3 +483,22 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 var(--mono) }
 .comparison-column { min-height:0 }
 .focus-pane pre { overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere }
 .card-output { max-height:160px; overflow:auto; padding:7px; background:var(--screen); border:1px solid var(--border); border-radius:4px }
+
+/* Overview retains node and handle geometry while hiding fine detail. */
+.overview-node .node-fields,.overview-node .monitor-node-body,.overview-node .status-disclosure { visibility:hidden; pointer-events:none }
+.overview-node .port-button,.overview-node .port-row small { visibility:hidden }
+.overview-node .node-header strong { font-size:var(--overview-title-size); overflow:visible; text-overflow:clip }
+.overview-node .node-header { position:relative; z-index:1 }
+.overview-node .expand-node,.overview-node .inspect-btn { display:none }
+.overview-node .node-header:hover .expand-node,.overview-node .node-header:focus-within .expand-node { display:block }
+.group-header { gap:8px; padding:0 12px }
+.group-header strong { flex:1; min-width:0; line-height:1.15 }
+.group-header small { flex:none; color:var(--muted); font-size:11px }
+.frame-compact .group-header { overflow:visible; max-width:100% }
+.frame-compact .group-header strong { overflow:visible; text-overflow:clip }
+.monitor-mode .group-header { height:40px }
+.human-state { color:var(--signal-amber); font:600 10px var(--mono); white-space:nowrap }
+.circuit-card.human.waiting_for_human .node-header { border-bottom:2px solid var(--signal-amber) }
+.model-preview .card-output { height:105px; max-height:105px }
+.model-preview { gap:5px }
+.monitor-model-body .card-result { height:90px; overflow:auto }

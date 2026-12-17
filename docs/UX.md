@@ -149,3 +149,11 @@ Result selection remains stable during execution. Markdown can be expanded or co
 ## Monitoring
 
 The canvas dominates the read-only workspace. Group colors, status borders and brief delivery effects use the existing theme. At low zoom, the canvas retains port geometry and emphasizes component names and group titles. Reduced-motion settings suppress animation.
+
+## C003.8 interaction surfaces
+
+Canvas is the primary graph workspace. Node Focus opens a full-screen editor or reading view without changing the graph viewport. Operator Dock supports simultaneous inspection and human actions. Monitor Mode keeps graph controls read-only while presenting observed execution state.
+
+[Fuser](https://fuser.studio/) informed content-oriented editing, [ComfyUI](https://docs.comfy.org/) informed explicit graph topology, [InvokeAI](https://v6.invoke.ai/) informed workspace and result navigation, and [n8n](https://docs.n8n.io/) informed the input, configuration and output inspection layout. Thinking Circuits retains its own industrial palette and typed ports.
+
+Overview hides fine content while preserving node dimensions and handle positions. Detail returns above the higher zoom threshold to reduce flicker. Group titles remain visible and runtime summaries are secondary. Human components use amber and explicit waiting indicators. Component labels remain ordinary portable node labels.
