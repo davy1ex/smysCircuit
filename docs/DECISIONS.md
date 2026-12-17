@@ -14,7 +14,7 @@ Product direction grounded in owner discussion; implementation choices below are
 | D008 | No automatic profile injection, explicit cloud consent | Proposed interpretation of user-owned context. |
 | D009 | Human gate durable, no network held | Proposed; holds logical active slot in v1. |
 | D010 | Python, IF, Repeat, web search, tools, Telegram later | Proposed scope choice; owner has expressed interest, not rejection. |
-| D011 | Thinking Circuits / MIT target | Provisional name; license holder and publication approval pending. |
+| D011 | SMYS Circuits / MIT target | Provisional name; license holder and publication approval pending. |
 | D012 | C001–C005 and three demo cases | Proposed delivery sequence, not a 24h guarantee. |
 | D013 | Generic renderer + optional reviewed custom renderer | Proposed extensibility tradeoff. |
 | D014 | Explicit wire enable flag; typed ports; no numeric key modes | Proposed simplification of wire interaction; keyboard mapping open. |

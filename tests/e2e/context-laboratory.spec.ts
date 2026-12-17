@@ -1,3 +1,4 @@
+import {openActions,openWorkflowActions} from './helpers.ts';
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fixture } from '../fixtures/provider.ts';
@@ -18,12 +19,14 @@ test('Context Laboratory edits documents, orders sources, isolates and exports',
     await page.getByRole('button',{name:'Context Laboratory example'}).click();
     await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toHaveText('Context Laboratory');
     const card=(label:string)=>page.locator('.document-editor.visible .react-flow__node').filter({has:page.locator('.node-header strong',{hasText:label})});
+    await card('Shared model').hover();
     await card('Shared model').getByRole('combobox').selectOption({label:'context-fixture · fixture-model'});
     await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
     const dismiss=page.getByRole('button',{name:'Dismiss message'});
     if(await dismiss.isVisible()) await dismiss.click();
     if(process.env.CAPTURE_C0022) await page.screenshot({path:'docs/images/c0022-workflow.png'});
     const manual=card('Field notes');
+    await manual.hover();
     await expect(manual.getByLabel('Document 1 text',{exact:true})).toHaveValue(/fictional/);
     if(process.env.CAPTURE_C0022) {
       const box=await manual.boundingBox();
@@ -44,6 +47,7 @@ test('Context Laboratory edits documents, orders sources, isolates and exports',
     await expect(manual.locator('pre')).toContainText('Private test note');
     await manual.getByRole('button',{name:'Remove document 2'}).click();
     const merge=card('Combined context');
+    await merge.hover();
     await merge.getByRole('button',{name:'Move Memo context / context up'}).click();
     await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
     await page.getByRole('button',{name:'Run',exact:true}).click();
@@ -51,12 +55,16 @@ test('Context Laboratory edits documents, orders sources, isolates and exports',
     expect(f.requests).toHaveLength(2);
     expect(f.requests.filter(r=>JSON.stringify(r.body).includes('Weather station'))).toHaveLength(1);
     await card('With context').locator('.node-header').click();
+    await openActions(page);
     await page.getByRole('button',{name:'Inspect',exact:true}).first().click();
     await page.locator('.document-editor.visible .inspector').getByRole('button',{name:'Raw',exact:true}).click();
     await expect(page.locator('.document-editor.visible .inspector-content')).toContainText('Weather station');
     await card('Combined context').locator('.node-header').click();
+    await openActions(page);
     await page.getByRole('button',{name:'Pin Output'}).click();
+    await openActions(page);
     await expect(page.getByRole('button',{name:'Unpin'})).toBeVisible();
+    await openActions(page);
     await page.getByRole('button',{name:'Unpin'}).click();
     await page.getByRole('button',{name:'Fit View'}).click();
     await page.waitForTimeout(300);
@@ -75,14 +83,17 @@ test('Context Laboratory edits documents, orders sources, isolates and exports',
     });
     await page.mouse.click(point.x,point.y);
     await expect(page.locator('.document-editor.visible .react-flow__edge.selected')).toHaveAttribute('data-id','toggle-context');
+    await openActions(page);
     await page.getByRole('button',{name:'Disable wire'}).click();
     await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
     await card('With context').locator('.node-header').click();
+    await openActions(page);
     await page.getByRole('button',{name:'Run Node',exact:true}).click();
     await expect(page.locator('.document-editor.visible .run-state')).toContainText('succeeded');
     await expect.poll(()=>f.requests.length).toBe(3);
     expect(JSON.stringify(f.requests[2]!.body)).not.toContain('Weather station');
     const downloadPromise=page.waitForEvent('download');
+    await openWorkflowActions(page);
     await page.getByRole('button',{name:'Export',exact:true}).click();
     await expect(page.getByRole('dialog',{name:'Export workflow'})).toContainText('private');
     await page.getByRole('button',{name:'Download JSON'}).click();

@@ -1,3 +1,4 @@
+import {openHistory} from './helpers.ts';
 import {test,expect} from '@playwright/test';
 import {fixture} from '../fixtures/provider.ts';
 import type {Workflow,Run,Provider} from '@circuits/contracts';
@@ -77,6 +78,7 @@ test('canvas actions open response, output, context and human request directly',
     const first=((await (await request.get('/api/workflows/'+gym.id+'/runs')).json()) as Run[])[0]!;
     await gym.editor.getByRole('button',{name:'Run',exact:true}).click();
     await expect.poll(async()=>((await (await request.get('/api/workflows/'+gym.id+'/runs')).json()) as Run[])[0]?.status,{timeout:20000}).toBe('waiting_for_human');
+    await openHistory(gym.editor);
     await gym.editor.getByLabel('Run history').selectOption(first.id);
     await gym.editor.getByRole('button',{name:'Close operator dock'}).click();
     await gym.editor.getByRole('button',{name:'Fit View'}).click();

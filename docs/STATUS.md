@@ -1,5 +1,21 @@
 # Status
 
+## Branding & Application Shell
+
+**IMPLEMENTED / OWNER REVIEW PENDING.** Node 24.24.0 on macOS. No live inference or provider probe was performed. C003.10 has not started.
+
+| Command | Actual result |
+|---|---|
+| `npm ci --offline` | PASS, npm warned about esbuild and fsevents install scripts. |
+| `npm run check` | PASS, lint, typecheck and 71 deterministic unit, integration and architecture tests. |
+| `npm run build` | PASS, Vite reports a main chunk-size warning. |
+| `CAPTURE_SMYS_SHELL=1 npm run test:e2e -- --max-failures=5` | PASS, 74 production browser tests. |
+| `npm run test:e2e -- tests/e2e/branding-shell.spec.ts --grep 'desktop shell'` | PASS, four desktop sizes with wide and narrow docks and expanded technical panels. |
+
+Browser tests use isolated SQLite and loopback fixtures. Initial runs exposed tab overflow measurement, hidden-tab selectors and overview hover issues. These were corrected. Visual review also identified overlapping fields in Node Focus, which now scrolls its configuration pane without overlapping controls. The focused eight-test run passed. The [shell captures](images/shell/) include the previous shell, four desktop sizes, the library, grouped canvas, fixture execution, Monitor Mode and Node Focus. Physical trackpad behavior and owner visual acceptance remain open.
+
+The [acceptance guide](ACCEPTANCE.md#branding--application-shell-acceptance) contains manual review steps. Library preferences remain local. Missing legacy metadata is marked incomplete, and custom source registration remains manual.
+
 ## C003.7 — Monitor Mode and Genesis Machine
 
 **TECHNICALLY VERIFIED / OWNER REVIEW PENDING.** Node 24.24.0 on macOS. No live inference or provider probe was performed.

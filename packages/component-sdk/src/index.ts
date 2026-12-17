@@ -25,6 +25,19 @@ export interface RegistryPort {
   get(typeId: string, version: string): ComponentDefinition | undefined;
   catalog(): Manifest[];
 }
+// Older source definitions remain valid. Missing documentation is explicitly marked
+// as unavailable so the library never invents usage or authorship.
+export function withDocumentationDefaults(manifest:Manifest):Manifest {
+  const describe=(p:Manifest['inputs'][number],direction:'input'|'output')=>({
+    ...p,description:p.description ?? (direction==='input'?'Receives ':'Produces ')+p.type+' on '+p.id+'.'
+  });
+  return {...manifest,
+    inputs:manifest.inputs.map(p=>describe(p,'input')),outputs:manifest.outputs.map(p=>describe(p,'output')),
+    parameterPorts:manifest.parameterPorts?.map(p=>({...p,description:p.description ?? 'Overrides '+p.field+'.'+p.key+' when connected.'})),
+    documentation:manifest.documentation ?? {tags:[],examples:[],author:'Unspecified',
+      sideEffects:[],limitations:['Additional component documentation has not been supplied.']}
+  };
+}
 export class ComponentRegistry implements RegistryPort {
   constructor(readonly types:DataTypeRegistry=createDataTypeRegistry()) {}
   private readonly entries = new Map<string, ComponentDefinition>();
@@ -52,7 +65,7 @@ export class ComponentRegistry implements RegistryPort {
         throw new ComponentError('Operator result must reference a single text port');
       if(c.kind==='human' && def.manifest.behavior!=='human') throw new ComponentError('Operator human control requires human behavior');
     }
-    this.entries.set(key, def);
+    this.entries.set(key, {...def,manifest:withDocumentationDefaults(def.manifest)});
     return this;
   }
   get(typeId: string, version: string) { return this.entries.get(typeId + '@' + version); }

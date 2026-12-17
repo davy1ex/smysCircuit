@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ReactFlow, Background, BackgroundVariant, Controls, useReactFlow, useViewport } from '@xyflow/react';
+import { ReactFlow, Background, BackgroundVariant, useReactFlow, useViewport, useNodesInitialized } from '@xyflow/react';
 import type { Connection, Edge, NodeChange, EdgeChange, NodeTypes } from '@xyflow/react';
 import { compatibleTypes,manifestForNode } from '@circuits/contracts';
 import type { DataTypeDescriptor, Manifest, Provider, WorkflowRecord, Run, RunPlan, RunEvent, RunScope, HumanAction, Interaction } from '@circuits/contracts';
@@ -25,6 +25,9 @@ import { SignalWire } from '../../features/signal-wire/index.tsx';
 import {NodeFocus} from '../../features/node-focus/index.tsx';
 import type {FocusTarget} from '../../shared/focus-target.ts';
 import type { SignalEdge } from '../../features/signal-wire/index.tsx';
+import {ComponentLibrary,componentDragType,compatibleCandidates,matchesComponent} from '../../features/component-library/index.tsx';
+import type {Discovery,Candidate} from '../../features/component-library/index.tsx';
+import {WorkspaceRail} from '../../features/workspace-shell/index.tsx';
 
 type BenchFlowNode=CircuitFlowNode|FrameFlowNode;
 const nodeTypes: NodeTypes = { circuit:CircuitCard, frame:FrameCard };
@@ -34,9 +37,11 @@ const reconcileRun = (runs:Run[],run:Run) => runs.some(r=>r.id===run.id)
   ? runs.map(r=>r.id===run.id ? run : r) : [run,...runs];
 const id = () => crypto.randomUUID();
 
-export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onRunStarted,onRunFinished,onStatus,tabBar,clipboard,editorRef,dock,onDock,monitor,onMonitor}:EditorProps) {
+export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflows,onRunStarted,onRunFinished,onStatus,tabBar,clipboard,editorRef,dock,onDock,monitor,onMonitor}:EditorProps) {
   const flow = useReactFlow();
   const {zoom} = useViewport();
+  const nodesInitialized=useNodesInitialized();
+  const fittedDocument=useRef<string|undefined>(undefined);
   const canvas = useRef<HTMLDivElement>(null);
   const benchRef=useRef<HTMLDivElement>(null);
   const [fullscreen,setFullscreen]=useState(false);
@@ -101,10 +106,24 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
   const clampConsole=(height:number)=>Math.max(130,Math.min(height,window.innerHeight*0.65));
   const [pendingPort,setPendingPort] = useState<{node:string;port:string}>();
   const [palette,setPalette] = useState<{x:number;y:number;left:number;top:number}>();
+  const [discovery,setDiscovery]=useState<(Discovery & {node:string;port:string;x:number;y:number;left:number;top:number})>();
+  const [discoverySearch,setDiscoverySearch]=useState('');
+  const [historyOpen,setHistoryOpen]=useState(false);
+  const [actionsOpen,setActionsOpen]=useState(false);
+  const [actionPosition,setActionPosition]=useState<{left:number;top:number}>();
   const [newKey,setNewKey] = useState(0);
   const openRequest = useRef(0);
   const persistence=useWorkflowPersistence(onSaved);
   const {record,graph,bindings,dirty,state:saveState,error:saveError,graphRef,viewport,edit,editBindings,changed,load,flush,hold,resume,keepLocal,markConflict}=persistence;
+  useEffect(()=>{
+    if(!active || !record || !graph) return;
+    const key=record.id+':'+newKey;
+    if(fittedDocument.current===key) return;
+    if(graph.nodes.length && !nodesInitialized) return;
+    fittedDocument.current=key;
+    if(graph.nodes.length && graph.viewport.x===0 && graph.viewport.y===0)
+      void flow.fitView({padding:0.18,maxZoom:1.15});
+  },[active,record?.id,graph?.viewport.x,graph?.viewport.y,graph?.nodes.length,nodesInitialized,newKey,flow]);
   useEffect(()=>{onStatus(initial.id,saveState);},[initial.id,onStatus,saveState]);
   const launchLock=useRef(false);
   const manifest = useCallback((type:string,version:string)=>catalog.find(m=>m.typeId===type && m.version===version),[catalog]);
@@ -150,6 +169,9 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
     // Keep the selected snapshot independent of the live subscription.
   },[run?.id]);
   const observedRunId=activeRun?.workflowId===initial.id ? activeRun.id : run?.id;
+  const shellStatus=activeRun?.workflowId===initial.id
+    ? activeRun.status==='queued' && run?.id===activeRun.id && run.status!=='queued' ? run.status : activeRun.status
+    : run?.status;
   useEffect(()=>{
     if(!observedRunId) return;
     const runId=observedRunId;
@@ -381,7 +403,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
     if(!valid(connection)) {setNotice('Ports are incompatible or the input is occupied.');return;}
     connect(connection);setPendingPort(undefined);setNotice('Wire connected.');
   }
-  function addNode(m:Manifest, at?:{x:number;y:number}) {
+  function addNode(m:Manifest, at?:{x:number;y:number},candidate?:Candidate) {
     const rect=canvas.current?.getBoundingClientRect();
     let position=at ?? flow.screenToFlowPosition({x:(rect?.left ?? 0)+(rect?.width ?? 600)/2-100,y:(rect?.top ?? 0)+100});
     if (!at) {
@@ -390,7 +412,35 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
     }
     setPalette(undefined);
     const nodeId=id();
-    edit(g=>({...g,nodes:[...g.nodes,{id:nodeId,type:m.typeId,version:m.version,label:m.label,position,config:m.typeId==='core.context' ? {documents:[{sourceId:nodeId+'-1',label:'Text 1',text:'',sensitivity:'normal'}]} : structuredClone(m.defaults)}]}));
+    const origin=discovery;
+    if(candidate && (!origin || !graph?.nodes.some(n=>n.id===origin.node) ||
+      !compatibleCandidates([m],types,origin).some(c=>c.port===candidate.port && c.configurable===candidate.configurable))) {
+      setNotice('The selected port is no longer compatible.');setDiscovery(undefined);return;
+    }
+    if(candidate && origin?.direction==='input') {
+      const target=graph?.nodes.find(n=>n.id===origin.node);
+      const port=target && manifest(target.type,target.version);
+      const input=port && target && manifestForNode(port,target).inputs.find(p=>p.id===origin.port);
+      if(!input || (!input.multiple && graph?.edges.some(e=>e.enabled && e.target===origin.node && e.targetPort===origin.port))) {
+        setNotice('The input is no longer available.');setDiscovery(undefined);return;
+      }
+    }
+    edit(g=>{
+      const node={id:nodeId,type:m.typeId,version:m.version,label:m.label,position,
+        config:m.typeId==='core.context' ? {documents:[{sourceId:nodeId+'-1',label:'Text 1',text:'',sensitivity:'normal'}]} : structuredClone(m.defaults),
+        ...(candidate?.configurable?{exposedInputs:[candidate.port]}:{})};
+      const edges=[...g.edges];
+      if(candidate && origin) {
+        const source=origin.direction==='output'?origin.node:nodeId;
+        const target=origin.direction==='output'?nodeId:origin.node;
+        const sourcePort=origin.direction==='output'?origin.port:candidate.port;
+        const targetPort=origin.direction==='output'?candidate.port:origin.port;
+        edges.push({id:id(),source,target,sourcePort,targetPort,enabled:true,
+          order:Math.max(-1,...edges.filter(e=>e.target===target && e.targetPort===targetPort).map(e=>e.order))+1});
+      }
+      return {...g,nodes:[...g.nodes,node],edges};
+    });
+    setDiscovery(undefined);setActionsOpen(false);setActionPosition(undefined);
     setSelected(nodeId);setSelectedIds([nodeId]);setEdgeSelected(undefined);
   }
   async function start(scope?:RunScope) {
@@ -404,7 +454,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
       if(p.requiresPrivateTransfer && !window.confirm('Send private context to these external provider destinations for this run?\n'+p.destinations.map(d=>d.endpoint).join('\n'))) return;
       const r=await api<Run>('/workflows/'+saved.id+'/runs','POST',{planHash:p.hash,approved:true,maxCalls:p.calls,mode:'configured',revision:saved.revision,
         ...(p.requiresPrivateTransfer?{privateTransferApproved:true}:{}),...(scope?{scope}:{})});
-      setRun(r);onRunStarted(r);if(!dock.open) setConsoleOpen(true);void loadRuns(saved.id);
+      setRun(r);onRunStarted(r);void loadRuns(saved.id);
     } catch(e) {if(e instanceof ApiError && e.code==='WORKFLOW_STALE') markConflict(message(e));else setNotice(message(e));}
     finally {launchLock.current=false;setBusy(false);resume();}
   }
@@ -520,7 +570,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
         if(settings) return;
         e.preventDefault();if(!e.repeat) void start();return;
       }
-      if(e.key==='Escape') {setSettings(false);setPromptDialog(undefined);setExportDialog(false);setPalette(undefined);setPendingPort(undefined);return;}
+      if(e.key==='Escape') {setSettings(false);setPromptDialog(undefined);setExportDialog(false);setPalette(undefined);setPendingPort(undefined);
+        setDiscovery(undefined);setActionsOpen(false);setActionPosition(undefined);setHistoryOpen(false);return;}
       if((e.target as HTMLElement).closest('input,textarea,select,[contenteditable=true]')) return;
       if(e.key==='/') {e.preventDefault();setLibrary(true);setTimeout(()=>document.querySelector<HTMLInputElement>('[aria-label="Search components"]')?.focus(),0);return;}
       if(e.key.toLowerCase()==='t' && edgeSelected) {e.preventDefault();if(!e.repeat) toggleEdge();return;}
@@ -597,54 +648,39 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
   }
   if(!graph || !record) return <div className="loading">{notice || 'Loading workspace…'}</div>;
   return <HumanDraftProvider><div ref={benchRef} className={'bench '+(monitor?'monitor-mode':'')}>
-    <header className="topbar">
-      <span className="brand-icon" role="img" aria-label="Thinking Circuits"><Icon name="scope" size={27}/></span>
-      {!monitor && <button className="new-circuit" onClick={onNew} title="New circuit"><Icon name="plus" size={15}/> New</button>}
-      <div className="toolbar-spacer" />
-      <button aria-pressed={monitor} onClick={()=>{
-        if(monitor && document.fullscreenElement===benchRef.current) void document.exitFullscreen().catch(()=>{});
-        onMonitor(initial.id,!monitor);setPalette(undefined);setLibrary(false);setInspector(false);setConsoleOpen(false);
-        setGroupEditor(false);setPendingPort(undefined);setPromptDialog(undefined);setExportDialog(false);setSettings(false);
-      }}>{monitor?'Exit Monitor Mode':'Monitor Mode'}</button>
-      {monitor && <button onClick={()=>void toggleFullscreen()}>{fullscreen?'Exit fullscreen':'Fullscreen'}</button>}
-      <span className="local-badge"><i /> LOCAL</span>
-      <button className="toolbar-action save-indicator" data-state={saveState} title={saveError || 'Save workflow (Cmd/Ctrl+S)'} onClick={()=>void flush(true)} aria-live="polite">
-        <Icon name="save" size={16}/> {saveState==='saving' ? 'Saving' : saveState==='failed' || saveState==='conflict' ? 'Save failed' : saveState==='pending' ? 'Saving' : 'Saved'}
-      </button>
-      <button className="primary" title={activeRun?.status==='waiting_for_human' ? 'A run is waiting for human input' : activeRun ? 'One execution is already active' : probing ? 'Provider probe is active' : 'Run workflow (Cmd/Ctrl+Enter)'} onClick={()=>void start()} disabled={busy || !!activeRun || probing || (!!run && !terminal(run))}><Icon name="play" size={16}/> Run</button>
-      <button className="stop" onClick={()=>void stop()} disabled={activeRun?.workflowId!==initial.id}><Icon name="stop" size={16}/> Stop</button>
-      {!monitor && <>
-      <button className="toolbar-action" onClick={()=>setPromptDialog({})}>Prompts</button>
-      <button className="toolbar-action" onClick={()=>importFile.current?.click()}>Import</button>
-      <input hidden ref={importFile} type="file" accept=".json,application/json" onChange={e=>{
-        const file=e.target.files?.[0];e.target.value='';
-        if(file) void file.text().then(text=>{if(file.size>1048576) throw new Error('Workflow exceeds 1 MiB');return importGraph(JSON.parse(text));}).catch(err=>setNotice(message(err)));
-      }}/>
-      <button className="toolbar-action" onClick={()=>setExportDialog(true)}>Export</button>
-      <button className="toolbar-action" onClick={()=>setSettings(true)}><Icon name="settings" size={16}/> Providers</button></>}
-    </header>
     {tabBar}
+    <input hidden ref={importFile} type="file" accept=".json,application/json" onChange={e=>{
+      const file=e.target.files?.[0];e.target.value='';
+      if(file) void file.text().then(text=>{if(file.size>1048576) throw new Error('Workflow exceeds 1 MiB');return importGraph(JSON.parse(text));}).catch(err=>setNotice(message(err)));
+    }}/>
     <div className="workspace">
       <div className="editor-workspace">
-        {!monitor && <nav className="tool-rail" aria-label="Workbench tools">
-          <button title="Component library" aria-label="Components" className={library?'rail-active':''} onClick={()=>setLibrary(!library)}><Icon name="layers"/></button>
-          <span className="rail-divider"/>
-          <button title="Node inspector" aria-label="Toggle node inspector" className={inspector?'rail-active':''} onClick={()=>setInspector(!inspector)}><Icon name="inspect"/></button>
-          <button title="Operator dock" aria-label="Toggle operator dock" aria-pressed={dock.open} className={dock.open?'rail-active':''} onClick={()=>onDock(initial.id,{open:!dock.open,maximized:false})}>
-            <Icon name="panel"/>{pending && <i className="rail-pending"/>}</button>
-          <button title="Execution console" aria-label="Toggle execution console" className={consoleOpen?'rail-active':''} onClick={()=>setConsoleOpen(!consoleOpen)}><Icon name="terminal"/></button>
-        </nav>}
-      {library && !monitor && <aside className="library floating-panel">
-        <div className="side-heading"><span className="eyebrow">Component library</span><button aria-label="Collapse library" onClick={()=>setLibrary(false)}>‹</button></div>
-        <input aria-label="Search components" placeholder="Search nodes…" value={search} onChange={e=>setSearch(e.target.value)} />
-        {'group frame'.includes(search.toLowerCase()) && <button className="library-item" onClick={emptyGroup}>＋ Group Frame</button>}
-        {[...new Set(catalog.map(m=>m.category))].map(category=>{
-          const list=catalog.filter(m=>m.category===category && (m.label+' '+m.typeId).toLowerCase().includes(search.toLowerCase()));
-          return list.length ? <section key={category}><h3>{category}</h3>{list.map(m=><button className="library-item" key={m.typeId+m.version} onClick={()=>addNode(m)}><span className="library-mark"><Icon name={m.capabilities.includes('llm')?'model':m.renderer?'viewer':'source'} size={17}/></span><span>{m.label}<small>{m.typeId}</small></span></button>)}</section>:null;
-        })}
-        <div className="library-note">Add a component, then connect its typed ports.</div>
+        <WorkspaceRail items={[
+          {label:'Workflows',icon:'folder',action:onWorkflows},
+          {label:'Nodes',icon:'cube',accessible:'Components',active:library && !monitor,action:()=>{if(monitor) onMonitor(initial.id,false);setLibrary(!library);}},
+          {label:'Prompts',icon:'book',action:()=>setPromptDialog({})},
+          {label:'Models',icon:'model',accessible:'Providers',action:()=>setSettings(true)},
+          {label:'History',icon:'history',active:historyOpen,action:()=>setHistoryOpen(v=>!v)},
+          {label:'Operator',icon:'panel',accessible:'Toggle operator dock',active:dock.open,pending:!!pending,action:()=>onDock(initial.id,{open:!dock.open,maximized:false})}
+        ]}/>
+      {library && !monitor && <ComponentLibrary catalog={catalog} types={types} search={search} setSearch={setSearch} active={active}
+        onClose={()=>setLibrary(false)} onAdd={m=>addNode(m)} onGroup={emptyGroup}/>}
+      {historyOpen && <aside className="shell-popover history-popover" aria-label="Execution history">
+        <div className="side-heading"><strong>Execution history</strong><button aria-label="Close history" onClick={()=>setHistoryOpen(false)}>×</button></div>
+        <label>Recorded run<select aria-label="Run history" value={run?.id ?? ''} onChange={e=>{const r=runs.find(r=>r.id===e.target.value);if(r) setRun(r);}}>
+          <option value="" disabled>Run history</option>{run && !runs.some(r=>r.id===run.id) && <option value={run.id}>{run.id.slice(0,8)}</option>}
+          {runs.map(r=><option key={r.id} value={r.id}>{new Date(r.startedAt).toLocaleTimeString()} · {r.status}</option>)}
+        </select></label>
+        {!runs.length && <p>No executions yet.</p>}
       </aside>}
       <div className="canvas" ref={canvas} onClickCapture={e=>{if((e.target as HTMLElement).closest('.react-flow__controls')) userViewChange.current=true;}}
+        onDragOver={e=>{if(e.dataTransfer.types.includes(componentDragType)) {e.preventDefault();e.dataTransfer.dropEffect='copy';}}}
+        onDrop={e=>{
+          const key=e.dataTransfer.getData(componentDragType);
+          const m=catalog.find(m=>m.typeId+'@'+m.version===key);
+          if(!m || monitor) return;
+          e.preventDefault();addNode(m,flow.screenToFlowPosition({x:e.clientX,y:e.clientY}));
+        }}
         onKeyDownCapture={e=>{
           const target=e.target as HTMLElement;
           if(!['Enter',' '].includes(e.key) || !target.classList.contains('react-flow__node')) return;
@@ -659,15 +695,83 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
           setSelectedIds(next);setSelected(next.at(-1));setEdgeSelected(undefined);if(!e.shiftKey) setSelectedGroups([]);
           if(dock.open && next.length===1) onDock(initial.id,{mode:'node'});
         }}>
+        <div className="canvas-top-controls">
+          <div className="canvas-options">
+            <label><span className="sr-only">Canvas presentation</span><select aria-label="Canvas presentation" value={monitor?'monitor':'graph'} onChange={e=>{
+              if(monitor && document.fullscreenElement===benchRef.current) void document.exitFullscreen().catch(()=>{});
+              onMonitor(initial.id,e.target.value==='monitor');setPalette(undefined);setLibrary(false);setInspector(false);setConsoleOpen(false);
+              setGroupEditor(false);setPendingPort(undefined);setPromptDialog(undefined);setExportDialog(false);setSettings(false);setDiscovery(undefined);
+            }}><option value="graph">Graph</option><option value="monitor">Monitor Mode</option></select></label>
+            <button title={fullscreen?'Exit fullscreen':'Fullscreen'} aria-label={fullscreen?'Exit fullscreen':'Fullscreen'} onClick={()=>void toggleFullscreen()}><Icon name="expand" size={16}/></button>
+            {!monitor && <details className="workflow-actions"><summary title="Workflow actions" aria-label="Workflow actions"><Icon name="more" size={18}/></summary>
+              <div className="shell-menu" onClick={e=>{e.currentTarget.parentElement?.removeAttribute('open');}}>
+                <button onClick={()=>importFile.current?.click()}>Import</button>
+                <button onClick={()=>setExportDialog(true)}>Export</button>
+                {clipboard.current && <button onClick={()=>pasteSelection()}>Paste nodes</button>}
+              </div></details>}
+        {!monitor && (selectedNode || selectedFrame || selectedEdge) && <div className="context-actions" style={actionPosition ? {position:"absolute",left:actionPosition.left-12,top:actionPosition.top-10} : undefined}>
+          <button className="context-trigger" aria-expanded={actionsOpen} onClick={()=>{setActionsOpen(v=>!v);setActionPosition(undefined);}}>
+            <Icon name="more" size={16}/> {selectedFrame?'Group actions':selectedEdge?'Wire actions':'Node actions'}</button>
+          {actionsOpen && <div className="shell-menu context-menu">
+            {selectedNode && <>
+              <button onClick={()=>{inspect(selectedNode.id);setActionsOpen(false);}}>Inspect</button>
+              <button onClick={()=>{const text=copySelection();if(text) void navigator.clipboard?.writeText(text).catch(()=>{});setActionsOpen(false);}}>Copy {selectedIds.length>1 ? selectedIds.length+' nodes' : 'node'}</button>
+              <button disabled={busy || !!activeRun || probing || (!!run && !terminal(run))} onClick={()=>{setActionsOpen(false);void start({mode:'node',nodeId:selectedNode.id,...(run?{runId:run.id}:{})});}}>Run Node</button>
+              <button disabled={busy || !!activeRun || probing || (!!run && !terminal(run))} onClick={()=>{setActionsOpen(false);void start({mode:'upstream',nodeId:selectedNode.id});}}>Run Upstream</button>
+              {attempt?.status==='succeeded' && run && <button title={'Repeat inputs from run '+run.id.slice(0,8)+' with current settings'} onClick={()=>{setActionsOpen(false);void start({mode:'replay',nodeId:selectedNode.id,runId:run.id});}}>Rerun inputs</button>}
+              {pins[selectedNode.id] ? <button onClick={()=>{setActionsOpen(false);void pinNode(selectedNode.id);}}>Unpin</button> :
+                attempt?.status==='succeeded' && Object.keys(attempt.outputs ?? {}).length===1 && run &&
+                <button onClick={()=>{setActionsOpen(false);void pinNode(selectedNode.id,run.id);}}>Pin Output</button>}
+              <button onClick={()=>{
+                const node={...structuredClone(selectedNode),id:id(),position:{x:selectedNode.position.x+40,y:selectedNode.position.y+60}};
+                if(node.type==='core.context' && Array.isArray(node.config.documents))
+                  node.config.documents=node.config.documents.map(d=>({...d,sourceId:crypto.randomUUID()}));
+                edit(g=>({...g,nodes:[...g.nodes,node]}));setSelected(node.id);setSelectedIds([node.id]);setActionsOpen(false);
+              }}>Duplicate</button>
+              <button onClick={()=>{groupSelection();setActionsOpen(false);}}>Group Selection</button>
+              {!!graph.groups?.length && <label>Move to group<select aria-label="Move selection to group" value="" onChange={e=>{
+                const target=e.target.value;
+                edit(g=>({...g,groups:setMembers(g.groups ?? [],target,[...(g.groups?.find(f=>f.id===target)?.members ?? []),...selectedIds])}));
+                setActionsOpen(false);
+              }}><option value="">Choose group…</option>{graph.groups.map(f=><option key={f.id} value={f.id}>{f.title}</option>)}</select></label>}
+              {graph.groups?.some(f=>f.members.some(id=>selectedIds.includes(id))) && <button onClick={()=>{
+                edit(g=>({...g,groups:g.groups?.map(f=>({...f,members:f.members.filter(id=>!selectedIds.includes(id))}))}));setActionsOpen(false);
+              }}>Remove from group</button>}
+              <button onClick={()=>{removeSelected();setActionsOpen(false);}}>Delete</button>
+            </>}
+            {selectedFrame && <>
+              <button onClick={()=>{setGroupEditor(!groupEditor);setActionsOpen(false);}}>Group settings</button>
+              <button onClick={()=>{const text=copySelection();if(text) void navigator.clipboard?.writeText(text).catch(()=>{});setActionsOpen(false);}}>Copy group</button>
+              <button onClick={()=>{
+                const text=copyFragment(graph,[],[selectedFrame.id]);
+                clipboard.current={text,workflowId:initial.id};pasteCount.current=0;pasteSelection(text);setActionsOpen(false);
+              }}>Duplicate group</button>
+              <button onClick={()=>{updateFrame(selectedFrame.id,fitFrame(graph.nodes.filter(n=>selectedFrame.members.includes(n.id)),selectedFrame.position,measured));setActionsOpen(false);}}>Fit to Contents</button>
+              <button onClick={()=>{ungroup();setActionsOpen(false);}}>Ungroup</button>
+
+            </>}
+            {selectedEdge && <><button onClick={()=>{toggleEdge();setActionsOpen(false);}}>{selectedEdge.enabled?'Disable':'Enable'} wire</button>
+              <button onClick={()=>{removeSelected();setActionsOpen(false);}}>Delete</button></>}
+          </div>}
+        </div>}
+          </div>
+          <div className="execution-controls">
+            <span className="execution-state run-state" role="status"><i className={'execution-light '+(shellStatus ?? '')}/>
+              {activeRun?.workflowId===initial.id?shellStatus?.replaceAll('_',' '):run ? run.status+' · '+run.calls+' calls' : 'Ready'}</span>
+            <button className="primary" title="Run workflow (Cmd/Ctrl+Enter)" onClick={()=>void start()}
+              disabled={busy || !!activeRun || probing || (!!run && !terminal(run))}><Icon name="play" size={15}/> Run</button>
+            <button className="stop" onClick={()=>void stop()} disabled={activeRun?.workflowId!==initial.id}><Icon name="stop" size={15}/> Stop</button>
+            <button aria-label="Operator dock" aria-pressed={dock.open} title="Operator dock" onClick={()=>onDock(initial.id,{open:!dock.open,maximized:false})}><Icon name="panel" size={16}/></button>
+          </div>
+        </div>
 
         {pending && !dock.open && !graph.nodes.some(n=>n.id===pending.nodeId && run?.attempts.some(a=>a.nodeId===n.id &&
           a.interaction?.id===pending.id && a.component?.type===n.type && a.component?.version===n.version)) &&
           <div className="pending-fallback"><p>Waiting in the saved execution snapshot</p>
             <HumanInteraction key={pending.id} interaction={pending} onAction={a=>respond(pending,a)}/></div>}
         {monitor && <div className="monitor-status">
-          <strong>{graph.name}</strong><span>{run?.status.replaceAll('_',' ') ?? 'Ready'}</span>
+          <span>{run?.status.replaceAll('_',' ') ?? 'Ready'}</span>
           <MonitorMetrics run={run} catalog={catalog} nodeCount={graph.nodes.length}/>
-          <button onClick={()=>onDock(initial.id,{open:!dock.open,maximized:false})}>Operator dock</button>
           {pending && <button onClick={()=>onDock(initial.id,{open:true,mode:'operate',maximized:false})}>Human input required</button>}
           <button aria-pressed={monitorFeed} onClick={()=>setMonitorFeed(v=>!v)}>Events</button>
           {fullscreenError && <span role="status">{fullscreenError}</span>}
@@ -678,7 +782,32 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
           <ReactFlow<BenchFlowNode> nodesDraggable={!monitor} nodesConnectable={!monitor} selectionOnDrag={!monitor} key={newKey} nodes={renderedNodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} onNodesChange={handleNodes}
             multiSelectionKeyCode={['Meta','Control']}
             onEdgesChange={(changes:EdgeChange[])=>{for(const c of changes) if(c.type==='select' && c.selected) {setEdgeSelected(c.id);setSelected(undefined);}}}
-            onConnect={connect} isValidConnection={valid} onPaneClick={()=>{setSelected(undefined);setSelectedIds([]);setSelectedGroups([]);setGroupEditor(false);setEdgeSelected(undefined);}}
+            onConnect={connect} isValidConnection={valid}
+            onConnectEnd={(event,state)=>{
+              if(monitor || state.isValid || !state.fromHandle?.id || !state.fromNode || state.toNode) return;
+              const point='changedTouches' in event ? event.changedTouches[0] : event;
+              if(!point || !document.elementFromPoint(point.clientX,point.clientY)?.classList.contains('react-flow__pane')) return;
+              const rect=canvas.current?.getBoundingClientRect();if(!rect) return;
+              const node=graph.nodes.find(n=>n.id===state.fromNode?.id);
+              const m=node && manifest(node.type,node.version);
+              const direction=state.fromHandle.type==='source'?'output':'input';
+              const port=direction==='output'?m?.outputs.find(p=>p.id===state.fromHandle?.id):
+                m && node && manifestForNode(m,node).inputs.find(p=>p.id===state.fromHandle?.id);
+              if(!node || !port) return;
+              const pos=flow.screenToFlowPosition({x:point.clientX,y:point.clientY});
+              setDiscovery({...pos,node:node.id,port:port.id,type:port.type,direction,
+                left:Math.max(4,Math.min(point.clientX-rect.left,rect.width-300)),top:Math.max(45,Math.min(point.clientY-rect.top,rect.height-290))});
+              setDiscoverySearch('');setPalette(undefined);
+            }}
+            onNodeContextMenu={(e,n)=>{
+              if(monitor) return;e.preventDefault();
+              if(n.type==='frame') {setSelectedGroups([n.id]);setSelected(undefined);setSelectedIds([]);}
+              else {setSelected(n.id);setSelectedIds([n.id]);setSelectedGroups([]);}
+              setEdgeSelected(undefined);setActionsOpen(true);
+              const rect=canvas.current?.getBoundingClientRect();
+              if(rect) setActionPosition({left:Math.max(4,Math.min(e.clientX-rect.left,rect.width-235)),top:Math.max(48,Math.min(e.clientY-rect.top,rect.height-360))});
+            }}
+            onPaneClick={()=>{setSelected(undefined);setSelectedIds([]);setSelectedGroups([]);setGroupEditor(false);setEdgeSelected(undefined);setActionsOpen(false);setActionPosition(undefined);setDiscovery(undefined);}}
             onSelectionStart={()=>{selectingBox.current=true;setSelectedIds([]);}}
             onSelectionEnd={()=>{selectingBox.current=false;}}
             onNodeDragStart={()=>{dragStart.current=graphRef.current ? structuredClone(graphRef.current) : undefined;}}
@@ -691,6 +820,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
               setDragPositions({});
             }}
             onNodeClick={(e,n)=>{
+              setActionsOpen(false);setActionPosition(undefined);
               if(n.type==='frame') {
                 if(monitor) return;
                 setSelectedGroups(old=>e.shiftKey || e.metaKey || e.ctrlKey ? old.includes(n.id) ? old.filter(id=>id!==n.id) : [...old,n.id] : [n.id]);
@@ -714,8 +844,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
                 viewport.current=v;changed();
               }
             }}
-            defaultViewport={graph.viewport} fitView={graph.viewport.x===0 && graph.viewport.y===0 && graph.nodes.length>0}
-            fitViewOptions={{padding:0.15,maxZoom:1.15}} minZoom={0.2} maxZoom={2} deleteKeyCode={null}
+            defaultViewport={graph.viewport} minZoom={0.2} maxZoom={2} deleteKeyCode={null}
             onDoubleClick={e=>{if(!monitor && (e.target as HTMLElement).classList.contains('react-flow__pane')) {
               const rect=canvas.current!.getBoundingClientRect();
               const pos=flow.screenToFlowPosition({x:e.clientX,y:e.clientY});
@@ -723,9 +852,16 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
             }}}
             zoomOnDoubleClick={false}>
             <Background variant={BackgroundVariant.Lines} gap={32} color="#202b31" />
-            <Controls position="bottom-right" showInteractive={false} />
           </ReactFlow>
         </NodeControls.Provider>
+        {!monitor && discovery && <div className="canvas-palette discovery-palette" style={{left:discovery.left,top:discovery.top}}>
+          <strong>Connect a component</strong><small>Compatible with {discovery.type}</small>
+          <input autoFocus aria-label="Search compatible components" value={discoverySearch} onChange={e=>setDiscoverySearch(e.target.value)}/>
+          {compatibleCandidates(catalog,types,discovery).filter(c=>matchesComponent(c.manifest,discoverySearch,types)).map(c=>
+            <button key={c.manifest.typeId+c.manifest.version+c.port} onClick={()=>addNode(c.manifest,{x:discovery.x,y:discovery.y},c)}>
+              {c.manifest.label} · {c.port}{c.configurable?' · Expose & connect':''}</button>)}
+          <button onClick={()=>setDiscovery(undefined)}>Cancel</button>
+        </div>}
         {!monitor && palette && <div className="canvas-palette" style={{left:palette.left,top:palette.top}}>
           <input autoFocus aria-label="Find component" placeholder="Find component…" value={search} onChange={e=>setSearch(e.target.value)}
             onKeyDown={e=>{if(e.key==='Enter') {const m=catalog.find(m=>(m.label+' '+m.typeId).toLowerCase().includes(search.toLowerCase()));if(m) addNode(m,{x:palette.x,y:palette.y});}}} />
@@ -733,51 +869,27 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
           <button onClick={emptyGroup}>Group Frame</button>
           <button onClick={()=>setPalette(undefined)}>Close</button>
         </div>}
-        <div className="zoom-readout" aria-label="Canvas zoom">{Math.round(zoom*100)}%</div>
-        {!monitor && clipboard.current && <button className="paste-tool" onClick={()=>pasteSelection()}>Paste nodes</button>}
-        {!monitor && selectedNode && <div className="selection-tools group-selection-tools"><button onClick={groupSelection}>Group Selection</button>
-          {!!graph.groups?.length && <select aria-label="Move selection to group" value="" onChange={e=>{
-            const target=e.target.value;
-            edit(g=>({...g,groups:setMembers(g.groups ?? [],target,[...(g.groups?.find(f=>f.id===target)?.members ?? []),...selectedIds])}));
-          }}><option value="">Move to group…</option>{graph.groups.map(f=><option key={f.id} value={f.id}>{f.title}</option>)}</select>}
-          {graph.groups?.some(f=>f.members.some(id=>selectedIds.includes(id))) && <button onClick={()=>edit(g=>({...g,groups:g.groups?.map(f=>({...f,members:f.members.filter(id=>!selectedIds.includes(id))}))}))}>Remove from group</button>}
-        </div>}
-        {!monitor && selectedFrame && <div className="selection-tools frame-tools">
-          <button onClick={()=>setGroupEditor(!groupEditor)}>Group settings</button>
-          <button onClick={()=>{const text=copySelection();if(text) void navigator.clipboard?.writeText(text).catch(()=>{});}}>Copy group</button>
-          <button onClick={()=>{
-            const text=copyFragment(graph,[],[selectedFrame.id]);
-            clipboard.current={text,workflowId:initial.id};pasteCount.current=0;pasteSelection(text);
-          }}>Duplicate group</button>
-          <button onClick={()=>updateFrame(selectedFrame.id,fitFrame(graph.nodes.filter(n=>selectedFrame.members.includes(n.id)),selectedFrame.position,measured))}>Fit to Contents</button>
-          <button onClick={ungroup}>Ungroup</button>
-          {groupEditor && <div className="frame-settings">
-            <label>Title<input maxLength={200} value={selectedFrame.title} onChange={e=>updateFrame(selectedFrame.id,{title:e.target.value || 'Group Frame'})}/></label>
-            <label>Description<textarea maxLength={2000} value={selectedFrame.description ?? ''} onChange={e=>updateFrame(selectedFrame.id,{description:e.target.value})}/></label>
-            <label>Color<select aria-label="Color" value={selectedFrame.color} onChange={e=>updateFrame(selectedFrame.id,{color:e.target.value as GroupFrame['color']})}>
-              {(['cyan','violet','amber','red','green'] as const).map(c=><option key={c}>{c}</option>)}</select></label>
-            <label>Fill opacity<input type="range" min="0.02" max="0.25" step="0.01" value={selectedFrame.opacity} onChange={e=>updateFrame(selectedFrame.id,{opacity:Number(e.target.value)})}/></label>
-            {(['width','height'] as const).map(k=><label key={k}>{k}<input type="number" min={k==='width'?160:100} max={20000} value={selectedFrame.size[k]} onChange={e=>{
-              const v=Number(e.target.value);if(v>=(k==='width'?160:100) && v<=20000) updateFrame(selectedFrame.id,{size:{...selectedFrame.size,[k]:v}});
-            }}/></label>)}
-            <p>{selectedFrame.members.length} members</p>
-          </div>}
-        </div>}
-        {!monitor && selectedNode && <div className="selection-tools node-tools"><button onClick={()=>{
-          const text=copySelection();if(text) void navigator.clipboard?.writeText(text).catch(()=>{});
-        }}>Copy {selectedIds.length>1 ? selectedIds.length+' nodes' : 'node'}</button><button onClick={()=>inspect(selectedNode.id)}>Inspect</button>
-          <button disabled={busy || !!activeRun || probing || (!!run && !terminal(run))} onClick={()=>void start({mode:'node',nodeId:selectedNode.id,...(run?{runId:run.id}:{})})}>Run Node</button>
-          <button disabled={busy || !!activeRun || probing || (!!run && !terminal(run))} onClick={()=>void start({mode:'upstream',nodeId:selectedNode.id})}>Run Upstream</button>
-          {attempt?.status==='succeeded' && run && <button title={'Repeat inputs from run '+run.id.slice(0,8)+' with current settings'} onClick={()=>void start({mode:'replay',nodeId:selectedNode.id,runId:run.id})}>Rerun inputs</button>}
-          {pins[selectedNode.id] ? <button onClick={()=>void pinNode(selectedNode.id)}>Unpin</button> :
-            attempt?.status==='succeeded' && Object.keys(attempt.outputs ?? {}).length===1 && run &&
-            <button onClick={()=>void pinNode(selectedNode.id,run.id)}>Pin Output</button>}<button onClick={()=>{
-          const node={...structuredClone(selectedNode),id:id(),position:{x:selectedNode.position.x+40,y:selectedNode.position.y+60}};
-          if(node.type==='core.context' && Array.isArray(node.config.documents))
-            node.config.documents=node.config.documents.map(d=>({...d,sourceId:crypto.randomUUID()}));
-          edit(g=>({...g,nodes:[...g.nodes,node]}));setSelected(node.id);setSelectedIds([node.id]);
-        }}>Duplicate</button><button onClick={removeSelected}>Delete</button></div>}
-        {!monitor && selectedEdge && <div className="selection-tools"><button onClick={toggleEdge}>{selectedEdge.enabled?'Disable':'Enable'} wire</button><button onClick={removeSelected}>Delete</button></div>}
+        {!monitor && groupEditor && selectedFrame && <div className="frame-settings">
+                <label>Title<input maxLength={200} value={selectedFrame.title} onChange={e=>updateFrame(selectedFrame.id,{title:e.target.value || 'Group Frame'})}/></label>
+                <label>Description<textarea maxLength={2000} value={selectedFrame.description ?? ''} onChange={e=>updateFrame(selectedFrame.id,{description:e.target.value})}/></label>
+                <label>Color<select aria-label="Color" value={selectedFrame.color} onChange={e=>updateFrame(selectedFrame.id,{color:e.target.value as GroupFrame['color']})}>
+                  {(['cyan','violet','amber','red','green'] as const).map(c=><option key={c}>{c}</option>)}</select></label>
+                <label>Fill opacity<input type="range" min="0.02" max="0.25" step="0.01" value={selectedFrame.opacity} onChange={e=>updateFrame(selectedFrame.id,{opacity:Number(e.target.value)})}/></label>
+                {(['width','height'] as const).map(k=><label key={k}>{k}<input type="number" min={k==='width'?160:100} max={20000} value={selectedFrame.size[k]} onChange={e=>{
+                  const v=Number(e.target.value);if(v>=(k==='width'?160:100) && v<=20000) updateFrame(selectedFrame.id,{size:{...selectedFrame.size,[k]:v}});
+                }}/></label>)}
+                <p>{selectedFrame.members.length} members</p>
+              </div>}
+        <div className="canvas-bottom">
+          {!monitor && <><button aria-pressed={inspector} title="Toggle node inspector" aria-label="Toggle node inspector" onClick={()=>setInspector(!inspector)}><Icon name="inspect" size={16}/> Inspector</button>
+            <button aria-pressed={consoleOpen} title="Toggle execution console" aria-label="Toggle execution console" onClick={()=>setConsoleOpen(!consoleOpen)}><Icon name="terminal" size={16}/> Console</button></>}
+          <button className="canvas-save" data-state={saveState} title={saveError || 'Save workflow (Cmd/Ctrl+S)'} aria-live="polite" onClick={()=>void flush(true)}>
+            {saveState==='saving' || saveState==='pending'?'Saving':saveState==='failed' || saveState==='conflict'?'Save failed':'Saved'}</button>
+          <button aria-label="Zoom out" title="Zoom out" onClick={()=>{userViewChange.current=true;void flow.zoomOut();}}><Icon name="minus" size={15}/></button>
+          <span className="zoom-readout" aria-label="Canvas zoom">{Math.round(zoom*100)}%</span>
+          <button aria-label="Zoom in" title="Zoom in" onClick={()=>{userViewChange.current=true;void flow.zoomIn();}}><Icon name="plus" size={15}/></button>
+          <button className="react-flow__controls-fitview" aria-label="Fit View" title="Fit View" onClick={()=>{userViewChange.current=true;void flow.fitView({padding:0.15,maxZoom:1.15});}}><Icon name="fit" size={16}/></button>
+        </div>
       </div>
       </div>
       {dock.open && <div className={'operator-panel '+(dock.maximized?'panel-maximized':'')} style={{width:clampDock(dock.width)}}>
@@ -798,18 +910,6 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
           evidence={nodeId=>{focusEventNode(nodeId);if(monitor) onDock(initial.id,{open:true,mode:'node',maximized:false}); else {setInspector(true);setTab('Raw');}}}/>
       </div>}
     </div>
-    {!monitor && <div className="lower-bar">
-      <button onClick={()=>setInspector(!inspector)}>{inspector?'▾':'▴'} Inspector</button>
-      <button onClick={()=>setConsoleOpen(!consoleOpen)}>{consoleOpen?'▾':'▴'} Console</button>
-      <span className="toolbar-spacer" />
-      {activeRun?.workflowId===initial.id && activeRun.status==='waiting_for_human' && run?.id!==activeRun.id &&
-        <button onClick={()=>void api<Run>('/runs/'+activeRun.id).then(setRun).catch(e=>setNotice(message(e)))}>Return to waiting run</button>}
-      <span className="run-state">{run ? run.status + ' · ' + run.calls + ' calls' : 'No execution yet'}</span>
-      <select aria-label="Run history" value={run?.id ?? ''} onChange={e=>{const r=runs.find(r=>r.id===e.target.value);if(r) setRun(r);}}>
-        <option value="" disabled>Run history</option>{run && !runs.some(r=>r.id===run.id) && <option value={run.id}>{run.id.slice(0,8)}</option>}
-        {runs.map(r=><option key={r.id} value={r.id}>{new Date(r.startedAt).toLocaleTimeString()} · {r.status}</option>)}
-      </select>
-    </div>}
     {!monitor && (inspector || consoleOpen) && <div ref={dockRef} className={'dock '+(consoleOpen?'console-open':'')} style={consoleOpen?{height:consoleHeight}:undefined}>
       {consoleOpen && <div className="dock-resize" role="separator" aria-label="Resize execution console" aria-orientation="horizontal"
         aria-valuemin={130} aria-valuemax={Math.round(window.innerHeight*0.65)} aria-valuenow={Math.round(consoleHeight)} tabIndex={0}

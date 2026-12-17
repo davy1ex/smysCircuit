@@ -125,3 +125,25 @@ Community components must use the same shell and declared manifest fields and po
 ## Typed configuration components
 
 Declare parameterPorts only for eligible fields and use registered value types. Resolve committed inputs in the handler, then validate the merged configuration with the shared schema. Test missing and disabled connections, invalid integers and zero or false. Register explicit operator controls when useful. See [Inference configuration](INFERENCE_CONFIGURATION.md).
+
+## Document and verify a component
+
+Add meaningful metadata to the manifest at the source definition. Reuse `label`, `description`, `category` and `version`. Supply `documentation` with searchable tags, usage examples, author, side effects and limitations. Add a repository documentation reference when available. Describe the purpose of each port and its fallback when one exists. Declare the optional `presentation.accent` only when the default accent is unsuitable.
+
+```ts
+documentation: {
+  tags: ['text', 'adapter'],
+  examples: ['Connect a text source to the input.'],
+  author: 'Example contributor',
+  documentation: 'docs/NODE_CATALOG.md',
+  sideEffects: [],
+  limitations: ['Accepts text values only.']
+},
+presentation: { accent: 'cyan' },
+inputs: [{ id: 'text', type: 'text', required: true,
+  description: 'Text to process.' }]
+```
+
+Register the definition with the existing registry and register any new data types first. The library automatically uses the manifest, including optional parameter ports. It cannot run code or render custom widgets. For older definitions the registry supplies explicitly incomplete documentation and generic port descriptions. Update the source metadata when maintaining those definitions.
+
+Test registration, port compatibility, preview, search and details. Verify default and configurable ports, fallback behavior, effects and limits in the catalog and manual acceptance guide. Use a deterministic execution test for the component and browser tests for user-facing behavior. See [Node catalog](NODE_CATALOG.md) and [acceptance](ACCEPTANCE.md).

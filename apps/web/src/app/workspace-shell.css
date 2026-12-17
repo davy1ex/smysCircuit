@@ -1,0 +1,155 @@
+/* Desktop shell and component browser */
+:root {
+  --shell:#171a1d; --shell-raised:#202428; --shell-hover:#2a3035;
+  --shell-line:#343a40; --shell-muted:#a4aeb7;
+}
+.workspace-tabs {height:44px; padding:0 10px 0 8px; gap:8px; background:var(--shell); border-color:var(--shell-line)}
+.shell-brand {display:flex; align-items:center; gap:9px; flex:none; padding-right:12px; border-right:1px solid var(--shell-line)}
+.shell-brand strong {font-size:15px; letter-spacing:-.025em; white-space:nowrap}
+.shell-brand .brand-icon {width:30px;height:30px;border-radius:6px;box-shadow:none}
+.workspace-tabs .new-circuit {padding:0 8px; border:1px solid var(--shell-line); border-radius:5px; height:28px; align-self:center; color:var(--text); background:var(--shell-raised)}
+.workspace-tab-strip {height:100%; scrollbar-width:none}
+.workspace-tab {max-width:245px; min-width:90px; border-top:0; border-right:1px solid var(--shell-line); position:relative}
+.workspace-tab.current {background:var(--shell-raised)}
+.workspace-tab.current::after {content:"";position:absolute;bottom:0;left:8px;right:8px;height:2px;background:var(--signal-cyan)}
+.workspace-tab [role=tab] {min-width:0; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; padding:0 9px}
+.workspace-tab .tab-close {flex:none; padding:0 7px}
+.tab-overflow,.workflow-actions {position:relative; flex:none}
+.tab-overflow > button {height:28px; padding:0 5px}
+.shell-menu {position:absolute; z-index:18; display:flex; flex-direction:column; gap:2px; padding:5px; min-width:155px; background:var(--shell-raised); border:1px solid var(--shell-line); border-radius:7px; box-shadow:0 10px 26px #0008}
+.shell-menu button {justify-content:flex-start; border:0; background:transparent; padding:7px 9px; border-radius:4px; font-size:12px}
+.shell-menu button:hover {background:var(--shell-hover)}
+.tab-overflow .shell-menu {top:32px;right:0;max-height:65vh;overflow:auto;max-width:320px}
+.workspace-rail {position:absolute; z-index:8; top:0; bottom:0; left:0; width:64px; display:flex; flex-direction:column; align-items:stretch; gap:4px; padding:9px 5px; background:var(--shell); border-right:1px solid var(--shell-line)}
+.workspace-rail button {position:relative; min-height:53px; padding:6px 1px; gap:3px; flex-direction:column; border:1px solid transparent; background:transparent; color:var(--shell-muted); border-radius:7px; font-size:10px; font-weight:500}
+.workspace-rail button:hover,.workspace-rail .rail-active {background:var(--shell-hover); color:var(--signal-cyan); border-color:transparent}
+.workspace-rail .rail-pending {position:absolute;right:7px;top:7px}
+.canvas {margin-left:64px}
+.canvas-top-controls {position:absolute; z-index:6; top:10px; left:12px; right:12px; display:flex; justify-content:space-between; align-items:flex-start; gap:8px; pointer-events:none}
+.canvas-top-controls > * {pointer-events:auto}
+.canvas-options,.execution-controls,.canvas-bottom {display:flex; align-items:center; gap:4px; padding:4px; background:var(--shell); border:1px solid var(--shell-line); border-radius:7px; box-shadow:0 3px 12px #0004}
+.canvas-options button,.canvas-options select,.execution-controls button,.canvas-bottom button {height:28px; padding:0 7px; font-size:12px; background:transparent; border-color:transparent}
+.canvas-options select {background:var(--shell-raised); border-color:var(--shell-line); padding-right:4px}
+.canvas-options summary {display:grid;place-items:center;cursor:pointer;width:27px;height:28px;list-style:none;border-radius:4px}
+.canvas-options summary::-webkit-details-marker {display:none}
+.workflow-actions .shell-menu {top:32px;left:0}
+.execution-controls .primary {background:var(--signal-cyan); border-color:var(--signal-cyan); color:#102027; font-weight:700}
+.execution-controls .stop:not(:disabled) {color:var(--error)}
+.execution-state {display:flex;align-items:center;gap:6px;padding:0 6px;font-size:11px;color:var(--shell-muted);text-transform:capitalize;white-space:nowrap}
+.execution-light {width:7px;height:7px;border-radius:50%;background:#697982}
+.execution-light.running,.execution-light.queued {background:var(--signal-cyan)}
+.execution-light.waiting_for_human {background:var(--signal-amber)}
+.canvas-bottom {position:absolute;z-index:5;right:12px;bottom:12px;font:11px var(--mono);color:var(--shell-muted)}
+.canvas-bottom button {gap:4px;color:var(--shell-muted)}
+.canvas-bottom button[aria-pressed=true] {color:var(--signal-cyan);background:var(--shell-hover)}
+.canvas-bottom .canvas-save {border-right:1px solid var(--shell-line);border-radius:0}
+.canvas-bottom .canvas-save[data-state=failed],.canvas-bottom .canvas-save[data-state=conflict] {color:var(--error)}
+.canvas-bottom [aria-label="Canvas zoom"] {min-width:34px;text-align:center}
+.context-actions {position:absolute;top:53px;left:12px;z-index:6}
+.context-trigger {font-size:12px; padding:5px 8px; background:var(--shell); border-color:var(--shell-line)}
+.context-menu {top:33px;left:0;max-height:min(65vh,490px);overflow:auto}
+.context-menu label,.context-menu .frame-settings {padding:6px;color:var(--shell-muted);font-size:12px}
+.context-menu select {width:100%;margin-top:4px}
+.shell-popover {position:absolute;z-index:9;left:72px;top:10px;width:275px;background:var(--shell-raised);border:1px solid var(--shell-line);border-radius:8px;padding:12px;box-shadow:0 8px 30px #0008}
+.history-popover {display:grid;gap:10px}
+.history-popover label {display:grid;gap:5px}
+.node-library-panel {left:72px;top:10px;width:365px;max-width:calc(100% - 84px);max-height:calc(100% - 20px);padding:12px;background:var(--shell);border-color:var(--shell-line);scrollbar-width:thin}
+.library-top,.library-view,.library-search,.library-card-actions,.library-category {display:flex;align-items:center}
+.library-top {gap:6px;margin-bottom:12px}
+.library-top > strong {font-size:18px;flex:1}
+.library-view {background:var(--shell-raised);padding:2px;border-radius:5px}
+.library-view button,.library-top > button {border:0;background:transparent;padding:4px 7px;font-size:11px}
+.library-view button[aria-pressed=true] {background:var(--shell-hover);color:var(--text)}
+.library-search {gap:7px;background:var(--shell-raised);border:1px solid var(--shell-line);border-radius:6px;padding:0 8px;color:var(--shell-muted);margin-bottom:10px}
+.library-search input {width:100%;padding:8px 0;border:0;background:transparent;outline:0;font-size:13px}
+.library-search:focus-within {border-color:var(--signal-cyan)}
+.node-library-panel section {margin:0 0 8px}
+.node-library-panel h3 {margin:10px 2px 4px;font:600 10px var(--mono);letter-spacing:.1em;color:var(--shell-muted)}
+.library-category {width:100%;gap:7px;background:transparent;border:0;padding:7px 2px;text-align:left;font-size:13px;color:var(--text)}
+.library-category small {margin-left:auto}
+.library-card {position:relative;background:var(--shell-raised);border:1px solid var(--shell-line);border-radius:7px;margin:5px 0;overflow:hidden}
+.library-card:hover {border-color:#52616a}
+.library-card .library-item {display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:9px;margin:0;border:0;background:transparent;white-space:normal;text-align:left}
+.library-card-name {font-size:12px;font-weight:600;padding-right:50px}
+.library-card-actions {position:absolute;right:5px;top:5px;gap:2px}
+.library-card-actions button {width:23px;height:23px;padding:0;border:0;background:transparent;color:var(--shell-muted)}
+.library-card-actions button[aria-pressed=true] {color:var(--signal-amber)}
+.library-description {font-size:12px;line-height:1.4;color:var(--shell-muted)}
+.component-preview {display:block;background:var(--screen);border:1px solid var(--component-accent);border-radius:6px;overflow:hidden}
+[data-accent=cyan] {--component-accent:var(--signal-cyan)}
+[data-accent=violet] {--component-accent:var(--signal-violet)}
+[data-accent=amber] {--component-accent:var(--signal-amber)}
+[data-accent=green] {--component-accent:var(--success)}
+[data-accent=neutral] {--component-accent:#b4bdcb}
+.circuit-card[data-accent] {--accent:var(--component-accent); border-color:color-mix(in srgb,var(--accent) 32%,var(--border))}
+.circuit-card[data-accent] > .node-header {background:color-mix(in srgb,var(--accent) 17%,var(--node))}
+.circuit-card.selected {border-color:var(--accent)}
+.preview-heading {display:flex;align-items:center;gap:6px;padding:7px 8px;background:color-mix(in srgb,var(--component-accent) 17%,var(--node));font-size:13px;font-weight:650;color:var(--text)}
+.preview-heading i,.library-dot {width:8px;height:8px;flex:none;border-radius:50%;background:var(--component-accent)}
+.preview-heading small {margin-left:auto;font-size:9px;font-weight:400;color:var(--shell-muted)}
+.preview-columns {display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:5px 8px;min-height:32px}
+.preview-columns > span {min-width:0}
+.preview-port {display:flex;align-items:center;flex-wrap:wrap;gap:2px 4px;position:relative;padding:3px 0;color:var(--wire-color,var(--signal-cyan));font-size:11px;line-height:1.2}
+.preview-port i {width:8px;height:8px;border:2px solid currentColor;border-radius:50%;flex:none}
+.preview-port small {font:9px/1.2 var(--mono);overflow-wrap:anywhere;color:var(--shell-muted)}
+.preview-port em {font:9px/1.2 var(--mono);font-style:normal;color:var(--shell-muted)}
+.preview-port.output {justify-content:flex-end;text-align:right}
+.preview-port.output i {order:4}
+.type-text {--wire-color:var(--signal-cyan)}
+.library-card.compact {background:transparent;border-color:transparent;margin:1px 0}
+.library-card.compact .library-item {flex-direction:row;align-items:center;padding:6px 52px 6px 6px;gap:7px;font-size:13px}
+.library-card.compact .library-card-actions {top:3px}
+.library-group {font-size:12px;background:transparent;border:0;color:var(--shell-muted)}
+.component-details {max-height:85vh;overflow:auto;display:flex;flex-direction:column;gap:9px}
+.component-details h3 {font-size:14px}
+.component-details p {font-size:13px;line-height:1.45}
+.discovery-palette {width:290px;max-height:290px}
+.discovery-palette button {white-space:normal}
+.sr-only {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+.focus-config > * {flex-shrink:0}
+.model-focus .focus-config > .focus-text-field {flex:0 0 auto;min-height:0}
+.model-focus .focus-config > .focus-text-field textarea {flex:none;height:240px}
+@media (max-width:1100px) {
+  .shell-brand strong {font-size:13px}
+  .node-library-panel {width:330px}
+}
+@media (max-width:850px) {
+  .shell-brand strong,.canvas-bottom button:not([aria-label]) {display:none}
+  .workspace-rail {width:56px}
+  .canvas {margin-left:56px}
+  .node-library-panel,.shell-popover {left:62px}
+  .execution-state {display:none}
+}
+.monitor-mode .canvas {margin-left:64px}
+.monitor-status {top:54px}
+.monitor-feed {top:106px}
+.canvas > .frame-settings {position:absolute;z-index:7;top:88px;left:12px;width:240px;background:var(--shell-raised);border:1px solid var(--shell-line);border-radius:7px;padding:10px}
+.circuit-card .port-button {flex:none}
+
+.canvas-bottom .zoom-readout {position:static;pointer-events:auto}
+/* Reserve space for controls so graph content remains reachable at every zoom. */
+.canvas > .react-flow {position:absolute;top:48px;bottom:48px;height:auto!important;width:100%}
+.monitor-mode .canvas > .react-flow {top:100px}
+.canvas-options .context-actions {position:relative;top:auto;left:auto}
+.canvas-options .context-menu {pointer-events:auto}
+.canvas {container-type:inline-size}
+@container (max-width:520px) {
+  .canvas-top-controls {left:6px;right:6px;top:6px;flex-wrap:wrap;gap:4px}
+  .canvas-options,.execution-controls {padding:2px;gap:2px}
+  .canvas-options button,.canvas-options select,.execution-controls button {height:25px;padding:0 5px}
+  .canvas > .react-flow {top:82px}
+  .monitor-mode .canvas > .react-flow {top:138px}
+  .monitor-status {top:86px}
+  .canvas-bottom {right:5px;bottom:6px;gap:1px;padding:2px}
+  .canvas-bottom button {padding:0 4px}
+}
+.empty-shell {position:relative;flex:1;display:flex}
+.empty-shell .empty-workspace {padding-left:64px}
+.port-row .port-button {color:var(--wire-color,var(--signal-cyan))}
+.canvas > .react-flow {height:calc(100% - 96px)!important;bottom:auto}
+.monitor-mode .canvas > .react-flow {height:calc(100% - 148px)!important}
+@container (max-width:520px) {
+  .canvas > .react-flow {height:calc(100% - 130px)!important}
+  .monitor-mode .canvas > .react-flow {height:calc(100% - 186px)!important}
+}

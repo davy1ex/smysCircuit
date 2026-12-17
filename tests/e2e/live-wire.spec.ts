@@ -75,6 +75,7 @@ test('editing and dragging do not execute, and blank circuits can be assembled',
   await page.locator('.document-editor.visible .library-item').filter({hasText:'Text Input'}).click();
   await page.locator('.document-editor.visible .library-item').filter({hasText:'LLM Inference'}).click();
   await page.locator('.document-editor.visible .library-item').filter({hasText:'Markdown Viewer'}).click();
+  await page.getByRole('button',{name:'Collapse library'}).click();
   await expect(page.locator('.document-editor.visible .react-flow__node')).toHaveCount(3);
   await page.getByRole('button',{name:'Fit View'}).click();
   async function wire(from:string,to:string) {

@@ -1,6 +1,6 @@
 # Contributing
 
-Thinking Circuits is intended to be extensible by humans and coding agents. See AGENTS.md and docs/COMPONENT_CONTRACT.md before modifying code.
+SMYS Circuits is intended to be extensible by humans and coding agents. See AGENTS.md and docs/COMPONENT_CONTRACT.md before modifying code.
 
 ## Add a component
 Choose a namespaced type ID, explicit version, declared ports, settings, capabilities, handler and tests. Put reusable role instructions in `prompts/` and use the shared inference service. Register a component through the composition registry; do not change scheduler logic for an ordinary node. Use the generic inspector; custom renderer only where needed. Provide a sample workflow and document error behavior, permissions and external effects. Test with deterministic services, not paid API calls. Do not include private data, credentials, executable downloads or copied third-party code without license compliance.

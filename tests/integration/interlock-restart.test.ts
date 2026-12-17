@@ -28,7 +28,7 @@ test('server shutdown and restart preserves the real interlock and does not repe
       const timer=setTimeout(()=>reject(new Error('Server startup timed out: '+output)),10000);
       processHandle.stdout!.on('data',chunk=>{
         output+=String(chunk);
-        if(output.includes('Thinking Circuits listening')) {clearTimeout(timer);resolve();}
+        if(output.includes('SMYS Circuits listening')) {clearTimeout(timer);resolve();}
       });
       processHandle.stderr!.on('data',chunk=>{output+=String(chunk);});
       processHandle.once('exit',code=>{clearTimeout(timer);reject(new Error('Server exited '+code+': '+output));});

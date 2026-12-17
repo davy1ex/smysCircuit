@@ -24,7 +24,7 @@ Use [Group Frames](GROUP_FRAMES.md) for explicit membership and readable stage n
 
 ## Recording
 
-1. Launch with Node 24 using `npm ci`, `npm run build` and `npm start`. Open the local workbench.
+1. Launch with Node 24 using `npm ci`, `npm run build` and `npm start`. Open SMYS Circuits.
 2. Choose **New → Genesis Machine — The Future of Intelligence**. Select the local LM Studio profile on **Shared model** in the editor. Set per-call limits in Providers for the intended model.
 3. Fit the canvas, review the question and start the run. Enter Monitor Mode and optionally fullscreen. Watch the real sequential stages.
 4. Stop or let the run finish. Open **Operator dock → Results** and select the invention report. Expand its Markdown and copy or preserve the result. Run history retains committed artifacts locally.
@@ -49,3 +49,7 @@ The three generators receive the same assembled problem independently. Reviewers
 ## C003.8 display
 
 The status strip separates elapsed time, component progress, inference calls and reported usage. Bounded previews show actual stored or streaming content. Overview hides fine controls until hover or focus while retaining graph geometry. Open Node Focus for complete reading.
+
+## Desktop shell
+
+Choose Monitor Mode in the canvas presentation selector. Return to Graph using the same selector. Fullscreen is available beside it. The navigation rail and Operator Dock remain available. Switching presentation preserves the graph, selected node, viewport and execution.

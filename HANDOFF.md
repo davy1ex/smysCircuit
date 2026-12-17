@@ -1,3 +1,11 @@
+# Branding & Application Shell handoff
+
+SMYS Circuits now uses a compact navigation rail, workflow tabs, contextual actions and a shared canvas control cluster. Nodes opens a searchable registry-based library with visual previews by default, a compact list, bookmarks, details and explicit compatible connection discovery. Component metadata and legacy fallback are documented in [Component contract](docs/COMPONENT_CONTRACT.md) and [Component development](docs/COMPONENT_DEVELOPMENT.md).
+
+Launch with Node 24 using `npm ci && npm run build && npm start`, then open [SMYS Circuits](http://127.0.0.1:4317). Review the [manual acceptance procedure](docs/ACCEPTANCE.md), [recording plan](docs/RECORDING_PLAN.md) and [shell captures](docs/images/shell/). The [status](docs/STATUS.md) records automated evidence. Owner visual and physical trackpad acceptance remain pending. Live inference and probes require separate owner authorization. C003.10 remains outside this checkpoint.
+
+---
+
 # C003.5.3 provider runtime limits handoff
 
 The provider settings dialog exposes per-profile runtime limits. Each call owns a hard deadline and streaming inactivity timer. The workflow retains its existing sequential execution and durable human interactions.

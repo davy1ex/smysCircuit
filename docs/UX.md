@@ -29,7 +29,7 @@ Matched production captures at 1280×800 and 100% canvas zoom show the [before](
 
 ## Layout
 ```text
-┌─ Thinking Circuits ─ workflow ▼ ─ Save ─ Run ─ Stop ─ Settings ┐
+┌─ SMYS Circuits ─ workflow ▼ ─ Save ─ Run ─ Stop ─ Settings ┐
 │ Library │                                                  │
 │ search  │   [Human profile]──────┐                          │
 │ Sources │                        ▼                          │
@@ -162,6 +162,12 @@ The canvas dominates the read-only workspace. Group colors, status borders and b
 
 Canvas is the primary graph workspace. Node Focus opens a full-screen editor or reading view without changing the graph viewport. Operator Dock supports simultaneous inspection and human actions. Monitor Mode keeps graph controls read-only while presenting observed execution state.
 
-[Fuser](https://fuser.studio/) informed content-oriented editing, [ComfyUI](https://docs.comfy.org/) informed explicit graph topology, [InvokeAI](https://v6.invoke.ai/) informed workspace and result navigation, and [n8n](https://docs.n8n.io/) informed the input, configuration and output inspection layout. Thinking Circuits retains its own industrial palette and typed ports.
+[Fuser](https://fuser.studio/) informed content-oriented editing, [ComfyUI](https://docs.comfy.org/) informed explicit graph topology, [InvokeAI](https://v6.invoke.ai/) informed workspace and result navigation, and [n8n](https://docs.n8n.io/) informed the input, configuration and output inspection layout. SMYS Circuits retains its own industrial palette and typed ports.
 
 Overview hides fine content while preserving node dimensions and handle positions. Detail returns above the higher zoom threshold to reduce flicker. Group titles remain visible and runtime summaries are secondary. Human components use amber and explicit waiting indicators. Component labels remain ordinary portable node labels.
+
+## Branding & Application Shell
+
+SMYS Circuits uses a compact workflow tab strip, a graphite navigation rail, a dominant circuit canvas and the existing contextual Operator Dock. The canvas has a Graph/Monitor selector and fullscreen control. Run, Stop and execution state stay at the upper right. The lower right groups zoom, fit, save status, Inspector and Console. Workflow import and export are in Workflow actions. Component actions open from the selected node's Actions control or its context menu.
+
+Nodes opens a floating library with Preview and List views. Previews reuse the canvas accent and port colors and show declared types, required and optional inputs and configurable ports. Bookmarks and view preferences persist locally. Details and port tooltips provide usage and fallback information. Drag onto the canvas or click to add. Drag a connection to empty canvas to choose a compatible component and port explicitly.

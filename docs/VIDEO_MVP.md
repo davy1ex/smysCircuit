@@ -11,7 +11,7 @@ Comedy: everyone sells more memory, we build a memory switch. Acceptance: actual
 
 ## C003 recording direction
 
-Thinking Circuits gives humans control over explicit intellectual workflows. The recording sequence and historical checkout procedure are in [Recording plan](RECORDING_PLAN.md). Brain Gym is a single exercise circuit with a human answer and feedback. It makes no claim of demonstrated educational benefit. Task Decoder produces a readable proposal for human review.
+SMYS Circuits gives humans control over explicit intellectual workflows. The recording sequence and historical checkout procedure are in [Recording plan](RECORDING_PLAN.md). Brain Gym is a single exercise circuit with a human answer and feedback. It makes no claim of demonstrated educational benefit. Task Decoder produces a readable proposal for human review.
 
 ## D2 — Human Interlock
 Input deliberately ambiguous: “Let’s discuss an idea for an application.” Task Decoder proposes task, constraints, criteria and plan. Interlock waits; show downstream blocked state and zero executor calls. Edit to “Discuss concept only; no implementation.” Approve; executor consumes exact approved task. Repeat with reject and verify no executor call. Restart during waiting using the same data directory and verify the pending request survives. No need for actual code generation or external actions.

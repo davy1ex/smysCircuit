@@ -1,4 +1,21 @@
 import type { Locator, Page } from '@playwright/test';
+type Scope=Locator|Page;
+export async function openActions(scope:Scope) {
+  const history=scope.getByRole('button',{name:'Close history'});
+  if(await history.isVisible()) await history.click();
+  const trigger=scope.locator('.context-trigger:visible');
+  if(await trigger.getAttribute('aria-expanded')!=='true') await trigger.click();
+}
+export async function openWorkflowActions(scope:Scope) {
+  const summary=scope.locator('.workflow-actions summary:visible');
+  if(!await scope.locator('.workflow-actions[open] .shell-menu:visible').count()) await summary.click();
+}
+export async function openHistory(scope:Scope) {
+  if(!await scope.getByLabel('Run history').isVisible()) await scope.getByRole('button',{name:'History',exact:true}).click();
+}
+export async function setPresentation(scope:Scope,mode:'graph'|'monitor') {
+  await scope.locator('select[aria-label="Canvas presentation"]:visible').selectOption(mode);
+}
 export async function clickWire(page:Page,wire:Locator,id:string) {
   const find=()=>wire.evaluate((el:SVGPathElement,edgeId)=>{
     for(let i=10;i<90;i+=3) {

@@ -69,3 +69,15 @@ The shared [canvas layout contract](COMPONENT_DEVELOPMENT.md#canvas-component-la
 ## Optional parameter ports
 
 A manifest may declare parameterPorts with stable IDs, field keys and registered types. Nodes expose a subset with exposedInputs. manifestForNode resolves the active ports. Components validate connected values against their own schemas and retain local configuration as fallback.
+
+## Component metadata and discovery
+
+Details opens bundled catalog, contract and development guides for their repository references. HTTPS references open on explicit selection. Other local references are displayed as paths for review.
+
+The registry manifest is the source for the Node Library, canvas ports and component details. Its existing `label`, `category`, `description`, `typeId` and `version` identify and describe the component. Each input and output may include `description` and `fallback` alongside its existing `id`, exact registered `type`, `required` and `multiple` flags. An omitted `required` or `multiple` means optional or single-valued respectively. Parameter ports may include the same descriptive fields and are exposed per node.
+
+`documentation` contains `tags`, `examples`, `author`, `sideEffects`, `limitations` and an optional `documentation` reference. Examples are concise usage instructions. Effects describe behavior such as sending data to a configured provider or waiting for an operator. An empty effects list declares no effects. `presentation.accent` optionally selects cyan, violet, amber, neutral or green. The shared canvas and preview use the same accent and type colors.
+
+Existing source definitions without these fields remain valid. Registration supplies generic port descriptions and marks missing authorship as Unspecified, with a documentation limitation. No workflow migration is required. Authors must replace fallback metadata with accurate descriptions before a new component is accepted. Versions remain the existing manifest versions.
+
+The library renders manifests as lightweight read-only markup. It includes declared parameter ports as configurable and connects them only after explicit selection and exposure. Search uses names, IDs, categories, descriptions, tags and port types. Details show usage, effects and limitations without creating a node. Library preferences and bookmarks are local browser settings.

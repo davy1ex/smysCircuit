@@ -1,3 +1,4 @@
+import {openActions,openWorkflowActions,openHistory} from './helpers.ts';
 import { test, expect } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fixture } from '../fixtures/provider.ts';
@@ -19,6 +20,7 @@ test('Controlled Amnesia isolates context and supports prompt reuse and portabil
     await page.getByRole('button',{name:'Controlled Amnesia example'}).click();
     await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toHaveText('Controlled Amnesia');
     const card=(label:string)=>page.locator('.document-editor.visible .react-flow__node').filter({has:page.locator('.node-header strong',{hasText:label})});
+    await card('Shared model').hover();
     await card('Shared model').getByRole('combobox').selectOption({label:'amnesia-fixture · fixture-model'});
     await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
     await page.getByRole('button',{name:'Run',exact:true}).click();
@@ -32,20 +34,25 @@ test('Controlled Amnesia isolates context and supports prompt reuse and portabil
     if(process.env.CAPTURE_C002) await page.screenshot({path:'docs/images/c002-controlled-amnesia.png'});
     await card('Opinion-aware critic').locator('.node-header').click();
     if(process.env.CAPTURE_C002) await page.screenshot({path:'docs/images/c002-inference.png'});
+    await openActions(page);
     await page.getByRole('button',{name:'Inspect',exact:true}).click();
     await page.locator('.document-editor.visible .inspector').getByRole('button',{name:'Raw',exact:true}).click();
     await expect(page.locator('.document-editor.visible .inspector-content')).toContainText(opinion);
     const wire=page.locator('.document-editor.visible .react-flow__edge[data-id="toggle-me"] .wire-core');
     await clickWire(page,wire,'toggle-me');
     await expect(page.locator('.document-editor.visible .react-flow__edge.selected')).toHaveAttribute('data-id','toggle-me');
+    await openActions(page);
     await page.getByRole('button',{name:'Disable wire'}).click();
     await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
     const selected=await page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true}).getAttribute('data-workflow-id').then(v=>v!);
     const saved=await (await page.request.get('/api/workflows/'+selected)).json();
     expect(saved.definition.edges.find((e:{id:string})=>e.id==='toggle-me').enabled).toBe(false);
     await card('Opinion-aware critic').locator('.node-header').click();
+    await openHistory(page.locator('.document-editor.visible'));
     const previous=await page.locator('.document-editor.visible').getByLabel('Run history').inputValue();
+    await openActions(page);
     await page.getByRole('button',{name:'Run Node',exact:true}).click();
+    await openHistory(page.locator('.document-editor.visible'));
     await expect(page.locator('.document-editor.visible').getByLabel('Run history')).not.toHaveValue(previous);
     await expect.poll(()=>f.requests.length).toBe(3);
     await expect(page.locator('.document-editor.visible .run-state')).toContainText('succeeded');
@@ -59,7 +66,9 @@ test('Controlled Amnesia isolates context and supports prompt reuse and portabil
       aware:f.requests.find(r=>JSON.stringify(r.body).includes(opinion))!.body,
       afterDisconnect:f.requests[2]!.body
     },null,2)+'\n');
+    await openActions(page);
     await page.getByRole('button',{name:'Pin Output'}).click();
+    await openActions(page);
     await expect(page.getByRole('button',{name:'Unpin'})).toBeVisible();
     await card('Shared critic instructions').getByRole('button',{name:'Prompt Library'}).click();
     const library=page.getByRole('dialog',{name:'Prompt Library'});
@@ -71,6 +80,7 @@ test('Controlled Amnesia isolates context and supports prompt reuse and portabil
     await library.getByRole('button',{name:'Load into node'}).click();
     await expect(card('Shared critic instructions').locator('textarea')).toHaveValue(/Audit the reasoning/);
     const downloadPromise=page.waitForEvent('download');
+    await openWorkflowActions(page);
     await page.getByRole('button',{name:'Export',exact:true}).click();
     await page.getByRole('button',{name:'Download JSON'}).click();
     const download=await downloadPromise;
@@ -102,8 +112,8 @@ test('assemble two isolated branches from a blank circuit using the component li
     await page.getByRole('button',{name:'Create',exact:true}).click();
   await expect(page.getByRole('tab',{name:'Assembled comparison',exact:true})).toHaveAttribute('aria-selected','true');
     await page.getByRole('button',{name:'Components',exact:true}).click();
-    for(const type of ['core.text','core.prompt','core.provider','core.context','core.llm','core.llm','core.markdown','core.markdown']) {
-      await page.locator('.document-editor.visible .library-item').filter({has:page.locator('small').getByText(type,{exact:true})}).click();
+    for(const type of ['Text Input','System Prompt','Model Provider','Context','LLM Inference','LLM Inference','Markdown Viewer','Markdown Viewer']) {
+      await page.locator('.document-editor.visible .library-item[title="Add '+type+'"]').click();
     }
     await page.getByRole('button',{name:'Collapse library'}).click();
     const cards=page.locator('.document-editor.visible .react-flow__node');

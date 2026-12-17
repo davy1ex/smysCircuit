@@ -35,7 +35,12 @@ export type Workflow = z.infer<typeof workflowSchema>;
 export type CircuitNode = z.infer<typeof nodeSchema>;
 export type CircuitEdge = z.infer<typeof edgeSchema>;
 export type WorkflowRecord = { id: string; revision: number; definition: Workflow };
-export type Port = { id: string; type: string; required?: boolean; multiple?: boolean };
+export type Port = { id: string; type: string; required?: boolean; multiple?: boolean; description?:string; fallback?:string };
+export type ComponentDocumentation = {
+  tags:string[]; examples:string[]; author:string; documentation?:string;
+  sideEffects:string[]; limitations:string[];
+};
+export type ComponentAccent = 'cyan'|'violet'|'amber'|'neutral'|'green';
 export type Field = { key: string; label: string; kind: 'text' | 'provider' | 'mode' | 'json' | 'documents' | 'sensitivity' | 'number' | 'boolean' | 'sampling' | 'inference'; min?:number; max?:number; step?:number; slider?:boolean; multiline?: boolean; overriddenBy?: string; options?:string[]; maxLength?:number };
 export type OperatorControl =
   | {id:string;kind:'input';field:string;editor?:'text'|'documents'|'messages'|'number'|'boolean'|'sampling'|'inference';defaultExposure?:boolean}
@@ -50,12 +55,13 @@ export const scopeSchema = z.object({
   runId:id.optional(), usePins:z.boolean().optional()
 }).strict();
 export type RunScope = z.infer<typeof scopeSchema>;
-export type ParameterPort = {id:string;field:string;key:string;type:string};
+export type ParameterPort = {id:string;field:string;key:string;type:string;description?:string;fallback?:string};
 export type Manifest = {
   typeId: string; version: string; label: string; category: string; description: string;
   inputs: Port[]; outputs: Port[]; defaults: Record<string, unknown>; fields: Field[];
   renderer?: 'markdown'; promptField?:string; orderedInputs?:boolean; capabilities: ('llm')[]; behavior: 'pure' | 'inference' | 'sink' | 'human'; configSchema: Record<string, unknown>;
   operator?:OperatorControl[]; parameterPorts?:ParameterPort[];
+  documentation?:ComponentDocumentation; presentation?:{accent?:ComponentAccent};
 };
 export const runtimeLimitsSchema = z.object({
   requestDeadlineSeconds:z.number().int().min(1).max(3600).default(60),

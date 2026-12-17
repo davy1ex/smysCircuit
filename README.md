@@ -1,6 +1,6 @@
-# Thinking Circuits
+# SMYS Circuits
 
-A local visual workbench for wiring, running and inspecting explicit LLM workflows. The workspace supports typed connections, ordered context, reusable prompts, scoped execution, pins, streaming inspection, visual Group Frames and portable definitions. Ten editable examples cover inference, explicit inputs, controlled comparisons, human interaction and Intellectual Department. Context Laboratory is available under Diagnostics. Copium Detector remains planned.
+SMYS Circuits is a local visual workspace for wiring, running and inspecting explicit LLM workflows. It supports typed connections, ordered context, reusable prompts, scoped execution, pins, streaming inspection, visual Group Frames and portable definitions. Ten editable examples cover inference, explicit inputs, controlled comparisons, human interaction and Intellectual Department. Context Laboratory is available under Diagnostics. Copium Detector remains planned.
 
 ## Launch
 
@@ -12,11 +12,11 @@ npm run build
 npm start
 ```
 
-Open [the workbench](http://127.0.0.1:4317). Configure a provider under **Providers** using an OpenAI-compatible base URL, exact model ID and optional bearer key. The adapter appends /chat/completions. Trust external destinations explicitly. Select the local provider on the inference or model source node. Run authorizes bounded inference. Test connection separately authorizes one request. Editing and importing never call a provider.
+Open [SMYS Circuits](http://127.0.0.1:4317). Configure a provider under **Providers** using an OpenAI-compatible base URL, exact model ID and optional bearer key. The adapter appends /chat/completions. Trust external destinations explicitly. Select the local provider on the inference or model source node. Run authorizes bounded inference. Test connection separately authorizes one request. Editing and importing never call a provider.
 
 Data defaults to ~/.thinking-circuits. CIRCUITS_DATA_DIR selects a dedicated owner-only directory and PORT selects the loopback port. An optional read-only environment profile uses CIRCUITS_PROVIDER_ENDPOINT, CIRCUITS_PROVIDER_MODEL and optionally CIRCUITS_PROVIDER_KEY. Keep keys out of shell history.
 
-## Workbench
+## Workspace
 
 Use New to create a circuit or open an example. See the [workflow demos](docs/WORKFLOW_DEMOS.md) for the full inventory, provider setup and manual acceptance checklist. Drag node headers, connect handles or use the keyboard-accessible port buttons. Double-click empty canvas to add a component, or press / to search the library. Select a wire to toggle it, including with T. Cmd/Ctrl+S flushes saves and Cmd/Ctrl+Enter runs. Select a node for inspection, scoped runs, replay and eligible pins. The inspector shows inputs, outputs, execution details and the raw logical request. The console displays recorded events.
 
@@ -70,3 +70,7 @@ Use the component header arrow for full-screen editing and reading. Browse and c
 ## Inference controls
 
 Use Temperature Bench from New to explore typed generation settings. See [Inference configuration](docs/INFERENCE_CONFIGURATION.md) for provider compatibility, precedence and manual verification.
+
+## Node Library
+
+Open Nodes on the navigation rail to browse registry-derived previews or a compact list. Search by description, tag or port type, bookmark components, inspect their details, and click or drag to add them. Drag a connection into empty canvas to discover compatible components. See the [operator guide](docs/OPERATOR_GUIDE.md#desktop-shell-and-node-library) and [component contract](docs/COMPONENT_CONTRACT.md#component-metadata-and-discovery).

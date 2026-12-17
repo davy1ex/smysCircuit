@@ -1,6 +1,13 @@
 import type { CSSProperties } from 'react';
-export type IconName = 'scope'|'source'|'model'|'viewer'|'layers'|'sliders'|'terminal'|'settings'|'inspect'|'play'|'stop'|'save'|'plus'|'chevron'|'search'|'close'|'expand'|'check'|'copy'|'download'|'wire'|'activity'|'panel'|'trash';
+export type IconName = 'scope'|'source'|'model'|'viewer'|'layers'|'sliders'|'terminal'|'settings'|'inspect'|'play'|'stop'|'save'|'plus'|'chevron'|'search'|'close'|'expand'|'check'|'copy'|'download'|'wire'|'activity'|'panel'|'trash'|'cube'|'folder'|'book'|'history'|'more'|'minus'|'fit';
 const paths: Record<IconName, React.ReactNode> = {
+  cube:<><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm-8 4.5 8 4.5 8-4.5M12 12v9"/></>,
+  folder:<path d="M3 7V5h7l2 3h9v12H3z"/>,
+  book:<><path d="M4 5c4-1 6 0 8 2 2-2 4-3 8-2v14c-4-1-6 0-8 2-2-2-4-3-8-2zM12 7v14"/></>,
+  history:<><path d="M3 12a9 9 0 1 1 3 7M3 6v6h6m3-5v5l3 2"/></>,
+  more:<><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></>,
+  minus:<path d="M5 12h14"/>,
+  fit:<><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><rect x="9" y="9" width="6" height="6" rx="1"/></>,
   scope:<><rect x="2.5" y="3.5" width="19" height="17" rx="4"/><path d="M5.5 12h3l2-5 3.5 10 2.2-5h2.3"/></>,
   source:<><path d="M4 6h16M4 12h11M4 18h14"/><circle cx="19" cy="12" r="1.5"/></>,
   model:<><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 3v3m6-3v3M9 18v3m6-3v3M3 9h3m-3 6h3m12-6h3m-3 6h3"/></>,

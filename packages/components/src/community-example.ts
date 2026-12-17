@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { makeContextDocument, contextConfigSchema, contextSchema } from '@circuits/contracts';
 import type { ComponentRegistry } from '@circuits/component-sdk';
+import {componentDoc} from './documentation.ts';
 
 export function registerCommunityExample(registry:ComponentRegistry) {
   const count=z.object({documents:z.number().int().nonnegative()}).strict();
@@ -9,7 +10,8 @@ export function registerCommunityExample(registry:ComponentRegistry) {
   registry.types.register({id:'community.document-count',version:'1.0.0',wireId,name:'Document count',
     description:'Number of documents in a context collection',schema:count,serialization:'json',connectionKind:'value',compatibility:'exact'});
   const base={version:'1.0.0',category:'Community',capabilities:[],behavior:'pure',fields:[],
-    configSchema:{type:'object',additionalProperties:false},defaults:{}} as const;
+    configSchema:{type:'object',additionalProperties:false},defaults:{},
+    documentation:componentDoc(['community','context'],['See the reviewed source extension example.'],['Requires manual source registration.'])} as const;
   const empty=z.object({}).strict();
   registry.register({
     manifest:{...base,capabilities:[],fields:[],typeId:'community.context-count',label:'Count context documents',

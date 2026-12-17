@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
-import type { ActiveRun, Run, Workflow, WorkflowRecord } from '@circuits/contracts';
+import type { ActiveRun, Provider, Run, Workflow, WorkflowRecord } from '@circuits/contracts';
 import type { GraphClipboard } from '../../features/graph-clipboard/index.ts';
 import { api, message } from '../../shared/api.ts';
 import { Icon } from '../../shared/icons.tsx';
 import { Bench } from './editor.tsx';
 import type { SaveState } from '../../features/workflow-persistence/index.ts';
+import {WorkspaceRail} from '../../features/workspace-shell/index.tsx';
+import {ProvidersDialog} from '../../features/providers/index.tsx';
+import {PromptLibraryDialog} from '../../features/prompt-library/index.tsx';
 
 export type EditorHandle={flush:()=>Promise<WorkflowRecord|undefined>;rename:(name:string)=>Promise<WorkflowRecord|undefined>};
 export type EditorProps={
   initial:WorkflowRecord; active:boolean; activeRun:ActiveRun|null; probing:boolean;
   onSaved:(r:WorkflowRecord)=>void; onOpen:(r:WorkflowRecord)=>void; onNew:()=>void;
+  onWorkflows:()=>void;
   onRunStarted:(r:Run)=>void; onRunFinished:(r:Run)=>void; tabBar:React.ReactNode;
   onStatus:(id:string,state:SaveState)=>void; clipboard:GraphClipboard; editorRef:(handle:EditorHandle|null)=>void;
   monitor:boolean;onMonitor:(id:string,value:boolean)=>void;
@@ -75,6 +79,12 @@ export function Workspace() {
   const editors=useRef(new Map<string,EditorHandle>());
   const clipboard=useRef<GraphClipboard['current']>(undefined);
   const shell=useRef<HTMLDivElement>(null);
+  const [strip,setStrip]=useState<HTMLDivElement|null>(null);
+  const [overflow,setOverflow]=useState(false);
+  const [tabMenu,setTabMenu]=useState(false);
+  const [emptyDialog,setEmptyDialog]=useState<'providers'|'prompts'>();
+  const [providers,setProviders]=useState<Provider[]>([]);
+  const loadProviders=useCallback(async()=>setProviders(await api<Provider[]>('/providers')),[]);
   const runGeneration=useRef(0);
 
   useEffect(()=>{
@@ -107,6 +117,12 @@ export function Workspace() {
     const el=shell.current?.querySelector<HTMLElement>('.workspace-tab-strip [aria-selected="true"]');
     el?.scrollIntoView({block:'nearest',inline:'nearest'});
   },[active,tabs]);
+  useEffect(()=>{
+    const el=strip;if(!el) return;
+    const measure=()=>setOverflow(el.scrollWidth>el.clientWidth+1);
+    const observer=new ResizeObserver(measure);observer.observe(el);measure();
+    return ()=>observer.disconnect();
+  },[strip,tabs,records,active]);
   const saved=useCallback((r:WorkflowRecord)=>setRecords(old=>old.map(x=>x.id===r.id ? r : x)),[]);
   const opened=useCallback((r:WorkflowRecord)=>{
     setRecords(old=>old.some(x=>x.id===r.id) ? old.map(x=>x.id===r.id ? r : x) : [...old,r]);
@@ -177,8 +193,9 @@ export function Workspace() {
     } catch(e) {setNotice(message(e));} finally {setWorking(false);}
   }
   const tabBar=<div className="workspace-tabs">
-    <button className="workspace-library-button" onClick={()=>setLibrary(v=>!v)} aria-expanded={library} title="Workflow library"><Icon name="layers" size={16}/> Workflows</button>
-    <div className="workspace-tab-strip" role="tablist" aria-label="Open workflows">
+    <span className="shell-brand"><span className="brand-icon" aria-hidden="true"><Icon name="scope" size={24}/></span><strong>SMYS Circuits</strong></span>
+    <button className="new-circuit" onClick={openNew} title="New circuit"><Icon name="plus" size={15}/> New</button>
+    <div ref={setStrip} className="workspace-tab-strip" role="tablist" aria-label="Open workflows">
       {tabs.map(id=>{
         const r=records.find(x=>x.id===id);if(!r) return null;
         return <div key={id} className={'workspace-tab '+(active===id?'current':'')}>
@@ -201,6 +218,9 @@ export function Workspace() {
         </div>;
       })}
     </div>
+    {overflow && <div className="tab-overflow"><button aria-label="Open tab list" aria-expanded={tabMenu} onClick={()=>setTabMenu(v=>!v)}><Icon name="chevron" size={16}/></button>
+      {tabMenu && <div className="shell-menu">{tabs.map(id=><button key={id} onClick={()=>{setActive(id);setTabMenu(false);}}>
+        {activeRun?.workflowId===id && '● '}{records.find(r=>r.id===id)?.definition.name}</button>)}</div>}</div>}
     {activeRun && activeRun.workflowId!==active && <button className="background-run" onClick={()=>void openExisting(activeRun.workflowId)}>{activeRun.status==='waiting_for_human'?'● Waiting for human':'● Background run'}</button>}
     {probing && <span className="background-run">Provider probe active</span>}
   </div>;
@@ -210,16 +230,27 @@ export function Workspace() {
       const r=records.find(x=>x.id===id);if(!r) return null;
       return <div key={id} className={'document-editor '+(active===id?'visible':'hidden')} inert={active!==id} aria-hidden={active!==id ? true : undefined}>
         <ReactFlowProvider><Bench initial={r} active={active===id} activeRun={activeRun} probing={probing} monitor={monitors[id]===true} onMonitor={setMonitor} dock={{...defaultDock,...docks[id]}} onDock={setDock}
-          onSaved={saved} onOpen={opened} onNew={openNew} onRunStarted={started} onRunFinished={finished}
-          tabBar={tabBar} onStatus={statusChanged} clipboard={clipboard} editorRef={handle=>{if(handle) editors.current.set(id,handle);else editors.current.delete(id);}}/>
+          onSaved={saved} onOpen={opened} onNew={openNew} onWorkflows={()=>setLibrary(v=>!v)} onRunStarted={started} onRunFinished={finished}
+          tabBar={active===id?tabBar:null} onStatus={statusChanged} clipboard={clipboard} editorRef={handle=>{if(handle) editors.current.set(id,handle);else editors.current.delete(id);}}/>
         </ReactFlowProvider>
       </div>;
     })}
     {ready && !tabs.length && <div className="bench">
-      <header className="topbar"><span className="brand-icon" role="img" aria-label="Thinking Circuits"><Icon name="scope" size={27}/></span>
-        <button onClick={openNew}><Icon name="plus" size={15}/> New</button></header>
-      {tabBar}<div className="empty-workspace"><p>No workflows open.</p><button onClick={()=>setLibrary(true)}>Open workflow library</button><button onClick={openNew}>New circuit</button></div>
+      {tabBar}<div className="empty-shell">
+        <WorkspaceRail items={[
+          {label:'Workflows',icon:'folder',action:()=>setLibrary(v=>!v)},
+          {label:'Nodes',icon:'cube',accessible:'Components',disabled:true,action:()=>{}},
+          {label:'Prompts',icon:'book',action:()=>setEmptyDialog('prompts')},
+          {label:'Models',icon:'model',accessible:'Providers',action:()=>{void loadProviders().then(()=>setEmptyDialog('providers')).catch(e=>setNotice(message(e)));}},
+          {label:'History',icon:'history',disabled:true,action:()=>{}},
+          {label:'Operator',icon:'panel',accessible:'Toggle operator dock',disabled:true,action:()=>{}}
+        ]}/>
+        <div className="empty-workspace"><p>No workflows open.</p><button onClick={()=>setLibrary(true)}>Open workflow library</button><button onClick={openNew}>New circuit</button></div>
+      </div>
     </div>}
+    {emptyDialog==='prompts' && <PromptLibraryDialog onClose={()=>setEmptyDialog(undefined)}/>}
+    {emptyDialog==='providers' && <ProvidersDialog providers={providers} onClose={()=>setEmptyDialog(undefined)}
+      onChange={async()=>{await loadProviders();}}/>}
     {library && <div className="workspace-popover" role="region" aria-label="Workflow library">
       <div className="side-heading"><strong>Workflow library</strong><button onClick={()=>setLibrary(false)} aria-label="Close workflow library">×</button></div>
       <input placeholder="Find workflow…" aria-label="Find workflow" value={filter} onChange={e=>setFilter(e.target.value)}/>

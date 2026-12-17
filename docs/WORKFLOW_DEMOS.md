@@ -4,7 +4,7 @@ This collection covers the implemented workbench through C003.6. Open a template
 
 ## Launch and configure
 
-1. Use Node 24. From the repository root run `npm ci`, `npm run build` and `npm start`. Open [the workbench](http://127.0.0.1:4317).
+1. Use Node 24. From the repository root run `npm ci`, `npm run build` and `npm start`. Open [SMYS Circuits](http://127.0.0.1:4317).
 2. Under **Providers**, choose an existing OpenAI-compatible profile or configure one with its base URL and exact model ID. For LM Studio, use the base URL and model identifier displayed by its local server. An example base URL is `http://localhost:1234/v1`. The adapter appends `/chat/completions`. Trust an external destination explicitly when configuring it. Keep credentials out of screenshots and exported text.
 3. Choose **New** and the named example, or open **Workflows** and choose it under Examples or Diagnostics. Opening creates a new workflow and starts no inference. Select the profile on **LLM Inference** in Hello Intelligence, or on **Shared model** in the other examples. An unbound model is shown as missing configuration. The portable alias is a local reference, not a provider or credential.
 4. Review the inputs and call count, then choose **Run** when ready to authorize inference. A configured trusted provider receives the connected inputs. Private external transfers require separate authorization. Opening, editing, exporting and importing do not call the model. The provider connection test is a separate live request.
