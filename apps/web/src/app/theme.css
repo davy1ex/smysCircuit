@@ -574,3 +574,11 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 var(--mono) }
 .human-focused.adaptive-interaction .text-area-field {display:flex; flex-direction:column; gap:4px; min-height:0}
 .human-focused.adaptive-interaction .text-area-field textarea {flex:none; height:180px; min-height:120px}
 .human-focused.adaptive-interaction .text-area-field .expand-text {align-self:flex-start}
+
+/* Keep the title independent of the runtime summary at overview scales. */
+.group-header { height:calc(40px * var(--canvas-inverse, 1)); max-height:120px; gap:8px; overflow:hidden }
+.group-header strong,.frame-compact .group-header strong { font-size:calc(19px * var(--canvas-inverse, 1)); overflow:hidden; text-overflow:ellipsis; flex:1; min-width:0 }
+.group-header small,.frame-compact .group-header small { display:block; font-size:calc(11px * var(--canvas-inverse, 1)); flex:0 1 auto; max-width:42%; overflow:hidden; text-overflow:ellipsis }
+.group-focus { padding:2px 6px; font-size:calc(13px * var(--canvas-inverse, 1)); color:var(--frame); background:transparent; border:1px solid color-mix(in srgb,var(--frame) 45%,transparent) }
+.group-frame { border-width:2px }
+.group-frame.running { border-color:var(--frame) }

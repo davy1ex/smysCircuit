@@ -142,3 +142,20 @@
 .typed-number input { font-family:var(--mono); font-variant-numeric:tabular-nums; }
 .generation-compatibility { border:1px solid var(--border); border-radius:6px; padding:8px 10px; margin:8px 0; }
 .generation-compatibility summary { cursor:pointer; color:var(--signal-cyan); font-size:12px; }
+
+/* Overview changes paint only. Port rows retain their measured positions. */
+.circuit-card .overview-identity { display:none }
+.circuit-card.overview-node:not(:hover):not(:focus-within) .overview-identity {
+  display:flex; position:absolute; inset:8px; z-index:2; flex-direction:column;
+  justify-content:center; gap:5px; pointer-events:none; overflow:hidden;
+}
+.circuit-card.overview-node:not(:hover):not(:focus-within) > :is(.node-header,.card-content,.card-status) { visibility:hidden }
+.circuit-card.overview-node:not(:hover):not(:focus-within) .port-row :is(.port-button,small) { visibility:hidden }
+.overview-identity strong { color:var(--text); font-size:calc(16px * var(--canvas-inverse, 1)); line-height:1.08; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden }
+.overview-identity span,.overview-identity small { color:var(--muted); font-size:calc(10px * var(--canvas-inverse, 1)); line-height:1.15; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.overview-identity small { color:var(--accent); text-transform:capitalize }
+.circuit-card.running { border:2px solid var(--signal-cyan); box-shadow:0 0 10px #45dbea55 }
+.circuit-card.waiting_for_human { border:2px solid var(--signal-amber) }
+.circuit-card.failed { border:2px solid var(--error) }
+.circuit-card.succeeded { border-color:var(--success) }
+.circuit-card.overview-node:not(:hover):not(:focus-within) .port-row .react-flow__handle { opacity:.65 }
