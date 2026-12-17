@@ -37,11 +37,16 @@ export class ComponentRegistry implements RegistryPort {
       if (ports.some(p=>this.types.get(p.type)?.connectionKind!=='value')) throw new ComponentError('Only value connections are supported');
       if (new Set(ports.map(p => p.id)).size !== ports.length) throw new ComponentError('Duplicate port');
     }
+    const parameters=def.manifest.parameterPorts ?? [];
+    if(new Set(parameters.map(p=>p.id)).size!==parameters.length || parameters.some(p=>
+      def.manifest.inputs.some(i=>i.id===p.id) || !this.types.get(p.type) ||
+      !def.manifest.fields.some(f=>f.key===p.field && ['sampling','inference'].includes(f.kind))))
+      throw new ComponentError('Invalid parameter port');
     const controls=def.manifest.operator ?? [];
     if(new Set(controls.map(c=>c.id)).size!==controls.length) throw new ComponentError('Duplicate operator control');
     for(const c of controls) {
       if(c.kind==='input' && !def.manifest.fields.some(f=>f.key===c.field &&
-        f.kind===(c.editor==='documents'?'documents':c.editor==='messages'?'json':'text')))
+        f.kind===(c.editor==='messages'?'json':c.editor ?? 'text')))
         throw new ComponentError('Operator input must reference a compatible field');
       if(c.kind==='result' && !(c.direction==='input'?def.manifest.inputs:def.manifest.outputs).some(p=>p.id===c.port && p.type==='text' && !p.multiple))
         throw new ComponentError('Operator result must reference a single text port');

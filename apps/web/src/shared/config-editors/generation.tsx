@@ -36,6 +36,11 @@ export function GenerationEditor({kind,value,onChange,disabled=false}:{kind:'sam
         <textarea aria-label="Stop sequences" key={JSON.stringify(settings.stop ?? [])} defaultValue={Array.isArray(settings.stop)?settings.stop.join('\n'):''}
           onBlur={e=>{const v=e.target.value.split('\n').filter(Boolean);if(!v.length) set('stop',undefined);else if(inferenceOptionsSchema.shape.stop.safeParse(v).success) set('stop',v);}}/>
       </label>
+      <label className="field-row">Include stop string in output<select aria-label="Include stop string in output"
+        value={settings.include_stop_str_in_output===undefined?'':String(settings.include_stop_str_in_output)}
+        onChange={e=>set('include_stop_str_in_output',e.target.value===''?undefined:e.target.value==='true')}>
+        <option value="">Provider default</option><option value="true">True</option><option value="false">False</option>
+      </select></label>
       <label className="field-row">Reasoning effort<select aria-label="Reasoning effort" value={String(settings.reasoning_effort ?? '')}
         onChange={e=>set('reasoning_effort',e.target.value || undefined)}>
         <option value="">Provider default</option>{['low','medium','high'].map(v=><option key={v}>{v}</option>)}

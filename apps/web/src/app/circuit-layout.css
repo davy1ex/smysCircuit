@@ -113,3 +113,17 @@
 .circuit-card.overview-node .node-header strong { font-size:14px; }
 .circuit-card .human-interaction { min-width:0; }
 .circuit-card .human-interaction textarea { min-height:65px; }
+
+.typed-number input { font-family:var(--mono); font-variant-numeric:tabular-nums; }
+.number-slider { width:100%; accent-color:var(--signal-cyan); }
+.generation-editor { min-width:0; border:1px solid var(--border); padding:8px; display:flex; flex-direction:column; gap:6px; }
+.generation-editor .field-row { justify-content:space-between; }
+.generation-editor input[type=number] { width:105px; font-family:var(--mono); }
+.generation-editor small,.parameter-exposure small { color:var(--muted); }
+
+.type-number { --wire-color:var(--signal-amber); }
+.type-boolean { --wire-color:var(--signal-green); }
+.type-generation { --wire-color:var(--signal-violet); }
+.react-flow__handle.type-number,.react-flow__handle.type-boolean,.react-flow__handle.type-generation {
+  background:var(--wire-color); border-color:var(--wire-color);
+}

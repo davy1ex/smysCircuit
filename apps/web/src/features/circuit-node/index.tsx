@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef } from 'react';
 import { Handle, Position, NodeResizer, useUpdateNodeInternals } from '@xyflow/react';
 import type { NodeProps, Node } from '@xyflow/react';
+import {NUMBER,BOOLEAN,SAMPLING_CONFIG,INFERENCE_OPTIONS} from '@circuits/contracts';
 import type { Attempt, CircuitNode, Manifest, NodeStatus, Provider, HumanAction, Interaction } from '@circuits/contracts';
 
 import {HumanInteraction} from '../../entities/human-interaction/index.tsx';
@@ -24,6 +25,10 @@ export const NodeControls = createContext<{
   reorder:(nodeId:string,edgeId:string,offset:number)=>void;
 }>({ update:()=>{}, resize:()=>{}, inspect:()=>{}, focus:()=>{}, providers:[], bindings:{}, selectProvider:()=>{}, portAction:()=>{}, configs:{},respond:async()=>{},promptLibrary:()=>{},ordered:{},reorder:()=>{} });
 
+function typeClass(type:string) {
+  return type===NUMBER?'type-number':type===BOOLEAN?'type-boolean':
+    type===SAMPLING_CONFIG || type===INFERENCE_OPTIONS?'type-generation':'type-'+type;
+}
 export const NODE_MIN={width:230,height:150};
 export function defaultNodeWidth(manifest:Manifest) {
   return manifest.behavior==='human' ? 340 : manifest.renderer==='markdown' ? 340 : manifest.capabilities.includes('llm') ? 300 : 260;
@@ -107,7 +112,7 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
       </header>
       {!!(manifest.inputs.length || manifest.outputs.length) && <div className="port-bank">
         <div className="port-column">{manifest.inputs.map(p=><div className={'port-row input-port '+(connected?.[p.id]?'port-connected':'')} key={p.id}>
-          <Handle type="target" position={Position.Left} id={p.id} className={'type-'+p.type}/>
+          <Handle type="target" position={Position.Left} id={p.id} className={typeClass(p.type)}/>
           <button disabled={data.readOnly} className="port-button nodrag" title={p.id+' · '+p.type} aria-label={'Connect input '+node.label+' '+p.id}
             onClick={()=>portAction(node.id,p.id,'input')}>{p.id}</button>{p.id!==p.type && <small>{p.type}</small>}
         </div>)}</div>
@@ -115,7 +120,7 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
           {p.id!==p.type && <small>{p.type}</small>}
           <button disabled={data.readOnly} className="port-button nodrag" title={p.id+' · '+p.type} aria-label={'Connect output '+node.label+' '+p.id}
             onClick={()=>portAction(node.id,p.id,'output')}>{p.id}</button>
-          <Handle type="source" position={Position.Right} id={p.id} className={'type-'+p.type}/>
+          <Handle type="source" position={Position.Right} id={p.id} className={typeClass(p.type)}/>
         </div>)}</div>
       </div>}
       <div className="card-content nodrag nowheel">

@@ -44,3 +44,9 @@ The engine stores the resolved generation, field sources, warnings, provider sna
 ## Extension
 
 Register versioned schemas in the shared data registry, declare typed ports and validated config in a source component, and use the existing inference service. Extend the explicit capability mapping and request whitelist together with deterministic tests. Add a field editor and documentation for any new value representation. Never pass arbitrary request bodies through the service.
+
+## Parameter inputs
+
+Sampling Settings declares optional numeric inputs for each sampling field. Inference Settings declares numeric maximum output tokens and a Boolean vLLM stop-string inclusion option. Open Node Focus and expand **Expose parameter inputs**. Connect Number or Boolean sources to the resulting handles. The receiving component validates the value against the parameter schema, including integer constraints. Disabled wires use the local value. Removing exposure removes its wires after confirmation. Exposure and wires are portable.
+
+The manifest's parameterPorts declares stable IDs, field paths and exact types. manifestForNode adds only exposed ports to the existing manifest. The component reads committed input artifacts and validates the merged settings. This mechanism currently covers the two settings components. String lists and reasoning effort remain ordinary widgets. Operator Dock controls for numeric, Boolean and settings fields can be exposed explicitly and are never shown by default.

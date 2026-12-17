@@ -10,10 +10,10 @@ import {RecordedValues} from './values.tsx';
 import {ResultNavigator,ResultComparison} from './history.tsx';
 import {PromptLibraryDialog} from '../../shared/prompt-library/index.tsx';
 
-export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,update,rename,selectProvider,respond,pending,readOnly,onClose,start,canRun,initialTarget}:{
+export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,update,rename,selectProvider,exposeParameters,respond,pending,readOnly,onClose,start,canRun,initialTarget}:{
   node:CircuitNode;manifest:Manifest;graph:Workflow;run?:Run;runs:Run[];providers:Provider[];bindings:Record<string,string>;
   update:(id:string,config:Record<string,unknown>)=>void;selectProvider:(id:string,key:string,provider:string)=>void;
-  rename:(id:string,label:string)=>void;
+  rename:(id:string,label:string)=>void;exposeParameters:(id:string,ports:string[])=>void;
   respond:(interaction:Interaction,action:HumanAction)=>Promise<void>;pending?:Interaction;readOnly:boolean;
   onClose:()=>void;start:(scope:RunScope)=>void;canRun:boolean;initialTarget?:FocusTarget
 }) {
@@ -75,6 +75,21 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
       </section>}
       {manifest.renderer!=='markdown' && !!manifest.fields.length && <section className="focus-pane focus-config" ref={configPane} tabIndex={-1}>
         <h2>{isModel?'Current configuration':'Editable configuration'}</h2>
+        {!!manifest.parameterPorts?.length && <details className="parameter-exposure">
+          <summary>Expose parameter inputs</summary>
+          <small>Enable a port to wire a typed source. Removing a port removes its wires.</small>
+          {manifest.parameterPorts.map(p=>{
+            const enabled=node.exposedInputs?.includes(p.id) ?? false;
+            const edge=connected(p.id);
+            return <label className="field-row" key={p.id}><input type="checkbox" checked={enabled} disabled={readOnly}
+              onChange={e=>exposeParameters(node.id,e.target.checked?[...(node.exposedInputs ?? []),p.id]:(node.exposedInputs ?? []).filter(id=>id!==p.id))}/>
+              <span>{p.key} · {p.type.includes('boolean')?'Boolean':'Number'} {edge?'· connected':enabled?'· exposed':'· local'}</span></label>;
+          })}
+        </details>}
+        {node.exposedInputs?.map(id=>{
+          const edge=connected(id);
+          return edge && <p className="connected-source" key={id}>{id} · connected to {graph.nodes.find(n=>n.id===edge.source)?.label ?? edge.source} · local value is fallback</p>;
+        })}
         {manifest.fields.map(f=>{
           const edge=connected(f.overriddenBy);
           if(edge && f.kind!=='sampling' && f.kind!=='inference') return <p className="connected-source" key={f.key}>{f.label} · connected to {graph.nodes.find(n=>n.id===edge.source)?.label ?? edge.source}</p>;

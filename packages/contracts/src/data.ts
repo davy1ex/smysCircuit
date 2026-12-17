@@ -60,7 +60,8 @@ export const samplingConfigSchema=z.object(samplingFields).partial().strict();
 export const inferenceOptionsSchema=z.object({
   maxOutputTokens:numberSchema.int().min(1).max(131072).optional(),
   stop:z.array(z.string().min(1).max(200)).min(1).max(4).optional(),
-  reasoning_effort:z.enum(['low','medium','high']).optional()
+  reasoning_effort:z.enum(['low','medium','high']).optional(),
+  include_stop_str_in_output:z.boolean().optional()
 }).strict();
 export type SamplingConfig=z.infer<typeof samplingConfigSchema>;
 export type InferenceOptions=z.infer<typeof inferenceOptionsSchema>;

@@ -3,6 +3,8 @@ import type {ArtifactValue,Attempt,CircuitNode,HumanAction,Interaction,Manifest,
 import {HumanInteraction} from '../../entities/human-interaction/index.tsx';
 import {Markdown,MarkdownViewer} from '../../entities/markdown/index.tsx';
 import {TextAreaField} from '../../shared/text-editor/index.tsx';
+import {GenerationEditor} from '../../shared/config-editors/generation.tsx';
+import {TypedField} from '../../shared/config-editors/typed.tsx';
 import {DocumentsEditor,MessagesEditor} from '../../shared/config-editors/index.tsx';
 
 export type DockPreference={open:boolean;width:number;maximized:boolean;mode:'operate'|'results'|'node';followRun?:boolean;resultNodeId?:string};
@@ -85,6 +87,8 @@ export function OperatorDock({openFocus,readOnly,graph,catalog,run,runs,pending,
     const connected=field?.overriddenBy && graph.edges.some(e=>e.enabled && e.target===node.id && e.targetPort===field.overriddenBy);
     const editor=connected ? <p>Connected in the circuit editor.</p> : control.editor==='documents' ?
       <DocumentsEditor value={node.config[control.field]} onChange={value=>update(node.id,{[control.field]:value})}/> :
+      (control.editor==='sampling' || control.editor==='inference') ? <GenerationEditor kind={control.editor} value={node.config[control.field]} onChange={value=>update(node.id,{[control.field]:value})}/> :
+      (control.editor==='number' || control.editor==='boolean') && field ? <TypedField node={node} field={field} value={node.config[control.field]} change={value=>update(node.id,{[control.field]:value})}/> :
       control.editor==='messages' ? <MessagesEditor value={node.config[control.field]} onChange={value=>update(node.id,{[control.field]:value})}/> :
       <TextAreaField label={label} maxLength={field?.maxLength} value={String(node.config[control.field] ?? '')}
         onChange={value=>update(node.id,{[control.field]:value})} rows={5}/>;
@@ -105,6 +109,8 @@ export function OperatorDock({openFocus,readOnly,graph,catalog,run,runs,pending,
   function configField(n:CircuitNode,m:Manifest,f:Manifest['fields'][number]) {
     if(f.overriddenBy && graph.edges.some(e=>e.enabled && e.target===n.id && e.targetPort===f.overriddenBy))
       return <p key={f.key} className="result-state">{f.label} · connected on canvas</p>;
+    if(f.kind==='sampling' || f.kind==='inference') return <GenerationEditor key={f.key} kind={f.kind} value={n.config[f.key]} onChange={v=>update(n.id,{[f.key]:v})}/>;
+    if(f.kind==='number' || f.kind==='boolean') return <TypedField key={f.key} node={n} field={f} value={n.config[f.key]} change={v=>update(n.id,{[f.key]:v})}/>;
     if(f.kind==='provider') return <label key={f.key}>{f.label}
       <select aria-label={f.label} value={bindings[String(n.config[f.key] ?? '')] ?? ''} onChange={e=>selectProvider(n.id,f.key,e.target.value)}>
         <option value="">Select provider</option>{providers.map(p=><option key={p.id} value={p.id}>{p.alias} · {p.model}</option>)}</select></label>;
