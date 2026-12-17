@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ReactFlow, Background, BackgroundVariant, MiniMap, useReactFlow, useViewport, useNodesInitialized } from '@xyflow/react';
+import { ReactFlow, Background, BackgroundVariant, MiniMap, useReactFlow, useStore, useNodesInitialized } from '@xyflow/react';
 import type { Connection, Edge, NodeChange, EdgeChange, NodeTypes } from '@xyflow/react';
 import { compatibleTypes,manifestForNode,dependsOnLoop } from '@circuits/contracts';
 import type { DataTypeDescriptor, Manifest, Provider, WorkflowRecord, Run, RunPlan, RunEvent, RunScope, HumanAction, Interaction } from '@circuits/contracts';
@@ -39,11 +39,17 @@ const edgeTypes = { signal:SignalWire };
 const terminal = (r?: Run) => !!r && !['queued','running','waiting_for_human'].includes(r.status);
 const reconcileRun = (runs:Run[],run:Run) => runs.some(r=>r.id===run.id)
   ? runs.map(r=>r.id===run.id ? run : r) : [run,...runs];
+// Completed attempts are immutable within a run. Keep their references during streaming.
+function reuseAttempts(previous:Run|undefined,next:Run):Run {
+  if(previous?.id!==next.id) return next;
+  const old=new Map(previous.attempts.filter(a=>a.id && !['queued','running','waiting_for_human'].includes(a.status)).map(a=>[a.id,a]));
+  return {...next,attempts:next.attempts.map(a=>old.get(a.id) ?? a)};
+}
 const id = () => crypto.randomUUID();
 
 export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflows,onRunStarted,onRunFinished,onStatus,tabBar,clipboard,editorRef,dock,onDock,monitor,onMonitor}:EditorProps) {
   const flow = useReactFlow();
-  const {zoom} = useViewport();
+  const zoom = useStore(s=>s.transform[2]);
   const nodesInitialized=useNodesInitialized();
   const fittedDocument=useRef<string|undefined>(undefined);
   const canvas = useRef<HTMLDivElement>(null);
@@ -225,10 +231,10 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
         timer = undefined;
         void api<Run>('/runs/'+runId).then(r=>{if(alive) {
           if(terminal(r)) onRunFinished(r);
-          setRun(current=>current?.id===runId ? r : current);
+          setRun(current=>current?.id===runId ? reuseAttempts(current,r) : current);
           setRuns(old=>reconcileRun(old,r));
         }}).catch(e=>{if(alive) setNotice(message(e));});
-      },60);
+      },200);
     };
     stream.onmessage = e => {
       if(!alive) return;
@@ -236,7 +242,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
       if (ev.seq <= last) return;
       last = ev.seq;
       if(viewedRun.current===runId) setEvents(old=>[...old,ev].slice(-2000));
-      setExecution(current=>current ? applyExecutionEvent(current,runId,ev) : current);
+      if(['node.started','node.terminal','node.reused','human.requested','inputs.resolved','loop.iteration','run.terminal'].includes(ev.type))
+        setExecution(current=>current ? applyExecutionEvent(current,runId,ev) : current);
       if (ev.type === 'run.terminal') { stream.close(); refresh(); }
       else if (activeRun?.id===runId || !terminal(run)) refresh();
     };
@@ -334,26 +341,53 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   const resizeFrame=useCallback((frameId:string,position:{x:number;y:number},size:{width:number;height:number})=>{
     edit(g=>({...g,groups:g.groups?.map(f=>f.id===frameId ? {...f,position,size}:f)}));
   },[edit]);
+  const graphPresentation=useMemo(()=>{
+    const labels=new Map(graph?.nodes.map(n=>[n.id,n.label]));
+    const incoming=new Map<string,NonNullable<typeof graph>['edges']>();
+    const outgoing=new Map<string,NonNullable<typeof graph>['edges']>();
+    for(const e of graph?.edges ?? []) if(e.enabled) {
+      incoming.set(e.target,[...(incoming.get(e.target) ?? []),e]);
+      outgoing.set(e.source,[...(outgoing.get(e.source) ?? []),e]);
+    }
+    return new Map((graph?.nodes ?? []).map(n=>{
+      const base=manifest(n.type,n.version) ?? {typeId:n.type,version:n.version,label:'Unresolved · '+n.label,category:'Unresolved',
+        description:'Unsupported component',inputs:[],outputs:[],defaults:{},fields:[],capabilities:[],behavior:'pure' as const,configSchema:{}};
+      const ins=incoming.get(n.id) ?? [], outs=outgoing.get(n.id) ?? [];
+      return [n.id,{manifest:manifestForNode(base,n),connectedOutputs:outs.map(e=>e.sourcePort),
+        connected:Object.fromEntries(ins.map(e=>[e.targetPort,(labels.get(e.source) ?? e.source)+' / '+e.sourcePort])),
+        textSource:ins.find(e=>e.targetPort==='text')?.source}];
+    }));
+  },[graph,manifest]);
+  const attemptsByNode=useMemo(()=>new Map(run?.attempts.map(a=>[a.nodeId,a])),[run?.attempts]);
+  const earlierByNode=useMemo(()=>{
+    const map=new Map<string,Run['attempts'][number]>();
+    for(const r of runs) if(r.id!==run?.id) for(const a of r.attempts)
+      if(a.status==='succeeded' && !map.has(a.nodeId)) map.set(a.nodeId,a);
+    return map;
+  },[runs,run?.id]);
+  const nodeCache=useRef(new Map<string,CircuitFlowNode>());
   const nodes: CircuitFlowNode[] = useMemo(()=>graph?.nodes.flatMap(n=>{
-    const base=manifest(n.type,n.version) ?? {
-      typeId:n.type,version:n.version,label:'Unresolved · '+n.label,category:'Unresolved',
-      description:'Unsupported component',inputs:[],outputs:[],defaults:{},fields:[],capabilities:[],behavior:'pure' as const,configSchema:{}
-    };
-    const m=manifestForNode(base,n);
-    const currentAttempt=run?.attempts.filter(a=>a.nodeId===n.id).at(-1);
+    const presentation=graphPresentation.get(n.id)!;
+    const m=presentation.manifest;
+    const currentAttempt=attemptsByNode.get(n.id);
     const earlier=!!run?.scope && run.scope.mode!=='workflow' && !currentAttempt;
-    const a=currentAttempt ?? (earlier ? runs.filter(r=>r.id!==run?.id).flatMap(r=>r.attempts).find(a=>a.nodeId===n.id && a.status==='succeeded') : undefined);
-    const incoming=graph.edges.find(e=>e.enabled && e.target===n.id && e.targetPort==='text');
-    const upstream=incoming ? run?.attempts.filter(a=>a.nodeId===incoming.source).at(-1) : undefined;
+    const a=currentAttempt ?? (earlier ? earlierByNode.get(n.id) : undefined);
+    const upstream=presentation.textSource ? attemptsByNode.get(presentation.textSource) : undefined;
     return [{id:n.id,type:'circuit' as const,position:n.position,zIndex:2,selected:selectedIds.includes(n.id),dragHandle:'.node-header',
       style:nodeDimensions(m,n.size),
       data:{node:n,manifest:m,readOnly:monitor,attempt:a,canRespond:!dock.open && !!pending && pending.nodeId===n.id && a?.interaction?.id===pending.id && a?.component?.type===n.type && a?.component?.version===n.version,pinned:!!pins[n.id],earlier,
         executionStatus:execution?.runId===run?.id ? execution?.nodes[n.id] : currentAttempt?.status,
         stale:!!currentAttempt && (dirty || run?.revision!==record?.revision),
-        connectedOutputs:graph.edges.filter(e=>e.enabled && e.source===n.id).map(e=>e.sourcePort),
-        connected:Object.fromEntries(graph.edges.filter(e=>e.enabled && e.target===n.id).map(e=>[e.targetPort,(graph.nodes.find(s=>s.id===e.source)?.label ?? e.source)+' / '+e.sourcePort])),
+        connectedOutputs:presentation.connectedOutputs,connected:presentation.connected,
         preview:upstream?.status==='running' ? upstream.partial : undefined}}];
-  }) ?? [],[graph,manifest,run,selected,selectedIds,pins,runs,execution,dirty,record?.revision,pending,dock.open,monitor]);
+  }).map(n=>{
+    const previous=nodeCache.current.get(n.id);
+    const data=n.data as Record<string,unknown>, old=previous?.data as Record<string,unknown>|undefined;
+    const same=previous && previous.position===n.position && previous.selected===n.selected && old &&
+      Object.keys(data).every(k=>Object.is(data[k],old[k]));
+    const result=same ? previous : n;
+    nodeCache.current.set(n.id,result);return result;
+  }) ?? [],[graph,graphPresentation,attemptsByNode,earlierByNode,run,selectedIds,pins,execution,dirty,record?.revision,pending,dock.open,monitor]);
   const frames:FrameFlowNode[] = useMemo(()=>(graph?.groups ?? []).map(f=>({
     id:f.id,type:'frame',position:f.position,selected:selectedGroups.includes(f.id),dragHandle:'.group-header',
     style:{width:f.size.width,height:f.size.height},zIndex:1,
@@ -852,6 +886,10 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
         {monitor && <div className="monitor-status">
           <span>{run?.status.replaceAll('_',' ') ?? 'Ready'}</span>
           <MonitorMetrics run={run} catalog={catalog} nodeCount={graph.nodes.length}/>
+          {liveAttempt && <button onClick={()=>navigateNode(liveAttempt.nodeId)}>Locate active</button>}
+          {liveAttempt && run?.groups?.filter(g=>g.members.includes(liveAttempt.nodeId)).map(g=><button key={g.id} onClick={()=>focusGroup(g.id)}>{g.title}</button>)}
+          {failedAttempt && <button onClick={()=>navigateNode(failedAttempt.nodeId)}>Locate failure</button>}
+          {liveRun && <label className="dock-follow"><input type="checkbox" checked={canvasFollow} onChange={e=>{setCanvasFollow(e.target.checked);lastFollow.current=undefined;}}/> Follow canvas</label>}
           {pending && <button onClick={()=>onDock(initial.id,{open:true,mode:'operate',maximized:false})}>Human input required</button>}
           <button aria-pressed={monitorFeed} onClick={()=>setMonitorFeed(v=>!v)}>Events</button>
           {fullscreenError && <span role="status">{fullscreenError}</span>}
