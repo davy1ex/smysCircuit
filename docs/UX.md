@@ -145,3 +145,7 @@ Frames sit behind nodes and wires. Their thin palette-colored borders and transl
 The canvas stays visible beside the resizable dock, including in its maximized reading state. Fit View uses the canvas container's available dimensions. Operate contains prepared inputs, run controls and final outputs. Results provides a selectable list of all execution components, with an optional model filter and Follow Run. Node shows the selected canvas component's output, configuration and recorded inputs. Pending human actions remain visible above the tabs.
 
 Result selection remains stable during execution. Markdown can be expanded or copied. Streaming text is marked uncommitted, and historical or stale artifacts are labeled. Tab navigation supports arrow keys, Home and End. The Inspector and Console remain available for technical evidence.
+
+## Monitoring
+
+The canvas dominates the read-only workspace. Group colors, status borders and brief delivery effects use the existing theme. At low zoom, the canvas retains port geometry and emphasizes component names and group titles. Reduced-motion settings suppress animation.

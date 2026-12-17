@@ -43,3 +43,7 @@ Use Brain Gym to show topic entry, the generated exercise, a human answer and th
 ## Intellectual Department reveal
 
 Zoom from an inference component out to the five colored sections of Intellectual Department. Show the separate opinion wire and the independent branch's request evidence. Use the actual final Markdown result from an authorized run. Context isolation does not guarantee objectivity. See [Workflow demos](WORKFLOW_DEMOS.md).
+
+## Genesis recording opening
+
+Use the Genesis Machine example in Monitor Mode for the opening. Capture the full circuit and actual streaming, then preserve the committed invention report. The [Monitor Guide](MONITOR_GUIDE.md) describes the manual procedure.

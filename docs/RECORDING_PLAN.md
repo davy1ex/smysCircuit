@@ -40,3 +40,7 @@ Open Brain Gym and toggle the Operator Dock. Fit the canvas explicitly if needed
 ## C003.6 department reveal
 
 Open Intellectual Department and use Fit View. Capture the five Russian section titles at desktop resolution. Zoom into the Advocate, then reveal the full circuit. Open the Operator Dock to show the task and final result. During an authorized run, show the active frame and node. Inspect the independent request, then disconnect the opinion wire and rerun. The [fixture captures](WORKFLOW_DEMOS.md) provide a reproducible layout reference. Live inference requires separate owner approval.
+
+## Genesis takes
+
+Select the local provider and review per-call limits before starting. Fit the circuit, start one run and enter Monitor Mode. Record actual execution and save the final report. Start each additional take explicitly. Measure duration from run timestamps. See [Monitor Guide](MONITOR_GUIDE.md).

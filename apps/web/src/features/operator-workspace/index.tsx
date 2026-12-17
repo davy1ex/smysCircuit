@@ -187,6 +187,7 @@ export function OperatorDock({readOnly,graph,catalog,run,runs,pending,stale,hist
           {!focusManifest.fields.length && <p>No editable fields.</p>}</section>
         <section className="operator-section"><h2>Recorded inputs</h2>
           {focusAttempt ? <Values values={focusAttempt.inputs} state={state} label={focus.label+' input'}/> : <p>No recorded inputs.</p>}</section>
+        {focusAttempt?.diagnostic && <details><summary>Failure diagnostics</summary><pre>{readable(focusAttempt.diagnostic)}</pre></details>}
         {focusAttempt?.request && <details><summary>Actual provider request</summary><pre>{readable(focusAttempt.request)}</pre></details>}
         {focusAttempt && <button onClick={()=>evidence(focus.id)}>Inspect execution evidence</button>}
       </> : <p>Select a component on the canvas to inspect its configuration and output.</p>)}

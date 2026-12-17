@@ -52,3 +52,7 @@ The `update` callback in `Bench` applies field edits through the workflow persis
 ## Presentation frames
 
 Group Frames are document metadata outside the component registry. They declare no manifest, ports, capabilities, operator controls or execution handler. Components retain their existing contracts inside frames.
+
+## Monitor presentation
+
+Registered components participate through their existing manifest ports, capabilities, attempts and artifacts. Monitor Mode adds no component execution hooks. The generic canvas presents status and bounded inference previews.

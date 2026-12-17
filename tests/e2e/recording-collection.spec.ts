@@ -6,7 +6,8 @@ const examples=[
   ['hello-intelligence','Hello Intelligence'],['chatgpt-disassembled','ChatGPT Disassembled'],
   ['controlled-amnesia','Controlled Amnesia'],['internet-argument-machine','Internet Argument Machine'],
   ['broken-telephone','Broken Telephone'],['human-interlock',"I Didn't Ask You To"],
-  ['brain-gym','Brain Gym'],['context-laboratory','Context Laboratory'],['intellectual-department','Intellectual Department']
+  ['brain-gym','Brain Gym'],['context-laboratory','Context Laboratory'],['intellectual-department','Intellectual Department'],
+  ['genesis-machine','Genesis Machine — The Future of Intelligence']
 ] as const;
 
 test('recording examples open independently with one local model selection and no inference',async({page,request})=>{

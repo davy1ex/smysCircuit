@@ -1,0 +1,844 @@
+{
+  "formatVersion": 1,
+  "name": "Genesis Machine — The Future of Intelligence",
+  "nodes": [
+    {
+      "id": "question",
+      "type": "core.text",
+      "version": "1.0.0",
+      "label": "Research question",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 260,
+        "height": 210
+      },
+      "config": {
+        "text": "How should humans use artificial intelligence to amplify their own thinking rather than replace it? Propose unconventional interfaces, intellectual instruments, and reusable computational processes."
+      },
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Research question",
+          "order": 0
+        }
+      ]
+    },
+    {
+      "id": "constraints",
+      "type": "core.text",
+      "version": "1.0.0",
+      "label": "Design constraints",
+      "position": {
+        "x": 0,
+        "y": 250
+      },
+      "size": {
+        "width": 260,
+        "height": 210
+      },
+      "config": {
+        "text": "Improve human capabilities and preserve meaningful control. Distinguish assistance from automation. Propose specific, testable ideas, explain trade-offs, and avoid unsupported claims."
+      },
+      "operator": []
+    },
+    {
+      "id": "context",
+      "type": "core.text",
+      "version": "1.0.0",
+      "label": "Research context",
+      "position": {
+        "x": 0,
+        "y": 500
+      },
+      "size": {
+        "width": 260,
+        "height": 210
+      },
+      "config": {
+        "text": "Consider learning, scientific reasoning, creative work and decision-making. Treat the human as the owner of goals, evidence and final judgments. No external research is available."
+      },
+      "operator": []
+    },
+    {
+      "id": "model",
+      "type": "core.provider",
+      "version": "1.0.0",
+      "label": "Shared model",
+      "position": {
+        "x": 0,
+        "y": 750
+      },
+      "size": {
+        "width": 260,
+        "height": 160
+      },
+      "config": {
+        "profileAlias": "demo-model"
+      },
+      "operator": []
+    },
+    {
+      "id": "problem",
+      "type": "core.join-text",
+      "version": "1.0.0",
+      "label": "Assemble problem",
+      "position": {
+        "x": 320,
+        "y": 350
+      },
+      "size": {
+        "width": 260,
+        "height": 155
+      },
+      "config": {},
+      "operator": []
+    },
+    {
+      "id": "inventor",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Inventor",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "size": {
+        "width": 300,
+        "height": 270
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": "Propose two unconventional intellectual inventions. Describe the human problem, interaction, mechanism and a small experiment for each. Make the ideas concrete and preserve human judgment."
+      },
+      "operator": []
+    },
+    {
+      "id": "engineer",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Systems Engineer",
+      "position": {
+        "x": 680,
+        "y": 320
+      },
+      "size": {
+        "width": 300,
+        "height": 270
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": "Design two technically coherent architectures for human–AI thinking instruments. Specify components, data flow, interfaces, failure modes and a feasible prototype."
+      },
+      "operator": []
+    },
+    {
+      "id": "radical",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Radical Thinker",
+      "position": {
+        "x": 680,
+        "y": 640
+      },
+      "size": {
+        "width": 300,
+        "height": 270
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": "Challenge assumptions about chat interfaces and delegation. Propose two radically different interaction models, explain what assumption each changes and how a person remains in control."
+      },
+      "operator": []
+    },
+    {
+      "id": "ideas",
+      "type": "core.join-text",
+      "version": "1.0.0",
+      "label": "Collect proposals",
+      "position": {
+        "x": 1080,
+        "y": 150
+      },
+      "size": {
+        "width": 260,
+        "height": 155
+      },
+      "config": {},
+      "operator": []
+    },
+    {
+      "id": "ideas-context",
+      "type": "core.context-from-text",
+      "version": "1.0.0",
+      "label": "Proposal context",
+      "position": {
+        "x": 1080,
+        "y": 430
+      },
+      "size": {
+        "width": 260,
+        "height": 190
+      },
+      "config": {
+        "label": "Proposal context",
+        "sensitivity": "normal"
+      },
+      "operator": []
+    },
+    {
+      "id": "feasibility",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Feasibility Reviewer",
+      "position": {
+        "x": 1400,
+        "y": 0
+      },
+      "size": {
+        "width": 300,
+        "height": 270
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": "Evaluate the proposals for technical feasibility and practical usefulness. Identify dependencies, costs and the smallest credible prototypes. Cite specific proposals and distinguish evidence from assumptions."
+      },
+      "operator": []
+    },
+    {
+      "id": "logic",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Logic Auditor",
+      "position": {
+        "x": 1400,
+        "y": 320
+      },
+      "size": {
+        "width": 300,
+        "height": 270
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": "Audit the proposals for contradictions, unsupported assumptions and unnecessary complexity. Explain which claims need testing and suggest concrete corrections."
+      },
+      "operator": []
+    },
+    {
+      "id": "agency",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Human Agency Reviewer",
+      "position": {
+        "x": 1400,
+        "y": 640
+      },
+      "size": {
+        "width": 300,
+        "height": 270
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": "Evaluate whether each proposal strengthens human thinking and preserves control. Identify risks of substitution, opacity and dependence. Suggest safeguards and observable measures."
+      },
+      "operator": []
+    },
+    {
+      "id": "criticism",
+      "type": "core.join-text",
+      "version": "1.0.0",
+      "label": "Collect proposals and reviews",
+      "position": {
+        "x": 1800,
+        "y": 150
+      },
+      "size": {
+        "width": 260,
+        "height": 155
+      },
+      "config": {},
+      "operator": []
+    },
+    {
+      "id": "criticism-context",
+      "type": "core.context-from-text",
+      "version": "1.0.0",
+      "label": "Evaluation context",
+      "position": {
+        "x": 1800,
+        "y": 430
+      },
+      "size": {
+        "width": 260,
+        "height": 190
+      },
+      "config": {
+        "label": "Evaluation context",
+        "sensitivity": "normal"
+      },
+      "operator": []
+    },
+    {
+      "id": "refine",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Refine promising inventions",
+      "position": {
+        "x": 2120,
+        "y": 320
+      },
+      "size": {
+        "width": 300,
+        "height": 270
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": "Select and improve the strongest proposals using the actual reviews. Preserve the original problem, explain changes and unresolved objections, and specify practical experiments and human control mechanisms."
+      },
+      "operator": []
+    },
+    {
+      "id": "evidence",
+      "type": "core.join-text",
+      "version": "1.0.0",
+      "label": "Collect refinement and reviews",
+      "position": {
+        "x": 2520,
+        "y": 100
+      },
+      "size": {
+        "width": 260,
+        "height": 155
+      },
+      "config": {},
+      "operator": []
+    },
+    {
+      "id": "evidence-context",
+      "type": "core.context-from-text",
+      "version": "1.0.0",
+      "label": "Synthesis context",
+      "position": {
+        "x": 2520,
+        "y": 430
+      },
+      "size": {
+        "width": 260,
+        "height": 190
+      },
+      "config": {
+        "label": "Synthesis context",
+        "sensitivity": "normal"
+      },
+      "operator": []
+    },
+    {
+      "id": "synthesis",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Invention Report",
+      "position": {
+        "x": 2840,
+        "y": 0
+      },
+      "size": {
+        "width": 300,
+        "height": 270
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": "Write a structured invention report in Markdown using the original problem, proposals, reviews and refinements. Include proposed inventions, problems addressed, architectural principles, practical implementation ideas, important limitations and suggested next experiments. Clearly mark assumptions and preserve human agency."
+      },
+      "operator": []
+    },
+    {
+      "id": "report",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Committed invention report",
+      "position": {
+        "x": 2840,
+        "y": 360
+      },
+      "size": {
+        "width": 340,
+        "height": 270
+      },
+      "config": {},
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Invention report",
+          "order": 10
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "wire-1",
+      "source": "question",
+      "sourcePort": "text",
+      "target": "problem",
+      "targetPort": "items",
+      "order": 0,
+      "enabled": true
+    },
+    {
+      "id": "wire-2",
+      "source": "constraints",
+      "sourcePort": "text",
+      "target": "problem",
+      "targetPort": "items",
+      "order": 1,
+      "enabled": true
+    },
+    {
+      "id": "wire-3",
+      "source": "context",
+      "sourcePort": "text",
+      "target": "problem",
+      "targetPort": "items",
+      "order": 2,
+      "enabled": true
+    },
+    {
+      "id": "wire-4",
+      "source": "problem",
+      "sourcePort": "text",
+      "target": "inventor",
+      "targetPort": "input",
+      "order": 0,
+      "enabled": true
+    },
+    {
+      "id": "wire-5",
+      "source": "model",
+      "sourcePort": "model",
+      "target": "inventor",
+      "targetPort": "model",
+      "order": 0,
+      "enabled": true
+    },
+    {
+      "id": "wire-6",
+      "source": "problem",
+      "sourcePort": "text",
+      "target": "engineer",
+      "targetPort": "input",
+      "order": 0,
+      "enabled": true
+    },
+    {
+      "id": "wire-7",
+      "source": "model",
+      "sourcePort": "model",
+      "target": "engineer",
+      "targetPort": "model",
+      "order": 0,
+      "enabled": true
+    },
+    {
+      "id": "wire-8",
+      "source": "problem",
+      "sourcePort": "text",
+      "target": "radical",
+      "targetPort": "input",
+      "order": 0,
+      "enabled": true
+    },
+    {
+      "id": "wire-9",
+      "source": "model",
+      "sourcePort": "model",
+      "target": "radical",
+      "targetPort": "model",
+      "order": 0,
+      "enabled": true
+    },
+    {
+      "id": "wire-10",
+      "source": "inventor",
+      "sourcePort": "response",
+      "target": "ideas",
+      "targetPort": "items",
+      "order": 0,
+      "enabled": true
+    },
+    {
+      "id": "wire-11",
+      "source": "engineer",
+      "sourcePort": "response",
+      "target": "ideas",
+      "targetPort": "items",
+      "order": 1,
+      "enabled": true
+    },
+    {
+      "id": "wire-12",
+      "source": "radical",
+      "sourcePort": "response",
+      "target": "ideas",
+      "targetPort": "items",
+      "order": 2,
+      "enabled": true
+    },
+    {
+      "id": "wire-13",
+      "source": "ideas",
+      "sourcePort": "text",
+      "target": "ideas-context",
+      "targetPort": "text",
+      "order": 0,
+      "enabled": true
+    },
+    {
+      "id": "wire-14",
+      "source": "problem",
+      "sourcePort": "text",
+      "target": "feasibility",
+      "targetPort": "input",
+      "order": 0,
+      "enabled": true
+    },
+    {
+      "id": "wire-15",
+      "source": "ideas-context",
+      "sourcePort": "context",
+      "target": "feasibility",
+      "targetPort": "context",
+      "order": 0,
+      "enabled": true
+    },
+    {
+      "id": "wire-16",
+      "source": "model",
+      "sourcePort": "model",
+      "target": "feasibility",
+      "targetPort": "model",
+      "order": 0,
+      "enabled": true
+    },
+    {
+      "id": "wire-17",
+      "source": "problem",
+      "sourcePort": "text",
+      "target": "logic",
+      "targetPort": "input",
+      "order": 0,
+      "enabled": true
+    },
+    {
+      "id": "wire-18",
+      "source": "ideas-context",
+      "sourcePort": "context",
+      "target": "logic",
+      "targetPort": "context",
+      "order": 0,
+      "enabled": true
+    },
+    {
+      "id": "wire-19",
+      "source": "model",
+      "sourcePort": "model",
+      "target": "logic",
+      "targetPort": "model",
+      "order": 0,
+      "enabled": true
+    },
+    {
+      "id": "wire-20",
+      "source": "problem",
+      "sourcePort": "text",
+      "target": "agency",
+      "targetPort": "input",
+      "order": 0,
+      "enabled": true
+    },
+    {
+      "id": "wire-21",
+      "source": "ideas-context",
+      "sourcePort": "context",
+      "target": "agency",
+      "targetPort": "context",
+      "order": 0,
+      "enabled": true
+    },
+    {
+      "id": "wire-22",
+      "source": "model",
+      "sourcePort": "model",
+      "target": "agency",
+      "targetPort": "model",
+      "order": 0,
+      "enabled": true
+    },
+    {
+      "id": "wire-23",
+      "source": "ideas",
+      "sourcePort": "text",
+      "target": "criticism",
+      "targetPort": "items",
+      "order": 0,
+      "enabled": true
+    },
+    {
+      "id": "wire-24",
+      "source": "feasibility",
+      "sourcePort": "response",
+      "target": "criticism",
+      "targetPort": "items",
+      "order": 1,
+      "enabled": true
+    },
+    {
+      "id": "wire-25",
+      "source": "logic",
+      "sourcePort": "response",
+      "target": "criticism",
+      "targetPort": "items",
+      "order": 2,
+      "enabled": true
+    },
+    {
+      "id": "wire-26",
+      "source": "agency",
+      "sourcePort": "response",
+      "target": "criticism",
+      "targetPort": "items",
+      "order": 3,
+      "enabled": true
+    },
+    {
+      "id": "wire-27",
+      "source": "criticism",
+      "sourcePort": "text",
+      "target": "criticism-context",
+      "targetPort": "text",
+      "order": 0,
+      "enabled": true
+    },
+    {
+      "id": "wire-28",
+      "source": "problem",
+      "sourcePort": "text",
+      "target": "refine",
+      "targetPort": "input",
+      "order": 0,
+      "enabled": true
+    },
+    {
+      "id": "wire-29",
+      "source": "criticism-context",
+      "sourcePort": "context",
+      "target": "refine",
+      "targetPort": "context",
+      "order": 0,
+      "enabled": true
+    },
+    {
+      "id": "wire-30",
+      "source": "model",
+      "sourcePort": "model",
+      "target": "refine",
+      "targetPort": "model",
+      "order": 0,
+      "enabled": true
+    },
+    {
+      "id": "wire-31",
+      "source": "criticism",
+      "sourcePort": "text",
+      "target": "evidence",
+      "targetPort": "items",
+      "order": 0,
+      "enabled": true
+    },
+    {
+      "id": "wire-32",
+      "source": "refine",
+      "sourcePort": "response",
+      "target": "evidence",
+      "targetPort": "items",
+      "order": 1,
+      "enabled": true
+    },
+    {
+      "id": "wire-33",
+      "source": "evidence",
+      "sourcePort": "text",
+      "target": "evidence-context",
+      "targetPort": "text",
+      "order": 0,
+      "enabled": true
+    },
+    {
+      "id": "wire-34",
+      "source": "problem",
+      "sourcePort": "text",
+      "target": "synthesis",
+      "targetPort": "input",
+      "order": 0,
+      "enabled": true
+    },
+    {
+      "id": "wire-35",
+      "source": "evidence-context",
+      "sourcePort": "context",
+      "target": "synthesis",
+      "targetPort": "context",
+      "order": 0,
+      "enabled": true
+    },
+    {
+      "id": "wire-36",
+      "source": "model",
+      "sourcePort": "model",
+      "target": "synthesis",
+      "targetPort": "model",
+      "order": 0,
+      "enabled": true
+    },
+    {
+      "id": "wire-37",
+      "source": "synthesis",
+      "sourcePort": "response",
+      "target": "report",
+      "targetPort": "text",
+      "order": 0,
+      "enabled": true
+    }
+  ],
+  "groups": [
+    {
+      "id": "problem-frame",
+      "title": "Problem Definition",
+      "color": "cyan",
+      "opacity": 0.06,
+      "position": {
+        "x": -36,
+        "y": -72
+      },
+      "size": {
+        "width": 652,
+        "height": 1018
+      },
+      "members": [
+        "question",
+        "constraints",
+        "context",
+        "model",
+        "problem"
+      ]
+    },
+    {
+      "id": "ideas-frame",
+      "title": "Idea Generation",
+      "color": "violet",
+      "opacity": 0.06,
+      "position": {
+        "x": 644,
+        "y": -72
+      },
+      "size": {
+        "width": 372,
+        "height": 1018
+      },
+      "members": [
+        "inventor",
+        "engineer",
+        "radical"
+      ]
+    },
+    {
+      "id": "review-frame",
+      "title": "Critical Evaluation",
+      "color": "red",
+      "opacity": 0.06,
+      "position": {
+        "x": 1044,
+        "y": -72
+      },
+      "size": {
+        "width": 692,
+        "height": 1018
+      },
+      "members": [
+        "ideas",
+        "ideas-context",
+        "feasibility",
+        "logic",
+        "agency"
+      ]
+    },
+    {
+      "id": "refine-frame",
+      "title": "Refinement",
+      "color": "amber",
+      "opacity": 0.06,
+      "position": {
+        "x": 1764,
+        "y": 78
+      },
+      "size": {
+        "width": 692,
+        "height": 578
+      },
+      "members": [
+        "criticism",
+        "criticism-context",
+        "refine"
+      ]
+    },
+    {
+      "id": "synthesis-frame",
+      "title": "Synthesis",
+      "color": "green",
+      "opacity": 0.06,
+      "position": {
+        "x": 2484,
+        "y": -72
+      },
+      "size": {
+        "width": 732,
+        "height": 738
+      },
+      "members": [
+        "evidence",
+        "evidence-context",
+        "synthesis",
+        "report"
+      ]
+    }
+  ],
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "bindings": [
+    {
+      "alias": "demo-model",
+      "kind": "provider",
+      "label": "Shared local model"
+    }
+  ]
+}

@@ -103,3 +103,7 @@ For state ownership, follow [the presentation contract](COMPONENT_CONTRACT.md#st
 ## Working inside frames
 
 A registered component requires no changes to appear in a frame. Authors can add its node ID to a frame's members after validating the workflow. Do not use membership to pass data or schedule work. See [Group Frames](GROUP_FRAMES.md).
+
+## Reviewing components in Monitor Mode
+
+Register components through the existing registry and declare typed ports and capabilities. Verify status, committed output and failure inspection on the shared canvas. Custom renderers and presentation-driven events are outside this slice. See [Monitor Guide](MONITOR_GUIDE.md).

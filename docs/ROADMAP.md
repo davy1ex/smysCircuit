@@ -61,3 +61,7 @@ Per-profile runtime limits and timeout diagnostics are implemented for owner rev
 ## C003.6 — Group Frames and Intellectual Department
 
 C003.6 adds presentation-only frames and the six-call department example. Owner acceptance remains pending. C003.7 Monitor Mode and Genesis Machine is the next planned slice and requires separate approval. C004 also requires separate approval.
+
+## C003.7 — Monitor Mode and Genesis Machine
+
+The shared read-only canvas presentation and portable eight-call Genesis example are implemented for owner review. Bounded Run Series remains in the backlog pending separate approval and a measured need. C004 requires separate approval.

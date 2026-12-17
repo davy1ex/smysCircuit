@@ -81,3 +81,7 @@ For an environment-managed profile, set the optional runtime limit environment v
 ## Working with grouped circuits
 
 The Operator Dock continues to show the authored task and result while frames organize the canvas. Use Results to browse recorded member outputs. Select a frame header to inspect its summary or edit its settings. Select a member node to inspect its controls and evidence. See [Group Frames](GROUP_FRAMES.md) for creation, movement and clipboard instructions.
+
+## Monitor Mode
+
+Choose Monitor Mode in the top bar to hide graph editing controls. Use the status strip to open the Operator Dock or events. Return to the editor to change inputs or configuration. Human requests still require an explicit response. See [Monitor Guide](MONITOR_GUIDE.md).
