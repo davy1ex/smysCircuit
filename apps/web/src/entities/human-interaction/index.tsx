@@ -132,8 +132,14 @@ function AdaptiveHumanInteraction({interaction,spec,history=[],onAction,focused=
     {spec.progress && <div className="adaptive-progress"><span>{spec.progress.label ?? 'Progress'} · {spec.progress.current} / {spec.progress.total}</span>
       <progress value={Math.min(spec.progress.current,spec.progress.total)} max={spec.progress.total}/></div>}
     {spec.fields.map(field=><div className="field-stack" key={field.id}><span>{field.label}{field.required?' *':''}</span>
-      <TextAreaField label={field.label} value={values[field.id] ?? ''} maxLength={field.maxLength} placeholder={field.placeholder}
-        onChange={v=>drafts.set(draftKey,JSON.stringify({...values,[field.id]:v}))}/></div>)}
+      {field.options ? <fieldset><legend>{field.label}</legend>{field.options.map(option=>{
+        let selected:string[]=[];try {selected=JSON.parse(values[field.id] ?? '[]') as string[];} catch { /* Empty selection */ }
+        return <label key={option.id}><input type="checkbox" checked={selected.includes(option.id)} onChange={e=>{
+          const next=e.target.checked?[...selected,option.id]:selected.filter(id=>id!==option.id);
+          drafts.set(draftKey,JSON.stringify({...values,[field.id]:JSON.stringify(next)}));
+        }}/>{option.label}</label>;
+      })}</fieldset> : <TextAreaField label={field.label} value={values[field.id] ?? ''} maxLength={field.maxLength} placeholder={field.placeholder}
+        onChange={v=>drafts.set(draftKey,JSON.stringify({...values,[field.id]:v}))}/>}</div>)}
     {spec.state && Object.keys(spec.state).length>0 && <details><summary>Session state</summary>
       <dl>{Object.entries(spec.state).map(([key,v])=><div key={key}><dt>{key}</dt><dd>{String(v ?? '—')}</dd></div>)}</dl></details>}
     {!!history.length && <details><summary>Previous interactions ({history.length})</summary>

@@ -1,3 +1,4 @@
+import {ConversationView} from '../../entities/conversation/index.tsx';
 import {useEffect,useRef,useState} from 'react';
 import type {FocusTarget} from '../../shared/focus-target.ts';
 import type {CircuitNode,HumanAction,Interaction,Manifest,Provider,Run,RunScope,Workflow} from '@circuits/contracts';
@@ -84,7 +85,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
         {attempt?.generation && <details><summary>Resolved generation configuration</summary><pre>{JSON.stringify(attempt.generation,null,2)}</pre></details>}
         {attempt?.request && <details><summary>Actual provider request</summary><pre>{JSON.stringify(attempt.request,null,2)}</pre></details>}
       </section>}
-      {manifest.renderer!=='markdown' && !!manifest.fields.length && <section className="focus-pane focus-config" ref={configPane} tabIndex={-1}>
+      {manifest.renderer!=='markdown' && manifest.renderer!=='conversation' && !!manifest.fields.length && <section className="focus-pane focus-config" ref={configPane} tabIndex={-1}>
         <h2>{isModel?'Current configuration':'Editable configuration'}</h2>
         {!!manifest.parameterPorts?.length && <details className="parameter-exposure">
           <summary>Expose parameter inputs</summary>
@@ -115,6 +116,10 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
         {viewed && attempt && <details key={viewed.id} onToggle={e=>{if(e.currentTarget.open && snapshot?.runId!==viewed.id) void loadSnapshot();}}>
           <summary>Configuration recorded for this run</summary>{error && <p role="alert">{error}</p>}
           {snapshot?.runId===viewed.id && <pre>{JSON.stringify(snapshot.config,null,2)}</pre>}</details>}
+      </section>}
+      {manifest.renderer==='conversation' && <section className="focus-pane focus-output">
+        <h2>Conversation</h2><ConversationView graph={graph} run={viewed ?? run} viewer={node.id}/>
+        {pending && pending.runId===(viewed ?? run)?.id && <HumanInteraction key={pending.id} interaction={pending} focused onAction={a=>respond(pending,a)}/>}
       </section>}
       {initialTarget==='context' && !manifest.fields.length && <section className="focus-pane focus-config" ref={configPane} tabIndex={-1}>
         <h2>Context</h2>{attempt ? <RecordedValues values={attempt.inputs}/> : <p>No recorded context yet.</p>}

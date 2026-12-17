@@ -1,3 +1,4 @@
+import {ConversationView} from '../../entities/conversation/index.tsx';
 import {useEffect,useId,useState} from 'react';
 import type {ArtifactValue,Attempt,CircuitNode,HumanAction,Interaction,Manifest,Provider,Run,Workflow} from '@circuits/contracts';
 import {HumanInteraction} from '../../entities/human-interaction/index.tsx';
@@ -59,7 +60,7 @@ export function OperatorDock({openFocus,readOnly,graph,catalog,run,runs,pending,
   const entries=graph.nodes.flatMap(node=>{
     const manifest=manifestFor(node);if(!manifest) return [];
     const exposures=node.operator ?? (legacy ? (manifest.operator ?? []).filter(c=>
-      (c.kind==='input' || c.kind==='result') && c.defaultExposure).map((c,i)=>({controlId:c.id,label:node.label,order:i*10})) : []);
+      (c.kind==='input' || c.kind==='result' || c.kind==='conversation') && c.defaultExposure).map((c,i)=>({controlId:c.id,label:node.label,order:i*10})) : []);
     return exposures.flatMap(e=>{
       const control=manifest.operator?.find(c=>c.id===e.controlId);
       return control ? [{node,manifest,control,label:e.label,order:e.order,collapsed:'collapsed' in e && e.collapsed===true}] : [];
@@ -97,9 +98,11 @@ export function OperatorDock({openFocus,readOnly,graph,catalog,run,runs,pending,
     return <section className="operator-section" key={node.id+control.id}><h2>{label}</h2>
       {readOnly ? <p>{sensitive ? "Editing available in Editor Mode" : String(node.config[control.field] ?? "")}</p> : sensitive ? <details><summary>Show {field?.label ?? label}</summary>{editor}</details> : editor}</section>;
   }
-  const finals=entries.filter(e=>e.control.kind==='result' && !graph.edges.some(edge=>edge.enabled && edge.source===e.node.id));
+  const finals=entries.filter(e=>(e.control.kind==='result' || e.control.kind==='conversation') && !graph.edges.some(edge=>edge.enabled && edge.source===e.node.id));
   function finalResult(entry:typeof entries[number]) {
-    const {node,control,label}=entry;if(control.kind!=='result') return null;
+    const {node,control,label}=entry;
+    if(control.kind==='conversation') return <section className="operator-section" key={node.id+control.id}><h2>{label}</h2><ConversationView graph={graph} run={run} viewer={node.id} locate={locate}/><button onClick={()=>openFocus(node.id)}>Expand conversation</button></section>;
+    if(control.kind!=='result') return null;
     const a=attempts.find(x=>x.nodeId===node.id && x.component?.type===node.type && x.component?.version===node.version);
     const v=a?.status==='succeeded' ? (control.direction==='output'?a.outputs?.[control.port]:a.inputs[control.port]?.[0]) : undefined;
     const body=v?.type==='text' && typeof v.value==='string' && v.metadata?.sensitivity!=='private' ?

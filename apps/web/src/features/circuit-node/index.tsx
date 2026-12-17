@@ -51,13 +51,14 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
   const {update,resize,inspect,focus,providers,configs,bindings,selectProvider,portAction,promptLibrary,ordered,reorder,respond}=useContext(NodeControls);
   const config=configs[node.id] ?? node.config;
   const isViewer=manifest.renderer==='markdown';
+  const isConversation=manifest.renderer==='conversation';
   const isModel=manifest.capabilities.includes('llm');
   const textSource=!manifest.inputs.length && manifest.fields.length===1 && manifest.fields[0]?.kind==='text' && manifest.fields[0]?.multiline;
   const isContext=manifest.fields.some(f=>f.kind==='documents') ||
     [...manifest.inputs,...manifest.outputs].some(p=>p.type==='context');
-  const target:FocusTarget=manifest.behavior==='human'?'human':isModel || isViewer?'output':isContext?'context':manifest.fields.length?'editor':'output';
+  const target:FocusTarget=manifest.behavior==='human'?'human':isModel || isViewer || isConversation?'output':isContext?'context':manifest.fields.length?'editor':'output';
   const expandLabel=target==='human' && attempt?.interaction?.request.specification?'Open interaction':target==='human'?(attempt?.interaction?.request.mode ?? config.mode)==='response'?'Answer question':'Review proposal':
-    target==='context'?'Open context':isModel?'Read response':target==='output'?'Expand output':'Expand editor';
+    isConversation?'Open conversation':target==='context'?'Open context':isModel?'Read response':target==='output'?'Expand output':'Expand editor';
   const accent=manifest.behavior==='human'?'human':isViewer?'display':isModel?'inference':'source';
   const status=executionStatus ?? attempt?.status ?? 'idle';
   const artifact=attempt?.status==='succeeded' || attempt?.pinnedFrom

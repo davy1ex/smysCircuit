@@ -49,6 +49,7 @@ export const conversationAppend:ComponentDefinition={
       content=v.value;
     }
     if(s.ended) throw new ComponentError('Conversation has ended');
+    if(!rs.length) throw new ComponentError('Select at least one recipient');
     validateRecipients(s,sender,rs);
     if(!content.trim() || content.length>200000) throw new ComponentError('Empty or oversized message');
     if(!s.events.some(e=>e.source.artifactId===v.id)) {

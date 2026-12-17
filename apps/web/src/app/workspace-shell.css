@@ -163,3 +163,10 @@
 .circuit-minimap { left:12px !important; right:auto !important; bottom:12px !important; width:180px !important; height:110px !important; margin:0 !important; background:var(--shell) !important; border:1px solid var(--shell-line); border-radius:6px; overflow:hidden }
 .canvas-scale:has(.overview-node) .signal-wire:not(.selected-signal) { opacity:.48 }
 .canvas-scale:has(.overview-node) .signal-wire:hover,.canvas-scale:has(.overview-node) .signal-wire:has(.wire-delivery) { opacity:1 }
+
+.conversation-view { min-width: 0; overflow-wrap: anywhere; }
+.conversation-events { display: grid; gap: .75rem; }
+.conversation-message { border: 1px solid var(--border, #364755); border-radius: 12px; padding: 1rem; background: #19242d; min-width: 0; }
+.conversation-message header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .7rem; color: #63dce8; }
+.conversation-message small { color: #a9bac5; }
+.conversation-message .markdown { overflow-wrap: anywhere; }
