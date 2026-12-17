@@ -1,0 +1,571 @@
+{
+  "source": "Actual requests to a deterministic loopback fixture. No live inference.",
+  "requests": [
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Respond helpfully to the user."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"How can we improve a process without working longer?\\n\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Respond helpfully to the user."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"How can we improve a process without working longer?\\n\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "Start with the smallest reversible change. Measure the result against the original goal."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"How should we measure the pilot?\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Analyze the engineering trade-offs, constraints and practical risks."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"How can we improve productivity without longer hours?\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Examine assumptions and identify weaknesses. Explain your reasoning without predetermined conclusions."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"How can we improve productivity without longer hours?\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Explore creative alternatives and their trade-offs."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"How can we improve productivity without longer hours?\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Examine assumptions and identify weaknesses. Explain your reasoning without predetermined conclusions."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"How can we improve productivity without longer hours?\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "What evidence would change our minds? A new architecture adds migration and coordination costs."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"Why measure productivity at all?\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Explore creative alternatives and their trade-offs."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"How can we improve productivity without longer hours?\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "## A reversible experiment\n\nPilot a shared checklist for one recurring handoff.\n\n- **Measure:** record rework and time spent waiting.\n- **Review:** compare quality and workload after two weeks.\n\nExpand if the team sees a useful improvement. Keep the old process available for rollback."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"Describe the pilot in more detail.\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Develop a clear proposal and respond to relevant feedback."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"Should we replace a working system with a new architecture?\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Examine assumptions and identify weaknesses. Explain your reasoning without predetermined conclusions."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Start with the smallest reversible change. Measure the result against the original goal.\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Review the discussion and identify a justified next step."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Start with the smallest reversible change. Measure the result against the original goal.\"}"
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"critic\",\"senderName\":\"Critic\",\"content\":\"## Trade-offs\\n\\n| Option | Cost |\\n| --- | --- |\\n| Pilot | Low |\\n| Rewrite | High |\\n\\nA pilot reduces uncertainty. The estimate is $C = t \\\\times r$.\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Develop a clear proposal and respond to relevant feedback."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"Should we replace a working system with a new architecture?\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "Start with the smallest reversible change. Measure the result against the original goal."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"reviewer\",\"senderName\":\"Reviewer\",\"content\":\"What evidence would change our minds? A new architecture adds migration and coordination costs.\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Examine assumptions and identify weaknesses. Explain your reasoning without predetermined conclusions."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Start with the smallest reversible change. Measure the result against the original goal.\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "## Trade-offs\n\n| Option | Cost |\n| --- | --- |\n| Pilot | Low |\n| Rewrite | High |\n\nA pilot reduces uncertainty. The estimate is $C = t \\times r$."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Explore a bridge layer that lets the old and new designs coexist.\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Review the discussion and identify a justified next step."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Start with the smallest reversible change. Measure the result against the original goal.\"}"
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"critic\",\"senderName\":\"Critic\",\"content\":\"## Trade-offs\\n\\n| Option | Cost |\\n| --- | --- |\\n| Pilot | Low |\\n| Rewrite | High |\\n\\nA pilot reduces uncertainty. The estimate is $C = t \\\\times r$.\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "What evidence would change our minds? A new architecture adds migration and coordination costs."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Explore a bridge layer that lets the old and new designs coexist.\"}"
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"critic\",\"senderName\":\"Critic\",\"content\":\"A metric can become a goal of its own. Measure useful outcomes and review the measurement cost.\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Develop a clear proposal and respond to relevant feedback."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"Should we replace a working system with a new architecture?\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "Start with the smallest reversible change. Measure the result against the original goal."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"reviewer\",\"senderName\":\"Reviewer\",\"content\":\"What evidence would change our minds? A new architecture adds migration and coordination costs.\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "Explore a bridge layer that lets the old and new designs coexist."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"reviewer\",\"senderName\":\"Reviewer\",\"content\":\"## A reversible experiment\\n\\nPilot a shared checklist for one recurring handoff.\\n\\n- **Measure:** record rework and time spent waiting.\\n- **Review:** compare quality and workload after two weeks.\\n\\nExpand if the team sees a useful improvement. Keep the old process available for rollback.\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Examine assumptions and identify weaknesses. Explain your reasoning without predetermined conclusions."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Start with the smallest reversible change. Measure the result against the original goal.\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "## Trade-offs\n\n| Option | Cost |\n| --- | --- |\n| Pilot | Low |\n| Rewrite | High |\n\nA pilot reduces uncertainty. The estimate is $C = t \\times r$."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Explore a bridge layer that lets the old and new designs coexist.\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "A metric can become a goal of its own. Measure useful outcomes and review the measurement cost."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"## Pilot checklist\\n\\nStart with one team and a recurring handoff. Agree on the outcome before changing the process. Keep a record of the current time, error rate and rework.\\n\\n### 1. Establish the baseline\\n\\nObserve a representative week. Ask the people doing the work which delays are avoidable and which protect quality.\\n\\n### 2. Try one change\\n\\nUse a shared checklist for the handoff. Keep the existing route available so the team can roll back quickly.\\n\\n| Measure | Before | Pilot |\\n| --- | --- | --- |\\n| Handoff time | 30 min | 24 min |\\n| Rework | 4 cases | 3 cases |\\n\\n### 3. Review the result\\n\\nCompare the same kind of work over equal periods. Relative improvement can be calculated as $\\\\Delta = (b-a)/a$.\\n\\n```ts\\nconst before = 30;\\nconst after = 24;\\nconst reduction = (before - after) / before;\\n```\\n\\nAsk whether the change moved work to another team. If quality declined, review the cause before expanding the pilot.\\n\\n### 4. Decide\\n\\nKeep the change if the evidence supports it. Otherwise restore the earlier process and test a different bottleneck.\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Review the discussion and identify a justified next step."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Start with the smallest reversible change. Measure the result against the original goal.\"}"
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"critic\",\"senderName\":\"Critic\",\"content\":\"## Trade-offs\\n\\n| Option | Cost |\\n| --- | --- |\\n| Pilot | Low |\\n| Rewrite | High |\\n\\nA pilot reduces uncertainty. The estimate is $C = t \\\\times r$.\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "What evidence would change our minds? A new architecture adds migration and coordination costs."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"Explore a bridge layer that lets the old and new designs coexist.\"}"
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"critic\",\"senderName\":\"Critic\",\"content\":\"A metric can become a goal of its own. Measure useful outcomes and review the measurement cost.\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "## A reversible experiment\n\nPilot a shared checklist for one recurring handoff.\n\n- **Measure:** record rework and time spent waiting.\n- **Review:** compare quality and workload after two weeks.\n\nExpand if the team sees a useful improvement. Keep the old process available for rollback."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"## Pilot checklist\\n\\nStart with one team and a recurring handoff. Agree on the outcome before changing the process. Keep a record of the current time, error rate and rework.\\n\\n### 1. Establish the baseline\\n\\nObserve a representative week. Ask the people doing the work which delays are avoidable and which protect quality.\\n\\n### 2. Try one change\\n\\nUse a shared checklist for the handoff. Keep the existing route available so the team can roll back quickly.\\n\\n| Measure | Before | Pilot |\\n| --- | --- | --- |\\n| Handoff time | 30 min | 24 min |\\n| Rework | 4 cases | 3 cases |\\n\\n### 3. Review the result\\n\\nCompare the same kind of work over equal periods. Relative improvement can be calculated as $\\\\Delta = (b-a)/a$.\\n\\n```ts\\nconst before = 30;\\nconst after = 24;\\nconst reduction = (before - after) / before;\\n```\\n\\nAsk whether the change moved work to another team. If quality declined, review the cause before expanding the pilot.\\n\\n### 4. Decide\\n\\nKeep the change if the evidence supports it. Otherwise restore the earlier process and test a different bottleneck.\"}"
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"critic\",\"senderName\":\"Critic\",\"content\":\"Start with the smallest reversible change. Measure the result against the original goal.\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Develop a clear proposal and respond to relevant feedback."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"Can an office meeting improve itself?\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Examine assumptions and identify weaknesses. Explain your reasoning without predetermined conclusions."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"What evidence would change our minds? A new architecture adds migration and coordination costs.\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Review the discussion and identify a justified next step."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"What evidence would change our minds? A new architecture adds migration and coordination costs.\"}"
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"critic\",\"senderName\":\"Critic\",\"content\":\"Explore a bridge layer that lets the old and new designs coexist.\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Develop a clear proposal and respond to relevant feedback."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"Can an office meeting improve itself?\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "What evidence would change our minds? A new architecture adds migration and coordination costs."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"reviewer\",\"senderName\":\"Reviewer\",\"content\":\"A metric can become a goal of its own. Measure useful outcomes and review the measurement cost.\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Examine assumptions and identify weaknesses. Explain your reasoning without predetermined conclusions."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"What evidence would change our minds? A new architecture adds migration and coordination costs.\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "Explore a bridge layer that lets the old and new designs coexist."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"## A reversible experiment\\n\\nPilot a shared checklist for one recurring handoff.\\n\\n- **Measure:** record rework and time spent waiting.\\n- **Review:** compare quality and workload after two weeks.\\n\\nExpand if the team sees a useful improvement. Keep the old process available for rollback.\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Review the discussion and identify a justified next step."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"What evidence would change our minds? A new architecture adds migration and coordination costs.\"}"
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"critic\",\"senderName\":\"Critic\",\"content\":\"Explore a bridge layer that lets the old and new designs coexist.\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "A metric can become a goal of its own. Measure useful outcomes and review the measurement cost."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"## A reversible experiment\\n\\nPilot a shared checklist for one recurring handoff.\\n\\n- **Measure:** record rework and time spent waiting.\\n- **Review:** compare quality and workload after two weeks.\\n\\nExpand if the team sees a useful improvement. Keep the old process available for rollback.\"}"
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"critic\",\"senderName\":\"Critic\",\"content\":\"## Pilot checklist\\n\\nStart with one team and a recurring handoff. Agree on the outcome before changing the process. Keep a record of the current time, error rate and rework.\\n\\n### 1. Establish the baseline\\n\\nObserve a representative week. Ask the people doing the work which delays are avoidable and which protect quality.\\n\\n### 2. Try one change\\n\\nUse a shared checklist for the handoff. Keep the existing route available so the team can roll back quickly.\\n\\n| Measure | Before | Pilot |\\n| --- | --- | --- |\\n| Handoff time | 30 min | 24 min |\\n| Rework | 4 cases | 3 cases |\\n\\n### 3. Review the result\\n\\nCompare the same kind of work over equal periods. Relative improvement can be calculated as $\\\\Delta = (b-a)/a$.\\n\\n```ts\\nconst before = 30;\\nconst after = 24;\\nconst reduction = (before - after) / before;\\n```\\n\\nAsk whether the change moved work to another team. If quality declined, review the cause before expanding the pilot.\\n\\n### 4. Decide\\n\\nKeep the change if the evidence supports it. Otherwise restore the earlier process and test a different bottleneck.\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Develop a clear proposal and respond to relevant feedback."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"human\",\"senderName\":\"Human\",\"content\":\"Can an office meeting improve itself?\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "What evidence would change our minds? A new architecture adds migration and coordination costs."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"reviewer\",\"senderName\":\"Reviewer\",\"content\":\"A metric can become a goal of its own. Measure useful outcomes and review the measurement cost.\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "## A reversible experiment\n\nPilot a shared checklist for one recurring handoff.\n\n- **Measure:** record rework and time spent waiting.\n- **Review:** compare quality and workload after two weeks.\n\nExpand if the team sees a useful improvement. Keep the old process available for rollback."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"reviewer\",\"senderName\":\"Reviewer\",\"content\":\"Start with the smallest reversible change. Measure the result against the original goal.\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Examine assumptions and identify weaknesses. Explain your reasoning without predetermined conclusions."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"What evidence would change our minds? A new architecture adds migration and coordination costs.\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "Explore a bridge layer that lets the old and new designs coexist."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"## A reversible experiment\\n\\nPilot a shared checklist for one recurring handoff.\\n\\n- **Measure:** record rework and time spent waiting.\\n- **Review:** compare quality and workload after two weeks.\\n\\nExpand if the team sees a useful improvement. Keep the old process available for rollback.\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "## Pilot checklist\n\nStart with one team and a recurring handoff. Agree on the outcome before changing the process. Keep a record of the current time, error rate and rework.\n\n### 1. Establish the baseline\n\nObserve a representative week. Ask the people doing the work which delays are avoidable and which protect quality.\n\n### 2. Try one change\n\nUse a shared checklist for the handoff. Keep the existing route available so the team can roll back quickly.\n\n| Measure | Before | Pilot |\n| --- | --- | --- |\n| Handoff time | 30 min | 24 min |\n| Rework | 4 cases | 3 cases |\n\n### 3. Review the result\n\nCompare the same kind of work over equal periods. Relative improvement can be calculated as $\\Delta = (b-a)/a$.\n\n```ts\nconst before = 30;\nconst after = 24;\nconst reduction = (before - after) / before;\n```\n\nAsk whether the change moved work to another team. If quality declined, review the cause before expanding the pilot.\n\n### 4. Decide\n\nKeep the change if the evidence supports it. Otherwise restore the earlier process and test a different bottleneck."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"## Trade-offs\\n\\n| Option | Cost |\\n| --- | --- |\\n| Pilot | Low |\\n| Rewrite | High |\\n\\nA pilot reduces uncertainty. The estimate is $C = t \\\\times r$.\"}"
+        }
+      ]
+    },
+    {
+      "model": "fixture-model",
+      "stream": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Review the discussion and identify a justified next step."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"What evidence would change our minds? A new architecture adds migration and coordination costs.\"}"
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"critic\",\"senderName\":\"Critic\",\"content\":\"Explore a bridge layer that lets the old and new designs coexist.\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "A metric can become a goal of its own. Measure useful outcomes and review the measurement cost."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"## A reversible experiment\\n\\nPilot a shared checklist for one recurring handoff.\\n\\n- **Measure:** record rework and time spent waiting.\\n- **Review:** compare quality and workload after two weeks.\\n\\nExpand if the team sees a useful improvement. Keep the old process available for rollback.\"}"
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"critic\",\"senderName\":\"Critic\",\"content\":\"## Pilot checklist\\n\\nStart with one team and a recurring handoff. Agree on the outcome before changing the process. Keep a record of the current time, error rate and rework.\\n\\n### 1. Establish the baseline\\n\\nObserve a representative week. Ask the people doing the work which delays are avoidable and which protect quality.\\n\\n### 2. Try one change\\n\\nUse a shared checklist for the handoff. Keep the existing route available so the team can roll back quickly.\\n\\n| Measure | Before | Pilot |\\n| --- | --- | --- |\\n| Handoff time | 30 min | 24 min |\\n| Rework | 4 cases | 3 cases |\\n\\n### 3. Review the result\\n\\nCompare the same kind of work over equal periods. Relative improvement can be calculated as $\\\\Delta = (b-a)/a$.\\n\\n```ts\\nconst before = 30;\\nconst after = 24;\\nconst reduction = (before - after) / before;\\n```\\n\\nAsk whether the change moved work to another team. If quality declined, review the cause before expanding the pilot.\\n\\n### 4. Decide\\n\\nKeep the change if the evidence supports it. Otherwise restore the earlier process and test a different bottleneck.\"}"
+        },
+        {
+          "role": "assistant",
+          "content": "Start with the smallest reversible change. Measure the result against the original goal."
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"proposer\",\"senderName\":\"Proposer\",\"content\":\"## Trade-offs\\n\\n| Option | Cost |\\n| --- | --- |\\n| Pilot | Low |\\n| Rewrite | High |\\n\\nA pilot reduces uncertainty. The estimate is $C = t \\\\times r$.\"}"
+        },
+        {
+          "role": "user",
+          "content": "Conversation message v1\n{\"senderId\":\"critic\",\"senderName\":\"Critic\",\"content\":\"What evidence would change our minds? A new architecture adds migration and coordination costs.\"}"
+        }
+      ]
+    }
+  ]
+}

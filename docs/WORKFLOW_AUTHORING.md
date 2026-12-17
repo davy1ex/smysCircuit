@@ -159,3 +159,9 @@ Open [Know Thyself](KNOW_THYSELF.md) to inspect a bounded interview. Connect exp
 ## C005.1 programmable conversations
 
 See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targeted architecture audit](CONVERSATION_ARCHITECTURE.md) for the contracts, usage, limits and acceptance procedure.
+
+## Conversation presentation
+
+Connect a conversation state to the registered Conversation Viewer. Choose timeline or participants in its settings. The participant layout uses recorded turn numbers and stable participant IDs. For per-participant live status, connect Conversation Projection's input directly to the inference node. The timeline suits shared discussions and single-participant messages.
+
+An Adaptive Interaction with conversation presentation, text and recipients fields, and send and optional end actions uses the compact composer. Supply recipient options that match the IDs accepted by Conversation Append. Other specifications retain the generic adaptive controls. Presentation cannot add intervention points or change delivery. See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) for the complete wiring and limits.

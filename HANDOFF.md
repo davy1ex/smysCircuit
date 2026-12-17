@@ -525,3 +525,9 @@ The architecture audit and [example sizes](docs/PROGRAMMABLE_CONVERSATIONS.md#ex
 No live inference was authorized or performed. Review local model compatibility and response quality with owner authorization. C005.2 remains deferred. No push, publication or release tag is part of this checkpoint.
 
 Final verification passed 123 deterministic tests and 93 production browser tests. One optional branding capture was skipped. The two-worker recheck passed 7 tests. See [status](docs/STATUS.md#c0051-final-verification) for the failure diagnosis and commands. The [acceptance checklist](docs/ACCEPTANCE.md#c0051-owner-review) links all 12 screenshots. Launch with `npm ci && npm run build && npm start` under Node 24. Open the local application, select a configured provider in a template and follow the walkthrough after authorizing live inference.
+
+## C005.1.1 — owner review
+
+Conversation rounds, the shared composer and workspace navigation use existing recorded events, attempts and human actions. Review the [conversation guide](docs/PROGRAMMABLE_CONVERSATIONS.md), [recording procedure](docs/WORKFLOW_DEMOS.md#c00511-conversation-recording) and [manual acceptance](docs/ACCEPTANCE.md#c00511-conversation-ux-polish). Launch with `npm ci`, `npm run build` and `npm start`, then open the local workspace. Use an authorized LM Studio provider for live review. Split view remains deferred. C005.2 has not started.
+
+The review checkpoints are `f5b19d2` for round presentation and `1b4b752` for the composer and navigation. The final checkpoint adds regression evidence, recording captures and documentation. Use the Session selector to review earlier runs, then locate a response on the canvas. Live LM Studio review requires owner authorization.

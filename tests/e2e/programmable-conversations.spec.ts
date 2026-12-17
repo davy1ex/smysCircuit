@@ -98,7 +98,7 @@ test('programmable conversation templates, real fixture streams and inspection',
     const callsBeforeSwitch=f.requests.length;
     await inspection.getByRole('button',{name:'Close expanded view'}).click();
     view=await conversation(editor,page);
-    await expect(view.getByRole('status')).toContainText('waiting for human');
+    await expect(view.getByRole('status')).toContainText('Waiting for human input');
     expect((await latest(request)).run?.id).toBe(run.id);
     expect(f.requests).toHaveLength(callsBeforeSwitch);
     await view.getByText('Session actions').click();
@@ -194,7 +194,7 @@ test('programmable conversation templates, real fixture streams and inspection',
     const done=await waitFor(request,run.id,'succeeded');
     expect(f.requests).toHaveLength(autonomousStart+9);
     expect(done.calls).toBe(9);expect(done.loops?.['conversation-loop']?.reason).toBe('condition');
-    await expect(view.getByRole('status')).toContainText('succeeded');
+    await expect(view.getByRole('status')).toContainText('Session ended');
     await expect(view.getByText('Configured stop condition met.')).toBeVisible();
     await view.getByText('Configured stop condition met.').scrollIntoViewIfNeeded();
     await shot(page,'09-automatic-completion');

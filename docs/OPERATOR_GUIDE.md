@@ -134,3 +134,9 @@ Start an interview from a Knowledge profile. Bind a provider, run the circuit an
 ## C005.1 programmable conversations
 
 See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targeted architecture audit](CONVERSATION_ARCHITECTURE.md) for the contracts, usage, limits and acceptance procedure.
+
+## Conversation workspace
+
+Use **Conversation** to open the workflow's viewer beside the usual workspace navigation. **Back to graph** returns to the circuit. Choose a recorded session from the Session list. Use the response menu to expand, copy or locate its source on the canvas. Open Session details for the technical status and call count. Private content requires explicit disclosure.
+
+MultiChat keeps responses aligned by round. Toggle recipient chips or choose All before sending. The single-participant messenger selects its recipient automatically. Enter sends and Shift+Enter adds a line. Session actions contains End session when available. Stop run cancels active work. Drafts survive switching between the graph and conversation while the workflow remains open. Scroll up to read older messages and use Jump to latest to resume following.

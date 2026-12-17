@@ -5,20 +5,20 @@ import type {CircuitNode,HumanAction,Interaction,Manifest,Provider,Run,RunScope,
 import {SurfaceDialog} from '../../shared/text-editor/index.tsx';
 import {ConfigField} from '../../shared/config-editors/field.tsx';
 import {Markdown,downloadText} from '../../entities/markdown/index.tsx';
-import {HumanInteraction} from '../../entities/human-interaction/index.tsx';
+import {HumanInteraction,isConversationComposerSpec} from '../../entities/human-interaction/index.tsx';
 import {api,message} from '../../shared/api.ts';
 import {RecordedValues} from './values.tsx';
 import {ResultNavigator,ResultComparison} from './history.tsx';
 import {PromptLibraryDialog} from '../../shared/prompt-library/index.tsx';
 
-export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,update,rename,selectProvider,exposeParameters,respond,pending,readOnly,onClose,start,canRun,loopRestricted,initialTarget,startWorkflow,stopWorkflow,canStartWorkflow,canStopWorkflow,conversationSession,selectConversationSession,locate}:{
+export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,update,rename,selectProvider,exposeParameters,respond,pending,readOnly,onClose,start,canRun,loopRestricted,initialTarget,startWorkflow,stopWorkflow,canStartWorkflow,canStopWorkflow,conversationSession,selectConversationSession,locate,activeRunId}:{
   node:CircuitNode;manifest:Manifest;graph:Workflow;run?:Run;runs:Run[];providers:Provider[];bindings:Record<string,string>;
   update:(id:string,config:Record<string,unknown>)=>void;selectProvider:(id:string,key:string,provider:string)=>void;
   rename:(id:string,label:string)=>void;exposeParameters:(id:string,ports:string[])=>void;
   respond:(interaction:Interaction,action:HumanAction)=>Promise<void>;pending?:Interaction;readOnly:boolean;
   onClose:()=>void;start:(scope:RunScope)=>void;canRun:boolean;loopRestricted?:boolean;initialTarget?:FocusTarget;
   startWorkflow:()=>void;stopWorkflow:()=>void;canStartWorkflow:boolean;canStopWorkflow:boolean;
-  conversationSession?:string;selectConversationSession:(id:string)=>void;locate:(id:string)=>void
+  conversationSession?:string;selectConversationSession:(id:string)=>void;locate:(id:string)=>void;activeRunId?:string
 }) {
   const configPane=useRef<HTMLElement>(null);
   const outputPane=useRef<HTMLElement>(null);
@@ -85,19 +85,23 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
   },[follow,conversationRun?.id,selectConversationSession]);
   if(manifest.renderer==='conversation') {
     const currentPending=pending && pending.runId===conversationRun?.id ? pending : undefined;
+    const viewingActive=canStopWorkflow && conversationRun?.id===activeRunId;
+    const composingWhileRunning=viewingActive && !currentPending && conversationRun?.status==='running'
+      ? conversationRun.attempts.findLast(a=>a.interaction?.action?.action==='choose' &&
+        a.interaction.action.id==='send' && isConversationComposerSpec(a.interaction.request.specification))?.interaction : undefined;
     return <section className="conversation-surface" role="dialog" aria-modal="false" aria-label={node.label+' · Conversation'}>
       <div className="conversation-workspace">
         <header className="conversation-toolbar">
           <button onClick={onClose}>Back to graph</button>
-          <h2>{node.label==='Conversation Viewer'?'Conversation':node.label}</h2>
+          <h2>{node.label==='Conversation Viewer'?graph.name.split(' — ')[0]:node.label}</h2>
           <label>Session <select aria-label="Conversation session" value={conversationRun?.id ?? ''} onChange={e=>{
             setFollow(false);setSelectedRun(e.target.value);selectConversationSession(e.target.value);
           }}>
             <option value="" disabled>No session</option>
             {runs.map(r=><option key={r.id} value={r.id}>{new Date(r.startedAt).toLocaleString()} · {r.status.replaceAll('_',' ')}</option>)}
           </select></label>
-          <button className="primary" disabled={!canStartWorkflow || readOnly} onClick={()=>{setFollow(true);startWorkflow();}}>Run workflow</button>
-          {canStopWorkflow && <button className="stop" onClick={stopWorkflow}>Stop run</button>}
+          {!canStopWorkflow && <button className="primary" disabled={!canStartWorkflow || readOnly} onClick={()=>{setFollow(true);startWorkflow();}}>Run workflow</button>}
+          {viewingActive && !composingWhileRunning && <button className="stop" onClick={stopWorkflow}>Stop run</button>}
         </header>
         <div className="conversation-scroll-wrap">
           <div className="conversation-scroll" ref={scrollRef} onScroll={e=>{
@@ -111,7 +115,12 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
           }}>Jump to latest ↓</button>}
         </div>
         {currentPending && <div className="conversation-compose"><HumanInteraction key={currentPending.id} interaction={currentPending} focused
-          onAction={a=>respond(currentPending,a)}/></div>}
+          onAction={a=>{
+            if(a.action==='choose' && a.id==='send') {following.current=true;setJumpVisible(false);}
+            return respond(currentPending,a);
+          }}/></div>}
+        {composingWhileRunning && <div className="conversation-compose"><HumanInteraction interaction={composingWhileRunning}
+          conversationBusy onStop={stopWorkflow} onAction={async()=>{throw new Error('Wait for the next message request');}}/></div>}
       </div>
     </section>;
   }

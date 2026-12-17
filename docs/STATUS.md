@@ -700,3 +700,20 @@ The first check in the restricted sandbox failed to bind loopback ports with EPE
 Visual review covered all [12 captures](images/c0051/) at 1280×800 and 1920×1080. The review led to compact graph frames, a wider composer, correct participant status after a selective turn, and an explicit stop-condition message. Request inspection shows the actual recorded request. The [26-request trace](images/c0051/fixture-requests.json) covers all four templates and disconnected memory. The [private-knowledge trace](images/c0051/fixture-knowledge-requests.json) uses a fictional sentinel and shows it only on the connected participant.
 
 No unresolved automated failures remain. Live LM Studio compatibility, response quality and physical trackpad behavior await owner acceptance. C005.2 remains deferred.
+
+## C005.1.1 — Conversation UX polish
+
+**Implemented / owner acceptance pending.** The presentation uses recorded events and attempts, the frozen run graph and the existing durable interaction. No live inference or provider probe was performed.
+
+| Gate | Actual result |
+|---|---|
+| `npm ci --offline` | PASS, 327 packages, zero reported vulnerabilities. npm warned about esbuild and fsevents install scripts. |
+| `npm run check` | PASS, lint, typecheck and 126 deterministic unit, integration and architecture tests on Node 24.24.0. |
+| `npm run build` | PASS. Existing Vite chunk-size warning remains. |
+| Focused production browser tests | PASS, conversation polish and private/stopped/failed state coverage. |
+| `npm run test:e2e -- --max-failures=1` | PASS, 95 passed and 1 opt-in branding capture skipped, using one worker. |
+| Documentation link check | PASS, zero missing relative paths in the seven affected guides. |
+
+The initial sandbox integration run could not listen on loopback and passed with local listener permission. An initial browser check attempted keyboard submission before the UI returned to the human-wait state. The test now waits for the visible Send action. A full rerun exposed a temporary profile left by the new privacy test, which made a later Knowledge selector ambiguous. The test now removes its profile. The focused pair and the full suite passed after that correction.
+
+[Recording evidence](WORKFLOW_DEMOS.md#c00511-conversation-recording) uses deterministic loopback responses. The desktop and laptop captures were visually inspected against the supplied MultiChat reference. The [manual acceptance procedure](ACCEPTANCE.md#c00511-conversation-ux-polish) remains for owner review. Split view is deferred. Drafts and selected sessions are retained while the editor is open.
