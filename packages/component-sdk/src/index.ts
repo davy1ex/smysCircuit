@@ -9,6 +9,7 @@ export type InferenceRequest = { profileAlias: string; system: string; input: st
 export type ComponentContext = {
   nodeId?:string;
   iteration?:number;
+  interactionId?:string;
   config: Readonly<Record<string, unknown>>;
   inputs: Readonly<Record<string, readonly ArtifactValue[]>>;
   signal: AbortSignal;

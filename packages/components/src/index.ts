@@ -11,6 +11,10 @@ export * from './inference.ts';
 import {numberComponent,booleanComponent} from './primitives.ts';
 export * from './primitives.ts';
 import {humanInterlock} from './human-interlock.ts';
+import {adaptiveInteraction} from './adaptive-interaction.ts';
+import {adaptiveDataComponents} from './adaptive-data.ts';
+export {adaptiveInteraction} from './adaptive-interaction.ts';
+export * from './adaptive-data.ts';
 export {humanInterlock} from './human-interlock.ts';
 import { ComponentError, ComponentRegistry } from '@circuits/component-sdk';
 import type { ComponentDefinition, ComponentContext } from '@circuits/component-sdk';
@@ -78,8 +82,8 @@ export const markdownComponent: ComponentDefinition = {
   async execute(ctx) { textInput(ctx, 'text'); return {}; }
 };
 export function createRegistry() {
-  const registry = new ComponentRegistry().register(textComponent).register(llmComponent).register(markdownComponent).register(humanInterlock).register(numberComponent).register(booleanComponent).register(samplingComponent).register(inferenceSettingsComponent);
-  for (const component of [...contextComponents,...logicComponents,...routingComponents,...loopComponents]) registry.register(component);
+  const registry = new ComponentRegistry().register(textComponent).register(llmComponent).register(markdownComponent).register(humanInterlock).register(adaptiveInteraction).register(numberComponent).register(booleanComponent).register(samplingComponent).register(inferenceSettingsComponent);
+  for (const component of [...contextComponents,...logicComponents,...routingComponents,...loopComponents,...adaptiveDataComponents]) registry.register(component);
   return registry;
 }
 
