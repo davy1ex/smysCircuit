@@ -37,8 +37,8 @@ test('Copium Detector binds local sections, runs, disconnects and compares recor
     await page.setViewportSize({width:1920,height:1080});
     await page.goto('/');
     await page.getByRole('button',{name:'New',exact:true}).click();
-    await page.getByRole('button',{name:'Copium Detector — Искусственная совесть example',exact:true}).click();
-    const tab=page.getByRole('tab',{name:'Copium Detector — Искусственная совесть',selected:true});
+    await page.getByRole('button',{name:'Copium Detector — Artificial Conscience example',exact:true}).click();
+    const tab=page.getByRole('tab',{name:'Copium Detector — Artificial Conscience',selected:true});
     await expect(tab).toBeVisible();
     workflowId=await tab.getAttribute('data-workflow-id') ?? '';
     const editor=page.locator('.document-editor.visible');
@@ -62,7 +62,22 @@ test('Copium Detector binds local sections, runs, disconnects and compares recor
     await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
     await editor.getByRole('button',{name:'Fit View'}).click();
     await page.waitForTimeout(500);
+    const boxes=await editor.locator('.react-flow__node-circuit').evaluateAll(nodes=>nodes.map(node=>{
+      const r=node.getBoundingClientRect();
+      return {id:node.getAttribute('data-id'),left:r.left,right:r.right,top:r.top,bottom:r.bottom};
+    }));
+    for(let i=0;i<boxes.length;i++) for(let j=i+1;j<boxes.length;j++) {
+      const a=boxes[i]!,b=boxes[j]!;
+      expect(a.left<b.right && a.right>b.left && a.top<b.bottom && a.bottom>b.top,
+        `Nodes ${a.id} and ${b.id} overlap ${JSON.stringify([a,b])}`).toBeFalsy();
+    }
     await shot(page,'01-graph');
+    await editor.getByRole('button',{name:'Toggle operator dock'}).click();
+    const dock=editor.getByRole('complementary',{name:'Operator dock'});
+    await dock.getByRole('tab',{name:'Operate'}).click();
+    for(const label of ['Моё решение','Факты и обстоятельства','Как я это объясняю'])
+      await expect(dock.getByRole('textbox',{name:label,exact:true})).toBeVisible();
+    await editor.getByRole('button',{name:'Toggle operator dock'}).click();
     await page.getByRole('button',{name:'Run',exact:true}).click();
     await expect.poll(()=>f.requests.length).toBeGreaterThan(0);
     await shot(page,'03-active-fixture');
@@ -73,10 +88,23 @@ test('Copium Detector binds local sections, runs, disconnects and compares recor
     await shot(page,'04-logic-report');
     await page.getByRole('button',{name:'Close expanded view'}).click();
     await editor.getByRole('button',{name:'Fit View'}).click();
+    await card('bias').locator('.node-header strong').dblclick();
+    await expect(page.getByRole('dialog',{name:/Node Focus/})).toContainText('Аудит самообмана');
+    await shot(page,'10-bias-report');
+    await page.getByRole('button',{name:'Close expanded view'}).click();
+    await editor.getByRole('button',{name:'Fit View'}).click();
     await card('synthesis').locator('.node-header strong').dblclick();
     await expect(page.getByRole('dialog',{name:/Node Focus/})).toContainText('Практический вывод');
     await shot(page,'05-final-assessment');
     await page.getByRole('button',{name:'Close expanded view'}).click();
+    await editor.getByRole('button',{name:'Fit View'}).click();
+    await card('values').locator('.node-header strong').dblclick();
+    const connectedRequest=page.getByRole('dialog',{name:/Node Focus/});
+    await connectedRequest.getByText('Actual provider request',{exact:true}).click();
+    await expect(connectedRequest.locator('details[open] pre')).toContainText('Не беру рассрочку');
+    await connectedRequest.locator('details[open] pre').evaluate(el=>el.scrollIntoView({block:'start'}));
+    await shot(page,'08-connected-request');
+    await connectedRequest.getByRole('button',{name:'Close expanded view'}).click();
     await editor.getByRole('button',{name:'Fit View'}).click();
     const wire=editor.locator('.react-flow__edge[data-id="principles-connection"] .wire-core');
     await clickWire(page,wire,'principles-connection');
@@ -98,6 +126,14 @@ test('Copium Detector binds local sections, runs, disconnects and compares recor
     await expect(focus).toContainText('Разумно при условиях');
     await shot(page,'07-recorded-comparison');
     await focus.getByRole('button',{name:'Close expanded view'}).click();
+    await editor.getByRole('button',{name:'Fit View'}).click();
+    await card('values').locator('.node-header strong').dblclick();
+    const disconnectedRequest=page.getByRole('dialog',{name:/Node Focus/});
+    await disconnectedRequest.getByText('Actual provider request',{exact:true}).click();
+    await expect(disconnectedRequest.locator('details[open] pre')).not.toContainText('Не беру рассрочку');
+    await disconnectedRequest.locator('details[open] pre').evaluate(el=>el.scrollIntoView({block:'start'}));
+    await shot(page,'09-disconnected-request');
+    await disconnectedRequest.getByRole('button',{name:'Close expanded view'}).click();
   } finally {
     if(workflowId) await request.delete('/api/workflows/'+workflowId,{headers});
     if(profileId) {
