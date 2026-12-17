@@ -108,6 +108,8 @@ The workflow has a 1,800-second active budget and a four-call limit. Each Run ma
 - **Recording** — Pause on the question, enter reasoning and reveal feedback.
 - **Limit** — A model can reveal a solution early or evaluate incorrectly. Check the generated question before using the expected answer. No educational benefit is established by the demo.
 
+The default recording topic is a Russian word problem about three AI code reviewers. Each takes the same time, startup takes five minutes, and the total is twenty minutes. The intended equation remains `3x + 5 = 20`. The generator and evaluator are instructed to respond in Russian.
+
 ## 08 — Context Laboratory
 
 [Portable definition](../examples/workflows/08-context-laboratory.json) · [Layout](images/c0034-context-laboratory.png)

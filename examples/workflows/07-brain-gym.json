@@ -12,7 +12,7 @@
         "y": 0
       },
       "config": {
-        "text": "Practice solving a linear equation with one unknown."
+        "text": "Вайбкодер отправил свой код трём ИИ на ревью по очереди. Каждый потратил одинаковое время, ещё 5 минут ушло на запуск агентов. Всё заняло 20 минут. Практика линейного уравнения с одним неизвестным."
       },
       "operator": [
         {
@@ -35,7 +35,7 @@
         "modelMode": "inline",
         "profileAlias": "",
         "systemMode": "inline",
-        "systemPrompt": "Generate one short exercise for the supplied topic. Use the equation 3x + 5 = 20. Ask the learner to solve for x and explain their reasoning. Present only the question. Do not reveal the solution or hints."
+        "systemPrompt": "Составь одну короткую задачу на русском по описанной ситуации. Используй уравнение 3x + 5 = 20, где x — время ревью одним агентом в минутах. Попроси найти x и объяснить ход решения. Покажи только условие и вопрос. Не раскрывай ответ и не давай подсказок."
       }
     },
     {
@@ -78,7 +78,7 @@
         "modelMode": "inline",
         "profileAlias": "",
         "systemMode": "inline",
-        "systemPrompt": "Evaluate the user answer against the original exercise in context. Independently solve the exercise. Identify correct reasoning, mistakes and missing concepts. Give constructive feedback. Clearly distinguish the exercise from the actual human answer."
+        "systemPrompt": "Проверь ответ человека по исходной задаче из контекста. Реши задачу независимо, проверь вычисления и объяснение. Кратко ответь по-русски, верно ли решение, что получилось и что стоит исправить. Не приписывай человеку рассуждения, которых он не написал."
       },
       "operator": [
         {
