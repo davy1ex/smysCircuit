@@ -22,6 +22,7 @@ import { Icon } from '../../shared/icons.tsx';
 import { applyExecutionEvent, deliveryForEdge, executionView } from '../../shared/execution-view/index.ts';
 import type { ExecutionView } from '../../shared/execution-view/index.ts';
 import { SignalWire } from '../../features/signal-wire/index.tsx';
+import {NodeFocus} from '../../features/node-focus/index.tsx';
 import type { SignalEdge } from '../../features/signal-wire/index.tsx';
 
 type BenchFlowNode=CircuitFlowNode|FrameFlowNode;
@@ -57,6 +58,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
   const [types,setTypes]=useState<DataTypeDescriptor[]>([]);
   const [providers,setProviders] = useState<Provider[]>([]);
   const [selected,setSelected] = useState<string>();
+  const [focusId,setFocusId]=useState<string>();
+  useEffect(()=>{if(!active) setFocusId(undefined);},[active]);
   const [selectedIds,setSelectedIds]=useState<string[]>([]);
   const [selectedGroups,setSelectedGroups]=useState<string[]>([]);
   const [groupEditor,setGroupEditor]=useState(false);
@@ -242,7 +245,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
   },[pending?.id,initial.id,onDock]);
   const dockResize=useRef<{x:number;width:number}|undefined>(undefined);
   const clampDock=(width:number)=>Math.round(Math.max(280,Math.min(width,Math.max(280,window.innerWidth*0.65),760)));
-  const controls = useMemo(()=>({update,resize,inspect,providers,bindings,selectProvider,portAction,ordered,reorder,respond,promptLibrary:(nodeId:string)=>setPromptDialog({nodeId}),configs:Object.fromEntries((graph?.nodes ?? []).map(n=>[n.id,n.config]))}),[update,resize,inspect,providers,bindings,selectProvider,portAction,graph,ordered,reorder,respond]);
+  const controls = useMemo(()=>({update,resize,inspect,focus:setFocusId,providers,bindings,selectProvider,portAction,ordered,reorder,respond,promptLibrary:(nodeId:string)=>setPromptDialog({nodeId}),configs:Object.fromEntries((graph?.nodes ?? []).map(n=>[n.id,n.config]))}),[update,resize,inspect,providers,bindings,selectProvider,portAction,graph,ordered,reorder,respond]);
   const resizeFrame=useCallback((frameId:string,position:{x:number;y:number},size:{width:number;height:number})=>{
     edit(g=>({...g,groups:g.groups?.map(f=>f.id===frameId ? {...f,position,size}:f)}));
   },[edit]);
@@ -669,7 +672,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
                 onDock(initial.id,{open:true,mode:'node',maximized:false});
               setEdgeSelected(undefined);
             }} onEdgeClick={(_,e)=>{setEdgeSelected(e.id);setSelected(undefined);setSelectedIds([]);setSelectedGroups([]);}}
-            onNodeDoubleClick={(_,n)=>{if(n.type==='frame') {if(!monitor) setGroupEditor(true);} else inspect(n.id);}}
+            onNodeDoubleClick={(_,n)=>{if(n.type==='frame' && !monitor) setGroupEditor(true);}}
             onMoveStart={(event,v)=>{moveStart.current=event || userViewChange.current ? v : undefined;}}
             onMoveEnd={(event,v)=>{
               const start=moveStart.current;moveStart.current=undefined;userViewChange.current=false;
@@ -751,7 +754,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
           onPointerUp={e=>{dockResize.current=undefined;e.currentTarget.releasePointerCapture(e.pointerId);}}
           onPointerCancel={()=>{dockResize.current=undefined;}}
           onKeyDown={e=>{if(e.key==='ArrowLeft' || e.key==='ArrowRight') {e.preventDefault();onDock(initial.id,{width:clampDock(dock.width+(e.key==='ArrowLeft'?30:-30))});}}}/>}
-        <OperatorDock readOnly={monitor} graph={graph} catalog={catalog} run={run} runs={runs} pending={pending} selected={selected}
+        <OperatorDock openFocus={setFocusId} readOnly={monitor} graph={graph} catalog={catalog} run={run} runs={runs} pending={pending} selected={selected}
           dock={dock} change={patch=>onDock(initial.id,patch)} stale={stale} historical={!!run && run.id!==runs[0]?.id}
           providers={providers} bindings={bindings} selectProvider={selectProvider}
           start={()=>void start()} stop={()=>void stop()} canRun={!busy && !activeRun && !probing && (!run || terminal(run))}
@@ -814,6 +817,11 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
       <details><summary>Preview JSON</summary><pre>{JSON.stringify({...graph,viewport:viewport.current},null,2)}</pre></details>
       <div className="actions"><button onClick={()=>setExportDialog(false)}>Cancel</button><button className="primary" onClick={exportGraph}>Download JSON</button></div>
     </section></div>}
+    {focusId && (()=>{const n=graph.nodes.find(n=>n.id===focusId);const m=n && manifest(n.type,n.version);
+      return n && m ? <NodeFocus key={n.id} node={n} manifest={m} graph={graph} run={run} providers={providers} bindings={bindings}
+        update={update} selectProvider={selectProvider} respond={respond} pending={pending} readOnly={monitor}
+        onClose={()=>setFocusId(undefined)} start={scope=>{setFocusId(undefined);void start(scope);}}
+        canRun={!busy && !activeRun && !probing}/> : null;})()}
     {promptDialog && <PromptLibraryDialog initial={promptDialog.nodeId ? String(graph.nodes.find(n=>n.id===promptDialog.nodeId)?.config.text ?? '') : undefined}
       onClose={()=>setPromptDialog(undefined)} onLoad={promptDialog.nodeId ? text=>{update(promptDialog.nodeId!,{text});setPromptDialog(undefined);} : undefined}/>}
     {settings && <ProvidersDialog providers={providers} onClose={()=>setSettings(false)} onChange={loadProviders} />}

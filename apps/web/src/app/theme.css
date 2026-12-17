@@ -457,3 +457,23 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 var(--mono) }
 .card-result > small { color:var(--muted); font:10px var(--mono) }
 .card-result .viewer-scroll,.live-output .monitor-text { max-height:160px; overflow:auto }
 .monitor-node-body .card-result { height:90px; overflow:auto; padding:4px }
+.expand-node { padding:2px 5px; background:transparent; color:var(--text); border-color:transparent; font-size:15px }
+.surface-dialog.full-surface { position:fixed; inset:0; margin:0; width:100vw; height:100dvh; max-width:none; max-height:none; border:0; border-radius:0; resize:none; padding:clamp(16px,2.5vw,40px); overflow:auto; background:var(--screen) }
+.full-surface > header { border-bottom:1px solid var(--border); padding-bottom:12px }
+.focus-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:12px; color:var(--muted); font-size:13px }
+.focus-layout { display:flex; flex:1; min-height:0; gap:16px }
+.focus-pane { min-width:0; flex:1; overflow:auto; padding:18px; border:1px solid var(--border); border-radius:8px; background:var(--panel) }
+.focus-pane h2 { font-size:17px; margin:0 0 16px }
+.focus-pane h3 { font-size:14px; color:var(--muted) }
+.focus-config { display:flex; flex-direction:column; gap:12px }
+.model-focus .focus-pane { flex:1 1 0 }
+.model-focus .focus-output { flex:1.6 1 0 }
+.focus-layout.wide-output .focus-output { flex:3 }
+.focus-text-field { display:flex; flex-direction:column; flex:1; gap:8px; color:var(--muted); font-size:13px; min-height:100px }
+.focus-text-field textarea,.human-focused textarea { flex:1; width:100%; min-height:240px; padding:16px; font:16px/1.65 inherit; font-family:inherit; font-size:16px; line-height:1.65; resize:vertical; background:var(--screen); color:var(--text); border:1px solid var(--border); border-radius:5px }
+.focus-reading,.focus-values { font-size:16px; line-height:1.65 }
+.focus-values section { border-bottom:1px solid var(--border); padding:8px 0 }
+.human-focused { flex:none; max-height:72vh; overflow:auto; padding:20px; gap:12px }
+.human-focused .human-original { max-height:35vh; overflow:auto; font-size:16px; line-height:1.6 }
+.human-focused textarea { min-height:180px }
+@media(max-width:850px) { .focus-layout { flex-direction:column; overflow:auto } .focus-pane { flex:none; overflow:visible } }

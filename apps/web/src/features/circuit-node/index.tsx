@@ -11,7 +11,7 @@ import {MessagesEditor,DocumentsEditor} from '../../shared/config-editors/index.
 export type CircuitFlowNode = Node<{node:CircuitNode; manifest:Manifest; attempt?:Attempt; preview?:string; connected?:Record<string,string>; pinned?:boolean; earlier?:boolean; executionStatus?:NodeStatus; stale?:boolean; canRespond?:boolean; readOnly?:boolean; connectedOutputs?:string[]}, 'circuit'>;
 export const NodeControls = createContext<{
   update:(id:string, config:Record<string,unknown>)=>void; resize:(id:string,size:{width:number;height:number})=>void;
-  inspect:(id:string)=>void; providers:Provider[]; bindings:Record<string,string>;
+  inspect:(id:string)=>void; focus:(id:string)=>void; providers:Provider[]; bindings:Record<string,string>;
   selectProvider:(nodeId:string,field:string,providerId:string)=>void;
   portAction:(nodeId:string,port:string,direction:'input'|'output')=>void;
   configs:Record<string,Record<string,unknown>>;
@@ -19,7 +19,7 @@ export const NodeControls = createContext<{
   promptLibrary:(nodeId:string)=>void;
   ordered:Record<string,{id:string;label:string;enabled:boolean}[]>;
   reorder:(nodeId:string,edgeId:string,offset:number)=>void;
-}>({ update:()=>{}, resize:()=>{}, inspect:()=>{}, providers:[], bindings:{}, selectProvider:()=>{}, portAction:()=>{}, configs:{},respond:async()=>{},promptLibrary:()=>{},ordered:{},reorder:()=>{} });
+}>({ update:()=>{}, resize:()=>{}, inspect:()=>{}, focus:()=>{}, providers:[], bindings:{}, selectProvider:()=>{}, portAction:()=>{}, configs:{},respond:async()=>{},promptLibrary:()=>{},ordered:{},reorder:()=>{} });
 
 export function defaultNodeWidth(manifest:Manifest) {
   return manifest.behavior==='human' ? 340 : manifest.renderer==='markdown' ? 340 : manifest.capabilities.includes('llm') ? 300 : 260;
@@ -29,7 +29,7 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
   const {node,manifest,attempt,preview,connected,pinned,earlier,executionStatus,stale} = data;
   const {zoom}=useViewport();
   const compact=zoom<0.55;
-  const {update,resize,inspect,providers,configs,bindings,selectProvider,portAction,promptLibrary,ordered,reorder,respond} = useContext(NodeControls);
+  const {update,resize,inspect,focus,providers,configs,bindings,selectProvider,portAction,promptLibrary,ordered,reorder,respond} = useContext(NodeControls);
   const config = configs[node.id] ?? node.config;
   const isViewer = manifest.renderer === 'markdown';
   const isModel = manifest.capabilities.includes('llm');
@@ -48,10 +48,11 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
   return <><NodeResizer isVisible={selected && !data.readOnly} minWidth={230} minHeight={150} maxWidth={1000} maxHeight={1000}
     onResizeEnd={(_,p)=>resize(node.id,{width:p.width,height:p.height})} />
     <article style={compact?{'--monitor-title-size':Math.min(23,Math.max(14,10/zoom))+'px'} as React.CSSProperties:undefined} data-category={manifest.category.toLowerCase()} className={['circuit-card',accent,status,selected?'selected':'',node.size?'sized-node':'',compact?'monitor-compact':''].join(' ')}>
-      <header className="node-header">
+      <header className="node-header" onDoubleClick={e=>{e.stopPropagation();focus(node.id);}}>
         <span className={'state-dot '+status} title={status} role="img" aria-label={'Status: '+status}/>
         <strong>{node.label}{pinned?' · Pin':''}</strong>
-        <button className="inspect-btn nodrag" title="Inspect node" aria-label={'Inspect ' + node.label} onClick={()=>inspect(node.id)}>···</button>
+        <button className="expand-node nodrag" aria-label={'Expand '+node.label+' node'} onDoubleClick={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();focus(node.id);}}>↗</button>
+        <button className="inspect-btn nodrag" title="Inspect node" aria-label={'Inspect ' + node.label} onDoubleClick={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();inspect(node.id);}}>···</button>
       </header>
       {!!(manifest.inputs.length || manifest.outputs.length) && <div className="port-bank">
         <div className="port-column">
