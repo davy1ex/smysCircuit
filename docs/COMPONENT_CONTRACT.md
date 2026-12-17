@@ -2,7 +2,7 @@
 
 The actual interfaces are in packages/component-sdk/src/index.ts and packages/contracts/src/index.ts. ComponentDefinition contains manifest, config and execute. The manifest declares exact identity, ports, fields, defaults, configSchema, behavior and capabilities. The Zod config schema is authoritative for validation. The JSON configSchema is manually supplied metadata.
 
-ComponentContext contains nodeId, config, ordered inputs, AbortSignal and services. The only service is optional infer. A handler returns a record of ArtifactValue objects keyed by output port. The engine validates and stamps committed outputs. Inputs are resolved from committed artifacts only. Readonly types do not provide runtime isolation.
+ComponentContext contains nodeId, config, ordered inputs, AbortSignal and services. Services include optional infer and node-scoped read-only knowledge for declared resource sources. A handler returns a record of ArtifactValue objects keyed by output port. The engine validates and stamps committed outputs. Inputs are resolved from committed artifacts only. Readonly types do not provide runtime isolation.
 
 ComponentRegistry rejects duplicate identities, unknown types, duplicate ports and non-value connection kinds. RegistryPort exposes get, catalog and types. Components are registered in source. The engine uses registry dispatch and capability metadata, with special handling for inference planning and the Markdown sink. It does not switch on core component IDs.
 
@@ -89,3 +89,7 @@ An optional `inputPolicy: 'one-active'` permits a merge to receive only the conn
 ## C003.10.1 adaptive interaction
 
 Human components may return a validated optional `specification` with the existing request. The runtime validates `choose` actions against the persisted specification before calling resume. The component context supplies the runtime interaction ID on resume. The legacy Human Interlock contract remains unchanged. See [Adaptive interaction](ADAPTIVE_INTERACTION.md) for the schema, limits and examples.
+
+## Knowledge sources
+
+A manifest may declare `resourceSource` as profile or file. The executor supplies the node-scoped frozen Context through `services.knowledge`. Source configuration holds references and explicit private-selection permission. The service has no write operation. See [Personal Knowledge](PERSONAL_KNOWLEDGE.md).

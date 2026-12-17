@@ -1,6 +1,6 @@
 # Workflow demos
 
-This collection covers the implemented workbench through C003.10. Open a template to create an independent, editable workflow. The portable definitions live in [examples/workflows](../examples/workflows). Context Laboratory is under Diagnostics. Copium Detector is planned material and is unavailable for execution.
+This collection covers the implemented workbench through C004.1. Open a template to create an independent, editable workflow. The portable definitions live in [examples/workflows](../examples/workflows). Context Laboratory is under Diagnostics. Copium Detector is planned material and is unavailable for execution.
 
 ## Launch and configure
 
@@ -207,3 +207,15 @@ Both examples use the same [adaptive interaction contract](ADAPTIVE_INTERACTION.
 ## C003.10.2 layout review
 
 Brain Gym v3 and Adaptive Interview use compact visual regions. Their computation and portable format remain unchanged. Review [graph navigation](GRAPH_NAVIGATION.md) and [acceptance](ACCEPTANCE.md#c003102-graph-readability). Existing copies are preserved.
+
+## C004.1 Personal Knowledge
+
+Open these examples from **New**. Each opening explicitly creates fresh fictional resources in Knowledge and an independent workflow. Select a configured provider on **Shared model** before running. The files in [examples/knowledge](../examples/knowledge) are fictional fixtures. Importing portable workflow JSON elsewhere requires selecting local resources in the source nodes.
+
+- [Personal Context Laboratory](../examples/workflows/16-personal-context-laboratory.json) compares identical task, system and model inputs with and without two selected sections. Open **Inspect selected context** or the inference's Raw inspector to see the resolved documents and actual request. Disable the context wire into Personalized analysis and rerun. The request loses those documents.
+- [Digital Conscience](../examples/workflows/17-digital-conscience.json) compares a laptop decision with and without selected principles and goals. Disable the context wire and compare again. The example makes no assumption about the correct purchase decision.
+- [Writing Style Context](../examples/workflows/18-writing-style-context.json) combines a writing-style section and an imported fictional Markdown file. Refresh the file in Knowledge and run again to inspect the new revision. The system instructions keep examples in the data channel.
+
+Use [fixture request evidence](images/knowledge/fixture-requests.json) for the deterministic request comparison. It contains loopback fixture traffic and makes no claim about model quality. [Laptop workspace](images/knowledge/workspace-laptop.png) · [Desktop laboratory](images/knowledge/laboratory-desktop.png) · [Profile selection](images/knowledge/profile-source.png) · [File selection](images/knowledge/file-source.png) · [Digital Conscience](images/knowledge/digital-conscience.png) · [Writing Style](images/knowledge/writing-style.png).
+
+[Baseline request](images/knowledge/request-baseline.png) · [Personalized request](images/knowledge/request-personal.png) · [Resolved context](images/knowledge/resolved-context.png) · [Private transfer review](images/knowledge/private-transfer-review.png) · [Workflow export](images/knowledge/workflow-export.png) · [Missing resource](images/knowledge/missing-resource.png) · [Restart evidence](images/knowledge/restart-evidence.json). The external destination in the review screenshot was planned and cancelled without a request.

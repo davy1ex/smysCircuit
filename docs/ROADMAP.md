@@ -1,6 +1,6 @@
 # Current product sequence
 
-C003.6 is implemented and awaits owner acceptance. C003.7 and C004 require separate approval.
+C004.1 is implemented for owner review. C003.11 is deferred. C004.2 requires separate approval.
 
 | Slice | Outcome |
 |---|---|
@@ -85,3 +85,7 @@ Adaptive human interaction adds workflow-defined actions, shared presentation an
 ## C003.10.2 checkpoint
 
 Graph readability and execution navigation await owner acceptance. Hierarchical subgraphs remain a separate future design. C003.11 and C004 require separate approval.
+
+## C004.1 — Human Profile & File Context
+
+C004.1 implements explicit local profiles, selected Context and bounded text-file copies for owner review. C003.11 Context Engineering & Resource Awareness is deferred and remains planned. Token instrumentation, folder access, Know Thyself, Deep Query and the complete Copium Detector remain outside this slice. C004.2 requires separate approval.

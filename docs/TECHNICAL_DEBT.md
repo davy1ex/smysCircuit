@@ -65,3 +65,7 @@ Adaptive presentation supports text fields and action buttons. Free-text intent 
 ## C003.10.2 limits
 
 Flat graphs can still have long crossing wires. Overview labels have finite space. Loop outlines bound explicit members and intersecting frames. Physical trackpad and live provider review remain pending. See [Graph navigation](GRAPH_NAVIGATION.md).
+
+## C004.1 limits
+
+Personal resources and run evidence are plaintext. Retention and encrypted personal storage remain open. File copies require reselection to refresh. Folder access and approved profile writes require separate design. Knowledge-dependent pins are disabled to prevent stale resource reuse. See [Personal Knowledge](PERSONAL_KNOWLEDGE.md).

@@ -267,3 +267,19 @@ See [Graph navigation](GRAPH_NAVIGATION.md) for limits and [fixture screenshots]
 3. Use a deterministic fixture for automated checks. Obtain owner approval before any live Run. Inspect the four Raw requests and confirm each opinion reaches only its intended node. The identity-only request contains no judgment.
 4. Disable the two opinion context-to-inference wires using the wire controls or T. Run again with approval and verify the two opinion requests now contain only the shared facts and instructions. Disable the identity wire to remove that context too.
 5. Re-enable the wires. Compare the actual responses in the viewers or Operator Dock. A particular verdict is not required for acceptance.
+
+## C004.1 Personal Knowledge
+
+Owner review remains pending. Automated evidence is recorded in [Status](STATUS.md).
+
+1. Open **Knowledge**, create a profile and add a custom section. Rename, reorder, edit and save it. Reload the browser and restart the application with the same data directory. Verify the saved revision and content.
+2. Export the profile and import it as a new resource. Verify that it has new identities. Delete a section in the original after confirmation and check that its connected source reports the missing section.
+3. Open **Personal Context Laboratory**. Inspect the two Human Profile nodes in Node Focus. Check private selection and independent wiring. Select a provider, then run with explicit authorization.
+4. Inspect the baseline and personalized Raw requests. Only the personalized request should contain the selected documents. Disable the context wire and rerun. Check both requests again. Export the workflow and inspect the JSON for references and the absence of profile content.
+5. Open **Digital Conscience** and repeat the comparison with the decision and principles. Open **Writing Style Context**, inspect the file source and refresh the file through Knowledge. Verify that the next request uses the new content.
+6. Import the workflow in an installation without its resources. Verify missing-resource diagnostics and reconnect the appropriate local resources. Review the Node Library descriptions.
+7. For an external provider, verify the private transfer dialog identifies the sources and destination. Cancel and verify no request is sent. Authorize only with the owner's explicit permission.
+
+### Manual LM Studio acceptance
+
+Obtain owner approval before any live inference. Start the LM Studio local server and configure its displayed base URL and exact model ID in **Providers**. Select the local provider on **Shared model**. Use fictional sample resources. Review the task and selected sections, then explicitly Run Personal Context Laboratory. Inspect both actual requests and results, disable the context wire and rerun only with approval. Repeat Writing Style Context if approved. Record observed behavior and failures. Model wording and adherence may vary. A connection probe is a separate live call requiring approval.

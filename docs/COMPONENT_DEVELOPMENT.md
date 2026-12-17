@@ -159,3 +159,7 @@ Use the registered Adaptive Interaction for workflow-authored tasks and actions.
 ## Presentation in large circuits
 
 Component manifests continue to define ports and controls. Shared semantic zoom retains handle positions and exposes full controls on focus. See [Graph navigation](GRAPH_NAVIGATION.md).
+
+## Knowledge source extensions
+
+Use the registered Context type and preserve source identity, sensitivity and revision provenance. A new resource kind requires reviewed resolver and authorization changes. Do not add general filesystem access or profile writes to a pure component. See [Personal Knowledge](PERSONAL_KNOWLEDGE.md).

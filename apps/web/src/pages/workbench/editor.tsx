@@ -1,3 +1,4 @@
+import {SurfaceDialog} from '../../shared/text-editor/index.tsx';
 import {KnowledgeWorkspace} from '../../features/knowledge/index.tsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ReactFlow, Background, BackgroundVariant, MiniMap, useReactFlow, useStore, useNodesInitialized } from '@xyflow/react';
@@ -104,6 +105,11 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   const [search,setSearch] = useState('');
   const [settings,setSettings] = useState(false);
   const [knowledgeOpen,setKnowledgeOpen]=useState(false);
+  const [transferPlan,setTransferPlan]=useState<RunPlan>();
+  const transferDecision=useRef<((approved:boolean)=>void)|undefined>(undefined);
+  function decideTransfer(approved:boolean) {
+    transferDecision.current?.(approved);transferDecision.current=undefined;setTransferPlan(undefined);
+  }
   const [promptDialog,setPromptDialog]=useState<{nodeId?:string}>();
   const [exportDialog,setExportDialog]=useState(false);
   const [pins,setPins]=useState<Record<string,string>>({});
@@ -555,7 +561,10 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
       if(!saved) return;
       const p=await api<RunPlan>('/workflows/'+saved.id+'/plan','POST',{revision:saved.revision,...(scope?{scope}:{})});
       setPlan(p);setPlanRevision(saved.revision);
-      if(p.requiresPrivateTransfer && !window.confirm('Send private context to these external provider destinations for this run?\n'+(p.knowledge ?? []).filter(k=>k.sensitivity==='private').map(k=>k.label).join('\n')+'\n'+p.destinations.map(d=>d.endpoint).join('\n'))) return;
+      if(p.requiresPrivateTransfer) {
+        const approved=await new Promise<boolean>(resolve=>{transferDecision.current=resolve;setTransferPlan(p);});
+        if(!approved) return;
+      }
       const r=await api<Run>('/workflows/'+saved.id+'/runs','POST',{planHash:p.hash,approved:true,maxCalls:p.calls,mode:'configured',revision:saved.revision,
         ...(p.requiresPrivateTransfer?{privateTransferApproved:true}:{}),...(scope?{scope}:{})});
       setRun(r);onRunStarted(r);void loadRuns(saved.id);
@@ -1120,7 +1129,9 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
           }))},null,2)}</pre></> :
           tab==='Inputs' ? <pre>{attempt ? JSON.stringify({sources:Object.fromEntries(Object.entries(attempt.inputs).map(([port,values])=>[port,values.map(v=>v.source ?? 'Local value')])),values:attempt.inputs,pinnedFrom:attempt.pinnedFrom},null,2) : 'No recorded inputs.'}</pre> :
           tab==='Outputs' ? <pre>{attempt?.outputs ? JSON.stringify(attempt.outputs,null,2) : 'No committed output.'}</pre> :
-          tab==='Raw' ? <pre>{attempt ? JSON.stringify({generation:attempt.generation,request:attempt.request ?? 'No provider request recorded.',requestRuntime:attempt.requestRuntime,status:attempt.status,error:attempt.error,diagnostic:attempt.diagnostic},null,2) : 'No recorded execution.'}</pre> :
+          tab==='Raw' ? (attempt && Object.values(attempt.inputs).flat().some(v=>v.metadata?.sensitivity==='private') ?
+            <details><summary>Private execution evidence · reveal</summary><pre>{JSON.stringify({generation:attempt.generation,request:attempt.request,requestRuntime:attempt.requestRuntime,status:attempt.status,error:attempt.error,diagnostic:attempt.diagnostic},null,2)}</pre></details> :
+            <pre>{attempt ? JSON.stringify({generation:attempt.generation,request:attempt.request ?? 'No provider request recorded.',requestRuntime:attempt.requestRuntime,status:attempt.status,error:attempt.error,diagnostic:attempt.diagnostic},null,2) : 'No recorded execution.'}</pre>) :
           <pre>{attempt ? JSON.stringify({status:attempt.status,provider:attempt.provider && {alias:attempt.provider.alias,model:attempt.provider.model,endpoint:attempt.provider.endpoint,runtimeLimits:attempt.provider.runtimeLimits},requestRuntime:attempt.requestRuntime,startedAt:attempt.startedAt,firstContentAt:attempt.firstContentAt,endedAt:attempt.endedAt,durationMs:attempt.startedAt && attempt.endedAt ? Date.parse(attempt.endedAt)-Date.parse(attempt.startedAt) : undefined,usage:attempt.usage ?? 'Unknown',partial:attempt.partial,pinnedFrom:attempt.pinnedFrom,error:attempt.error,diagnostic:attempt.diagnostic},null,2) : 'No recorded execution.'}</pre>}</div>
       </section>}
       {consoleOpen && <ExecutionConsole events={events} run={run}
@@ -1128,7 +1139,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
     </div>}
     {notice && <div className="toast" role="status">{notice}<button onClick={()=>setNotice('')} aria-label="Dismiss message">×</button></div>}
     {exportDialog && <div className="modal-backdrop"><section className="dialog" role="dialog" aria-label="Export workflow">
-      <h2>Export workflow</h2><p>The JSON includes your embedded text and instructions, including any documents marked private. Review them before sharing. Provider credentials, local bindings, pins and run history are excluded.</p>
+      <h2>Export workflow</h2><p>The JSON includes your embedded text and instructions, including any documents marked private. Review them before sharing. Provider credentials and bindings, pins and run history are excluded. Knowledge sources export references only.</p>
       {privateDocuments>0 && <p className="status-error">{privateDocuments} embedded private document{privateDocuments===1?' is':'s are'} included.</p>}
       <details><summary>Preview JSON</summary><pre>{JSON.stringify({...graph,viewport:viewport.current},null,2)}</pre></details>
       <div className="actions"><button onClick={()=>setExportDialog(false)}>Cancel</button><button className="primary" onClick={exportGraph}>Download JSON</button></div>
@@ -1139,6 +1150,14 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
         update={update} selectProvider={selectProvider} exposeParameters={exposeParameters} respond={respond} pending={pending} readOnly={monitor}
         onClose={()=>setFocusId(undefined)} start={scope=>{setFocusId(undefined);void start(scope);}}
         canRun={!busy && !activeRun && !probing && !dependsOnLoop(graph,n.id)} loopRestricted={dependsOnLoop(graph,n.id)}/> : null;})()}
+    {transferPlan && <SurfaceDialog title="Authorize private context transfer" onClose={()=>decideTransfer(false)}>
+      <p>This run may send private context to the following external destinations. Review the sources and destinations before authorizing.</p>
+      <h3>Private sources</h3>
+      {(transferPlan.privateSources ?? []).map((label,i)=><p key={i}>{label}</p>)}
+      <h3>Provider destinations</h3>
+      {transferPlan.destinations.map(p=><p key={p.id}>{p.model} · {p.endpoint}</p>)}
+      <footer><button onClick={()=>decideTransfer(false)}>Cancel run</button><button className="primary" onClick={()=>decideTransfer(true)}>Authorize and run</button></footer>
+    </SurfaceDialog>}
     {knowledgeOpen && <KnowledgeWorkspace onClose={()=>{setKnowledgeOpen(false);window.dispatchEvent(new Event('knowledge-changed'));}}/>}
     {promptDialog && <PromptLibraryDialog initial={promptDialog.nodeId ? String(graph.nodes.find(n=>n.id===promptDialog.nodeId)?.config.text ?? '') : undefined}
       onClose={()=>setPromptDialog(undefined)} onLoad={promptDialog.nodeId ? text=>{update(promptDialog.nodeId!,{text});setPromptDialog(undefined);} : undefined}/>}

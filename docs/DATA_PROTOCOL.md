@@ -54,3 +54,7 @@ The versioned structured JSON type is bounded and validated without coercion. St
 ## Adaptive interaction data
 
 The specification and result travel as bounded `core.structured-json@1.0.0` artifacts. Their additional schemas are defined in [adaptive contracts](../packages/contracts/src/adaptive.ts). The runtime assigns identity and validates choices against the pending specification. See [Adaptive interaction](ADAPTIVE_INTERACTION.md).
+
+## Knowledge provenance
+
+A resolved Context document may include `provenance` with kind, resourceId, optional sectionId and revision. The content hash still covers UTF-8 text. The existing ordered Context protocol and user-message envelope carry this metadata. Source content remains data. See [Personal Knowledge](PERSONAL_KNOWLEDGE.md).

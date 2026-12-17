@@ -75,11 +75,27 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     'hello-intelligence':'01-hello-intelligence', 'chatgpt-disassembled':'02-chatgpt-disassembled',
     'controlled-amnesia':'03-controlled-amnesia', 'internet-argument-machine':'04-internet-argument-machine',
     'broken-telephone':'05-broken-telephone', 'human-interlock':'06-human-interlock',
-    'brain-gym':'07-brain-gym', 'context-laboratory':'08-context-laboratory', 'intellectual-department':'09-intellectual-department', 'genesis-machine':'10-genesis-machine', 'temperature-bench':'11-temperature-bench', 'brain-gym-v2':'12-brain-gym-v2', 'brain-gym-v3':'13-brain-gym-v3', 'adaptive-interview':'14-adaptive-interview', 'late-friend-amnesia':'15-late-friend-amnesia'
+    'brain-gym':'07-brain-gym', 'context-laboratory':'08-context-laboratory', 'intellectual-department':'09-intellectual-department', 'genesis-machine':'10-genesis-machine', 'temperature-bench':'11-temperature-bench', 'brain-gym-v2':'12-brain-gym-v2', 'brain-gym-v3':'13-brain-gym-v3', 'adaptive-interview':'14-adaptive-interview', 'late-friend-amnesia':'15-late-friend-amnesia',
+    'personal-context-laboratory':'16-personal-context-laboratory','digital-conscience':'17-digital-conscience','writing-style-context':'18-writing-style-context'
   } as const;
   app.get('/api/examples/:id', async req => {
-    const {id}=z.object({id:z.enum(['hello-intelligence','chatgpt-disassembled','controlled-amnesia','internet-argument-machine','broken-telephone','human-interlock','brain-gym','context-laboratory','intellectual-department','genesis-machine','temperature-bench','brain-gym-v2','brain-gym-v3','adaptive-interview','late-friend-amnesia'])}).parse(req.params);
+    const {id}=z.object({id:z.enum(['hello-intelligence','chatgpt-disassembled','controlled-amnesia','internet-argument-machine','broken-telephone','human-interlock','brain-gym','context-laboratory','intellectual-department','genesis-machine','temperature-bench','brain-gym-v2','brain-gym-v3','adaptive-interview','late-friend-amnesia','personal-context-laboratory','digital-conscience','writing-style-context'])}).parse(req.params);
     return JSON.parse(readFileSync(resolve('examples/workflows/'+examples[id]+'.json'),'utf8'));
+  });
+  // Opening a knowledge demo explicitly creates fresh fictional resources.
+  app.post('/api/knowledge/examples/:id',async req=>{
+    const {id}=z.object({id:z.enum(['personal-context-laboratory','digital-conscience','writing-style-context'])}).parse(req.params);
+    const graph=JSON.parse(readFileSync(resolve('examples/workflows/'+examples[id]+'.json'),'utf8'));
+    const fixture=JSON.parse(readFileSync(resolve('examples/knowledge/fictional-profile.json'),'utf8'));
+    const profile=knowledge.createProfile(fixture.profile.name,fixture.profile);
+    const file=id==='writing-style-context' ? knowledge.saveFile({
+      name:'fictional-posts.md',content:readFileSync(resolve('examples/knowledge/fictional-posts.md'),'utf8'),sensitivity:'private'
+    }) : undefined;
+    for(const n of graph.nodes) {
+      if(n.config.profileId==='fictional-profile') n.config.profileId=profile.id;
+      if(n.config.fileId==='fictional-file' && file) n.config.fileId=file.id;
+    }
+    return graph;
   });
   app.get('/api/workflows', async () => (store.db.prepare('SELECT id FROM workflows ORDER BY rowid').all() as {id:string}[]).map(r => workflow(r.id)));
   app.post('/api/workflows', async (req,reply) => {

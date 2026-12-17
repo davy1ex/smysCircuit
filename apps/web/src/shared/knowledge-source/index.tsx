@@ -17,7 +17,8 @@ export function KnowledgeSourceField({kind,config,onChange}:{kind:'profile'|'fil
   const profile=profiles.find(p=>p.id===config.profileId);
   const section=profile?.sections.find(s=>s.id===config.sectionId);
   const file=files.find(f=>f.id===config.fileId);
-  const privateSource=kind==='profile'?section?.sensitivity==='private':file?.sensitivity==='private';
+  const selected=kind==='profile'?section:file;
+  const privateSource=selected?.sensitivity==='private';
   return <div className="knowledge-source-field">
     {kind==='profile'?<>
       <label>Profile<select value={String(config.profileId ?? '')} onChange={e=>onChange({profileId:e.target.value,sectionId:'',allowPrivate:false})}>
@@ -31,6 +32,8 @@ export function KnowledgeSourceField({kind,config,onChange}:{kind:'profile'|'fil
     </select></label>}
     {Boolean(config.profileId && !profile || profile && config.sectionId && !section || config.fileId && !file) && <p role="status">Resource unavailable. Select a local resource.</p>}
     {privateSource && <label><input type="checkbox" checked={config.allowPrivate===true} onChange={e=>onChange({allowPrivate:e.target.checked})}/> Include this private source</label>}
+    {selected && <details className="knowledge-source-preview"><summary>Preview selected content · r{kind==='profile'?profile?.revision:file?.revision}{privateSource?' · private':''}</summary>
+      <pre>{selected.content || '(Empty section)'}</pre></details>}
     {error && <p role="alert">{error}</p>}
   </div>;
 }

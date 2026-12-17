@@ -451,3 +451,27 @@ A separate saved copy named **Controlled Amnesia — Late Friend (4 branches)** 
 ## Genesis Machine active-time correction
 
 The affected saved Genesis Machine now has a 3,600-second workflow budget. No run was started. Rebuild and restart for the updated example and Monitor Mode action. See [runtime diagnosis](docs/RUNTIME_LIMIT_DIAGNOSIS.md).
+
+## C004.1 handoff
+
+See [Personal Knowledge](docs/PERSONAL_KNOWLEDGE.md), [acceptance](docs/ACCEPTANCE.md#c0041-personal-knowledge) and [status](docs/STATUS.md) for the implementation and review procedure. C004.2 remains outside this checkpoint.
+
+### Baseline and architecture
+
+The implementation started from main at `e02bea9`, which contains the C003.10.2 review commit `ac2f3e4` and subsequent provider and example fixes. The review worktree was clean. C003.11 is deferred. No live inference was performed.
+
+Profiles and imported files are separate revisioned SQLite resources. Profile sections have stable IDs, ordered content and individual sensitivity settings. New profiles start with empty sections. Each Human Profile source selects one section, so branches can be wired independently and combined with Merge Context. Local Text File selects one explicitly imported UTF-8 copy. Refresh requires selecting the file again. Folder access is deferred because it would require a new filesystem authorization boundary.
+
+The existing executor resolves selected resources into Context documents and freezes their content, hashes and provenance in the run snapshot. Later changes affect new runs. Missing references fail visibly. Private selection requires acknowledgment, and external transmission requires separate authorization for the reviewed plan. Local resources and execution evidence contain plaintext. Workflow export carries references and selections. Profile export is a separate explicit action, and import creates new IDs requiring reconnection.
+
+### Review
+
+Launch with Node 24 using `npm ci && npm run build && npm start`. Open [SMYS Circuits](http://127.0.0.1:4317), then Knowledge. Create and edit a profile or open an example from New. The three examples are Personal Context Laboratory, Digital Conscience and Writing Style Context. Their fictional resources are created only when explicitly requested. Use Node Focus to inspect selections and recorded requests. The [demo guide](docs/WORKFLOW_DEMOS.md#c0041-personal-knowledge) links screenshots and [fixture requests](docs/images/knowledge/fixture-requests.json). The [manual acceptance procedure](docs/ACCEPTANCE.md#c0041-personal-knowledge) includes separately authorized LM Studio testing.
+
+### Acceptance questions
+
+Yes. Users can maintain reusable knowledge and independently connect selected sections to each inference component. A disconnected branch receives no profile context. Private sections require explicit selection.
+
+Yes, a future Know Thyself workflow can propose structured changes using the existing inference, Adaptive Human Interaction and Human Interlock components. The revision-bound change-set contract is inert. Applying approved changes requires a separately approved write component that validates the exact changes and preserves unrelated sections. This slice contains no profile write component or complete interview.
+
+The [implementation plan](docs/C004_1_PLAN.md) explains the checkpoint boundaries and acceptance mapping. Owner acceptance remains pending. No push, publication or release tag was created.

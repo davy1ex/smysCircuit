@@ -1,5 +1,20 @@
 # Status
 
+## C004.1 — Human Profile & File Context
+
+**IMPLEMENTED / OWNER ACCEPTANCE PENDING.** Verified with Node 24.24.0 on macOS. No live inference or provider probe was performed. C003.11 remains deferred and C004.2 has not started.
+
+| Command | Actual result |
+|---|---|
+| `npm ci --offline` | PASS, no vulnerabilities reported. npm warned about esbuild and fsevents install scripts. |
+| `npm run check` | PASS, lint, typecheck and 110 deterministic unit, integration and architecture tests. |
+| `npm run build` | PASS, with the existing Vite chunk-size warning. |
+| `CAPTURE_C0041=1 npm run test:e2e -- --max-failures=5` | PASS, 89 production browser tests. One optional capture test skipped. |
+
+An earlier browser run found two selectors affected by the new example and component names. Both were updated and the complete suite passed. The focused knowledge, context laboratory and live-wire run also passed all nine tests. Browser tests use isolated SQLite and loopback provider fixtures.
+
+The [Personal Knowledge guide](PERSONAL_KNOWLEDGE.md) documents resource selection, plaintext storage, privacy, file limits and future update boundaries. The [demo guide](WORKFLOW_DEMOS.md#c0041-personal-knowledge) links fictional browser captures and recorded fixture requests. [Restart evidence](images/knowledge/restart-evidence.json) comes from an isolated server process test. The [manual acceptance procedure](ACCEPTANCE.md#c0041-personal-knowledge) includes separately authorized LM Studio testing. Physical trackpad and owner visual acceptance remain open.
+
 ## Brand assets
 
 The lavender S-circuit mark is used in the header, browser icons and README. Source artwork and usage are documented in [Brand assets](branding/README.md).

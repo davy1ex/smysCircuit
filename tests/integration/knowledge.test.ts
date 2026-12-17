@@ -62,6 +62,17 @@ test('explicit branches isolate actual provider requests and freeze provenance',
     await call('/workflows/'+w.id+'/plan','POST',{},404);
     const imported=await call<WorkflowRecord>('/workflows','POST',{graph:w.definition},201);
     await call('/workflows/'+imported.id+'/plan','POST',{},404); // resource is missing
-    assert.equal(f.requests.length,3);
+    const disconnected=structuredClone(graph);
+    disconnected.edges.filter(e=>e.source==='a' || e.source==='b').forEach(e=>{e.enabled=false;});
+    const saved=await call<WorkflowRecord>('/workflows/'+w.id,'PUT',{revision:2,graph:disconnected});
+    const without=await call<RunPlan>('/workflows/'+w.id+'/plan','POST',{});
+    assert.equal(without.knowledge,undefined);
+    const again=await call<Run>('/workflows/'+w.id+'/runs','POST',{mode:'configured',revision:saved.revision,approved:true,planHash:without.hash,maxCalls:3},202);
+    for(let i=0;i<200 && ['queued','running'].includes(again.status);i++) {
+      await new Promise(r=>setTimeout(r,10));Object.assign(again,await call<Run>('/runs/'+again.id));
+    }
+    assert.equal(again.status,'succeeded',again.error);
+    assert.ok(f.requests.slice(3).every(r=>!JSON.stringify(r.body).includes('additionalContext')));
+    assert.equal(f.requests.length,6);
   } finally {await server.engine.stop();await app.close();await f.close();rmSync(directory,{recursive:true,force:true});}
 });

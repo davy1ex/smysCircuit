@@ -1,0 +1,8 @@
+{
+  "note": "Isolated server process restart with a fictional profile and loopback provider fixture.",
+  "profileId": "322611f3-0783-4d88-b346-62cbdbfc09e3",
+  "revisionBefore": 2,
+  "revisionAfter": 2,
+  "contentPreserved": true,
+  "providerCallsBeforeResume": 1
+}

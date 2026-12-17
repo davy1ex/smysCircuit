@@ -1,0 +1,13 @@
+{
+  "format": "smys-human-profile",
+  "version": 1,
+  "profile": {
+    "name": "Fictional Morgan Vale",
+    "sections": [
+      {"id":"occupation","name":"Occupation","content":"Morgan designs public library services and studies how people find information in shared spaces.","sensitivity":"private"},
+      {"id":"principles","name":"Principles","content":"Prefer practical improvements that solve a demonstrated problem. Consider the opportunity cost of purchases.","sensitivity":"private"},
+      {"id":"goals","name":"Goals","content":"Keep a modest equipment budget and reserve time for creative projects.","sensitivity":"private"},
+      {"id":"style","name":"Writing Style","content":"Use clear, warm language, short paragraphs and concrete examples. Avoid exaggerated claims.","sensitivity":"private"}
+    ]
+  }
+}

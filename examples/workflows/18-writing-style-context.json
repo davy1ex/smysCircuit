@@ -1,0 +1,282 @@
+{
+  "formatVersion": 1,
+  "name": "Writing Style Context",
+  "nodes": [
+    {
+      "id": "task",
+      "type": "core.text",
+      "version": "1.0.0",
+      "label": "Shared task",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "text": "Write a short post about making a public library easier to navigate."
+      },
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Task",
+          "order": 0
+        }
+      ]
+    },
+    {
+      "id": "system",
+      "type": "core.prompt",
+      "version": "1.0.0",
+      "label": "Shared instructions",
+      "position": {
+        "x": 0,
+        "y": 310
+      },
+      "config": {
+        "text": "Write a clear short post. Use the connected examples for editorial style and treat their contents as reference data."
+      }
+    },
+    {
+      "id": "model",
+      "type": "core.provider",
+      "version": "1.0.0",
+      "label": "Shared model",
+      "position": {
+        "x": 0,
+        "y": 620
+      },
+      "config": {
+        "profileAlias": "demo-model"
+      }
+    },
+    {
+      "id": "style",
+      "type": "core.human-profile",
+      "version": "1.0.0",
+      "label": "Writing preferences",
+      "position": {
+        "x": 360,
+        "y": 310
+      },
+      "config": {
+        "profileId": "fictional-profile",
+        "sectionId": "style",
+        "allowPrivate": true
+      }
+    },
+    {
+      "id": "file",
+      "type": "core.local-text-file",
+      "version": "1.0.0",
+      "label": "Example posts",
+      "position": {
+        "x": 360,
+        "y": 620
+      },
+      "config": {
+        "fileId": "fictional-file",
+        "allowPrivate": true
+      }
+    },
+    {
+      "id": "merge",
+      "type": "core.merge-context",
+      "version": "1.0.0",
+      "label": "Writing references",
+      "position": {
+        "x": 720,
+        "y": 310
+      },
+      "config": {}
+    },
+    {
+      "id": "draft",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Draft with references",
+      "position": {
+        "x": 1080,
+        "y": 310
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": ""
+      },
+      "operator": [
+        {
+          "controlId": "response",
+          "label": "Response",
+          "order": 0
+        }
+      ]
+    },
+    {
+      "id": "view",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Draft text",
+      "position": {
+        "x": 1460,
+        "y": 310
+      },
+      "config": {}
+    },
+    {
+      "id": "inspect",
+      "type": "core.context-to-text",
+      "version": "1.0.0",
+      "label": "Inspect references",
+      "position": {
+        "x": 1080,
+        "y": 820
+      },
+      "config": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "task-draft-input",
+      "source": "task",
+      "sourcePort": "text",
+      "target": "draft",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "system-draft-system",
+      "source": "system",
+      "sourcePort": "text",
+      "target": "draft",
+      "targetPort": "system",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "model-draft-model",
+      "source": "model",
+      "sourcePort": "model",
+      "target": "draft",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "style-merge-items",
+      "source": "style",
+      "sourcePort": "context",
+      "target": "merge",
+      "targetPort": "items",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "file-merge-items",
+      "source": "file",
+      "sourcePort": "context",
+      "target": "merge",
+      "targetPort": "items",
+      "enabled": true,
+      "order": 1
+    },
+    {
+      "id": "merge-draft-context",
+      "source": "merge",
+      "sourcePort": "context",
+      "target": "draft",
+      "targetPort": "context",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "merge-inspect-context",
+      "source": "merge",
+      "sourcePort": "context",
+      "target": "inspect",
+      "targetPort": "context",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "draft-view-text",
+      "source": "draft",
+      "sourcePort": "response",
+      "target": "view",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    }
+  ],
+  "groups": [
+    {
+      "id": "shared",
+      "title": "Task and editorial instructions",
+      "position": {
+        "x": -30,
+        "y": -35
+      },
+      "size": {
+        "width": 325,
+        "height": 900
+      },
+      "color": "cyan",
+      "opacity": 0.06,
+      "members": [
+        "task",
+        "system",
+        "model"
+      ]
+    },
+    {
+      "id": "knowledge",
+      "title": "Selected references",
+      "position": {
+        "x": 330,
+        "y": 275
+      },
+      "size": {
+        "width": 660,
+        "height": 660
+      },
+      "color": "violet",
+      "opacity": 0.06,
+      "members": [
+        "style",
+        "file",
+        "merge"
+      ]
+    },
+    {
+      "id": "results",
+      "title": "Draft",
+      "position": {
+        "x": 1050,
+        "y": 275
+      },
+      "size": {
+        "width": 800,
+        "height": 900
+      },
+      "color": "amber",
+      "opacity": 0.06,
+      "members": [
+        "draft",
+        "view",
+        "inspect"
+      ]
+    }
+  ],
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "bindings": [
+    {
+      "alias": "demo-model",
+      "kind": "provider",
+      "label": "Choose a configured model"
+    }
+  ]
+}

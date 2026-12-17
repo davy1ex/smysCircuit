@@ -114,7 +114,8 @@ export class Engine {
       for (const e of incoming(id)) visit(e.source);
     };
     if (scope.mode==='workflow') for (const n of all) {
-      if (!graph.edges.some(e=>e.enabled && e.source===n.id)) visit(n.id);
+      if (!graph.edges.some(e=>e.enabled && e.source===n.id) &&
+        !this.registry.get(n.type,n.version)?.manifest.resourceSource) visit(n.id);
     }
     else if (scope.mode==='upstream') visit(scope.nodeId!);
     else {
@@ -219,6 +220,12 @@ export class Engine {
     calls=Math.min(calls,(graph.budget ?? DEFAULT_BUDGET).maxModelCalls);
     const privateNodes=new Set<string>();
     for (const [id,a] of reused) if(Object.values(a.outputs ?? {}).some(privateValue)) privateNodes.add(id);
+    const privateLabels=new Map<string,Set<string>>();
+    const transferLabels=new Set<string>();
+    const labelsForValues=(values:ArtifactValue[])=>values.filter(privateValue).flatMap(v=>
+      v.type==='context' && typeof v.value!=='string' ? contextSchema.parse(v.value).filter(d=>d.sensitivity==='private').map(d=>d.label) :
+        [v.source?.nodeId ?? 'Private input']);
+    for(const [id,a] of reused) privateLabels.set(id,new Set(labelsForValues(Object.values(a.outputs ?? {}))));
     let requiresPrivateTransfer=false;
     for (const n of order) {
       if(reused.has(n.id)) continue;
@@ -228,14 +235,29 @@ export class Engine {
       const privateConfig=resolvedKnowledge[n.id]?.reference.sensitivity==='private' || n.config.sensitivity==='private' ||
         (Array.isArray(docs) && docs.some(d=>d && typeof d==='object' && d.sensitivity==='private'));
       if(privateInput || privateConfig) privateNodes.add(n.id);
+      const labels=new Set<string>(replay && n.id===scope.nodeId
+        ? labelsForValues(Object.values(replay).flat())
+        : incoming(n.id).flatMap(e=>[...(privateLabels.get(e.source) ?? [])]));
+      if(privateConfig) {
+        const ref=resolvedKnowledge[n.id]?.reference;
+        if(ref) labels.add(ref.label+' · r'+ref.revision);
+        else if(Array.isArray(docs)) for(const d of docs) {
+          if(d && typeof d==='object' && d.sensitivity==='private') labels.add(String(d.label ?? n.label));
+        }
+        else labels.add(n.label);
+      }
+      privateLabels.set(n.id,labels);
       if(privateInput && this.registry.get(n.type,n.version)!.manifest.capabilities.includes('llm') &&
-        [...profiles.values()].some(p=>remoteEndpoint(p.endpoint))) requiresPrivateTransfer=true;
+        [...profiles.values()].some(p=>remoteEndpoint(p.endpoint))) {
+        requiresPrivateTransfer=true;
+        for(const label of labels) transferLabels.add(label);
+      }
     }
     const destinations=[...profiles.values()].sort((a,b)=>a.id.localeCompare(b.id));
     const reuseIdentity=[...reused].map(([id,a])=>[id,a.outputs]);
     const knowledge=Object.values(resolvedKnowledge).map(r=>r.reference);
     const hash=digest({workflow,scope,destinations,bindings,calls,sources,derived,requiresPrivateTransfer,reuseIdentity,replay,fingerprints,resolvedKnowledge});
-    const plan:RunPlan={hash,calls,destinations,sources,derived,...(knowledge.length?{knowledge}:{}),...(requiresPrivateTransfer?{requiresPrivateTransfer:true}:{})};
+    const plan:RunPlan={hash,calls,destinations,sources,derived,...(knowledge.length?{knowledge}:{}),...(requiresPrivateTransfer?{requiresPrivateTransfer:true,privateSources:[...transferLabels]}:{})};
     return {plan,order,bindings,reused,replay,fingerprints};
   }
   plan(workflow:WorkflowRecord,scope?:RunScope):RunPlan { return this.prepare(workflow,scope).plan; }

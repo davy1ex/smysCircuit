@@ -1,0 +1,355 @@
+{
+  "formatVersion": 1,
+  "name": "Personal Context Laboratory",
+  "nodes": [
+    {
+      "id": "task",
+      "type": "core.text",
+      "version": "1.0.0",
+      "label": "Shared task",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "text": "Suggest a short plan for introducing a new service at a public library."
+      },
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Task",
+          "order": 0
+        }
+      ]
+    },
+    {
+      "id": "system",
+      "type": "core.prompt",
+      "version": "1.0.0",
+      "label": "Shared instructions",
+      "position": {
+        "x": 0,
+        "y": 310
+      },
+      "config": {
+        "text": "Answer the task clearly. State assumptions when useful."
+      }
+    },
+    {
+      "id": "model",
+      "type": "core.provider",
+      "version": "1.0.0",
+      "label": "Shared model",
+      "position": {
+        "x": 0,
+        "y": 620
+      },
+      "config": {
+        "profileAlias": "demo-model"
+      }
+    },
+    {
+      "id": "occupation",
+      "type": "core.human-profile",
+      "version": "1.0.0",
+      "label": "Professional background",
+      "position": {
+        "x": 360,
+        "y": 0
+      },
+      "config": {
+        "profileId": "fictional-profile",
+        "sectionId": "occupation",
+        "allowPrivate": true
+      }
+    },
+    {
+      "id": "principles",
+      "type": "core.human-profile",
+      "version": "1.0.0",
+      "label": "Personal principles",
+      "position": {
+        "x": 360,
+        "y": 310
+      },
+      "config": {
+        "profileId": "fictional-profile",
+        "sectionId": "principles",
+        "allowPrivate": true
+      }
+    },
+    {
+      "id": "merge",
+      "type": "core.merge-context",
+      "version": "1.0.0",
+      "label": "Selected context",
+      "position": {
+        "x": 720,
+        "y": 620
+      },
+      "config": {}
+    },
+    {
+      "id": "baseline",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "General analysis",
+      "position": {
+        "x": 1080,
+        "y": 0
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": ""
+      },
+      "operator": [
+        {
+          "controlId": "response",
+          "label": "Response",
+          "order": 0
+        }
+      ]
+    },
+    {
+      "id": "personal",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Personalized analysis",
+      "position": {
+        "x": 1080,
+        "y": 400
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": ""
+      },
+      "operator": [
+        {
+          "controlId": "response",
+          "label": "Response",
+          "order": 0
+        }
+      ]
+    },
+    {
+      "id": "view-base",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "General result",
+      "position": {
+        "x": 1460,
+        "y": 0
+      },
+      "config": {}
+    },
+    {
+      "id": "view-personal",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Personalized result",
+      "position": {
+        "x": 1460,
+        "y": 400
+      },
+      "config": {}
+    },
+    {
+      "id": "inspect",
+      "type": "core.context-to-text",
+      "version": "1.0.0",
+      "label": "Inspect selected context",
+      "position": {
+        "x": 1080,
+        "y": 800
+      },
+      "config": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "task-baseline-input",
+      "source": "task",
+      "sourcePort": "text",
+      "target": "baseline",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "system-baseline-system",
+      "source": "system",
+      "sourcePort": "text",
+      "target": "baseline",
+      "targetPort": "system",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "model-baseline-model",
+      "source": "model",
+      "sourcePort": "model",
+      "target": "baseline",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "task-personal-input",
+      "source": "task",
+      "sourcePort": "text",
+      "target": "personal",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "system-personal-system",
+      "source": "system",
+      "sourcePort": "text",
+      "target": "personal",
+      "targetPort": "system",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "model-personal-model",
+      "source": "model",
+      "sourcePort": "model",
+      "target": "personal",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "occupation-merge-items",
+      "source": "occupation",
+      "sourcePort": "context",
+      "target": "merge",
+      "targetPort": "items",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "principles-merge-items",
+      "source": "principles",
+      "sourcePort": "context",
+      "target": "merge",
+      "targetPort": "items",
+      "enabled": true,
+      "order": 1
+    },
+    {
+      "id": "merge-personal-context",
+      "source": "merge",
+      "sourcePort": "context",
+      "target": "personal",
+      "targetPort": "context",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "merge-inspect-context",
+      "source": "merge",
+      "sourcePort": "context",
+      "target": "inspect",
+      "targetPort": "context",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "baseline-view-base-text",
+      "source": "baseline",
+      "sourcePort": "response",
+      "target": "view-base",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "personal-view-personal-text",
+      "source": "personal",
+      "sourcePort": "response",
+      "target": "view-personal",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    }
+  ],
+  "groups": [
+    {
+      "id": "shared",
+      "title": "Shared inputs",
+      "position": {
+        "x": -30,
+        "y": -35
+      },
+      "size": {
+        "width": 325,
+        "height": 900
+      },
+      "color": "cyan",
+      "opacity": 0.06,
+      "members": [
+        "task",
+        "system",
+        "model"
+      ]
+    },
+    {
+      "id": "knowledge",
+      "title": "Explicit knowledge",
+      "position": {
+        "x": 330,
+        "y": -35
+      },
+      "size": {
+        "width": 660,
+        "height": 900
+      },
+      "color": "violet",
+      "opacity": 0.06,
+      "members": [
+        "occupation",
+        "principles",
+        "merge"
+      ]
+    },
+    {
+      "id": "results",
+      "title": "Compare results",
+      "position": {
+        "x": 1050,
+        "y": -35
+      },
+      "size": {
+        "width": 800,
+        "height": 1100
+      },
+      "color": "amber",
+      "opacity": 0.06,
+      "members": [
+        "baseline",
+        "personal",
+        "view-base",
+        "view-personal",
+        "inspect"
+      ]
+    }
+  ],
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "bindings": [
+    {
+      "alias": "demo-model",
+      "kind": "provider",
+      "label": "Choose a configured model"
+    }
+  ]
+}

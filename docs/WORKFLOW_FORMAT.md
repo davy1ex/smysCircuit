@@ -52,3 +52,7 @@ Format version 1 accepts optional `loops` and `budget` fields. A loop has id, la
 ## Adaptive examples
 
 The portable format remains version 1. Adaptive specifications and update rules are ordinary component configuration or structured values. Run requests, choices and local drafts are excluded from exports. See [Adaptive interaction](ADAPTIVE_INTERACTION.md).
+
+## Knowledge references
+
+Human Profile and Local Text File node configurations contain local resource IDs and selection settings. Portable workflows exclude resource contents. Missing IDs require explicit reselection in the source configuration. Separate profile export and import are documented in [Personal Knowledge](PERSONAL_KNOWLEDGE.md).

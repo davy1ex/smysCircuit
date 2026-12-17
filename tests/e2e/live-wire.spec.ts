@@ -97,7 +97,7 @@ test('editing and dragging do not execute, and blank circuits can be assembled',
   await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
   await page.keyboard.press('/');
   await expect(page.locator('.document-editor.visible').getByLabel('Search components')).toBeFocused();
-  await page.locator('.document-editor.visible').getByLabel('Search components').fill('markdown');
+  await page.locator('.document-editor.visible').getByLabel('Search components').fill('Markdown Viewer');
   await expect(page.locator('.document-editor.visible .library-item')).toHaveCount(1);
 });
 test('stop aborts a visible partial stream without committing the viewer',async({page},testInfo)=>{

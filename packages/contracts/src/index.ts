@@ -133,7 +133,7 @@ export const authorizationSchema = z.union([
   z.object({ ...authorizationBase, sensitivity: z.enum(['local', 'non-sensitive', 'sensitive']) }).strict()
 ]);
 export type Authorization = z.infer<typeof authorizationSchema>;
-export type RunPlan = { hash: string; calls: number; destinations: Provider[]; sources: { nodeId: string; text: string }[]; derived: boolean; requiresPrivateTransfer?:boolean; knowledge?:import('./knowledge.ts').KnowledgeReference[] };
+export type RunPlan = { hash: string; calls: number; destinations: Provider[]; sources: { nodeId: string; text: string }[]; derived: boolean; requiresPrivateTransfer?:boolean; privateSources?:string[]; knowledge?:import('./knowledge.ts').KnowledgeReference[] };
 export type ApiError = { code: string; message: string; requestId: string };
 
 export * from './request.ts';
