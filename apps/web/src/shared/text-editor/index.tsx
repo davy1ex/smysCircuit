@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 
-export function SurfaceDialog({title,children,onClose}:{title:string;children:React.ReactNode;onClose:()=>void}) {
+export function SurfaceDialog({title,children,onClose,fullScreen=false}:{title:string;children:React.ReactNode;onClose:()=>void;fullScreen?:boolean}) {
   const ref=useRef<HTMLDialogElement>(null);
   useEffect(()=>{
     const dialog=ref.current!;
@@ -8,7 +8,7 @@ export function SurfaceDialog({title,children,onClose}:{title:string;children:Re
     dialog.showModal();
     return ()=>{dialog.close();previous?.focus();};
   },[]);
-  return <dialog ref={ref} role="dialog" className="surface-dialog" aria-label={title} onCancel={e=>{e.preventDefault();onClose();}}>
+  return <dialog ref={ref} role="dialog" className={'surface-dialog'+(fullScreen?' full-surface':'')} aria-label={title} onCancel={e=>{e.preventDefault();onClose();}}>
     <header><h2>{title}</h2><button aria-label="Close expanded view" onClick={onClose}>×</button></header>
     {children}
   </dialog>;

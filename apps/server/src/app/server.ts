@@ -22,7 +22,8 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   const registry = options.registry ?? createRegistry();
   let providers: Providers;
   try { providers=new Providers(store,options.providerTimeoutMs,options.providerClock); } catch (e) { store.close(); throw e; }
-  const engine = new Engine(new SqliteRunRepository(store),registry,providers);
+  const runRepository = new SqliteRunRepository(store);
+  const engine = new Engine(runRepository,registry,providers);
   const prompts = new PromptLibrary(store);
   const app = Fastify({ logger: false, bodyLimit: 1048576 });
   let probing = false;
@@ -239,6 +240,14 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     const attempt = engine.get(id).attempts.find(a => a.nodeId === nodeId);
     if (!attempt) throw new SafeError('NOT_FOUND','Node attempt not found',404);
     return attempt;
+  });
+  app.get('/api/runs/:id/nodes/:nodeId/config', async req => {
+    const {id,nodeId}=z.object({id:z.string(),nodeId:z.string()}).parse(req.params);
+    if(!engine.get(id).attempts.some(a=>a.nodeId===nodeId)) throw new SafeError('NOT_FOUND','Node attempt not found',404);
+    const snapshot=runRepository.snapshot(id) as {workflow:WorkflowRecord};
+    const node=snapshot.workflow.definition.nodes.find(n=>n.id===nodeId);
+    if(!node) throw new SafeError('NOT_FOUND','Snapshot node not found',404);
+    return {nodeId:node.id,type:node.type,version:node.version,config:node.config};
   });
   app.get('/api/artifacts/:id', async req => {
     const row = store.db.prepare('SELECT body FROM artifacts WHERE id=?').get(params.parse(req.params).id) as {body:string} | undefined;

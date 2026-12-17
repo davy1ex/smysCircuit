@@ -1,0 +1,24 @@
+import type {CircuitNode,Field,Provider} from '@circuits/contracts';
+import {DocumentsEditor,MessagesEditor} from './index.tsx';
+import {TextAreaField} from '../text-editor/index.tsx';
+
+export function ConfigField({node,field,connected,readOnly,providers,bindings,update,selectProvider}:{
+  node:CircuitNode;field:Field;connected?:string;readOnly?:boolean;providers:Provider[];bindings:Record<string,string>;
+  update:(id:string,config:Record<string,unknown>)=>void;selectProvider:(id:string,key:string,provider:string)=>void
+}) {
+  const f=field, value=node.config[f.key];
+  const change=(v:unknown)=>update(node.id,{[f.key]:v});
+  if(connected) return <p className="connected-source">{f.label} · connected to {connected}</p>;
+  if(readOnly) return <p>{f.label} · Read-only</p>;
+  if(f.kind==='provider') return <label className="field-stack">{f.label}
+    <select value={bindings[String(value ?? '')] ?? ''} onChange={e=>selectProvider(node.id,f.key,e.target.value)}>
+      <option value="">Select provider</option>{providers.map(p=><option key={p.id} value={p.id}>{p.alias} · {p.model}</option>)}
+    </select></label>;
+  if(f.kind==='documents') return <section><h3>{f.label}</h3><DocumentsEditor value={value} onChange={change}/></section>;
+  if(f.kind==='json') return <section><h3>{f.label}</h3><MessagesEditor value={value} onChange={change}/></section>;
+  if(f.kind==='mode' || f.kind==='sensitivity') return <label className="field-stack">{f.label}
+    <select value={String(value ?? '')} onChange={e=>change(e.target.value)}>
+      {(f.options ?? ['normal','private']).map(v=><option key={v}>{v}</option>)}</select></label>;
+  return <label className="field-stack">{f.label}<TextAreaField label={node.label+' '+f.label} value={String(value ?? '')}
+    maxLength={f.maxLength} onChange={change}/></label>;
+}

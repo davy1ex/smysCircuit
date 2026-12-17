@@ -1,13 +1,14 @@
 import {createContext,useContext,useState} from 'react';
 import type {HumanAction,Interaction} from '@circuits/contracts';
 import {SurfaceDialog,TextAreaField} from '../../shared/text-editor/index.tsx';
+import {Markdown} from '../markdown/index.tsx';
 
 const Drafts=createContext<{values:Record<string,string>;set:(id:string,value:string)=>void}>({values:{},set:()=>{}});
 export function HumanDraftProvider({children}:{children:React.ReactNode}) {
   const [values,setValues]=useState<Record<string,string>>({});
   return <Drafts.Provider value={{values,set:(id,value)=>setValues(old=>({...old,[id]:value}))}}>{children}</Drafts.Provider>;
 }
-export function HumanInteraction({interaction,onAction,renderOriginal}:{interaction:Interaction;onAction:(a:HumanAction)=>Promise<void>;renderOriginal?:(text:string)=>React.ReactNode}) {
+export function HumanInteraction({interaction,onAction,renderOriginal,focused=false}:{interaction:Interaction;onAction:(a:HumanAction)=>Promise<void>;renderOriginal?:(text:string)=>React.ReactNode;focused?:boolean}) {
   const {request}=interaction;
   const original=typeof request.value.value==='string' ? request.value.value : JSON.stringify(request.value.value,null,2);
   const drafts=useContext(Drafts);
@@ -22,22 +23,25 @@ export function HumanInteraction({interaction,onAction,renderOriginal}:{interact
     try {await onAction(action);} catch(e) {setError(e instanceof Error?e.message:'Action failed');}
     finally {setSending(false);}
   }
-  return <section className="human-interaction nodrag nowheel" aria-label="Human interaction">
+  return <section className={'human-interaction nodrag nowheel'+(focused?' human-focused':'')} aria-label="Human interaction">
     <strong>{request.mode==='response'?'HUMAN RESPONSE':'HUMAN INTERLOCK'}</strong>
     <small>{request.mode==='response'?'WAITING FOR ANSWER':'WAITING FOR OPERATOR'}</small>
-    {renderOriginal ? <div className="field-stack"><span>{request.mode==='response'?'Question':'Original proposal'}</span>
+    {focused && <small>Requested {new Date(interaction.at).toLocaleString()}</small>}
+    {focused ? <div className="human-original"><h3>{request.mode==='response'?'Question':'Original proposal'}</h3><Markdown text={original}/></div> :
+      renderOriginal ? <div className="field-stack"><span>{request.mode==='response'?'Question':'Original proposal'}</span>
       {renderOriginal(original)}<details><summary>View source</summary>
         <textarea aria-label="Original proposal" readOnly value={original} rows={5}/></details></div> :
       <label className="field-stack">{request.mode==='response'?'Question':'Original proposal'}
         <textarea aria-label="Original proposal" readOnly value={original} rows={5}/>
       </label>}
-    <button onClick={()=>setExpanded(true)}>Expand original</button>
+    {!focused && <button onClick={()=>setExpanded(true)}>Expand original</button>}
     {expanded && <SurfaceDialog title="Original proposal" onClose={()=>setExpanded(false)}>
       <textarea className="expanded-text" aria-label="Original proposal expanded" readOnly value={original}/>
       <footer><button onClick={()=>setExpanded(false)}>Close view</button></footer>
     </SurfaceDialog>}
     {request.mode!=='approval' && <div className="field-stack"><span>{request.mode==='response'?'Your answer':'Edited task'}</span>
-      <TextAreaField label={request.mode==='response'?'Your answer':'Edited task'} value={value} onChange={setValue}/>
+      {focused ? <textarea aria-label={request.mode==='response'?'Your answer':'Edited task'} value={value} maxLength={200000} onChange={e=>setValue(e.target.value)}/> :
+        <TextAreaField label={request.mode==='response'?'Your answer':'Edited task'} value={value} onChange={setValue}/>}
     </div>}
     <div className="human-actions">
       <button disabled={sending} onClick={()=>void send({action:request.mode==='response'?'cancel':'reject'})}>{request.mode==='response'?'Cancel':'Reject'}</button>

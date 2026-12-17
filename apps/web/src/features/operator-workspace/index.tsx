@@ -7,6 +7,7 @@ import {DocumentsEditor,MessagesEditor} from '../../shared/config-editors/index.
 
 export type DockPreference={open:boolean;width:number;maximized:boolean;mode:'operate'|'results'|'node';followRun?:boolean;resultNodeId?:string};
 type Props={
+  openFocus:(id:string)=>void;
   readOnly?:boolean; graph:Workflow; catalog:Manifest[]; run?:Run; runs:Run[]; pending?:Interaction; stale:boolean; historical:boolean;
   selected?:string; dock:DockPreference; change:(patch:Partial<DockPreference>)=>void;
   update:(id:string,config:Record<string,unknown>)=>void;
@@ -46,7 +47,7 @@ function Output({attempt,state,label}:{attempt?:Attempt;state:string;label:strin
   </>;
 }
 
-export function OperatorDock({readOnly,graph,catalog,run,runs,pending,stale,historical,selected,dock,change,update,respond,locate,evidence,
+export function OperatorDock({openFocus,readOnly,graph,catalog,run,runs,pending,stale,historical,selected,dock,change,update,respond,locate,evidence,
   selectRun,start,stop,canRun,canStop,probing,providers,bindings,selectProvider}:Props) {
   const tabPrefix=useId();
   const [filter,setFilter]=useState<'all'|'inference'>('all');
@@ -175,12 +176,13 @@ export function OperatorDock({readOnly,graph,catalog,run,runs,pending,stale,hist
           </div>
           {chosen && <section className="operator-section" aria-label="Selected result">
             <h2>{labelFor(chosen,graph)}</h2><Output attempt={chosen} state={state} label={labelFor(chosen,graph)}/>
+            <button onClick={()=>openFocus(chosen.nodeId)}>Open Node Focus</button>
             <button onClick={()=>evidence(chosen.nodeId)}>Inspect execution evidence</button></section>}
         </>}
         {!run && <p>Run the workflow to browse component results.</p>}
       </>}
       {dock.mode==='node' && (focus && focusManifest ? <>
-        <div className="operator-row"><h2>{focus.label}</h2><button onClick={()=>locate(focus.id)}>Locate on canvas</button></div>
+        <div className="operator-row"><h2>{focus.label}</h2><button onClick={()=>openFocus(focus.id)}>Open Node Focus</button><button onClick={()=>locate(focus.id)}>Locate on canvas</button></div>
         <section className="operator-section"><h2>Output</h2><Output attempt={focusAttempt} state={state} label={focus.label}/></section>
         <section className="operator-section"><h2>Configuration · current workflow</h2>
           {readOnly ? <p>Configuration is read-only in Monitor Mode.</p> : focusManifest.fields.map(f=>configField(focus,focusManifest,f))}

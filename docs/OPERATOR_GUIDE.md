@@ -85,3 +85,9 @@ The Operator Dock continues to show the authored task and result while frames or
 ## Monitor Mode
 
 Choose Monitor Mode in the top bar to hide graph editing controls. Use the status strip to open the Operator Dock or events. Return to the editor to change inputs or configuration. Human requests still require an explicit response. See [Monitor Guide](MONITOR_GUIDE.md).
+
+## Node Focus
+
+Use the arrow in a component header or double-click the header to open Node Focus. Close it with the visible close button or Escape. The canvas remains mounted and retains its viewport and selection. Text edits in Node Focus autosave through the workflow revision mechanism. Inference shows recorded inputs, current settings and actual output separately. Open the recorded configuration disclosure to inspect the settings used for that execution.
+
+Human requests can be reviewed and answered in Node Focus. Closing it leaves the request pending and preserves the draft in the current workspace. Submit, approve, reject and cancel remain explicit actions.

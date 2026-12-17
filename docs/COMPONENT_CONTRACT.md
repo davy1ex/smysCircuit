@@ -56,3 +56,9 @@ Group Frames are document metadata outside the component registry. They declare 
 ## Monitor presentation
 
 Registered components participate through their existing manifest ports, capabilities, attempts and artifacts. Monitor Mode adds no component execution hooks. The generic canvas presents status and bounded inference previews.
+
+## C003.8 presentation
+
+The shared circuit shell renders manifest fields and typed ports. Node Focus uses the same manifest, current configuration, run attempt and human action callbacks. Its field renderer is [ConfigField](../apps/web/src/shared/config-editors/field.tsx). Connected overrides remain read-only. Recorded configuration is fetched explicitly from the immutable run snapshot. The [Node Focus](../apps/web/src/features/node-focus/index.tsx) layout adapts to inference, text, Markdown and human components.
+
+Custom registered components using existing field kinds and text artifacts inherit these surfaces. New field kinds or specialized widgets require reviewed frontend and contract changes. The manifest cannot supply arbitrary JSX. Presentation never initiates inference on edit.
