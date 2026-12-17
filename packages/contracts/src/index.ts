@@ -1,7 +1,7 @@
 import { z } from 'zod';
 export * from './data.ts';
 
-export const valueType = z.enum(['text', 'json', 'task', 'context', 'messages', 'model-ref']);
+export const valueType = z.enum(['text', 'json', 'task', 'context', 'messages', 'model-ref', 'core.number@1.0.0', 'core.boolean@1.0.0', 'core.sampling-config@1.0.0', 'core.inference-options@1.0.0']);
 export type ValueType = z.infer<typeof valueType>;
 const id = z.string().min(1).max(200);
 export const positionSchema = z.object({ x: z.number().finite(), y: z.number().finite() }).strict();
@@ -35,7 +35,7 @@ export type CircuitNode = z.infer<typeof nodeSchema>;
 export type CircuitEdge = z.infer<typeof edgeSchema>;
 export type WorkflowRecord = { id: string; revision: number; definition: Workflow };
 export type Port = { id: string; type: string; required?: boolean; multiple?: boolean };
-export type Field = { key: string; label: string; kind: 'text' | 'provider' | 'mode' | 'json' | 'documents' | 'sensitivity'; multiline?: boolean; overriddenBy?: string; options?:string[]; maxLength?:number };
+export type Field = { key: string; label: string; kind: 'text' | 'provider' | 'mode' | 'json' | 'documents' | 'sensitivity' | 'number' | 'boolean' | 'sampling' | 'inference'; min?:number; max?:number; step?:number; slider?:boolean; multiline?: boolean; overriddenBy?: string; options?:string[]; maxLength?:number };
 export type OperatorControl =
   | {id:string;kind:'input';field:string;editor?:'text'|'documents'|'messages';defaultExposure?:boolean}
   | {id:string;kind:'result';port:string;direction:'input'|'output';defaultExposure?:boolean}

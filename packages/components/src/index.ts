@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import {numberComponent,booleanComponent} from './primitives.ts';
+export * from './primitives.ts';
 import {humanInterlock} from './human-interlock.ts';
 export {humanInterlock} from './human-interlock.ts';
 import { ComponentError, ComponentRegistry } from '@circuits/component-sdk';
@@ -58,7 +60,7 @@ export const markdownComponent: ComponentDefinition = {
   async execute(ctx) { textInput(ctx, 'text'); return {}; }
 };
 export function createRegistry() {
-  const registry = new ComponentRegistry().register(textComponent).register(llmComponent).register(markdownComponent).register(humanInterlock);
+  const registry = new ComponentRegistry().register(textComponent).register(llmComponent).register(markdownComponent).register(humanInterlock).register(numberComponent).register(booleanComponent);
   for (const component of contextComponents) registry.register(component);
   return registry;
 }
