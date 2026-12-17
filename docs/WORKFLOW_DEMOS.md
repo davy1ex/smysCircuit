@@ -102,13 +102,13 @@ The workflow has a 1,800-second active budget and a four-call limit. Each Run ma
 
 - **Purpose and structure** — Exercise Generator → Human Response → Answer Evaluator → Feedback, with a topic source, shared model and original-exercise context adapter.
 - **Provider** — Select Shared model. Two calls are planned when the answer is submitted.
-- **Run and change** — Run the exercise, explain the JavaScript output and propose a fix. Repeat with a different answer. If changing the topic, update the generator instructions to keep the answer independently checkable.
-- **Inspect** — Check the generated question, human response and evaluator request. The code prints Старт, Готово, 1, 2. A sequential `for...of` loop in an async function can await each operation before printing Готово.
+- **Run and change** — Run the exercise, estimate the probability and explain your reasoning. Repeat with a different answer. If changing the topic, update the generator instructions to keep the answer independently checkable.
+- **Inspect** — Check the generated question, human response and evaluator request. The example has 90 true positives and 90 false positives, so half of the flagged texts were written by AI.
 - **Invariant** — Evaluation waits for the actual response. The evaluator receives the original generated exercise as context and the submitted answer as input. The generator is instructed to hide the solution.
 - **Recording** — Pause on the question, enter reasoning and reveal feedback.
 - **Limit** — A model can reveal a solution early or evaluate incorrectly. Check the generated question before using the expected answer. No educational benefit is established by the demo.
 
-The default recording topic is a JavaScript snippet written by an AI. The learner explains why an async callback inside `forEach` does not delay the final log and fixes the ordering. The generator and evaluator are instructed to respond in Russian.
+The default recording topic trains critical thinking about AI detection and base rates. The learner estimates the probability of AI authorship from the supplied data and explains the result. The generator and evaluator are instructed to respond in Russian.
 
 ## 08 — Context Laboratory
 
