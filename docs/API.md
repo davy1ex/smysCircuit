@@ -49,3 +49,7 @@ POST and PUT /api/providers accept an optional `runtimeLimits` object with integ
 Safe provider DTOs include the effective limits. When configured, the OpenAI-compatible adapter sends `max_tokens` in the actual request. Omitting the token limit leaves it to the provider. Providers that reject the parameter return an error without a retry. Attempts retain the provider snapshot, sanitized request and diagnostic. The request.sent event includes runtimeLimits. Diagnostics can include code, stage, phase, timeoutMs, elapsedMs and httpStatus.
 
 The read-only environment profile accepts optional `CIRCUITS_PROVIDER_REQUEST_DEADLINE_SECONDS`, `CIRCUITS_PROVIDER_STREAM_INACTIVITY_SECONDS` and `CIRCUITS_PROVIDER_MAX_OUTPUT_TOKENS` alongside its existing endpoint and model variables. The same ranges and defaults apply. Invalid values prevent startup.
+
+### Recorded component configuration
+
+`GET /api/runs/:id/nodes/:nodeId/config` returns the node identity, type, version and configuration from the stored run snapshot. Configuration can contain private text. The focused workspace requests it on explicit disclosure.

@@ -1,53 +1,55 @@
 import {useState} from 'react';
-import type {Attempt,CircuitNode,HumanAction,Interaction,Manifest,Provider,Run,RunScope,Workflow} from '@circuits/contracts';
+import type {CircuitNode,HumanAction,Interaction,Manifest,Provider,Run,RunScope,Workflow} from '@circuits/contracts';
 import {SurfaceDialog} from '../../shared/text-editor/index.tsx';
 import {ConfigField} from '../../shared/config-editors/field.tsx';
 import {Markdown,downloadText} from '../../entities/markdown/index.tsx';
 import {HumanInteraction} from '../../entities/human-interaction/index.tsx';
 import {api,message} from '../../shared/api.ts';
+import {RecordedValues} from './values.tsx';
+import {ResultNavigator,ResultComparison} from './history.tsx';
 import {PromptLibraryDialog} from '../prompt-library/index.tsx';
 
-export function RecordedValues({values}:{values:Attempt['inputs']}) {
-  return <div className="focus-values">{Object.entries(values).map(([port,items])=><section key={port}>
-    <h3>{port}</h3>{items.map((v,i)=>v.metadata?.sensitivity==='private' ?
-      <details key={i}><summary>Private {v.type} · reveal</summary><pre>{typeof v.value==='string'?v.value:JSON.stringify(v.value,null,2)}</pre></details> :
-      v.type==='text' && typeof v.value==='string' ? <Markdown key={i} text={v.value}/> :
-        <pre key={i}>{JSON.stringify(v.value,null,2)}</pre>)}
-  </section>)}</div>;
-}
-
-export function NodeFocus({node,manifest,graph,run,providers,bindings,update,selectProvider,respond,pending,readOnly,onClose,start,canRun}:{
-  node:CircuitNode;manifest:Manifest;graph:Workflow;run?:Run;providers:Provider[];bindings:Record<string,string>;
+export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,update,selectProvider,respond,pending,readOnly,onClose,start,canRun}:{
+  node:CircuitNode;manifest:Manifest;graph:Workflow;run?:Run;runs:Run[];providers:Provider[];bindings:Record<string,string>;
   update:(id:string,config:Record<string,unknown>)=>void;selectProvider:(id:string,key:string,provider:string)=>void;
   respond:(interaction:Interaction,action:HumanAction)=>Promise<void>;pending?:Interaction;readOnly:boolean;
   onClose:()=>void;start:(scope:RunScope)=>void;canRun:boolean
 }) {
-  const attempt=run?.attempts.find(a=>a.nodeId===node.id && a.component?.type===node.type && a.component?.version===node.version);
-  const [snapshot,setSnapshot]=useState<Record<string,unknown>>();
+  const [selectedRun,setSelectedRun]=useState(run?.id);
+  const [follow,setFollow]=useState(false);
+  const [compare,setCompare]=useState(false);
+  const viewed=follow ? runs[0] ?? run : runs.find(r=>r.id===selectedRun) ?? (run?.id===selectedRun?run:undefined);
+  const attempt=viewed?.attempts.find(a=>a.nodeId===node.id && a.component?.type===node.type && a.component?.version===node.version);
+  const [snapshot,setSnapshot]=useState<{runId:string;config:Record<string,unknown>}>();
   const [error,setError]=useState('');
   const [wide,setWide]=useState(false);
   const [library,setLibrary]=useState(false);
   const isModel=manifest.capabilities.includes('llm');
   const output=attempt?.outputs && Object.values(attempt.outputs).find(v=>v.type==='text');
   const text=typeof output?.value==='string'?output.value:manifest.renderer==='markdown' && typeof attempt?.inputs.text?.[0]?.value==='string'?attempt.inputs.text[0].value:undefined;
-  const privateOutput=output?.metadata?.sensitivity==='private';
+  const privateOutput=output?.metadata?.sensitivity==='private' ||
+    (manifest.renderer==='markdown' && attempt?.inputs.text?.[0]?.metadata?.sensitivity==='private');
   const display=attempt?.partial ?? text;
   const connected=(port:string|undefined)=>port ? graph.edges.find(e=>e.enabled && e.target===node.id && e.targetPort===port) : undefined;
   async function loadSnapshot() {
-    if(!run) return;
+    if(!viewed) return;
     try {
-      const result=await api<{config:Record<string,unknown>}>('/runs/'+run.id+'/nodes/'+node.id+'/config');
-      setSnapshot(result.config);setError('');
+      const result=await api<{config:Record<string,unknown>}>('/runs/'+viewed.id+'/nodes/'+node.id+'/config');
+      setSnapshot({runId:viewed.id,config:result.config});setError('');
     } catch(e) {setError(message(e));}
   }
   return <SurfaceDialog title={node.label+' · Node Focus'} fullScreen onClose={()=>library?setLibrary(false):onClose()}>
-    <div className="focus-toolbar"><span>{attempt?.status.replaceAll('_',' ') ?? 'No recorded execution'}{run?' · '+run.id.slice(0,8):''}</span>
+    {compare ? <ResultComparison runs={runs} initialNode={node.id} initialRun={viewed?.id} close={()=>setCompare(false)}/> : <>
+    <div className="focus-toolbar"><span>{attempt?.status.replaceAll('_',' ') ?? 'No recorded execution'}{viewed?' · '+viewed.id.slice(0,8):''}</span>
       {!readOnly && <span>Changes autosave</span>}
       {!readOnly && manifest.promptField && <button onClick={()=>setLibrary(true)}>Prompt Library</button>}
       {!readOnly && canRun && <button onClick={()=>start({mode:'upstream',nodeId:node.id})}>Run through node</button>}
       {isModel && <button onClick={()=>setWide(v=>!v)}>{wide?'Show input':'Widen output'}</button>}
+      <label><input type="checkbox" checked={follow} onChange={e=>{setFollow(e.target.checked);if(!e.target.checked) setSelectedRun(viewed?.id);}}/> Follow latest</label>
+      <button onClick={()=>setCompare(true)}>Compare results</button>
     </div>
-    {pending?.nodeId===node.id && pending.runId===run?.id && <HumanInteraction key={pending.id} focused interaction={pending} onAction={a=>respond(pending,a)}/>}
+    <ResultNavigator runs={runs} nodeId={node.id} runId={viewed?.id} select={id=>{setFollow(false);setSelectedRun(id);setSnapshot(undefined);}}/>
+    {pending?.nodeId===node.id && pending.runId===viewed?.id && <HumanInteraction key={pending.id} focused interaction={pending} onAction={a=>respond(pending,a)}/>}
     <div className={'focus-layout '+(isModel?' model-focus':'')+(wide?' wide-output':'')}>
       {isModel && !wide && <section className="focus-pane"><h2>Recorded input</h2>
         {attempt ? <RecordedValues values={attempt.inputs}/> : <p>No recorded inputs.</p>}
@@ -62,9 +64,9 @@ export function NodeFocus({node,manifest,graph,run,providers,bindings,update,sel
             <textarea aria-label={node.label+' '+f.label} value={String(node.config[f.key] ?? '')} maxLength={f.maxLength} onChange={e=>update(node.id,{[f.key]:e.target.value})}/></label>;
           return <ConfigField key={f.key} node={node} field={f} providers={providers} bindings={bindings} update={update} selectProvider={selectProvider} readOnly={readOnly}/>;
         })}
-        {run && attempt && <details onToggle={e=>{if(e.currentTarget.open && !snapshot) void loadSnapshot();}}>
+        {viewed && attempt && <details key={viewed.id} onToggle={e=>{if(e.currentTarget.open && snapshot?.runId!==viewed.id) void loadSnapshot();}}>
           <summary>Configuration recorded for this run</summary>{error && <p role="alert">{error}</p>}
-          {snapshot && <pre>{JSON.stringify(snapshot,null,2)}</pre>}</details>}
+          {snapshot?.runId===viewed.id && <pre>{JSON.stringify(snapshot.config,null,2)}</pre>}</details>}
       </section>}
       {(isModel || manifest.renderer==='markdown' || !!attempt) && <section className="focus-pane focus-output">
         <h2>{manifest.renderer==='markdown'?'Report':'Output'}</h2>
@@ -79,5 +81,6 @@ export function NodeFocus({node,manifest,graph,run,providers,bindings,update,sel
     </div>
     {library && <PromptLibraryDialog initial={String(node.config[manifest.promptField ?? ''] ?? '')}
       onClose={()=>setLibrary(false)} onLoad={text=>{update(node.id,{[manifest.promptField!]:text});setLibrary(false);}}/>}
+    </>}
   </SurfaceDialog>;
 }

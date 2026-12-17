@@ -136,7 +136,7 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
         </>}
         {!isViewer && (isModel && (outputText!==undefined || attempt?.error || (status==='running' && attempt?.partial===undefined)) ?
           <div className="card-result"><small>{outputText!==undefined?(stale || earlier?'Historical · committed':'Committed result'):status==='running'?'Awaiting response':'Failed'}</small>
-            {outputText!==undefined && <div className="viewer-scroll"><Markdown text={outputText}/></div>}
+            {outputText!==undefined && <div className="card-output"><Markdown text={outputText}/></div>}
             {attempt?.error && <p className="status-error">{attempt.error}</p>}
             {attempt?.partial && status==='failed' && <div className="monitor-text"><pre>{attempt.partial}</pre></div>}
           </div> : !isModel && monitor!==undefined && <details className="output-disclosure">

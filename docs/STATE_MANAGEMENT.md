@@ -51,3 +51,7 @@ Dock visibility, width, maximization, tab, Follow Run and selected result ID are
 ## Monitor preferences
 
 The workspace stores each workflow’s monitor preference in browser storage. The mounted editor retains its graph, pending autosave, selected run, viewport and dock state through mode changes. Runtime state continues to come from the existing run subscription.
+
+## C003.8 result selection
+
+Node Focus keeps its selected run locally until the operator changes it or enables Follow latest. The editor subscribes to the active workflow run independently of the selected historical snapshot. Comparison selectors reference run and node identities. Opening historical configuration reads the stored run snapshot on demand. Closing the workspace discards its local focus selection.
