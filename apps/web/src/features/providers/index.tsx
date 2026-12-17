@@ -65,7 +65,7 @@ export function ProvidersDialog({ providers, onClose, onChange }: { providers:Pr
     } catch (e) { setNotice(message(e)); } finally { setBusy(false); setConfirmProbe(false); }
   }
   return <div className="modal-backdrop" onMouseDown={onClose}><section className="dialog provider-dialog" role="dialog" aria-modal="true" aria-label="Provider settings" onMouseDown={e=>e.stopPropagation()}>
-    <header className="dialog-head"><div><span className="eyebrow">LOCAL CONFIGURATION</span><h2>Provider profiles</h2></div><button onClick={onClose} aria-label="Close settings">×</button></header>
+    <header className="dialog-head"><div><span className="eyebrow">LOCAL CONFIGURATION</span><h2>Models &amp; Providers</h2></div><button onClick={onClose} aria-label="Close settings">×</button></header>
     <div className="provider-body"><aside><button className={!selected ? 'active' : ''} onClick={()=>select(null)}>＋ New profile</button>
       {providers.map(p=><button key={p.id} className={selected?.id === p.id ? 'active' : ''} onClick={()=>select(p)}>{p.alias}<small>{p.model}</small></button>)}</aside>
       {selected?.managed ? <div className="managed-profile"><strong>Environment profile</strong>
@@ -99,12 +99,13 @@ export function ProvidersDialog({ providers, onClose, onChange }: { providers:Pr
           </details>
           <small>Compatibility is configured manually. Provider behavior can vary by model.</small>
         </details>
-        <details className="runtime-limits"><summary>Advanced · Runtime limits</summary>
+        <section className="runtime-limits" aria-label="Runtime limits"><h3>Runtime limits</h3>
           <label>Request deadline (seconds)<input type="number" required min="1" max="3600" step="1" value={deadline} onChange={e=>setDeadline(e.target.value)}/></label>
           <label>Stream inactivity (seconds)<input type="number" required min="1" max="3600" step="1" value={inactivity} onChange={e=>setInactivity(e.target.value)}/></label>
           <label>Maximum output tokens<input type="number" min="1" max="131072" step="1" placeholder="Provider default" value={tokens} onChange={e=>setTokens(e.target.value)}/></label>
-          <small>The output limit is a ceiling for generation settings. Local models can start at 300 seconds per request and 120 seconds of inactivity.</small>
-        </details>
+          <small>The deadline covers the entire request, including streaming. Inactivity resets on generation progress. Local models can start at 300 seconds per request and 120 seconds of inactivity. Workflow active time is limited separately.</small>
+          <small>Transport limits remain active. Streams allow 16 MiB total and 1 MiB per frame. Visible output is limited to 256 KiB.</small>
+        </section>
         <div className="actions"><button className="primary" disabled={busy || (needsTrust && !trust)}>Save profile</button>{selected && <button type="button" disabled={busy || !selected.trusted} onClick={()=>setConfirmProbe(true)}>Test connection</button>}</div>
         {confirmProbe && selected && <div className="consent"><strong>Authorize one request?</strong><p>{selected.endpoint} · {selected.model}</p><p>Input: “Reply with OK.” Non-sensitive. Maximum 1 call.</p><div className="actions"><button type="button" onClick={()=>setConfirmProbe(false)}>Cancel</button><button type="button" className="primary" disabled={busy} onClick={()=>void probe()}>Authorize test</button></div></div>}
         {notice && <p role="status">{notice}</p>}

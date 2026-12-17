@@ -46,6 +46,7 @@ function Output({attempt,state,label}:{attempt?:Attempt;state:string;label:strin
     {!Object.keys(values).length && attempt.partial===undefined && <p className="result-state">No committed output · {statusLabel(attempt)}</p>}
     {attempt.error && <p className="status-error">{attempt.error}</p>}
     {attempt.diagnostic && <details><summary>Failure diagnostics</summary><pre>{readable(attempt.diagnostic)}</pre></details>}
+    {attempt.requestRuntime && <details><summary>Effective request limits</summary><pre>{readable(attempt.requestRuntime)}</pre></details>}
   </>;
 }
 

@@ -1,4 +1,16 @@
-import type { RuntimeLimits } from '@circuits/contracts';
+import type { RequestRuntimeEvidence, RuntimeLimits } from '@circuits/contracts';
+
+// Bound transport overhead separately from the visible output. SSE framing and
+// reasoning deltas can greatly exceed the size of the committed text.
+export function resolveRequestRuntime(limits:RuntimeLimits,stream:boolean,deadlineOverrideMs?:number):RequestRuntimeEvidence {
+  return {
+    requestDeadlineMs:deadlineOverrideMs ?? limits.requestDeadlineSeconds*1000,
+    streamInactivityMs:stream ? limits.streamInactivitySeconds*1000 : null,
+    maxResponseBytes:stream ? 16*1024*1024 : 1024*1024,
+    maxFrameBytes:stream ? 1024*1024 : null,
+    maxOutputBytes:256*1024
+  };
+}
 
 export type RuntimeClock = {
   now:()=>number;

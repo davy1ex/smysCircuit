@@ -721,12 +721,37 @@ test('configured inactivity preserves partial evidence and skips downstream work
     assert.equal(attempt.diagnostic?.timeoutMs,1000);assert.ok(attempt.partial);
     assert.equal(attempt.outputs,undefined);assert.equal(run.attempts.find(a=>a.nodeId==='viewer')?.status,'skipped');
     assert.deepEqual(attempt.provider?.runtimeLimits,limits);assert.equal(attempt.request?.max_tokens,512);
+    assert.equal(attempt.requestRuntime?.requestDeadlineMs,300000);
+    assert.equal(attempt.requestRuntime?.streamInactivityMs,1000);
     assert.equal(f.requests.length,1);
     const events=(await fetch(s.base+'/api/runs/'+run.id+'/events')).text();
     const list=(await events).split('\n').filter(l=>l.startsWith('data: ')).map(l=>JSON.parse(l.slice(6)) as RunEvent);
     assert.deepEqual(list.find(e=>e.type==='request.sent')?.data.runtimeLimits,limits);
+    assert.deepEqual(list.find(e=>e.type==='request.sent')?.data.requestRuntime,attempt.requestRuntime);
     assert.equal((list.find(e=>e.type==='node.terminal' && e.nodeId==='llm')?.data.diagnostic as {code:string}).code,'STREAM_INACTIVITY');
     assert.ok(!list.some(e=>e.type==='artifact.committed' && e.nodeId==='llm'));
+  } finally {await s.close();await f.close();}
+});
+
+test('subsequent runs capture updated limits without rewriting historical evidence',async()=>{
+  const f=await fixture();const s=await setup();
+  try {
+    const p=await configure(s,f.endpoint);
+    const w=(await s.req<WorkflowRecord[]>('/workflows')).data[0]!;
+    const first=await s.wait((await start(s,w)).id);
+    const old=first.attempts.find(a=>a.nodeId==='llm')!;
+    assert.equal(old.requestRuntime?.requestDeadlineMs,60000);
+    const update=await s.req<Provider>('/providers/'+p.id,'PUT',{alias:p.alias,endpoint:p.endpoint,model:p.model,stream:true,
+      runtimeLimits:{requestDeadlineSeconds:600,streamInactivitySeconds:180}});
+    assert.equal(update.status,200);
+    const second=await s.wait((await start(s,w)).id);
+    const next=second.attempts.find(a=>a.nodeId==='llm')!;
+    assert.equal(next.requestRuntime?.requestDeadlineMs,600000);
+    assert.equal(next.requestRuntime?.streamInactivityMs,180000);
+    assert.equal(next.provider?.revision,update.data.revision);
+    const historical=(await s.req<Run>('/runs/'+first.id)).data.attempts.find(a=>a.nodeId==='llm')!;
+    assert.deepEqual(historical.requestRuntime,old.requestRuntime);
+    assert.equal(f.requests.length,2);
   } finally {await s.close();await f.close();}
 });
 

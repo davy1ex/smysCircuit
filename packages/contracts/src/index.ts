@@ -83,6 +83,10 @@ export const runtimeLimitsSchema = z.object({
   maxOutputTokens:z.number().int().min(1).max(131072).optional()
 }).strict();
 export type RuntimeLimits = z.infer<typeof runtimeLimitsSchema>;
+export type RequestRuntimeEvidence = {
+  requestDeadlineMs:number; streamInactivityMs:number|null;
+  maxResponseBytes:number; maxFrameBytes:number|null; maxOutputBytes:number;
+};
 export type Provider = { id: string; alias: string; endpoint: string; model: string; hasKey: boolean; revision: number; stream: boolean; trusted: boolean; runtimeLimits:RuntimeLimits; dialect?:import('./inference.ts').Dialect; reasoningModel?:boolean; generationDefaults?:import('./inference.ts').Generation; managed?: boolean };
 export const providerInputSchema = z.object({
   alias: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/), endpoint: z.string().url().max(2048),
@@ -108,14 +112,14 @@ export type RunStatus = 'queued' | 'running' | 'waiting_for_human' | 'succeeded'
 export type NodeStatus = RunStatus | 'skipped' | 'inactive';
 export type RunEvent = { seq: number; at: string; type: string; nodeId?: string; data: Record<string, unknown> };
 export type FailureDiagnostic = {
-  code:string; stage?:'connecting'|'reading'|'streaming'; timeoutMs?:number; elapsedMs?:number; phase?:'first-response'|'streaming'|'reading'; httpStatus?:number
+  code:string; stage?:'connecting'|'reading'|'streaming'; timeoutMs?:number; elapsedMs?:number; phase?:'first-response'|'streaming'|'reading'; httpStatus?:number; responseBytes?:number; limitBytes?:number; requestRuntime?:RequestRuntimeEvidence
 };
 export type Attempt = {
   nodeId: string; id?:string; loopId?:string; iteration?:number; label?:string; status: NodeStatus; inputs: Record<string, ArtifactValue[]>;
   rawResponse?:string; request?: Record<string, unknown>; generation?:import('./inference.ts').GenerationResolution; outputs?: Record<string, ArtifactValue>;
   error?: string; diagnostic?: FailureDiagnostic; partial?: string; firstContentAt?: string; usage?: Record<string, number>; startedAt?: string; endedAt?: string;
   interaction?: Interaction; fingerprint?: string; pinnedFrom?: {runId:string; artifactId:string};
-  component?: {type:string;version:string}; provider?: Provider;
+  component?: {type:string;version:string}; provider?: Provider; requestRuntime?:RequestRuntimeEvidence;
 };
 export type Run = { id: string; workflowId: string; revision: number; status: RunStatus; attempts: Attempt[]; calls: number; startedAt: string; endedAt?: string; error?: string; scope?:RunScope; groups?:GroupFrame[];
   activeMs?:number; termination?:string;
