@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ReactFlow, Background, BackgroundVariant, Controls, useReactFlow, useViewport } from '@xyflow/react';
 import type { Connection, Edge, NodeChange, EdgeChange, NodeTypes } from '@xyflow/react';
-import { compatibleTypes } from '@circuits/contracts';
+import { compatibleTypes,manifestForNode } from '@circuits/contracts';
 import type { DataTypeDescriptor, Manifest, Provider, WorkflowRecord, Run, RunPlan, RunEvent, RunScope, HumanAction, Interaction } from '@circuits/contracts';
 import {HumanDraftProvider,HumanInteraction} from '../../entities/human-interaction/index.tsx';
 import {ExposureEditor,OperatorDock} from '../../features/operator-workspace/index.tsx';
@@ -185,6 +185,16 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
   },[edit]);
   const inspect = useCallback((nodeId:string)=>{setSelected(nodeId);setSelectedIds([nodeId]);setEdgeSelected(undefined);if(monitor) onDock(initial.id,{open:true,mode:'node',maximized:false}); else setInspector(true);
     if(dock.open && !monitor) onDock(initial.id,{mode:'node'});},[dock.open,onDock,initial.id,monitor]);
+  const exposeParameters=useCallback((nodeId:string,ids:string[])=>{
+    const current=graphRef.current;
+    const node=current?.nodes.find(n=>n.id===nodeId);
+    if(!current || !node) return;
+    const removed=(node.exposedInputs ?? []).filter(id=>!ids.includes(id));
+    const edges=current.edges.filter(e=>e.target===nodeId && removed.includes(e.targetPort));
+    if(edges.length && !window.confirm('Remove '+edges.length+' wire(s) and restore local controls?')) return;
+    edit(g=>({...g,nodes:g.nodes.map(n=>n.id===nodeId?{...n,exposedInputs:ids}:n),
+      edges:g.edges.filter(e=>!(e.target===nodeId && removed.includes(e.targetPort)))}));
+  },[edit,graphRef]);
   const resize = useCallback((nodeId:string,size:{width:number;height:number})=>{
     edit(g=>({...g,nodes:g.nodes.map(n=>n.id===nodeId ? {...n,size}:n)}));
   },[edit]);
@@ -261,10 +271,11 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
     edit(g=>({...g,groups:g.groups?.map(f=>f.id===frameId ? {...f,position,size}:f)}));
   },[edit]);
   const nodes: CircuitFlowNode[] = useMemo(()=>graph?.nodes.flatMap(n=>{
-    const m=manifest(n.type,n.version) ?? {
+    const base=manifest(n.type,n.version) ?? {
       typeId:n.type,version:n.version,label:'Unresolved · '+n.label,category:'Unresolved',
       description:'Unsupported component',inputs:[],outputs:[],defaults:{},fields:[],capabilities:[],behavior:'pure' as const,configSchema:{}
     };
+    const m=manifestForNode(base,n);
     const currentAttempt=run?.attempts.find(a=>a.nodeId===n.id);
     const earlier=!!run?.scope && run.scope.mode!=='workflow' && !currentAttempt;
     const a=currentAttempt ?? (earlier ? runs.filter(r=>r.id!==run?.id).flatMap(r=>r.attempts).find(a=>a.nodeId===n.id && a.status==='succeeded') : undefined);
@@ -347,7 +358,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
     const s=graph.nodes.find(n=>n.id===c.source), t=graph.nodes.find(n=>n.id===c.target);
     if(!s || !t) return false;
     const out=manifest(s.type,s.version)?.outputs.find(p=>p.id===c.sourceHandle);
-    const input=manifest(t.type,t.version)?.inputs.find(p=>p.id===c.targetHandle);
+    const tm=manifest(t.type,t.version);
+    const input=tm && manifestForNode(tm,t).inputs.find(p=>p.id===c.targetHandle);
     if(!out || !input || !compatibleTypes(types.find(t=>t.wireId===out.type),types.find(t=>t.wireId===input.type))) return false;
     if(!input.multiple && graph.edges.some(e=>e.enabled && e.target===c.target && e.targetPort===c.targetHandle)) return false;
     const seen=new Set<string>();
@@ -842,7 +854,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onNew,onR
     {focusId && (()=>{const n=graph.nodes.find(n=>n.id===focusId);const m=n && manifest(n.type,n.version);
       return n && m ? <NodeFocus key={n.id} initialTarget={focusTarget} node={n} manifest={m} graph={graph} run={run} runs={runs} providers={providers} bindings={bindings}
         rename={(id,label)=>edit(g=>({...g,nodes:g.nodes.map(x=>x.id===id?{...x,label}:x)}))}
-        update={update} selectProvider={selectProvider} respond={respond} pending={pending} readOnly={monitor}
+        update={update} selectProvider={selectProvider} exposeParameters={exposeParameters} respond={respond} pending={pending} readOnly={monitor}
         onClose={()=>setFocusId(undefined)} start={scope=>{setFocusId(undefined);void start(scope);}}
         canRun={!busy && !activeRun && !probing}/> : null;})()}
     {promptDialog && <PromptLibraryDialog initial={promptDialog.nodeId ? String(graph.nodes.find(n=>n.id===promptDialog.nodeId)?.config.text ?? '') : undefined}

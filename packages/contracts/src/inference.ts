@@ -19,12 +19,13 @@ const common:Record<GenerationKey,Parameter>={
   top_k:{field:'top_k',min:1,integer:true},min_p:{field:'min_p',min:0,max:1},
   seed:{field:'seed',min:0,integer:true},frequency_penalty:{field:'frequency_penalty',min:-2,max:2},
   presence_penalty:{field:'presence_penalty',min:-2,max:2},repetition_penalty:{field:'repetition_penalty',min:0},
+  include_stop_str_in_output:{field:'include_stop_str_in_output'},
   maxOutputTokens:{field:'max_tokens',min:1,integer:true},stop:{field:'stop'},reasoning_effort:{field:'reasoning_effort'}
 };
 export function providerCapabilities(dialect:Dialect,reasoningModel=false) {
   const keys:GenerationKey[]=['temperature','top_p','seed','frequency_penalty','presence_penalty','maxOutputTokens','stop'];
   if(dialect==='lm-studio') keys.push('top_k','repetition_penalty');
-  if(dialect==='vllm') keys.push('top_k','min_p','repetition_penalty');
+  if(dialect==='vllm') keys.push('top_k','min_p','repetition_penalty','include_stop_str_in_output');
   if(dialect==='openai') keys.push('reasoning_effort');
   const fields:Partial<Record<GenerationKey,Parameter>>={};
   for(const key of keys) {

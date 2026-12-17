@@ -1,6 +1,7 @@
-import {resolveGeneration} from '@circuits/contracts';
+import {resolveGeneration,manifestForNode} from '@circuits/contracts';
 import { createHash, randomUUID } from 'node:crypto';
 import type { ArtifactValue, Attempt, Provider, Run, RunPlan, Authorization, WorkflowRecord, Workflow, RunScope, CircuitNode, Interaction } from '@circuits/contracts';
+import {ComponentError} from '@circuits/component-sdk';
 import type { RegistryPort } from '@circuits/component-sdk';
 import { contextSchema, makeContextDocument, humanActionSchema, runtimeLimitsSchema } from '@circuits/contracts';
 import type { RunRepository } from '../domain/repository.ts';
@@ -152,7 +153,7 @@ export class Engine {
     for (const n of order) {
       const def=this.registry.get(n.type,n.version)!;
       if (reused.has(n.id)) continue;
-      const ports=def.manifest.inputs;
+      const ports=manifestForNode(def.manifest,n).inputs;
       const edges=incoming(n.id);
       if (replay && n.id===scope.nodeId) {
         for (const [port,values] of Object.entries(replay)) {
@@ -394,7 +395,7 @@ export class Engine {
         else for (const e of graph.edges.filter(e => e.enabled && e.target === n.id).sort((a,b) => a.order-b.order || a.id.localeCompare(b.id))) {
           const value = outputs.get(e.source)?.[e.sourcePort];
           if (!value) throw new SafeError('INPUT','Missing committed input');
-          const port=def.manifest.inputs.find(p=>p.id===e.targetPort);
+          const port=manifestForNode(def.manifest,n).inputs.find(p=>p.id===e.targetPort);
           if (!port || !this.registry.types.compatible(value.type,port.type) || !this.registry.types.validate(port.type,value.value))
             throw new SafeError('INPUT','Invalid committed input');
           (attempt.inputs[e.targetPort] ??= []).push(value);
@@ -473,7 +474,7 @@ export class Engine {
     } catch (e) {
       const cancelled = controller.signal.aborted;
       run.status = cancelled ? 'cancelled' : 'failed';
-      run.error = cancelled ? 'Cancelled by operator' : safeMessage(e);
+      run.error = cancelled ? 'Cancelled by operator' : e instanceof ComponentError ? e.message : safeMessage(e);
       if (current) { current.status = cancelled ? 'cancelled' : 'failed'; current.error = run.error;
         if (cancelled) current.diagnostic={...(e instanceof SafeError ? e.diagnostic : {}),code:'CANCELLED'};
         else if (e instanceof SafeError) current.diagnostic={code:e.code,...e.diagnostic};

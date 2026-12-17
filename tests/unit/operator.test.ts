@@ -19,7 +19,7 @@ test('operator exposures roundtrip and reject unknown or duplicate controls',()=
   assert.deepEqual(validateGraph(legacy,registry,true).graph,legacy);
   for(const manifest of registry.catalog()) for(const control of manifest.operator ?? []) {
     if(control.kind==='input') assert.ok(manifest.fields.some(f=>f.key===control.field &&
-      f.kind===(control.editor==='documents'?'documents':control.editor==='messages'?'json':'text')));
+      f.kind===(control.editor==='messages'?'json':control.editor ?? 'text')));
   }
 });
 test('all portable examples declare valid operator controls and keep the diagnostic technical',()=>{

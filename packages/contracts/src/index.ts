@@ -12,7 +12,7 @@ export const operatorExposureSchema = z.object({
 export const nodeSchema = z.object({
   id, type: id, version: z.string().regex(/^\d+\.\d+\.\d+$/), label: id,
   position: positionSchema, size: z.object({width:z.number().min(230).max(1000),height:z.number().min(150).max(1000)}).strict().optional(), config: z.record(z.string(), z.unknown()),
-  operator:z.array(operatorExposureSchema).max(20).optional()
+  operator:z.array(operatorExposureSchema).max(20).optional(), exposedInputs:z.array(id).max(20).optional()
 }).strict();
 export const edgeSchema = z.object({
   id, source: id, sourcePort: id, target: id, targetPort: id,
@@ -38,7 +38,7 @@ export type WorkflowRecord = { id: string; revision: number; definition: Workflo
 export type Port = { id: string; type: string; required?: boolean; multiple?: boolean };
 export type Field = { key: string; label: string; kind: 'text' | 'provider' | 'mode' | 'json' | 'documents' | 'sensitivity' | 'number' | 'boolean' | 'sampling' | 'inference'; min?:number; max?:number; step?:number; slider?:boolean; multiline?: boolean; overriddenBy?: string; options?:string[]; maxLength?:number };
 export type OperatorControl =
-  | {id:string;kind:'input';field:string;editor?:'text'|'documents'|'messages';defaultExposure?:boolean}
+  | {id:string;kind:'input';field:string;editor?:'text'|'documents'|'messages'|'number'|'boolean'|'sampling'|'inference';defaultExposure?:boolean}
   | {id:string;kind:'result';port:string;direction:'input'|'output';defaultExposure?:boolean}
   | {id:string;kind:'human'|'status'};
 export { explicitMessagesSchema as messagesSchema } from './data.ts';
@@ -50,11 +50,12 @@ export const scopeSchema = z.object({
   runId:id.optional(), usePins:z.boolean().optional()
 }).strict();
 export type RunScope = z.infer<typeof scopeSchema>;
+export type ParameterPort = {id:string;field:string;key:string;type:string};
 export type Manifest = {
   typeId: string; version: string; label: string; category: string; description: string;
   inputs: Port[]; outputs: Port[]; defaults: Record<string, unknown>; fields: Field[];
   renderer?: 'markdown'; promptField?:string; orderedInputs?:boolean; capabilities: ('llm')[]; behavior: 'pure' | 'inference' | 'sink' | 'human'; configSchema: Record<string, unknown>;
-  operator?:OperatorControl[];
+  operator?:OperatorControl[]; parameterPorts?:ParameterPort[];
 };
 export const runtimeLimitsSchema = z.object({
   requestDeadlineSeconds:z.number().int().min(1).max(3600).default(60),
@@ -109,3 +110,9 @@ export type ApiError = { code: string; message: string; requestId: string };
 export * from './request.ts';
 
 export * from './inference.ts';
+
+// Optional configuration ports are declared by the component and exposed per node.
+export function manifestForNode(manifest:Manifest,node:Pick<CircuitNode,'exposedInputs'>):Manifest {
+  const exposed=new Set(node.exposedInputs ?? []);
+  return {...manifest,inputs:[...manifest.inputs,...(manifest.parameterPorts ?? []).filter(p=>exposed.has(p.id)).map(p=>({id:p.id,type:p.type}))]};
+}

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { nodeSchema, edgeSchema, groupSchema, compatibleTypes } from '@circuits/contracts';
+import { nodeSchema, edgeSchema, groupSchema, compatibleTypes,manifestForNode } from '@circuits/contracts';
 import type { CircuitEdge, CircuitNode, DataTypeDescriptor, Manifest, Workflow } from '@circuits/contracts';
 
 const prefix='thinking-circuits-fragment:';
@@ -38,11 +38,13 @@ export function parseFragment(text:string, catalog:Manifest[], types:DataTypeDes
   const manifest=(n:CircuitNode)=>catalog.find(m=>m.typeId===n.type && m.version===n.version);
   if(nodes.size!==f.nodes.length || new Set(f.edges.map(e=>e.id)).size!==f.edges.length ||
     f.nodes.some(n=>!manifest(n) || containsCredentialField(n.config))) throw new Error('Unsupported or invalid clipboard nodes.');
+  if(f.nodes.some(n=>new Set(n.exposedInputs ?? []).size!==(n.exposedInputs?.length ?? 0) ||
+    n.exposedInputs?.some(id=>!manifest(n)?.parameterPorts?.some(p=>p.id===id)))) throw new Error('Invalid exposed parameter.');
   const pairs=new Set<string>(), occupied=new Set<string>();
   for(const e of f.edges) {
     const s=nodes.get(e.source), t=nodes.get(e.target);
     const out=s && manifest(s)?.outputs.find(p=>p.id===e.sourcePort);
-    const input=t && manifest(t)?.inputs.find(p=>p.id===e.targetPort);
+    const input=t && manifest(t) && manifestForNode(manifest(t)!,t).inputs.find(p=>p.id===e.targetPort);
     const pair=JSON.stringify([e.source,e.sourcePort,e.target,e.targetPort]), port=JSON.stringify([e.target,e.targetPort]);
     if(!out || !input || !compatibleTypes(types.find(t=>t.wireId===out.type),types.find(t=>t.wireId===input.type)) ||
       pairs.has(pair) || (e.enabled && !input.multiple && occupied.has(port))) throw new Error('Invalid clipboard connection.');
