@@ -137,4 +137,4 @@ Use Conditional Route and Branch Merge for mutually exclusive paths. Select Loop
 
 ## Adaptive interaction workflows
 
-Open Brain Gym v3 or Adaptive Interview from New → Examples. Edit the Structured Value containing the action specification, then connect it to Adaptive Interaction. Route the structured result by its action field. Carry explicit state through a bounded feedback scope. The tutor requires a configured provider, while the interview runs without inference. See [Adaptive interaction](ADAPTIVE_INTERACTION.md) for the full pattern and validation rules.
+Open Brain Gym v3 or Adaptive Interview from New → Examples. Edit the Structured Value containing the action specification, then connect it to Adaptive Interaction. Route the structured result by its action field. Carry explicit state through a bounded feedback scope. Both examples use configured providers for interpretation and presentation. Their shared composition separates canonical content, accepted preferences and displayed text. See [Adaptive interaction](ADAPTIVE_INTERACTION.md) for the full pattern and validation rules.

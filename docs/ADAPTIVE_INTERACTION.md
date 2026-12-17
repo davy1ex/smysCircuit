@@ -31,6 +31,8 @@ The runtime owns interaction identity and continuation. A component supplies a r
 
 Fields have stable IDs, labels, optional placeholders, a required flag and a length limit. Actions have stable IDs, labels, optional descriptions, an enabled flag, required field IDs and primary, secondary or danger presentation. Defaults are applied by the schema. IDs must be unique within each collection and references must exist. At least one action must be enabled. The specification allows up to 20 actions and 20 multiline fields. Presentation metadata has no execution authority.
 
+The optional specification field `showCancel` controls the shared Cancel run button. It is visible by default. Hiding it changes presentation only. The workspace Stop control remains available.
+
 The component exposes only the state fields named in its comma-separated `stateFields` configuration. An optional `progressField`, `progressTotal` and `progressLabel` derive progress from a numeric state value. Only explicitly named scalar values are displayed. Avoid exposing answers, private data or internal identifiers in presentation fields. The complete input remains local execution evidence.
 
 The UI sends a choice such as `{"action":"choose","id":"revise","values":{"text":"Include the summary."}}`. The runtime rejects unknown or disabled actions, unknown fields, missing required values, stale requests and duplicate submissions. The output is structured JSON such as `{"action":"revise","values":{"text":"Include the summary."},"text":"Include the summary.","interactionId":"<runtime identity>"}`. The identity is assigned by the runtime. Cancel run is a runtime operation and does not produce a successful choice. An authored end action can instead produce a normal result with an explicit termination reason.
@@ -47,11 +49,23 @@ The UI sends a choice such as `{"action":"choose","id":"revise","values":{"text"
 
 ## Session and budgets
 
-Brain Gym v3 generates a numeric exercise, evaluates explicit actions, and carries task, feedback, language, difficulty and counters in Loop State. Check Answer increments answers. Incorrect numeric answers and evaluator-reported incorrect answers increment incorrect. Hint, explanation and clarification increment assistance. Every accepted action increments interactions. Free text is classified only on the authored message branch. Language, topic and difficulty changes update state through the workflow. Completion requires both a matching numeric check and a positive reasoning assessment. End session records early termination and bypasses inference.
+The corrected examples show one multiline input, Continue and End session. Continue sends the complete submission through Structured Inference for interpretation. The classifier returns independent intentions for answers, assistance, preference changes, advancement, corrections and termination. The evaluator receives the state, classified intentions and original submission. It supplies the next presentation and feedback. Explicit End session stops without inference and retains any draft as an end note. An interpreted end request is evaluated with any accompanying answer or instructions before termination.
 
-The tutor permits eight interactions, with at most 17 model calls including initial generation and classification. Lowering the run budget can stop a run sooner. Runtime call counts and active duration are independent of answer and assistance counters. Human waiting is excluded from active duration. The interview uses two questions, supports correction and clarification, and produces a structured summary without model calls. Its ten-iteration limit also bounds repeated clarification.
+Brain Gym stores `canonicalTask` and `expected` separately from the displayed `task`. An accepted language change updates the stored language. The evaluator receives the canonical problem and current language on subsequent turns and is instructed to preserve the equations and requirements in the displayed task. Only an accepted topic or difficulty change can replace the canonical problem and numeric criterion. A numeric check and positive reasoning assessment are both required for completion. Answers and assistance have independent counters. A mixed submission can increment both.
 
-Model output can be wrong or malformed. Invalid structured output fails without repair or retry. Numeric checking recognizes a leading decimal or `x = number`; conceptual reasoning is evaluated by the configured model. A positive evaluation is not independent proof of understanding. The examples require author review when changing the topic or expected answer. Free-text classification quality and live provider compatibility remain unverified.
+The tutor permits eight interactions and at most 17 model calls including generation. The progress bar shows submitted answer attempts out of the maximum possible eight. Assistance uses interaction capacity without incrementing answer attempts. The separate interaction count and other counters appear in Session state. Lowering the run budget can stop a run sooner. Human waiting is excluded from active duration.
+
+Adaptive Interview uses the same interpretation and presentation composition for two questions, corrections, language changes and advancement. It now requires a configured provider. Its ten-iteration limit and 20-call ceiling bound the session. Explicit End session uses no provider call. Both examples require owner approval before live inference.
+
+Model output can be wrong or malformed. Invalid structured output fails without repair or retry. Numeric checking recognizes a leading decimal or `x = number`; reasoning and translation quality depend on the model. The canonical task and expected answer remain available for inspection even if a model mistranslates the presentation. A positive evaluation is not independent proof of understanding. Live model quality and provider compatibility remain unverified.
+
+## Live acceptance correction
+
+See the [recorded diagnosis](C003_10_1_LIVE_DIAGNOSIS.md) for the observed request, response and state transition.
+
+The owner’s saved interaction showed an explicit Clarify question action with the text `пиши на русском`. The classifier was inactive because only the separate free-text action routed to it. The evaluator returned a Russian task and feedback with the original expected number. The state update copied feedback but copied task only for language, topic or difficulty actions. It retained language English. The next pending request therefore displayed the original English task and Russian acknowledgment. The requested language was acknowledged in feedback and was not persisted.
+
+The correction routes supplementary text with every non-termination action through interpretation, preserves the canonical problem, and stores accepted language independently of the selected action. Both examples share the same workflow composition. The generic action contract remains available for approval and other deterministic decisions. The optional `showCancel` presentation setting defaults to visible and lets these examples omit the redundant Cancel run button. Stop remains available in the workspace.
 
 ## Extension
 
@@ -60,6 +74,12 @@ A trusted source component can declare human behavior and implement `requestInte
 A community author can construct a different adaptive workflow using the existing components and specifications without application-specific frontend or scheduler code. The current surface supports text fields, actions, scalar state and progress. Specialized widgets, persistent human profiles, external tools and arbitrary action handlers require separate reviewed changes. Know Thyself, Deep Query, Copium Detector, Chat Reconstructed and Editorial Machine can reuse explicit state and interaction patterns. Their full product workflows remain future work.
 
 ## Examples and evidence
+
+The original C003.10.1 traces below describe the earlier workflow definitions. The correction traces record the current definitions using deterministic loopback fixtures.
+
+- [Corrected tutor trace](images/c003101/correction-tutor-trace.json)
+- [Corrected interview trace](images/c003101/correction-interview-trace.json)
+- [Tutor in Russian](images/c003101/correction-tutor-russian.png) and [interview in Node Focus](images/c003101/correction-interview-focus.png)
 
 - [Brain Gym v3](../examples/workflows/13-brain-gym-v3.json) and [Adaptive Interview](../examples/workflows/14-adaptive-interview.json) are portable definitions.
 - [Tutor trace](images/c003101/tutor-trace.json) records actual deterministic fixture requests, actions and final state.

@@ -415,3 +415,11 @@ The source of the action choices in both examples is the workflow specification.
 ### Verification
 
 `npm ci --offline`, `npm run check` (87 tests) and `npm run build` passed. The full production browser suite passed 78 tests with one opt-in branding capture skipped. That capture passed separately in an isolated checkout. The three adaptive browser tests passed with screenshot capture enabled. See [Status](docs/STATUS.md#c003101--adaptive-human-interaction) for commands, warnings and limitations.
+
+## C003.10.1 — Live acceptance correction
+
+The owner’s saved interaction confirmed that Clarify bypassed classification and the state update discarded the translated task and language change. The corrected examples share a bounded interpretation and presentation workflow. Brain Gym keeps its canonical task and expected number separate from the displayed text. Both examples now require a configured provider.
+
+Review [Adaptive interaction](docs/ADAPTIVE_INTERACTION.md), [manual acceptance](docs/ACCEPTANCE.md#c003101-adaptive-interaction), and the [tutor](docs/images/c003101/correction-tutor-trace.json) and [interview](docs/images/c003101/correction-interview-trace.json) fixture traces. Launch with Node 24 using `npm ci`, `npm run build` and `npm start`. Live calls require separate owner approval. No later slice is included.
+
+The final [verification status](docs/STATUS.md) records 91 passing automated tests and 78 passing production browser tests with one opt-in capture skipped. An initial browser timeout passed in isolation and on the full rerun. Live model quality and owner acceptance remain open.

@@ -12,6 +12,7 @@ export const interactionActionSchema=z.object({
 }).strict();
 export const interactionSpecSchema=z.object({
   title:z.string().min(1).max(200),instructions:short.optional(),task:z.string().min(1).max(200000),
+  showCancel:z.boolean().optional(),
   context:z.string().max(200000).optional(),feedback:z.string().max(200000).optional(),
   progress:z.object({current:z.number().finite().min(0),total:z.number().finite().positive(),label:z.string().max(120).optional()}).strict().optional(),
   state:z.record(z.string().max(80),z.union([z.string().max(2000),z.number().finite(),z.boolean(),z.null()])).optional(),

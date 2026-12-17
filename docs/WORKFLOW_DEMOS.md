@@ -185,7 +185,7 @@ The portable definition is [12-brain-gym-v2.json](../examples/workflows/12-brain
 
 | Example | Usage |
 |---|---|
-| [Brain Gym v3 — Adaptive Tutor](../examples/workflows/13-brain-gym-v3.json) | Bind a trusted provider, run, and use the authored actions. Eight bounded interactions include separate answer and assistance counters. |
-| [Adaptive Interview](../examples/workflows/14-adaptive-interview.json) | Run without a provider. Record, correct, clarify, continue or end. Inspect the structured summary. |
+| [Brain Gym v3 — Adaptive Tutor](../examples/workflows/13-brain-gym-v3.json) | Bind a trusted provider, enter an answer or request in the single input and choose Continue. Eight bounded interactions include separate answer and assistance counters. |
+| [Adaptive Interview](../examples/workflows/14-adaptive-interview.json) | Bind a trusted provider. Answer, correct, clarify or request a language change in the input. Continue advances according to the interpreted submission. Inspect the structured summary. |
 
 Both examples use the same [adaptive interaction contract](ADAPTIVE_INTERACTION.md).
