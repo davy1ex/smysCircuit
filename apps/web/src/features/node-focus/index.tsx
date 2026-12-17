@@ -11,12 +11,13 @@ import {RecordedValues} from './values.tsx';
 import {ResultNavigator,ResultComparison} from './history.tsx';
 import {PromptLibraryDialog} from '../../shared/prompt-library/index.tsx';
 
-export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,update,rename,selectProvider,exposeParameters,respond,pending,readOnly,onClose,start,canRun,loopRestricted,initialTarget}:{
+export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,update,rename,selectProvider,exposeParameters,respond,pending,readOnly,onClose,start,canRun,loopRestricted,initialTarget,startWorkflow,stopWorkflow,canStartWorkflow,canStopWorkflow}:{
   node:CircuitNode;manifest:Manifest;graph:Workflow;run?:Run;runs:Run[];providers:Provider[];bindings:Record<string,string>;
   update:(id:string,config:Record<string,unknown>)=>void;selectProvider:(id:string,key:string,provider:string)=>void;
   rename:(id:string,label:string)=>void;exposeParameters:(id:string,ports:string[])=>void;
   respond:(interaction:Interaction,action:HumanAction)=>Promise<void>;pending?:Interaction;readOnly:boolean;
-  onClose:()=>void;start:(scope:RunScope)=>void;canRun:boolean;loopRestricted?:boolean;initialTarget?:FocusTarget
+  onClose:()=>void;start:(scope:RunScope)=>void;canRun:boolean;loopRestricted?:boolean;initialTarget?:FocusTarget;
+  startWorkflow:()=>void;stopWorkflow:()=>void;canStartWorkflow:boolean;canStopWorkflow:boolean
 }) {
   const configPane=useRef<HTMLElement>(null);
   const outputPane=useRef<HTMLElement>(null);
@@ -27,7 +28,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
   const [compare,setCompare]=useState(false);
   const viewed=follow ? runs[0] ?? run : runs.find(r=>r.id===selectedRun) ?? (run?.id===selectedRun?run:undefined);
   const matching=viewed?.attempts.filter(a=>a.nodeId===node.id && a.component?.type===node.type && a.component?.version===node.version) ?? [];
-  const attempt=(!follow && selectedAttempt ? matching.find(a=>a.id===selectedAttempt) : undefined) ?? matching.at(-1);
+  const attempt=(!follow && selectedAttempt ? matching.find(a=>a.id===selectedAttempt) : undefined) ?? matching.filter(a=>a.request || a.outputs || a.partial!==undefined || a.interaction).at(-1) ?? matching.at(-1);
   const [snapshot,setSnapshot]=useState<{runId:string;config:Record<string,unknown>}>();
   const [error,setError]=useState('');
   const [wide,setWide]=useState(false);
@@ -64,6 +65,27 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
       setSnapshot({runId:viewed.id,config:result.config});setError('');
     } catch(e) {setError(message(e));}
   }
+  if(manifest.renderer==='conversation') {
+    const conversationRun=follow ? runs[0] ?? run : viewed ?? run;
+    const currentPending=pending && pending.runId===conversationRun?.id ? pending : undefined;
+    return <SurfaceDialog title={node.label+' · Conversation'} fullScreen onClose={onClose}>
+      <div className="conversation-workspace">
+        <div className="conversation-toolbar">
+          <button onClick={onClose}>Back to graph</button>
+          <label>Session <select aria-label="Conversation session" value={conversationRun?.id ?? ''} onChange={e=>{setFollow(false);setSelectedRun(e.target.value);}}>
+            <option value="" disabled>No session</option>
+            {runs.map(r=><option key={r.id} value={r.id}>{new Date(r.startedAt).toLocaleString()} · {r.status.replaceAll('_',' ')}</option>)}
+          </select></label>
+          <button disabled={!canStartWorkflow || readOnly} onClick={()=>{setFollow(true);startWorkflow();}}>Run workflow</button>
+          <button disabled={!canStopWorkflow} onClick={stopWorkflow}>Stop run</button>
+        </div>
+        <div className="conversation-scroll"><ConversationView graph={graph} run={conversationRun} viewer={node.id}/></div>
+        {currentPending && <div className="conversation-compose"><HumanInteraction key={currentPending.id} interaction={currentPending} focused
+          onAction={a=>respond(currentPending,a)}/></div>}
+      </div>
+    </SurfaceDialog>;
+  }
+
   return <SurfaceDialog title={node.label+' · Node Focus'} fullScreen onClose={()=>library?setLibrary(false):onClose()}>
     {compare ? <ResultComparison runs={runs} initialNode={node.id} initialRun={viewed?.id} close={()=>setCompare(false)}/> : <>
     <div className="focus-toolbar"><span>{attempt?.iteration ? 'Attempt '+attempt.iteration+' · ' : ''}{attempt?.status.replaceAll('_',' ') ?? 'No recorded execution'}{viewed?' · '+viewed.id.slice(0,8):''}</span>
@@ -85,7 +107,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
         {attempt?.generation && <details><summary>Resolved generation configuration</summary><pre>{JSON.stringify(attempt.generation,null,2)}</pre></details>}
         {attempt?.request && <details><summary>Actual provider request</summary><pre>{JSON.stringify(attempt.request,null,2)}</pre></details>}
       </section>}
-      {manifest.renderer!=='markdown' && manifest.renderer!=='conversation' && !!manifest.fields.length && <section className="focus-pane focus-config" ref={configPane} tabIndex={-1}>
+      {manifest.renderer!=='markdown' && !!manifest.fields.length && <section className="focus-pane focus-config" ref={configPane} tabIndex={-1}>
         <h2>{isModel?'Current configuration':'Editable configuration'}</h2>
         {!!manifest.parameterPorts?.length && <details className="parameter-exposure">
           <summary>Expose parameter inputs</summary>
@@ -116,10 +138,6 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
         {viewed && attempt && <details key={viewed.id} onToggle={e=>{if(e.currentTarget.open && snapshot?.runId!==viewed.id) void loadSnapshot();}}>
           <summary>Configuration recorded for this run</summary>{error && <p role="alert">{error}</p>}
           {snapshot?.runId===viewed.id && <pre>{JSON.stringify(snapshot.config,null,2)}</pre>}</details>}
-      </section>}
-      {manifest.renderer==='conversation' && <section className="focus-pane focus-output">
-        <h2>Conversation</h2><ConversationView graph={graph} run={viewed ?? run} viewer={node.id}/>
-        {pending && pending.runId===(viewed ?? run)?.id && <HumanInteraction key={pending.id} interaction={pending} focused onAction={a=>respond(pending,a)}/>}
       </section>}
       {initialTarget==='context' && !manifest.fields.length && <section className="focus-pane focus-config" ref={configPane} tabIndex={-1}>
         <h2>Context</h2>{attempt ? <RecordedValues values={attempt.inputs}/> : <p>No recorded context yet.</p>}

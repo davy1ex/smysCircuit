@@ -21,8 +21,8 @@
       "version": "1.0.0",
       "label": "Discussion topic",
       "position": {
-        "x": 0,
-        "y": 360
+        "x": 360,
+        "y": 0
       },
       "config": {
         "text": "Should a working software project be rewritten using a new architecture?"
@@ -34,8 +34,8 @@
       "version": "1.0.0",
       "label": "Introduce topic",
       "position": {
-        "x": 380,
-        "y": 360
+        "x": 720,
+        "y": 0
       },
       "config": {
         "mode": "response"
@@ -47,8 +47,8 @@
       "version": "1.0.0",
       "label": "Receive topic",
       "position": {
-        "x": 760,
-        "y": 360
+        "x": 1080,
+        "y": 0
       },
       "config": {
         "sender": "human",
@@ -62,7 +62,7 @@
       "version": "1.0.0",
       "label": "Discussion state",
       "position": {
-        "x": 1140,
+        "x": 1440,
         "y": 0
       },
       "config": {}
@@ -73,8 +73,8 @@
       "version": "1.0.0",
       "label": "Maximum rounds",
       "position": {
-        "x": 760,
-        "y": 720
+        "x": 1080,
+        "y": 400
       },
       "config": {
         "value": 3
@@ -86,8 +86,8 @@
       "version": "1.0.0",
       "label": "Proposer history",
       "position": {
-        "x": 1520,
-        "y": 0
+        "x": 0,
+        "y": 1000
       },
       "config": {
         "participant": "proposer",
@@ -100,8 +100,8 @@
       "version": "1.0.0",
       "label": "Proposer",
       "position": {
-        "x": 1900,
-        "y": 0
+        "x": 380,
+        "y": 1000
       },
       "config": {
         "modelMode": "inline",
@@ -116,8 +116,8 @@
       "version": "1.0.0",
       "label": "Commit Proposer",
       "position": {
-        "x": 2280,
-        "y": 0
+        "x": 0,
+        "y": 1400
       },
       "config": {
         "sender": "proposer",
@@ -131,8 +131,8 @@
       "version": "1.0.0",
       "label": "Continue Proposer",
       "position": {
-        "x": 2660,
-        "y": 0
+        "x": 380,
+        "y": 1400
       },
       "config": {}
     },
@@ -142,8 +142,8 @@
       "version": "1.0.0",
       "label": "Critic history",
       "position": {
-        "x": 3040,
-        "y": 0
+        "x": 760,
+        "y": 1000
       },
       "config": {
         "participant": "critic",
@@ -156,8 +156,8 @@
       "version": "1.0.0",
       "label": "Critic",
       "position": {
-        "x": 3420,
-        "y": 0
+        "x": 1140,
+        "y": 1000
       },
       "config": {
         "modelMode": "inline",
@@ -172,8 +172,8 @@
       "version": "1.0.0",
       "label": "Commit Critic",
       "position": {
-        "x": 3800,
-        "y": 0
+        "x": 760,
+        "y": 1400
       },
       "config": {
         "sender": "critic",
@@ -187,8 +187,8 @@
       "version": "1.0.0",
       "label": "Continue Critic",
       "position": {
-        "x": 4180,
-        "y": 0
+        "x": 1140,
+        "y": 1400
       },
       "config": {}
     },
@@ -198,8 +198,8 @@
       "version": "1.0.0",
       "label": "Reviewer history",
       "position": {
-        "x": 4560,
-        "y": 0
+        "x": 1520,
+        "y": 1000
       },
       "config": {
         "participant": "reviewer",
@@ -212,8 +212,8 @@
       "version": "1.0.0",
       "label": "Reviewer",
       "position": {
-        "x": 4940,
-        "y": 0
+        "x": 1900,
+        "y": 1000
       },
       "config": {
         "modelMode": "inline",
@@ -228,8 +228,8 @@
       "version": "1.0.0",
       "label": "Commit Reviewer",
       "position": {
-        "x": 5320,
-        "y": 0
+        "x": 1520,
+        "y": 1400
       },
       "config": {
         "sender": "reviewer",
@@ -243,8 +243,8 @@
       "version": "1.0.0",
       "label": "Continue Reviewer",
       "position": {
-        "x": 5700,
-        "y": 0
+        "x": 1900,
+        "y": 1400
       },
       "config": {}
     },
@@ -254,8 +254,8 @@
       "version": "1.0.0",
       "label": "Conversation Viewer",
       "position": {
-        "x": 6080,
-        "y": 0
+        "x": 2280,
+        "y": 1400
       },
       "config": {
         "layout": "timeline"
@@ -274,8 +274,8 @@
       "version": "1.0.0",
       "label": "Round limit reached",
       "position": {
-        "x": 1520,
-        "y": 500
+        "x": 1440,
+        "y": 400
       },
       "config": {
         "operation": "greater-or-equal"
@@ -539,14 +539,14 @@
   "groups": [
     {
       "id": "setup",
-      "title": "HUMAN / INITIAL STATE",
+      "title": "INITIAL STATE",
       "position": {
         "x": -30,
         "y": -60
       },
       "size": {
-        "width": 1130,
-        "height": 1180
+        "width": 1810,
+        "height": 860
       },
       "color": "amber",
       "opacity": 0.08,
@@ -555,19 +555,21 @@
         "topic",
         "human",
         "receive",
-        "rounds"
+        "state",
+        "rounds",
+        "limit"
       ]
     },
     {
       "id": "group-proposer",
       "title": "PROPOSER",
       "position": {
-        "x": 1490,
-        "y": -60
+        "x": -30,
+        "y": 940
       },
       "size": {
-        "width": 1510,
-        "height": 460
+        "width": 750,
+        "height": 860
       },
       "color": "violet",
       "opacity": 0.08,
@@ -582,12 +584,12 @@
       "id": "group-critic",
       "title": "CRITIC",
       "position": {
-        "x": 3010,
-        "y": -60
+        "x": 730,
+        "y": 940
       },
       "size": {
-        "width": 1510,
-        "height": 460
+        "width": 750,
+        "height": 860
       },
       "color": "violet",
       "opacity": 0.08,
@@ -602,12 +604,12 @@
       "id": "group-reviewer",
       "title": "REVIEWER",
       "position": {
-        "x": 4530,
-        "y": -60
+        "x": 1490,
+        "y": 940
       },
       "size": {
-        "width": 1510,
-        "height": 460
+        "width": 750,
+        "height": 860
       },
       "color": "violet",
       "opacity": 0.08,
@@ -620,10 +622,10 @@
     },
     {
       "id": "output",
-      "title": "CONVERSATION OUTPUT",
+      "title": "OUTPUT",
       "position": {
-        "x": 6050,
-        "y": -60
+        "x": 2250,
+        "y": 1340
       },
       "size": {
         "width": 370,

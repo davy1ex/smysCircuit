@@ -145,6 +145,7 @@ export function OperatorDock({openFocus,readOnly,graph,catalog,run,runs,pending,
     </div>
     {pending && <section key={pending.id} className="operator-pending"><h2>Action required</h2>
       <div className="operator-row"><span>{graph.nodes.find(n=>n.id===pending.nodeId)?.label ?? 'Saved execution snapshot'}</span>
+        {graph.nodes.filter(n=>manifestFor(n)?.renderer==='conversation').map(n=><button key={n.id} onClick={()=>openFocus(n.id)}>Open conversation</button>)}
         <button onClick={()=>{change({mode:'node'});locate(pending.nodeId);}}>Go to waiting node</button></div>
       <HumanInteraction history={attempts.filter(a=>a.nodeId===pending.nodeId && a.interaction?.id!==pending.id && !!a.interaction?.action)
         .flatMap(a=>a.interaction?[a.interaction]:[])} renderOriginal={text=><Markdown text={text}/>} key={pending.id} interaction={pending} onAction={a=>respond(pending,a)}/></section>}

@@ -312,3 +312,24 @@ Follow the [manual LM Studio procedure](COPIUM_DETECTOR.md#manual-lm-studio-acce
 ## C005.1 programmable conversations
 
 See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targeted architecture audit](CONVERSATION_ARCHITECTURE.md) for the contracts, usage, limits and acceptance procedure.
+
+### C005.1 owner review
+
+Follow the [local model walkthrough](PROGRAMMABLE_CONVERSATIONS.md#local-model-walkthrough) after authorizing live inference. Verify two chat turns, three independent MultiChat panels and a single-recipient follow-up, explicit conference attribution and autonomous termination. Switch between graph and conversation during a run and verify the same session and call count. Stop an active run and confirm cancellation. Disconnect history for a new run and inspect the actual request. Use fictional data for any private knowledge comparison.
+
+The [browser captures](images/c0051/) and [request trace](images/c0051/fixture-requests.json) use a deterministic local fixture. Review them at laptop size and on a wider display. Live model quality, local server compatibility and physical trackpad behavior require owner review.
+
+| Capture | View |
+|---|---|
+| [01](images/c0051/01-chat-graph.png) | Chat graph |
+| [02](images/c0051/02-messenger.png) | Multi-turn messenger |
+| [03](images/c0051/03-multichat-graph.png) | MultiChat graph |
+| [04](images/c0051/04-multichat-comparison.png) | Independent participant panels |
+| [05](images/c0051/05-selected-recipient.png) | Selected recipient |
+| [06](images/c0051/06-conference-graph.png) | Conference graph |
+| [07](images/c0051/07-shared-attribution.png) | Shared attribution |
+| [08](images/c0051/08-autonomous-in-progress.png) | Autonomous streaming |
+| [09](images/c0051/09-automatic-completion.png) | Automatic completion |
+| [10](images/c0051/10-message-history-inspection.png) | Recorded history |
+| [11](images/c0051/11-memory-disconnected.png) | Disconnected memory |
+| [12](images/c0051/12-provider-request-isolation.png) | Selected provider request |

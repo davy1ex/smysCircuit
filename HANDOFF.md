@@ -515,3 +515,13 @@ See [Programmable Conversations](docs/PROGRAMMABLE_CONVERSATIONS.md) and the [ta
 ### C005.1 handoff
 
 Launch with Node 24, npm ci, npm run build and npm start. Open New and select one of the four conversation examples. Follow [Programmable Conversations](docs/PROGRAMMABLE_CONVERSATIONS.md) for provider setup, recording and manual LM Studio acceptance. The audit is in [Conversation Architecture](docs/CONVERSATION_ARCHITECTURE.md). Fixture requests cover sequential calls and recipient isolation. Browser visual acceptance and screenshots remain outstanding. C005.2 has not started.
+
+### C005.1 owner acceptance
+
+The four templates are available under **New → Examples**. Select an existing provider in the opening dialog, open **Conversation** and start a run explicitly. Follow the [local model walkthrough](docs/PROGRAMMABLE_CONVERSATIONS.md#local-model-walkthrough) and [acceptance checklist](docs/ACCEPTANCE.md#c0051-owner-review). The [12 captures](docs/images/c0051/) and [request trace](docs/images/c0051/fixture-requests.json) are from the deterministic loopback fixture.
+
+The architecture audit and [example sizes](docs/PROGRAMMABLE_CONVERSATIONS.md#example-sizes) describe the reused scheduler, explicit routing and presentation. Ordinary chat, independent participants, selective delivery and bounded AI-to-AI exchanges use the same registered components. The conversation surface projects the executable graph and recorded run state. The local provider selection is shared initially and remains individually editable.
+
+No live inference was authorized or performed. Review local model compatibility and response quality with owner authorization. C005.2 remains deferred. No push, publication or release tag is part of this checkpoint.
+
+Final verification passed 123 deterministic tests and 93 production browser tests. One optional branding capture was skipped. The two-worker recheck passed 7 tests. See [status](docs/STATUS.md#c0051-final-verification) for the failure diagnosis and commands. The [acceptance checklist](docs/ACCEPTANCE.md#c0051-owner-review) links all 12 screenshots. Launch with `npm ci && npm run build && npm start` under Node 24. Open the local application, select a configured provider in a template and follow the walkthrough after authorizing live inference.

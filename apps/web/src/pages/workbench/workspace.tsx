@@ -1,3 +1,4 @@
+import {SurfaceDialog} from '../../shared/text-editor/index.tsx';
 import {KnowledgeLibrary} from '../../features/knowledge/index.tsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
@@ -54,6 +55,7 @@ const examples=[
   ['digital-conscience','Digital Conscience'],['writing-style-context','Writing Style Context'],['know-thyself','Know Thyself'],['copium-detector','Copium Detector — Artificial Conscience']
 ] as const;
 const diagnostic=['context-laboratory','Context Laboratory'] as const;
+const conversationTemplates=new Set(['chat-reconstructed','multichat','intellectual-conference','useless-messenger']);
 
 export function Workspace() {
   const [records,setRecords]=useState<WorkflowRecord[]>([]);
@@ -93,6 +95,8 @@ export function Workspace() {
   const [tabMenu,setTabMenu]=useState(false);
   const [emptyDialog,setEmptyDialog]=useState<'providers'|'prompts'|'knowledge'>();
   const [providers,setProviders]=useState<Provider[]>([]);
+  const [conversationTemplate,setConversationTemplate]=useState<string>();
+  const [templateProvider,setTemplateProvider]=useState('');
   const loadProviders=useCallback(async()=>setProviders(await api<Provider[]>('/providers')),[]);
   const runGeneration=useRef(0);
 
@@ -150,15 +154,26 @@ export function Workspace() {
       setTabs(remaining);if(active===id) setActive(remaining[Math.min(index,remaining.length-1)]);
     } catch(e) {setNotice(message(e));} finally {setWorking(false);}
   }
-  async function create(example?:string) {
+  function chooseExample(example:string) {
+    if(!conversationTemplates.has(example)) {void create(example);return;}
+    setNewDialog(false);setLibrary(false);setTemplateProvider('');setConversationTemplate(example);
+    void loadProviders().catch(e=>setNotice(message(e)));
+  }
+  async function create(example?:string,providerId?:string) {
     if(working) return;
     setWorking(true);setNotice('');
     try {
       const knowledgeDemo=example && ['personal-context-laboratory','digital-conscience','writing-style-context'].includes(example);
       const graph=knowledgeDemo ? await api<Workflow>('/knowledge/examples/'+example,'POST',{}) :
         example ? await api<Workflow>('/examples/'+example) : blank(name.trim() || 'Untitled circuit');
-      const r=await api<WorkflowRecord>('/workflows','POST',{graph});
-      opened(r);setNewDialog(false);
+      let r=await api<WorkflowRecord>('/workflows','POST',{graph});
+      if(providerId) {
+        try {
+          await api('/workflows/'+r.id+'/provider-bindings/demo-model','PUT',{providerId});
+          r=await api<WorkflowRecord>('/workflows/'+r.id);
+        } catch(e) {setNotice('Circuit created. Provider binding failed: '+message(e));}
+      }
+      opened(r);setNewDialog(false);setConversationTemplate(undefined);
     } catch(e) {setNotice(message(e));} finally {setWorking(false);}
   }
   async function getCurrent(id:string) {
@@ -278,12 +293,25 @@ export function Workspace() {
             <button disabled={working || activeRun?.workflowId===r.id} onClick={()=>void remove(r.id)}>Delete</button></>}
       </div>)}</div>
       <button onClick={openNew}><Icon name="plus" size={14}/> New circuit</button>
-      <div className="example-list"><strong>Examples</strong><small>Knowledge examples create fresh fictional local resources.</small>{examples.map(([key,label])=><button key={key} disabled={working} onClick={()=>void create(key)}>{label}</button>)}</div>
+      <div className="example-list"><strong>Examples</strong><small>Knowledge examples create fresh fictional local resources.</small>{examples.map(([key,label])=><button key={key} disabled={working} onClick={()=>chooseExample(key)}>{label}</button>)}</div>
       <div className="example-list"><strong>Diagnostics</strong><button disabled={working} onClick={()=>void create(diagnostic[0])}>{diagnostic[1]}</button></div>
     </div>}
+    {conversationTemplate && <SurfaceDialog title="Open conversation template" onClose={()=>setConversationTemplate(undefined)}>
+      <p>{examples.find(([key])=>key===conversationTemplate)?.[1]}</p>
+      <label className="field-stack">Local provider
+        <select aria-label="Conversation provider" value={templateProvider} onChange={e=>setTemplateProvider(e.target.value)}>
+          <option value="">Select a configured provider</option>
+          {providers.map(p=><option key={p.id} value={p.id}>{p.alias} · {p.model}</option>)}
+        </select>
+      </label>
+      <p>The selected provider is bound to the template. Each participant remains independently configurable. Opening the circuit makes no model calls.</p>
+      <footer><button onClick={()=>setConversationTemplate(undefined)}>Cancel</button>
+        <button disabled={working} onClick={()=>void create(conversationTemplate)}>Open unbound</button>
+        <button className="primary" disabled={working || !templateProvider} onClick={()=>void create(conversationTemplate,templateProvider)}>Open circuit</button></footer>
+    </SurfaceDialog>}
     {newDialog && <div className="modal-backdrop"><section className="dialog" role="dialog" aria-label="New circuit"><h2>New circuit</h2>
       <label>Name<input value={name} onChange={e=>setName(e.target.value)} maxLength={200}/></label>
-      <div className="example-list"><strong>Examples</strong><small>Knowledge examples create fresh fictional local resources.</small>{examples.map(([key,label])=><button key={key} disabled={working} onClick={()=>void create(key)}>{label} example</button>)}</div>
+      <div className="example-list"><strong>Examples</strong><small>Knowledge examples create fresh fictional local resources.</small>{examples.map(([key,label])=><button key={key} disabled={working} onClick={()=>chooseExample(key)}>{label} example</button>)}</div>
       <div className="example-list"><strong>Diagnostics</strong><button disabled={working} onClick={()=>void create(diagnostic[0])}>{diagnostic[1]} example</button></div>
       <div className="actions"><button onClick={()=>setNewDialog(false)}>Cancel</button><button className="primary" disabled={working} onClick={()=>void create()}>Create</button></div>
     </section></div>}

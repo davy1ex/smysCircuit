@@ -662,3 +662,34 @@ See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targete
 Node 24.24.0. Graph validation passed for all four examples. Lint and typecheck passed. Production build passed with a bundle-size warning. The initial full check found an import boundary, an example exposure omission and a test expectation mismatch. These were corrected and the full check was rerun. Browser regression was started with four workers and had failures during execution. Full browser acceptance and the twelve requested screenshots remain unverified. No live inference was performed.
 
 The corrected `npm run check` passed all 122 tests with zero skips. The production build passed. Browser regression used four workers against the shared test server and reported failures; the default single-worker suite has not been verified.
+
+### C005.1 final verification
+
+**READY FOR OWNER ACCEPTANCE.** macOS, Node 24.24.0. No live inference or provider probe was performed.
+
+| Command | Actual result |
+|---|---|
+| `npm ci --offline` | PASS, 327 packages installed, zero vulnerabilities reported. npm warned about esbuild and fsevents install scripts. |
+| `npm run check` | PASS, lint, typecheck and 123 tests. Zero failed or skipped. |
+| `npm run build` | PASS, existing Vite chunk-size warning. |
+| `npm run test:e2e -- --workers=1` | PASS, 93 passed, 1 skipped, 0 failed. The skipped branding capture is opt-in. |
+| `CAPTURE_C0051=1 npm run test:e2e -- tests/e2e/programmable-conversations.spec.ts --workers=1` | PASS, 1 test, 12 captures and 26 fixture requests. |
+| `CAPTURE_C0051_KNOWLEDGE=1 node --import tsx --test tests/integration/conversation-acceptance.test.ts` | PASS, 1 test, fictional private-knowledge request evidence. |
+| `npm run test:e2e -- tests/e2e/live-wire.spec.ts tests/e2e/brand-assets.spec.ts --workers=2` | PASS, 7 tests, 0 skipped. The read-only asset test ran alongside the affected live-wire suite. |
+
+The initial four-worker run had 24 failures, 68 passes and 1 opt-in skip. The unmodified baseline passed with one worker, 92 passes and 1 skip. The server creates one temporary SQLite directory for the entire browser suite and shares one execution slot. Four failures explicitly returned `BUSY` from human-interlock and operator tests. Provider-save failures also matched a route guarded by that same slot. Concurrent tests can therefore prevent provider saves and runs from starting. Subsequent UI assertions then saw Ready instead of the expected running, waiting or terminal state.
+
+The other failures reported missing notifications, unexpected request counts or locator timeouts. The logs do not preserve a server response for every failed assertion, so individual causes for those symptoms cannot be established. Their disappearance in the serial baseline supports shared-state interference. There is no measured evidence that CPU saturation caused the timeouts. The full final serial run and the limited parallel recheck passed without changing timeouts or assertions to suppress failures.
+
+Affected baseline tests, identified by file and line
+
+- Explicit BUSY — human-interlock:60, :121 and operator:161, :241.
+- Provider-save notification — controlled-amnesia:98, execution-visualization:4 and live-wire:103, :133.
+- Run state, counts or notifications — clear-execution-data:6, context-laboratory:6, controlled-amnesia:7, execution-budget:5, graph-navigation:107, intellectual-department:47, knowledge:161, monitor:6, :46.
+- Locator timeout or generic unsuccessful response — adaptive-interaction:37, copium-detector:15, expanded-surfaces:29, follow-loop:5, interactive-workspace:35, :90, workspace:68.
+
+The first check in the restricted sandbox failed to bind loopback ports with EPERM. The same deterministic suite passed with loopback permission. This was an environment restriction.
+
+Visual review covered all [12 captures](images/c0051/) at 1280×800 and 1920×1080. The review led to compact graph frames, a wider composer, correct participant status after a selective turn, and an explicit stop-condition message. Request inspection shows the actual recorded request. The [26-request trace](images/c0051/fixture-requests.json) covers all four templates and disconnected memory. The [private-knowledge trace](images/c0051/fixture-knowledge-requests.json) uses a fictional sentinel and shows it only on the connected participant.
+
+No unresolved automated failures remain. Live LM Studio compatibility, response quality and physical trackpad behavior await owner acceptance. C005.2 remains deferred.

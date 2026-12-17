@@ -19,3 +19,11 @@ Baseline 73e3ee8, clean main. Reviewed the contracts, registry, graph validation
 Use bounded structured JSON for versioned conversation state. Registered append validates stable participant IDs and recipients and preserves immutable event order. Projection selects only addressed or authored events for one participant and emits existing messages plus the current text request. Other participants are attributed in user data, never system instructions. The graph wires state between operations and around existing feedback scopes. Explicit recipient selection is validated before inference. Independent participants receive only human-addressed events; shared participants receive explicitly addressed responses.
 
 Extend the existing renderer contract for conversation state and render it from recorded inputs and actual execution attempts. Use existing Adaptive Interaction, loop state, field extraction, LLM and Boolean components. No new capability, provider API, execution engine, parallelism or background task. State is bounded by the existing 256 KiB artifact limit and provider message limits; exceeding limits fails without truncation. Session continuation requires deliberate state transfer into a new definition/run.
+
+## C005.1 acceptance verification
+
+The conversation workspace opens from the canvas toolbar, viewer card or Operator Dock. It uses the existing run, human interaction and cancellation lifecycle. The viewer fetches the recorded graph for a run so later edits cannot change attribution or topology in historical sessions. Participant panels derive status from actual attempts and committed events. Switching views does not start execution.
+
+The template opening dialog binds the existing provider to the shared demo-model alias. Individual inference nodes remain editable. Group frames and graph positions are presentation metadata. The four portable files contain no provider credentials, runtime data or local knowledge references.
+
+The integration test captures actual requests to a loopback streaming fixture. It checks multi-turn memory, selected delivery, private knowledge isolation, shared responses, restart of a waiting interaction, cancellation and bounded completion. The browser test exercises template binding, editing, presentation switching and request inspection. These checks do not establish live model quality.
