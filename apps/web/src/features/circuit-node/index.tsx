@@ -28,7 +28,7 @@ export function defaultNodeWidth(manifest:Manifest) {
 export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
   const {node,manifest,attempt,preview,connected,pinned,earlier,executionStatus,stale} = data;
   const {zoom}=useViewport();
-  const compact=!!data.readOnly && zoom<0.7;
+  const compact=zoom<0.55;
   const {update,resize,inspect,providers,configs,bindings,selectProvider,portAction,promptLibrary,ordered,reorder,respond} = useContext(NodeControls);
   const config = configs[node.id] ?? node.config;
   const isViewer = manifest.renderer === 'markdown';
@@ -71,7 +71,8 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
       </div>}
       {data.readOnly ? <div className={'monitor-node-body '+(isModel?'monitor-model-body':'')}>
         {isModel && (status==='running' && attempt?.partial!==undefined ? <StreamingPreview text={attempt.partial}/> :
-          <small className="monitor-placeholder">{status==='running'?'Awaiting response':status==='succeeded'?'Output committed':status.replaceAll('_',' ')}</small>)}
+          outputText!==undefined ? <div className="card-result"><small>Committed</small><Markdown text={outputText.slice(0,1200)}/></div> :
+          <small className="monitor-placeholder">{status==='running'?'Awaiting response':status.replaceAll('_',' ')}</small>)}
         {status==='waiting_for_human' && <p>Waiting for human input</p>}
         {attempt?.error && <p className="status-error">{attempt.error}</p>}
         {data.canRespond && attempt?.interaction && <HumanInteraction key={attempt.interaction.id} interaction={attempt.interaction} onAction={a=>respond(attempt.interaction!,a)}/>}
@@ -132,10 +133,15 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
             <button onClick={()=>downloadText(outputText)}>Download</button>
           </div>}
         </>}
-        {!isViewer && <details className="output-disclosure">
-          <summary>Output{attempt?.partial ? ' · partial' : status==='running' ? ' · live' : ''}</summary>
-          {monitor!==undefined ? <div className="monitor-text"><pre>{monitor}</pre></div> : <div className="viewer-placeholder">No output yet</div>}
-        </details>}
+        {!isViewer && (isModel && (outputText!==undefined || attempt?.error || (status==='running' && attempt?.partial===undefined)) ?
+          <div className="card-result"><small>{outputText!==undefined?(stale || earlier?'Historical · committed':'Committed result'):status==='running'?'Awaiting response':'Failed'}</small>
+            {outputText!==undefined && <div className="viewer-scroll"><Markdown text={outputText}/></div>}
+            {attempt?.error && <p className="status-error">{attempt.error}</p>}
+            {attempt?.partial && status==='failed' && <div className="monitor-text"><pre>{attempt.partial}</pre></div>}
+          </div> : !isModel && monitor!==undefined && <details className="output-disclosure">
+          <summary>Output{attempt?.partial ? ' · partial' : ''}</summary>
+          <div className="monitor-text"><pre>{monitor}</pre></div>
+        </details>)}
       </div>}
       {!data.readOnly && attempt && <details className="status-disclosure nodrag nowheel">
         <summary><span className="status-label">{status}</span></summary>
