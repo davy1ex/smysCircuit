@@ -829,6 +829,10 @@
       ]
     }
   ],
+  "budget": {
+    "maxModelCalls": 20,
+    "activeSeconds": 3600
+  },
   "viewport": {
     "x": 0,
     "y": 0,

@@ -18,8 +18,10 @@ test('active-time exhaustion opens the workflow budget editor',async({page,reque
     await page.getByRole('button',{name:'Run',exact:true}).click();
     const alert=page.getByRole('alert').filter({hasText:'Workflow active-time budget reached'});
     await expect(alert).toBeVisible();
-    await alert.getByRole('button',{name:'Edit execution budget'}).click();
+    await page.getByRole('combobox',{name:'Canvas presentation'}).selectOption('monitor');
+    await alert.getByRole('button',{name:'Open Graph and edit budget'}).click();
     const dialog=page.getByRole('dialog',{name:'Execution budgets'});
+    await expect(page.getByRole('combobox',{name:'Canvas presentation'})).toHaveValue('graph');
     await expect(dialog.getByLabel('Active seconds')).toHaveValue('1');
     await dialog.getByLabel('Active seconds').fill('1800');
     await dialog.getByRole('button',{name:'Save budget'}).click();

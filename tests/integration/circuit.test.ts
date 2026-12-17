@@ -870,6 +870,7 @@ test('Genesis Machine executes independent branches, preserves criticism and rou
     const p=(await s.req<Provider>('/providers','POST',{alias:'genesis-fixture',endpoint:f.endpoint,model:'fixture',stream:true})).data;
     const graph=(await s.req<WorkflowRecord['definition']>('/examples/genesis-machine')).data;
     assert.equal(graph.nodes.length,20);assert.equal(graph.groups?.length,5);
+    assert.deepEqual(graph.budget,{maxModelCalls:20,activeSeconds:3600});
     const created=await s.req<WorkflowRecord>('/workflows','POST',{graph:JSON.parse(JSON.stringify(graph))});
     assert.equal(created.status,201);assert.deepEqual(created.data.definition,graph);
     assert.deepEqual((await s.req('/workflows/'+created.data.id+'/runs')).data,[]);

@@ -151,3 +151,7 @@ Give the six-call example an explicit 1,800-second workflow budget and link acti
 ## Late Friend amnesia demonstration
 
 Add a portable Russian-language example with opposing opinion contexts and a facts-only branch. All three inference nodes share a model and instructions.
+
+## Genesis Machine active-time correction
+
+Set an explicit one-hour workflow budget in the Genesis example and provide a direct route from Monitor Mode to the budget editor after exhaustion.

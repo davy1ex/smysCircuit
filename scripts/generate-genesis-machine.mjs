@@ -76,5 +76,6 @@ const groups=[
 ];
 writeFileSync('examples/workflows/10-genesis-machine.json',JSON.stringify({
   formatVersion:1,name:'Genesis Machine — The Future of Intelligence',nodes,edges,groups,
+  budget:{maxModelCalls:20,activeSeconds:3600},
   viewport:{x:0,y:0,zoom:1},bindings:[{alias:'demo-model',kind:'provider',label:'Shared local model'}]
 },null,2)+'\n');

@@ -173,6 +173,8 @@ The screenshots and request bodies come from a deterministic loopback fixture. T
 
 The 20 components form five stages. Three independent generators feed three independent reviewers, followed by refinement and synthesis. Eight sequential model calls are planned. Select Shared model in the editor, then run and inspect the committed report in the dock. The fixture screenshots verify lifecycle only. Live quality and duration require owner-authorized local review. See [Monitor Guide](MONITOR_GUIDE.md).
 
+Genesis Machine specifies a 3,600-second workflow active-time budget. Older saved copies may still inherit the 300-second default. Check **Workflow actions → Execution budgets** before running. After exhaustion in Monitor Mode, **Open Graph and edit budget** opens the same editor directly.
+
 ## C003.8 acceptance
 
 Use the existing Hello Intelligence, ChatGPT Disassembled, Controlled Amnesia, Intellectual Department, Human Interlock, Brain Gym and Genesis Machine examples for the [interactive acceptance walkthrough](INTERACTIVE_WORKSPACE.md). No additional workflow is required.
