@@ -69,3 +69,7 @@ The shared read-only canvas presentation and portable eight-call Genesis example
 ## C003.8 checkpoint
 
 Interactive component presentation, Node Focus, result comparison, semantic zoom and monitor refinements are ready for owner review after verification. C004.1 remains separately authorized.
+
+## C003.9 checkpoint
+
+Typed inference controls and Temperature Bench await owner acceptance. C003.10 conditional execution and bounded feedback loops require separate approval. C004 remains outside this checkpoint.

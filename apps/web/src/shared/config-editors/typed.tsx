@@ -27,13 +27,21 @@ export function TypedField({node,field,value,change}:{node:CircuitNode;field:Fie
     setError('');change(next);
   }
   return <label className="field-stack typed-number"><span>{field.label}</span>
-    <input type="number" aria-label={node.label+' '+field.label} step={field.step ?? 'any'} value={draft} onChange={e=>edit(e.target.value)}/>
+    <input type="number" aria-label={node.label+' '+field.label} step={node.type==='core.number' && field.key==='value' && typeof node.config.step==='number' ? node.config.step : field.step ?? 'any'} value={draft} onChange={e=>edit(e.target.value)}/>
     {error && <small role="alert">{error}</small>}
   </label>;
 }
 export function NumberSlider({node,change}:{node:CircuitNode;change:(v:unknown)=>void}) {
   const c=numberConfig.safeParse(node.config);
   if(!c.success || !c.data.slider || c.data.min===undefined || c.data.max===undefined) return null;
-  return <input className="number-slider" aria-label={node.label+' slider'} type="range" min={c.data.min} max={c.data.max}
-    step={c.data.step ?? 'any'} value={c.data.value} onChange={e=>change(Number(e.target.value))}/>;
+  const {min,max,step,value}=c.data;
+  const clamp=(n:number)=>Math.max(min!,Math.min(max!,n));
+  const snap=(n:number)=>step===undefined ? clamp(n) : clamp(Number((min!+Math.round((n-min!)/step)*step).toPrecision(14)));
+  // A continuous range preserves an explicitly typed value between steps.
+  return <input className="number-slider" aria-label={node.label+' slider'} type="range" min={min} max={max}
+    step="any" value={value} onChange={e=>change(snap(Number(e.target.value)))}
+    onKeyDown={e=>{
+      if(step===undefined || !['ArrowLeft','ArrowDown','ArrowRight','ArrowUp'].includes(e.key)) return;
+      e.preventDefault();change(clamp(Number((value+(['ArrowRight','ArrowUp'].includes(e.key)?step:-step)).toPrecision(14))));
+    }}/>;
 }

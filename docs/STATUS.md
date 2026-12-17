@@ -417,3 +417,22 @@ Cards now use separate header, port, primary, expansion, secondary and status re
 The first full browser run exposed a crash when a deleted run still had an open event stream. A narrow stream-close guard and integration test cover that race. No execution semantics or data protocol changed.
 
 The browser layout matrix covers four workflows at six zoom levels, constrained and wide/tall sizes, long content, dock and monitor presentation, and streaming, historical, failed and waiting states. [Manual review](ACCEPTANCE.md#c0038-layout-correction) links the visually inspected captures. Physical trackpad behavior and owner acceptance remain pending. No live inference was performed.
+
+## C003.9 — owner review pending
+
+Typed primitives, provider-aware generation configuration, programmable parameter inputs and Temperature Bench are implemented. The [inference reference](INFERENCE_CONFIGURATION.md) describes the supported fields, precedence, provider limitations and manual LM Studio procedure.
+
+Verification on macOS with Node 24.24.0
+
+| Gate | Actual result |
+|---|---|
+| `npm ci --offline` | PASS, zero reported vulnerabilities. npm warned about esbuild and fsevents install scripts. |
+| `npm run lint` | PASS |
+| `npm run typecheck` | PASS |
+| `npm test` | PASS, 67 unit, integration and architecture tests. |
+| `npm run build` | PASS, Vite reports a main chunk-size warning. |
+| `npm run test:e2e -- --retries=1` | PASS, 70 production browser tests in 3.1 minutes. No retries were needed. |
+
+The initial full browser run exposed a provider dialog selector collision. The dialog class was corrected. A later slider refinement preserves manually entered values between steps and supports keyboard stepping. A targeted capture run passed the bench and layout tests but encountered a Chromium context startup timeout. An intervening full run hit the same startup timeout and was stopped. The final full run passed all 70 tests without retries.
+
+[Request evidence](images/c0039-request-evidence.json) contains actual loopback fixture request bodies. The [bench](images/c0039-bench.png), [Number](images/c0039-number.png), [Sampling Settings](images/c0039-sampling.png), [inference configuration](images/c0039-inference.png) and [comparison](images/c0039-comparison.png) captures were visually inspected. The fixture returns identical text across branches and provides no evidence of model behavior. Live inference, physical trackpad testing and owner acceptance remain pending.

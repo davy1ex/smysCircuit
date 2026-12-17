@@ -74,3 +74,7 @@ Visual frames support explicit membership, movement, resizing, fit, clipboard re
 | Result comparison | Explicit run and component selectors | result-history.test.ts, interactive-workspace.spec.ts | Text outputs |
 | Semantic zoom | Hysteresis with stable graph geometry | semantic-zoom.test.ts | Physical trackpad review pending |
 | Monitor | Actual previews and separated telemetry | genesis-monitor.spec.ts | Sequential runs |
+
+## C003.9
+
+Typed primitives, provider-aware settings, optional parameter ports and Temperature Bench are implemented. Provider compatibility is configured manually. Fixture requests verify transmitted fields. Live model behavior remains unverified. See [Inference configuration](INFERENCE_CONFIGURATION.md).

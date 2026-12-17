@@ -13,14 +13,14 @@ export type GenerationResolution={
   requested:Generation; effective:Generation; sources:Record<string,string>;
   apiFields:Record<string,unknown>; warnings:string[];
 };
-type Parameter={field:string; min?:number; max?:number; integer?:boolean; note?:string};
+type Parameter={field:string; kind:'number'|'integer'|'strings'|'enum'|'boolean'; min?:number; max?:number; values?:string[]; note?:string};
 const common:Record<GenerationKey,Parameter>={
-  temperature:{field:'temperature',min:0,max:2},top_p:{field:'top_p',min:0,max:1},
-  top_k:{field:'top_k',min:1,integer:true},min_p:{field:'min_p',min:0,max:1},
-  seed:{field:'seed',min:0,integer:true},frequency_penalty:{field:'frequency_penalty',min:-2,max:2},
-  presence_penalty:{field:'presence_penalty',min:-2,max:2},repetition_penalty:{field:'repetition_penalty',min:0},
-  include_stop_str_in_output:{field:'include_stop_str_in_output'},
-  maxOutputTokens:{field:'max_tokens',min:1,integer:true},stop:{field:'stop'},reasoning_effort:{field:'reasoning_effort'}
+  temperature:{field:'temperature',kind:'number',min:0,max:2},top_p:{field:'top_p',kind:'number',min:0,max:1},
+  top_k:{field:'top_k',kind:'integer',min:1,max:2147483647},min_p:{field:'min_p',kind:'number',min:0,max:1},
+  seed:{field:'seed',kind:'integer',min:0,max:2147483647},frequency_penalty:{field:'frequency_penalty',kind:'number',min:-2,max:2},
+  presence_penalty:{field:'presence_penalty',kind:'number',min:-2,max:2},repetition_penalty:{field:'repetition_penalty',kind:'number',min:0,max:10},
+  include_stop_str_in_output:{field:'include_stop_str_in_output',kind:'boolean'},
+  maxOutputTokens:{field:'max_tokens',kind:'integer',min:1,max:131072},stop:{field:'stop',kind:'strings'},reasoning_effort:{field:'reasoning_effort',kind:'enum',values:['low','medium','high']}
 };
 export function providerCapabilities(dialect:Dialect,reasoningModel=false) {
   const keys:GenerationKey[]=['temperature','top_p','seed','frequency_penalty','presence_penalty','maxOutputTokens','stop'];
@@ -59,6 +59,8 @@ export function resolveGeneration(input:{
   }
   apply(input.legacyMax===undefined?undefined:{options:{maxOutputTokens:input.legacyMax}},'profile output limit');
   apply(input.profile,'provider profile');apply(input.local,'local');apply(input.connected,'connected');
+  if(input.legacyMax!==undefined && effective.options?.maxOutputTokens!==undefined &&
+    effective.options.maxOutputTokens>input.legacyMax) throw new Error('Maximum output tokens exceeds the provider profile limit of '+input.legacyMax);
   const apiFields:Record<string,unknown>={};
   for(const [key,value] of Object.entries({...effective.sampling,...effective.options})) {
     const cap=caps.fields[key as GenerationKey]!;

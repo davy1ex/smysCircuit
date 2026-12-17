@@ -42,3 +42,7 @@ The Context Laboratory request includes the following resolved document within a
 ## C003 TEXT interaction
 
 Human Interlock uses existing TEXT ports. Its output preserves the exact approved or submitted text and inherits input sensitivity. Brain Gym converts the original exercise to an explicit context document and sends the human answer as the evaluator request. No TASK schema or hidden conversation is required.
+
+## C003.9 typed values
+
+The registry adds `core.number@1.0.0`, `core.boolean@1.0.0`, `core.sampling-config@1.0.0` and `core.inference-options@1.0.0`. Numbers must be finite and Booleans remain explicit. Structured values use strict schemas and JSON serialization. Compatibility remains exact. See [Inference configuration](INFERENCE_CONFIGURATION.md) for field ranges and composition.

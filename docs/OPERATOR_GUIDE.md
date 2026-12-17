@@ -95,3 +95,7 @@ Human requests can be reviewed and answered in Node Focus. Closing it leaves the
 ## Result navigation and comparison
 
 Open Node Focus from a component header or the Node tab. Previous and Next browse recorded results for that component. Follow latest is optional. Compare results opens two independent selectors covering the workflow's recorded components and runs. The comparison displays stored text and offers recorded inputs and configuration disclosures. Selecting a result never runs a model. Private values require an explicit reveal.
+
+## Generation controls
+
+Open Node Focus on a settings component to expose numeric or Boolean inputs. Connect a source on the canvas. Local values remain editable as fallbacks. Operator Dock input controls for these fields can be exposed explicitly. See [Inference configuration](INFERENCE_CONFIGURATION.md).

@@ -800,3 +800,44 @@ test('Genesis Machine executes independent branches, preserves criticism and rou
     assert.deepEqual((await s.req<WorkflowRecord['definition']>('/examples/genesis-machine')).data,graph);
   } finally {await s.close();await f.close();}
 });
+
+test('Temperature Bench sends three distinct configurations and preserves historical evidence',async()=>{
+  const f=await fixture('json');const s=await setup();
+  try {
+    const p=(await s.req<Provider>('/providers','POST',{alias:'bench',endpoint:f.endpoint,model:'fixture',stream:false})).data;
+    const template=(await s.req<import('@circuits/contracts').Workflow>('/examples/temperature-bench')).data;
+    let w=(await s.req<WorkflowRecord>('/workflows','POST',{graph:template})).data;
+    assert.equal((await s.req('/workflows/'+w.id+'/provider-bindings/demo-model','PUT',{providerId:p.id})).status,200);
+    w=(await s.req<WorkflowRecord>('/workflows/'+w.id)).data;
+    const first=await s.wait((await start(s,w)).id);
+    assert.equal(first.status,'succeeded');assert.equal(first.calls,3);
+    const branches=['llm-1','llm-2','llm-3'].map(id=>first.attempts.find(a=>a.nodeId===id)!);
+    assert.deepEqual(branches.map(a=>a.request?.temperature),[0.1,0.5,1]);
+    for(const a of branches) {
+      assert.deepEqual(a.request?.messages,branches[0]!.request?.messages);
+      assert.ok(f.requests.some(r=>JSON.stringify(r.body)===JSON.stringify(a.request)));
+      assert.equal(a.generation?.sources.temperature,'connected');
+    }
+    const edited=structuredClone(w.definition);
+    edited.nodes.find(n=>n.id==='number-1')!.config.value=0.3;
+    edited.nodes.find(n=>n.id==='sampling-2')!.config.settings={temperature:0.7};
+    edited.edges.find(e=>e.target==='sampling-2')!.enabled=false;
+    w=(await s.req<WorkflowRecord>('/workflows/'+w.id,'PUT',{revision:w.revision,graph:edited})).data;
+    const second=await s.wait((await start(s,w)).id);
+    assert.equal(second.status,'succeeded');
+    assert.equal(second.attempts.find(a=>a.nodeId==='llm-1')?.request?.temperature,0.3);
+    assert.equal(second.attempts.find(a=>a.nodeId==='llm-2')?.request?.temperature,0.7);
+    const historical=(await s.req<Run>('/runs/'+first.id)).data;
+    assert.deepEqual(historical.attempts.find(a=>a.nodeId==='llm-1')?.generation,branches[0]!.generation);
+    assert.equal(historical.attempts.find(a=>a.nodeId==='llm-1')?.request?.temperature,0.1);
+    assert.equal(f.requests.length,6);
+    const imported=(await s.req<WorkflowRecord>('/workflows','POST',{graph:w.definition})).data;
+    assert.deepEqual(imported.definition,w.definition);
+    assert.deepEqual((await s.req('/workflows/'+imported.id+'/provider-bindings')).data,{});
+    if(process.env.CAPTURE_C0039) writeFileSync('docs/images/c0039-request-evidence.json',JSON.stringify({
+      evidence:'Actual loopback fixture request bodies. Identical fixture responses do not measure model behavior.',
+      branches:branches.map(a=>({nodeId:a.nodeId,request:a.request,generation:a.generation})),
+      secondRun:second.attempts.filter(a=>a.request).map(a=>({nodeId:a.nodeId,request:a.request,generation:a.generation}))
+    },null,2)+'\n');
+  } finally {await s.close();await f.close();}
+});

@@ -126,3 +126,7 @@ Use explicit Group Frame membership and short stage titles. Arrange dependencies
 ## Focus and comparison
 
 Use portable node labels for meaningful titles. Focus edits the same revisioned configuration as the canvas. Result comparison reads actual run artifacts and never changes the graph. See [Interactive workspace](INTERACTIVE_WORKSPACE.md).
+
+## Programmable settings
+
+Connect Number to an exposed Sampling Settings field, then connect its sampling output to LLM Inference. Use Node Focus to expose or restore fields. Disabled wires use local values on the next run. See [Temperature Bench](../examples/workflows/11-temperature-bench.json) and [Inference configuration](INFERENCE_CONFIGURATION.md).

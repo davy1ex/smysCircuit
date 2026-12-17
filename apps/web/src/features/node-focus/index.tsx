@@ -78,13 +78,13 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
         {!!manifest.parameterPorts?.length && <details className="parameter-exposure">
           <summary>Expose parameter inputs</summary>
           <small>Enable a port to wire a typed source. Removing a port removes its wires.</small>
-          {manifest.parameterPorts.map(p=>{
+          <div className="parameter-port-list">{manifest.parameterPorts.map(p=>{
             const enabled=node.exposedInputs?.includes(p.id) ?? false;
             const edge=connected(p.id);
             return <label className="field-row" key={p.id}><input type="checkbox" checked={enabled} disabled={readOnly}
               onChange={e=>exposeParameters(node.id,e.target.checked?[...(node.exposedInputs ?? []),p.id]:(node.exposedInputs ?? []).filter(id=>id!==p.id))}/>
               <span>{p.key} · {p.type.includes('boolean')?'Boolean':'Number'} {edge?'· connected':enabled?'· exposed':'· local'}</span></label>;
-          })}
+          })}</div>
         </details>}
         {node.exposedInputs?.map(id=>{
           const edge=connected(id);
@@ -95,7 +95,11 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
           if(edge && f.kind!=='sampling' && f.kind!=='inference') return <p className="connected-source" key={f.key}>{f.label} · connected to {graph.nodes.find(n=>n.id===edge.source)?.label ?? edge.source}</p>;
           if(f.kind==='text' && f.multiline && !readOnly) return <label className="focus-text-field" key={f.key}>{f.label}
             <textarea aria-label={node.label+' '+f.label} value={String(node.config[f.key] ?? '')} maxLength={f.maxLength} onChange={e=>update(node.id,{[f.key]:e.target.value})}/></label>;
-          return <ConfigField key={f.key} node={node} field={f} providers={providers} bindings={bindings} update={update} selectProvider={selectProvider} readOnly={readOnly}/>;
+          return <ConfigField key={f.key} node={node} field={f}
+            connected={edge ? graph.nodes.find(n=>n.id===edge.source)?.label ?? edge.source : undefined}
+            parameterConnections={Object.fromEntries((manifest.parameterPorts ?? []).filter(p=>p.field===f.key && connected(p.id)).map(p=>{
+              const e=connected(p.id)!;return [p.key,graph.nodes.find(n=>n.id===e.source)?.label ?? e.source];
+            }))} providers={providers} bindings={bindings} update={update} selectProvider={selectProvider} readOnly={readOnly}/>;
         })}
         {viewed && attempt && <details key={viewed.id} onToggle={e=>{if(e.currentTarget.open && snapshot?.runId!==viewed.id) void loadSnapshot();}}>
           <summary>Configuration recorded for this run</summary>{error && <p role="alert">{error}</p>}

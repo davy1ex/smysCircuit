@@ -51,3 +51,7 @@ Use the Genesis Machine example in Monitor Mode for the opening. Capture the ful
 ## C003.8 recording
 
 Use Node Focus for substantial reading and editing, then return to the canvas for wiring and Monitor Mode for observation. The [interactive workspace guide](INTERACTIVE_WORKSPACE.md) includes fixture evidence and manual review.
+
+## Temperature Bench
+
+Show the shared inputs, change a typed temperature source and inspect the recorded request. Compare outputs after separately authorized runs. Repeated controlled trials are needed for empirical conclusions.

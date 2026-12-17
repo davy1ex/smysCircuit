@@ -24,3 +24,7 @@ C003 adds Interaction with a request ID, workflow/run/node identity, mode, origi
 ## Group Frame
 
 A Group Frame has an ID, title, optional description, position, size, palette color, fill opacity and explicit member node IDs. A node belongs to at most one frame. Frame IDs are distinct from node IDs. Frames have no execution identity or artifacts. Run records retain the frame metadata captured at start.
+
+## Generation evidence
+
+An attempt may retain a generation resolution with requested and effective values, field sources, API fields and warnings. Provider metadata and actual request bodies are captured independently. Historical attempts without generation evidence remain readable.

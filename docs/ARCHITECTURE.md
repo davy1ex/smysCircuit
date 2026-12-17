@@ -126,3 +126,7 @@ The workbench renders the existing React Flow graph in read-only mode. The execu
 ## C003.8 presentation
 
 Node Focus and comparison are frontend views over the mounted editor, existing attempts and immutable snapshots. The configuration disclosure reads the stored run snapshot through the local API. Semantic zoom affects presentation only. The scheduler and data protocol remain unchanged. See [Interactive workspace](INTERACTIVE_WORKSPACE.md).
+
+## C003.9 generation configuration
+
+The shared type registry and component registry remain authoritative. Optional parameter ports are resolved from manifest declarations and node exposure. The provider adapter maps validated generation fields to the selected API dialect. The engine records resolution with the attempt. See [Inference configuration](INFERENCE_CONFIGURATION.md).

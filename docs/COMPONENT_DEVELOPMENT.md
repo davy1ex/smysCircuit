@@ -121,3 +121,7 @@ The React Flow wrapper owns the rectangle. The card fills it and never grows wit
 The header reserves 32 pixels and the status footer 22 pixels. Normal port rows use 18 pixels. Cards at most 220 pixels tall use 12-pixel rows and hide secondary controls, which remain available in Focus. Text and Markdown scroll within the primary region. Secondary controls have their own bounded scroll area. Titles wrap to two lines and retain the full title in the tooltip and Focus. Semantic zoom changes displayed detail while preserving the node rectangle and handle positions. See [UX](UX.md#canvas-component-layout) for operator behavior.
 
 Community components must use the same shell and declared manifest fields and ports. Do not position content over other regions or add a competing expansion surface. Verify minimum, wide and tall sizes, long content, state changes and the supported zoom levels with the browser geometry tests. A specialized renderer requires review of this contract and equivalent visual evidence.
+
+## Typed configuration components
+
+Declare parameterPorts only for eligible fields and use registered value types. Resolve committed inputs in the handler, then validate the merged configuration with the shared schema. Test missing and disabled connections, invalid integers and zero or false. Register explicit operator controls when useful. See [Inference configuration](INFERENCE_CONFIGURATION.md).

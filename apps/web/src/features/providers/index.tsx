@@ -85,7 +85,7 @@ export function ProvidersDialog({ providers, onClose, onChange }: { providers:Pr
         <label>Bearer key {selected?.hasKey && <small>Stored securely</small>}<input type="password" autoComplete="new-password" value={key} onChange={e=>{setKey(e.target.value); setRemoveKey(false);}} placeholder="Optional, write-only" /></label>
         {selected?.hasKey && <label className="check"><input type="checkbox" checked={removeKey} onChange={e=>{setRemoveKey(e.target.checked);setKey('');}} /> Remove stored key</label>}
         <label className="check"><input type="checkbox" checked={stream} onChange={e=>setStream(e.target.checked)} /> Stream responses</label>
-        <details className="runtime-limits"><summary>Generation compatibility</summary>
+        <details className="generation-compatibility"><summary>Generation compatibility</summary>
           <label>API dialect<select value={dialect} onChange={e=>setDialect(e.target.value as Dialect)}>
             <option value="generic">Generic compatible · assumed</option><option value="openai">OpenAI</option>
             <option value="lm-studio">LM Studio</option><option value="vllm">vLLM</option>
@@ -103,7 +103,7 @@ export function ProvidersDialog({ providers, onClose, onChange }: { providers:Pr
           <label>Request deadline (seconds)<input type="number" required min="1" max="3600" step="1" value={deadline} onChange={e=>setDeadline(e.target.value)}/></label>
           <label>Stream inactivity (seconds)<input type="number" required min="1" max="3600" step="1" value={inactivity} onChange={e=>setInactivity(e.target.value)}/></label>
           <label>Maximum output tokens<input type="number" min="1" max="131072" step="1" placeholder="Provider default" value={tokens} onChange={e=>setTokens(e.target.value)}/></label>
-          <small>Local models can start at 300 seconds per request and 120 seconds of inactivity.</small>
+          <small>The output limit is a ceiling for generation settings. Local models can start at 300 seconds per request and 120 seconds of inactivity.</small>
         </details>
         <div className="actions"><button className="primary" disabled={busy || (needsTrust && !trust)}>Save profile</button>{selected && <button type="button" disabled={busy || !selected.trusted} onClick={()=>setConfirmProbe(true)}>Test connection</button>}</div>
         {confirmProbe && selected && <div className="consent"><strong>Authorize one request?</strong><p>{selected.endpoint} · {selected.model}</p><p>Input: “Reply with OK.” Non-sensitive. Maximum 1 call.</p><div className="actions"><button type="button" onClick={()=>setConfirmProbe(false)}>Cancel</button><button type="button" className="primary" disabled={busy} onClick={()=>void probe()}>Authorize test</button></div></div>}

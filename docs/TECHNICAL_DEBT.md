@@ -49,3 +49,7 @@ These findings describe the current implementation. No runtime changes were made
 ## C003.6 limits
 
 Frames are flat and can overlap. Resizing can leave members outside the frame until Fit to Contents. Very low zoom can truncate titles. Historical runs without frame metadata have no frame summaries. Collapsing, nesting, reusable subgraphs and subworkflow contracts require a future design. Physical trackpad and live provider acceptance remain pending.
+
+## C003.9 limits
+
+Provider capabilities are manually selected assumptions and may vary by model or server version. Only declared numeric and Boolean settings can become ports. No automatic capability discovery, parameter sweep, structured output or conditional execution is implemented. Physical trackpad and live LM Studio review remain pending.
