@@ -58,9 +58,10 @@ async function setup() {
     providers.save({alias,endpoint,model:'fixture',stream:true,runtimeLimits:{requestDeadlineSeconds,streamInactivitySeconds,...(maxOutputTokens?{maxOutputTokens}:{})}});
   function infer(p:ReturnType<typeof save>,signal=new AbortController().signal) {
     const deltas:string[]=[];
-    const result=providers.infer(p,'','question',signal,s=>deltas.push(s),()=>{},()=>{})
+    const sent:import('@circuits/contracts').RequestRuntimeEvidence[]=[];
+    const result=providers.infer(p,'','question',signal,s=>deltas.push(s),()=>{},(_payload,runtime)=>sent.push(runtime))
       .then(value=>({value,error:undefined}),error=>({value:undefined,error:error as SafeError}));
-    return {result,deltas};
+    return {result,deltas,sent};
   }
   return {clock,providers,store,save,infer,calls,async close(){
     server.closeAllConnections();
@@ -91,6 +92,57 @@ test('stream can complete beyond 60 seconds with real content and reasoning prog
       runtimeLimits:p.runtimeLimits,request:call.body,result:result.value,deltas:run.deltas,
       timersRemaining:s.clock.timers.size
     },null,2)+'\n');
+  } finally {await s.close();}
+});
+
+test('large incremental reasoning streams remain bounded without counting framing as visible output',async()=>{
+  const s=await setup();
+  try {
+    const run=s.infer(s.save('large',600,180));
+    await until(()=>s.calls.length===1);
+    const call=s.calls[0]!;
+    const reasoning=frame({choices:[{delta:{reasoning_content:'r'.repeat(2048)}}]});
+    call.res.write(reasoning.repeat(800));
+    call.res.write(delta('Answer'));call.res.end(finish());
+    assert.equal((await run.result).value,'Answer');
+    assert.deepEqual(run.deltas,['Answer']);
+    assert.deepEqual(run.sent[0],{requestDeadlineMs:600000,streamInactivityMs:180000,
+      maxResponseBytes:16*1024*1024,maxFrameBytes:1024*1024,maxOutputBytes:256*1024});
+    assert.equal(s.clock.timers.size,0);
+  } finally {await s.close();}
+});
+
+test('oversized streams and frames stop with explicit transport diagnostics',async()=>{
+  const s=await setup();
+  try {
+    const first=s.infer(s.save('frame',600,180));
+    await until(()=>s.calls.length===1);
+    s.calls[0]!.res.write(':'.repeat(1024*1024+2));
+    const a=await first.result;
+    assert.equal(a.error?.code,'STREAM_LIMIT');assert.equal(a.error?.diagnostic?.limitBytes,1024*1024);
+    const second=s.infer(s.save('total',600,180));
+    await until(()=>s.calls.length===2);
+    s.calls[1]!.res.write((': '+'x'.repeat(1020)+'\n\n').repeat(17000));
+    const b=await second.result;
+    assert.equal(b.error?.code,'STREAM_LIMIT');assert.equal(b.error?.diagnostic?.limitBytes,16*1024*1024);
+    assert.equal(s.clock.timers.size,0);
+  } finally {await s.close();}
+});
+
+test('saved profile changes apply to later calls and stale snapshots are rejected',async()=>{
+  const s=await setup();
+  try {
+    const old=s.save('updated',60,60);
+    const updated=s.providers.save({alias:old.alias,endpoint:old.endpoint,model:old.model,stream:true,
+      runtimeLimits:{requestDeadlineSeconds:600,streamInactivitySeconds:180}},old.id);
+    const stale=s.infer(old);
+    assert.equal((await stale.result).error?.code,'STALE');
+    const next=s.infer(updated);
+    await until(()=>s.calls.length===1);
+    assert.equal(next.sent[0]?.requestDeadlineMs,600000);
+    s.clock.advance(90000);
+    s.calls[0]!.res.end(delta('Done')+finish());
+    assert.equal((await next.result).value,'Done');
   } finally {await s.close();}
 });
 
@@ -147,6 +199,22 @@ test('operator cancellation aborts the socket and clears both timers',async()=>{
     const alreadyStopped=s.infer(s.save('stopped',300,120),controller.signal);
     assert.equal((await alreadyStopped.result).error?.code,'CANCELLED');
     assert.equal(s.calls.length,1);assert.equal(s.clock.timers.size,0);
+  } finally {await s.close();}
+});
+
+test('active workflow budget is distinguished from operator cancellation',async()=>{
+  const s=await setup();
+  try {
+    const controller=new AbortController();
+    const run=s.infer(s.save('budget',600,180),controller.signal);
+    await until(()=>s.calls.length===1);
+    s.calls[0]!.res.write(delta('Partial'));await until(()=>run.deltas.length===1);
+    controller.abort(new SafeError('LIMIT','Active execution duration exhausted'));
+    const {error}=await run.result;
+    assert.equal(error?.code,'ACTIVE_BUDGET');
+    assert.equal(error?.diagnostic?.requestRuntime?.requestDeadlineMs,600000);
+    await until(()=>s.calls[0]!.closed);
+    assert.equal(s.clock.timers.size,0);
   } finally {await s.close();}
 });
 

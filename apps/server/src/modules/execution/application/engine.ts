@@ -520,10 +520,10 @@ export class Engine {
                 }
               },
               u => { if (attempt.status!=='running' || run.status!=='running') return; attempt.usage = u; this.repo.event(run.id,'usage.reported',n.id,{ usage:u }); },
-              payload => {
+              (payload,runtime) => {
                 if (signal.aborted) throw new SafeError('CANCELLED','Cancelled');
-                run.calls++; attempt.request = payload; attempt.provider=profile; this.repo.save(run);
-                this.repo.event(run.id,'request.sent',n.id,{ payload, runtimeLimits:profile.runtimeLimits });
+                run.calls++; attempt.request = payload; attempt.provider=profile; attempt.requestRuntime=runtime; this.repo.save(run);
+                this.repo.event(run.id,'request.sent',n.id,{ payload, runtimeLimits:profile.runtimeLimits,requestRuntime:runtime });
               }, {context:req.context,memory:req.memory,generation:attempt.generation,structured:req.structured});
             if(req.structured) { attempt.rawResponse=response; this.repo.save(run); }
             return response;

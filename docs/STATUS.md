@@ -540,3 +540,16 @@ The full browser run preceded the final replacement-branch refinement. Focused b
 The final full browser run used the production build and captured the graph evidence. It covers the existing adaptive interaction, conditional execution and persistence regressions alongside navigation, follow, focus, monitor and save recovery. A previous full run encountered a delayed-save test race and a workspace-loading timeout. The race was corrected and the affected tests passed in isolation and in the final full run. Earlier frame-settings overlay failures were corrected and the group regression passed. A focused minimap click test exposed missing recentering, which was corrected and passed in the final full run. Reduced-motion follow was also exercised in the browser.
 
 [Graph navigation](GRAPH_NAVIGATION.md) records the diagnosis, measured navigation timings, screenshot inventory and future subgraph direction. [Acceptance](ACCEPTANCE.md#c003102-graph-readability) covers manual review. The original owner save error remains unconfirmed. Physical trackpad behavior and live provider quality await owner verification.
+
+## Provider runtime limit correction
+
+**AUTOMATED VERIFICATION PASSED / LIVE REVIEW PENDING.** Node 24.24.0 on macOS. No live inference or probe was performed.
+
+| Command | Actual result |
+|---|---|
+| `npm run check` | PASS, lint, typecheck and 102 automated tests. |
+| `npm run build` | PASS, existing Vite chunk-size warning. |
+| `npm run test:e2e -- tests/e2e/provider-limits.spec.ts` | PASS, 3 browser tests. |
+| Focused production browser rerun on port 4497 | PASS, 3 tests. The default port was occupied by another checkout. |
+
+The initial reload test timed out because it clicked Run before the selected workflow loaded. Waiting for the selected workflow fixed the test. [Runtime diagnosis](RUNTIME_LIMIT_DIAGNOSIS.md) records the observed causes, remaining limits and review steps.

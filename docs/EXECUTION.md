@@ -56,7 +56,7 @@ stateDiagram-v2
   running --> interrupted: restart
 ```
 
-A failure stops the sequence. Remaining queued attempts become skipped. Previously committed artifacts remain. Cancellation aborts the active request and prevents later scheduling. A timed-out run fails. Restart marks unfinished runs interrupted without replay. Each provider call has its own hard request deadline and, for streaming, an inactivity timer. The deadline includes waiting for DNS and the response. Generation progress resets only inactivity. No provider timer is active during Human Interlock waiting. The run signal carries operator cancellation. Request and output values are limited to 256 KiB, provider response bytes to 1 MiB, and the run-size check to 10 MiB before each commit. Maximum planned calls is 20. These are implementation bounds, not monetary limits.
+A failure stops the sequence. Remaining queued attempts become skipped. Previously committed artifacts remain. Cancellation aborts the active request and prevents later scheduling. A timed-out run fails. Restart marks unfinished runs interrupted without replay. Each provider call has its own hard request deadline and, for streaming, an inactivity timer. The deadline includes waiting for DNS and the response. Generation progress resets only inactivity. No provider timer is active during Human Interlock waiting. The run signal carries operator cancellation. Request and output values are limited to 256 KiB, nonstream responses to 1 MiB, streaming responses to 16 MiB and individual SSE frames to 1 MiB. The run-size check is 10 MiB before each commit. Maximum planned calls is 20. These are implementation bounds, not monetary limits.
 
 The scheduler is sequential. C003.10 adds Boolean branch activation and explicitly bounded feedback scopes. A future parallel executor would require atomic attempt transitions, concurrent event ordering, call reservations and cancellation fan-out. See [Conditional execution](CONDITIONAL_EXECUTION.md) for current loop and join semantics.
 
@@ -73,6 +73,8 @@ A component can request an interaction through its registered contract. The engi
 A call starts its timers before DNS resolution. The total deadline never resets. For streaming, inactivity starts at call initiation and resets on nonempty content or reasoning generation deltas. Role-only chunks, usage, SSE comments and keepalives do not reset it. Reasoning deltas count as progress and are never stored or shown as output. Nonstream calls use the total deadline alone. The adapter requires a normal finish and [DONE] for streaming success.
 
 Timeout or Stop aborts the matching HTTP request. Buffered text is retained as uncommitted partial evidence. No artifact is committed for the failed attempt and downstream attempts are skipped. The terminal event includes the safe diagnostic and error. The request event and attempt retain effective profile limits. No retry is performed.
+
+The request event and attempt also record the effective deadline, inactivity and byte limits in `requestRuntime`. Provider failures include these values in diagnostics, even if connection setup fails before dispatch. Stream byte limits include SSE framing and reasoning deltas. Visible output has its own limit. See [runtime diagnosis](RUNTIME_LIMIT_DIAGNOSIS.md).
 
 ## C003.6 frame summaries
 

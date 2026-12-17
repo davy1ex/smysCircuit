@@ -433,3 +433,7 @@ Rebuild with `npm run build` and restart the local server with `npm start` to us
 ## C003.10.2 review
 
 Review [Graph navigation](docs/GRAPH_NAVIGATION.md) and [acceptance](docs/ACCEPTANCE.md#c003102-graph-readability). Launch with Node 24 using `npm ci`, `npm run build`, and `npm start`. Owner acceptance remains pending. Do not start C003.11 or C004.
+
+## Provider runtime limit correction
+
+Rebuild and restart the local server with Node 24 to use the corrected streaming allowance and diagnostics. Inspect the provider's runtime limits and the workflow's separate execution budget before running. Existing history is unchanged. Review [the diagnosis and verification](docs/RUNTIME_LIMIT_DIAGNOSIS.md). Live inference requires owner approval.

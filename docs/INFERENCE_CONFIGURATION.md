@@ -1,5 +1,9 @@
 # Inference configuration
 
+## Runtime limits
+
+Open **Models & Providers** and select a profile to edit its request deadline and stream inactivity limits. Both default to 60 seconds for new and legacy profiles. Workflow active time is configured separately under **Execution budgets**. See the [runtime diagnosis](RUNTIME_LIMIT_DIAGNOSIS.md) for effective limits, evidence and review steps.
+
 ## API audit
 
 The adapter posts to the configured base URL plus `/chat/completions`. Documentation reviewed 2026-12-17

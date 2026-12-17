@@ -139,3 +139,7 @@ Allow revisioned workflow binding edits while a different run waits. Active runs
 ## C003.10.2
 
 Compact adaptive example layouts, shared overview presentation, execution navigation, optional canvas follow and minimap. Viewport-only saves preserve execution revisions.
+
+## Provider runtime limit correction
+
+Separate the bounded streaming transport allowance from visible output, record effective request limits, and surface runtime settings in Models & Providers. Preserve independent request and workflow deadlines. See [runtime diagnosis](docs/RUNTIME_LIMIT_DIAGNOSIS.md).

@@ -4,9 +4,9 @@ import { BlockList, isIP } from 'node:net';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { z } from 'zod';
-import type { Provider, ProviderInput, ExplicitMessage, Context, RuntimeLimits, FailureDiagnostic, GenerationResolution, JsonShape } from '@circuits/contracts';
+import type { Provider, ProviderInput, ExplicitMessage, Context, RuntimeLimits, FailureDiagnostic, GenerationResolution, JsonShape, RequestRuntimeEvidence } from '@circuits/contracts';
 import { providerInputSchema, buildChatPayload, runtimeLimitsSchema, dialectSchema, generationSchema, resolveGeneration, nativeSchemaSupported } from '@circuits/contracts';
-import { abortable, CallLimits } from './runtime-limits.ts';
+import { abortable, CallLimits, resolveRequestRuntime } from './runtime-limits.ts';
 import type { RuntimeClock } from './runtime-limits.ts';
 import type { ProviderGateway } from '../application/port.ts';
 import type { Store } from '../../../shared/store.ts';
@@ -139,7 +139,7 @@ export class Providers implements ProviderGateway {
     return this.dto(this.row(keyId));
   }
   async infer(profile: Provider, system: string, input: string, signal: AbortSignal,
-    onDelta: (s: string) => void, onUsage: (u: Record<string,number>) => void, onSend: (payload: Record<string,unknown>) => void, extra?:{context?:Context;memory?:ExplicitMessage[];generation?:GenerationResolution;structured?:{schema:JsonShape;mode:'local'|'native'}}): Promise<string> {
+    onDelta: (s: string) => void, onUsage: (u: Record<string,number>) => void, onSend: (payload: Record<string,unknown>, runtime:RequestRuntimeEvidence) => void, extra?:{context?:Context;memory?:ExplicitMessage[];generation?:GenerationResolution;structured?:{schema:JsonShape;mode:'local'|'native'}}): Promise<string> {
     const row = this.row(profile.id);
     this.requireTrust(this.dto(row));
     if (row.revision !== profile.revision) throw new SafeError('STALE', 'Provider changed since approval', 409);
@@ -161,12 +161,14 @@ export class Providers implements ProviderGateway {
     if (Buffer.byteLength(body) > 262144) throw new SafeError('LIMIT', 'Request exceeds 256 KiB', 422);
     const url = new URL(row.endpoint + '/chat/completions');
     const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
-    const timing=new CallLimits(limits,!!row.stream,this.clock,this.timeoutMs);
+    const runtime=resolveRequestRuntime(limits,!!row.stream,this.timeoutMs);
+    const timing=new CallLimits(limits,!!row.stream,this.clock,runtime.requestDeadlineMs);
     const combined=AbortSignal.any([signal,timing.signal]);
     let stage: 'connecting'|'reading'|'streaming' = 'connecting';
     let response:import('node:http').IncomingMessage|undefined;
     let request:import('node:http').ClientRequest|undefined;
-    const diagnostic=():Omit<FailureDiagnostic,'code'>=>({stage,elapsedMs:timing.elapsedMs,
+    let responseBytes=0;
+    const diagnostic=():Omit<FailureDiagnostic,'code'>=>({stage,elapsedMs:timing.elapsedMs,responseBytes,requestRuntime:runtime,
       phase:stage==='reading'?'reading':timing.phase});
     try {
       if (combined.aborted) throw new Error('Aborted');
@@ -179,7 +181,7 @@ export class Providers implements ProviderGateway {
       const key = row.id==='environment' ? this.envKey : row.secret ? this.store.decrypt(row.secret, row.id, row.endpoint) : undefined;
       timing.check();
       if (combined.aborted) throw new Error('Aborted');
-      onSend(payload);
+      onSend(payload,runtime);
       response = await new Promise<import('node:http').IncomingMessage>((resolve, reject) => {
         request = (url.protocol === 'https:' ? httpsRequest : httpRequest)(url, {
           method: 'POST', signal: combined,
@@ -193,12 +195,12 @@ export class Providers implements ProviderGateway {
         throw new SafeError('PROVIDER_RESPONSE', 'Provider returned HTTP ' + httpStatus, 502, {...diagnostic(),httpStatus});
       }
       stage = row.stream ? 'streaming' : 'reading';
-      let total = 0, output = '';
+      let output = '';
       const add = (s: string) => {
         timing.check();
         if (combined.aborted) throw new Error('Aborted');
         output += s;
-        if (Buffer.byteLength(output) > 262144) throw new SafeError('LIMIT', 'Output exceeds 256 KiB', 422);
+        if (Buffer.byteLength(output) > runtime.maxOutputBytes) throw new SafeError('LIMIT', 'Output exceeds 256 KiB', 422);
         if (s) onDelta(s);
       };
       const usage = (u: unknown) => {
@@ -210,7 +212,11 @@ export class Providers implements ProviderGateway {
       };
       if (!row.stream) {
         const chunks: Buffer[] = [];
-        for await (const chunk of response) { const b = Buffer.from(chunk); total += b.length; if (total > 1048576) throw new SafeError('LIMIT', 'Response too large'); chunks.push(b); }
+        for await (const chunk of response) {
+          const b = Buffer.from(chunk); responseBytes += b.length;
+          if (responseBytes > runtime.maxResponseBytes) throw new SafeError('RESPONSE_LIMIT','Response exceeds 1 MiB',422,{...diagnostic(),limitBytes:runtime.maxResponseBytes});
+          chunks.push(b);
+        }
         const parsed:unknown=JSON.parse(Buffer.concat(chunks).toString('utf8'));
         if (parsed && typeof parsed==='object' && 'error' in parsed) throw new SafeError('PROVIDER_RESPONSE','Provider reported a response error',502);
         const data = z.object({ choices: z.array(z.object({ message: z.object({ content: z.string() }), finish_reason: z.string() })).min(1), usage: z.unknown().optional() }).parse(parsed);
@@ -220,6 +226,7 @@ export class Providers implements ProviderGateway {
         const decoder = new TextDecoder();
         let pending = '', done = false, finish = false;
         const consume = (frame: string) => {
+          if (Buffer.byteLength(frame)>runtime.maxFrameBytes!) throw new SafeError('STREAM_LIMIT','Stream frame exceeds 1 MiB',422,{...diagnostic(),limitBytes:runtime.maxFrameBytes!});
           const data = frame.split('\n').filter(l => l.startsWith('data:')).map(l => l.slice(5).replace(/^ /, '')).join('\n');
           if (!data) return;
           if (done) throw new SafeError('INVALID_STREAM', 'Unexpected data after stream end', 502);
@@ -246,12 +253,13 @@ export class Providers implements ProviderGateway {
           usage(chunk.usage);
         };
         for await (const chunk of response) {
-          const b = Buffer.from(chunk); total += b.length;
-          if (total > 1048576) throw new SafeError('LIMIT', 'Stream exceeds 1 MiB');
+          const b = Buffer.from(chunk); responseBytes += b.length;
+          if (responseBytes > runtime.maxResponseBytes) throw new SafeError('STREAM_LIMIT','Stream exceeds 16 MiB',422,{...diagnostic(),limitBytes:runtime.maxResponseBytes});
           pending += decoder.decode(b, { stream: true });
           pending = pending.replace(/\r\n/g, '\n');
           let split: number;
           while ((split = pending.indexOf('\n\n')) >= 0) { const frame = pending.slice(0, split); pending = pending.slice(split + 2); consume(frame); }
+          if (Buffer.byteLength(pending)>runtime.maxFrameBytes!+1) throw new SafeError('STREAM_LIMIT','Stream frame exceeds 1 MiB',422,{...diagnostic(),limitBytes:runtime.maxFrameBytes!});
         }
         pending += decoder.decode();
         if (pending.trim() || !done || !finish) throw new SafeError('INVALID_STREAM', 'Incomplete provider stream', 502);
@@ -261,10 +269,14 @@ export class Providers implements ProviderGateway {
       if (combined.aborted) throw new Error('Aborted');
       return output;
     } catch (e) {
-      if (signal.aborted) throw new SafeError('CANCELLED', 'Cancelled by operator', 400, diagnostic());
+      if (signal.aborted) {
+        if(signal.reason instanceof SafeError && signal.reason.code==='LIMIT')
+          throw new SafeError('ACTIVE_BUDGET',signal.reason.message,408,diagnostic());
+        throw new SafeError('CANCELLED', 'Cancelled by operator', 400, diagnostic());
+      }
       if (timing.reason) {
         const total=timing.reason==='REQUEST_DEADLINE';
-        const ms=total ? (this.timeoutMs ?? limits.requestDeadlineSeconds*1000) : limits.streamInactivitySeconds*1000;
+        const ms=total ? runtime.requestDeadlineMs : limits.streamInactivitySeconds*1000;
         const message=total ? `Inference exceeded the configured ${ms/1000}-second request deadline.` :
           `Inference exceeded the configured ${ms/1000}-second stream inactivity timeout.`;
         throw new SafeError(timing.reason,message,504,{...diagnostic(),timeoutMs:ms});
