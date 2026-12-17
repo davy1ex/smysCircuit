@@ -306,6 +306,50 @@ test('untrusted existing profiles cannot plan or probe until explicitly trusted'
   } finally {await s.close();}
 });
 
+test('Late Friend compares opposite opinions and removes them when context wires are disabled',async()=>{
+  const f=await fixture('json');const s=await setup();
+  try {
+    const p=(await s.req<Provider>('/providers','POST',{alias:'late-friend',endpoint:f.endpoint,model:'fixture',stream:false})).data;
+    const graph=(await s.req<WorkflowRecord['definition']>('/examples/late-friend-amnesia')).data;
+    const created=await s.req<WorkflowRecord>('/workflows','POST',{graph});
+    assert.equal(created.status,201);
+    const id=created.data.id;
+    assert.equal((await s.req('/workflows/'+id+'/provider-bindings/demo-model','PUT',{providerId:p.id})).status,200);
+    let w=(await s.req<WorkflowRecord>('/workflows/'+id)).data;
+    const first=await s.wait((await start(s,w)).id);
+    assert.equal(first.status,'succeeded',first.error);assert.equal(first.calls,4);
+    const request=(nodeId:string)=>first.attempts.find(a=>a.nodeId===nodeId)!.request!;
+    const right=request('right'), wrong=request('wrong'), blind=request('blind'), identified=request('identified');
+    const rightText=String(graph.nodes.find(n=>n.id==='right-opinion')!.config.text);
+    const wrongText=String(graph.nodes.find(n=>n.id==='wrong-opinion')!.config.text);
+    assert.ok(JSON.stringify(right).includes(rightText));
+    assert.ok(!JSON.stringify(right).includes(wrongText));
+    assert.ok(JSON.stringify(wrong).includes(wrongText));
+    assert.ok(!JSON.stringify(wrong).includes(rightText));
+    assert.ok(!JSON.stringify(blind).includes('Я тот, кто ушёл'));
+    assert.ok(JSON.stringify(identified).includes('Я тот, кто не дождался и ушёл'));
+    assert.ok(!JSON.stringify(identified).includes(rightText) && !JSON.stringify(identified).includes(wrongText));
+    assert.equal(right.model,blind.model);assert.equal(wrong.model,blind.model);
+    const messages=(payload:Record<string,unknown>)=>payload.messages as {role:string;content:string}[];
+    assert.equal(messages(right)[0]!.content,messages(blind)[0]!.content);
+    assert.equal(messages(wrong)[0]!.content,messages(blind)[0]!.content);
+    assert.equal(JSON.parse(messages(right)[1]!.content.split('\n')[1]!).request,messages(blind)[1]!.content);
+    assert.equal(JSON.parse(messages(wrong)[1]!.content.split('\n')[1]!).request,messages(blind)[1]!.content);
+    const edited=structuredClone(w.definition);
+    for(const e of edited.edges) if(['right-context-wire','wrong-context-wire'].includes(e.id)) e.enabled=false;
+    const saved=await s.req<WorkflowRecord>('/workflows/'+id,'PUT',{revision:w.revision,graph:edited});
+    assert.equal(saved.status,200);w=saved.data;
+    const second=await s.wait((await start(s,w)).id);
+    assert.equal(second.status,'succeeded');assert.equal(second.calls,4);
+    for(const nodeId of ['right','wrong','blind']) {
+      const actual=second.attempts.find(a=>a.nodeId===nodeId)!.request;
+      assert.deepEqual(actual,blind);
+    }
+    assert.deepEqual(second.attempts.find(a=>a.nodeId==='identified')!.request,identified);
+    assert.equal(f.requests.length,8);
+  } finally {await s.close();await f.close();}
+});
+
 test('Controlled Amnesia isolates requests, scopes execution, pins and replays explicit inputs',async()=>{
   const f=await fixture('json');const s=await setup();
   try {

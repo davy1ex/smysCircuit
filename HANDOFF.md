@@ -441,3 +441,9 @@ Rebuild and restart the local server with Node 24 to use the corrected streaming
 ## Intellectual Department active-time correction
 
 The affected saved workflow now has a 1,800-second active-time budget. No inference was started. Reload the editor if it reports a revision conflict. Rebuild and restart to use the updated example and budget alert. See [runtime diagnosis](docs/RUNTIME_LIMIT_DIAGNOSIS.md).
+
+## Late Friend amnesia demonstration
+
+Open **New → Controlled Amnesia — Late Friend** after rebuilding and restarting. Select the local model on Shared model. Inspect the two opinion wires and the facts-only branch. See [the demo guide](docs/WORKFLOW_DEMOS.md#15--controlled-amnesia-late-friend) and [acceptance steps](docs/ACCEPTANCE.md#late-friend-amnesia-demonstration). Live inference requires owner approval.
+
+A separate saved copy named **Controlled Amnesia — Late Friend (4 branches)** is bound to the existing local LM Studio profile. It has no recorded runs. The other saved copy was left unchanged while its run was active.

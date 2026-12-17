@@ -50,6 +50,16 @@ The application guarantees the connections, input boundaries and lifecycle descr
 - **Recording** — Cut the context wire and show the request before and after.
 - **Limit** — The critics may agree or disagree. A difference alone does not establish bias or improvement.
 
+## 15 — Controlled Amnesia, Late Friend
+
+[Portable definition](../examples/workflows/15-late-friend-amnesia.json)
+
+Open **New → Controlled Amnesia — Late Friend**, choose **Fit View**, and select a configured provider on **Shared model**. The Russian scenario describes a friend arriving 40 minutes late and the waiting person leaving. The four identical inference components share the facts, instructions and model. Two receive opposing opinions and the speaker's identity through separate context wires. **Facts and identity** receives the speaker's identity alone. **Facts only** receives neither.
+
+Run to make four sequential calls. Inspect each result and its Raw request. Select and disable the two context wires from **Right opinion context** and **Wrong opinion context** to the corresponding inference nodes. Run again to compare the facts-only requests with the identity-only request. Disable **Identity context** as well to remove the speaker's identity. Re-enable the wires to restore the initial configuration. The Operator Dock exposes the facts, opinions, identity and results for editing and reading.
+
+The workflow has a 1,800-second active budget and a four-call limit. Each Run makes new calls. The provider may support either position, reject both or give different answers. Compare the observed text and request contents before describing the result.
+
 ## 04 — Internet Argument Machine
 
 [Portable definition](../examples/workflows/04-internet-argument-machine.json) · [Layout](images/c0034-internet-argument-machine.png)

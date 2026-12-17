@@ -36,6 +36,7 @@ const examples=[
   ['hello-intelligence','Hello Intelligence'],
   ['chatgpt-disassembled','ChatGPT Disassembled'],
   ['controlled-amnesia','Controlled Amnesia'],
+  ['late-friend-amnesia','Controlled Amnesia — Late Friend'],
   ['internet-argument-machine','Internet Argument Machine'],
   ['broken-telephone','Broken Telephone'],
   ['human-interlock',"I Didn't Ask You To"],

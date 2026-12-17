@@ -147,3 +147,7 @@ Separate the bounded streaming transport allowance from visible output, record e
 ## Intellectual Department active-time correction
 
 Give the six-call example an explicit 1,800-second workflow budget and link active-time exhaustion to the budget editor.
+
+## Late Friend amnesia demonstration
+
+Add a portable Russian-language example with opposing opinion contexts and a facts-only branch. All three inference nodes share a model and instructions.

@@ -26,6 +26,8 @@ Human Interlock pauses for approval, editing, rejection or an answer. Brain Gym 
 
 Use **Workflows** to open, rename, duplicate or delete stored circuits. Tabs keep independent edits and viewports. Closing a tab preserves its workflow. Use Shift-click or Cmd/Ctrl-click to select nodes, then Cmd/Ctrl+C and Cmd/Ctrl+V to reuse them across tabs. Cross-workflow provider references require local selection. Run remains globally sequential, and background runs continue when switching tabs. Export includes embedded text. Review it before sharing.
 
+For the Russian-language friend-lateness demonstration, open **New → Controlled Amnesia — Late Friend**. See the [demonstration guide](docs/WORKFLOW_DEMOS.md#15--controlled-amnesia-late-friend) for the opinion wires and comparison steps.
+
 ## Develop and verify
 
 ```sh
