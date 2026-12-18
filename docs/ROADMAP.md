@@ -42,6 +42,12 @@ This is the canonical roadmap. Milestones describe direction and acceptance, wit
 - Dependencies — P001 verification and owner acceptance of preceding slices.
 - Acceptance — reproducible installation, regression evidence, reviewed examples and owner release approval.
 
+## C006.5 — Release Engineering
+
+**Status** Release candidate prepared for owner review.
+
+The release review covers clean installation, production execution, migrations, privacy and first-run onboarding. See [release review](C006_5_RELEASE_REVIEW.md) and [manual acceptance](C006_5_ACCEPTANCE.md). Publication requires owner approval. C007 remains outside this checkpoint.
+
 ## C007 — Inference Laboratory
 
 **Status** Planned.

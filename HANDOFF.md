@@ -585,3 +585,9 @@ Open Settings and compare General, Inference and Models & Providers. See the [pr
 ## C006.4 review
 
 See [Models & Providers](docs/MODELS_PROVIDERS.md) and [C006.4 acceptance](docs/C006_4_REVIEW.md). Launch with Node 24 using `npm run build && npm start`. Owner acceptance remains pending. C006.5 has not started.
+
+## C006.5 release candidate
+
+Use Node 24 and run `npm ci && npm run build && npm start`. Open Models, configure a provider and set a default, then create Basic Inference from Templates. See the [release review](docs/C006_5_RELEASE_REVIEW.md), [manual checklist](docs/C006_5_ACCEPTANCE.md) and [release notes](docs/C006_5_RELEASE_NOTES.md).
+
+Run `node scripts/verify-release-first-run.mjs` after building for the isolated fixture walkthrough. Live inference remains subject to owner approval. Stop at the release candidate for owner acceptance. No push, tag or GitHub Release is authorized.

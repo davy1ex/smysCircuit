@@ -1,25 +1,17 @@
-# Application screenshots
+# Interface walkthrough
 
-These images were captured from the application at different development checkpoints. They show fictional examples or local fixture profiles. No live model output is claimed.
+The template gallery opens from **Templates**. Inspect Basic Inference to see its prepared example result or graph. **Use template** creates an editable project without running it.
 
-## Intellectual Department
+The editor places the connected nodes on the canvas. The Operator Dock provides task input and recorded results. The left rail opens Workflows, Templates and Models.
 
-![Intellectual Department, idle graph](images/shell/grouped.png)
+## Capture the current interface locally
 
-## Hello Intelligence
+From a built checkout on Node 24, run
 
-![Task connected to LLM Inference and Markdown Viewer](images/c0034-hello-intelligence.png)
+```sh
+SMYS_CAPTURE_RELEASE=1 node scripts/verify-release-first-run.mjs
+```
 
-## MultiChat
+This starts a temporary production instance and loopback fixture. The gallery and editor captures are written to `.data/release-review/`. They are local development evidence and must stay out of commits and public documentation. The command also verifies one fixture run and restart. Install Playwright's browser if Chrome is unavailable.
 
-![MultiChat graph with independent participants](images/c0051/03-multichat-graph.png)
-
-## Human Interlock
-
-![Human review between two inference nodes](images/c0034-human-interlock.png)
-
-## Copium Detector
-
-![Decision audit with explicitly selected principles](images/copium-detector/01-graph.png)
-
-Older captures retain their original interface. See [workflow demonstrations](WORKFLOW_DEMOS.md) for current operating instructions.
+Older review reports may refer to local captures that are absent from a fresh clone. Their text records the observed results.

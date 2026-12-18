@@ -4,70 +4,41 @@
 
 # SMYS Circuits
 
-**Visual engineering for human and artificial intelligence.**
-
 [English](README.md) · [Русский](README.ru.md)
 
-**Stop designing prompts. Start designing thinking.**
+SMYS Circuits is a local visual workbench for building and running AI workflows. Connect model calls, text, knowledge and human decisions on a canvas. Inspect each node’s inputs and recorded results.
 
-SMYS Circuits is a local-first visual workspace for building, inspecting and executing AI-powered intellectual processes. Connect language models, memory, knowledge, human decisions and control logic into editable circuits. A conventional chat is one possible circuit.
+## Your first five minutes
 
-![Intellectual Department in the circuit editor](docs/images/shell/grouped.png)
-
-## Contents
-
-- [What can you build?](#what-can-you-build)
-- [Quick Start](#quick-start)
-- [Example circuits](#example-circuits)
-- [Workspace and architecture](#workspace-and-architecture)
-- [Project status](#project-status)
-- [Contributing](#contributing)
-- [Security and license](#security-and-license)
-
-## What can you build?
-
-- Programmable conversations and multi-model discussions
-- Independent analysis with explicit, inspectable inputs
-- Human review and bounded feedback loops
-- Personal knowledge circuits and reusable workflows
-
-Each model call uses the inputs wired into its node. System instructions, context and messages can be inspected separately. Provider configuration is local to the installation.
-
-## Quick Start
-
-Install Node.js 24 and npm. From the repository directory run
+With Node.js 24 and a running model server, clone and start the application.
 
 ```sh
+git clone https://github.com/davy1ex/smysCircuit.git smys-circuits
+cd smys-circuits
 npm ci
 npm run build
 npm start
 ```
 
-Open [http://127.0.0.1:4317](http://127.0.0.1:4317). Open **New → Hello Intelligence**. In the Operator Dock, choose **Configure providers**, save a provider and select it. Edit the question, then choose **Run workflow** and read the result. Model weights are not bundled. See [Quick Start](QUICKSTART.md) for cloning, LM Studio and remote provider setup. Use **Nodes** to build a circuit or reuse a saved preset. See [Component Workshop](docs/COMPONENT_WORKSHOP.md) and [Contributing](CONTRIBUTING.md) for preset creation and reviewed source contributions.
+Open [http://127.0.0.1:4317](http://127.0.0.1:4317). Model weights are not included.
 
-## Example circuits
+1. Open **Models** in the left rail. Choose **LM Studio** or **Custom OpenAI-compatible**. For a typical local LM Studio server enter `http://127.0.0.1:1234/v1`.
+2. Choose **Discover models** and select a model, or enter its exact ID manually. Save the profile and choose **Set as default**. For remote HTTPS providers, supply a key if needed and explicitly trust the destination.
+3. Close Settings. Open **Templates**, inspect **Basic Inference**, then choose **Use template**.
+4. Open **Operator Dock** from the editor toolbar, edit **Your question** and choose **Run**. Read the result in the dock. Reopen the project from **Workflows** after restarting.
 
-| Circuit | Explore |
-|---|---|
-| [Hello Intelligence](examples/workflows/01-hello-intelligence.json) | A task, one inference and a Markdown viewer |
-| [MultiChat](examples/workflows/22-multichat.json) | Independent participants with explicit message routing |
-| [Human Interlock](examples/workflows/06-human-interlock.json) | A durable human review before continuation |
-| [Copium Detector](examples/workflows/20-copium-detector.json) | Explicit personal principles in a decision audit |
+The template gallery shows cards with example results and graph previews. The editor shows the connected nodes on the canvas alongside the Operator Dock. Browsing and saving a provider make no inference requests. Run sends the workflow’s inputs to the selected provider.
 
-Open examples from **New**. The [workflow guide](docs/WORKFLOW_DEMOS.md) describes setup and inspection. See the [screenshot gallery](docs/PUBLIC_SCREENSHOTS.md). Screenshots show the application UI at different development checkpoints. The hero uses a local fixture profile and shows an idle graph.
+## Explore and get help
 
-## Workspace and architecture
-
-The editor exposes typed ports, node controls, execution evidence and durable human decisions. Registered components define behavior and validation. A sequential executor runs the graph, while SQLite stores local definitions and execution evidence. Portable workflow JSON excludes credentials and run history. Read the [architecture](docs/ARCHITECTURE.md), [component contract](docs/COMPONENT_CONTRACT.md) and [documentation index](docs/README.md).
+- [Quick Start and troubleshooting](QUICKSTART.md)
+- [Models & Providers](docs/MODELS_PROVIDERS.md) · [Operator guide](docs/OPERATOR_GUIDE.md)
+- [Interface walkthrough and local screenshots](docs/PUBLIC_SCREENSHOTS.md)
+- [Workflow demonstrations](docs/WORKFLOW_DEMOS.md) · [Documentation index](docs/README.md)
+- Report bugs in the [issue tracker](https://github.com/davy1ex/smysCircuit/issues). Remove private prompts, credentials and execution data first. For vulnerabilities follow [Security](SECURITY.md).
 
 ## Project status
 
-Developer Preview under active development. Visual editing, explicit inference settings, personal knowledge, human interaction, conditional routing, bounded loops and programmable conversations are implemented. Guided workflow discovery and configuration are implemented for review in C005.1.2. Component Workshop is implemented for owner review. Additional instrumentation is planned. See the [roadmap](docs/ROADMAP.md) and [status](docs/STATUS.md) for scope and evidence.
+Developer Preview. The app stores local projects and execution evidence in SQLite. Protect the data directory and its vault key. See the [roadmap](docs/ROADMAP.md), [release review](docs/C006_5_RELEASE_REVIEW.md) and [contribution guide](CONTRIBUTING.md).
 
-## Contributing
-
-See [Contributing](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) for source review, testing and extension guidance. Components are registered from reviewed source. The application does not install arbitrary plugins from workflow files.
-
-## Security and license
-
-Local profiles and execution history can contain plaintext private data. External inference transfers the assembled request to the selected provider. Read [Security](SECURITY.md) before sharing workflows or exposing the service. Original project code is licensed under the [MIT License](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for separate terms.
+Original project code is under the [MIT License](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for other terms.

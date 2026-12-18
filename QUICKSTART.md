@@ -6,7 +6,7 @@ Use Node.js 24 and npm. The verified development environment is macOS. Other ope
 
 ## Install and start
 
-Clone the repository using the URL provided by its owner, then enter the checkout.
+Clone the repository, then enter the checkout.
 
 ```sh
 git clone https://github.com/davy1ex/smysCircuit.git smys-circuits
@@ -20,9 +20,13 @@ Open [http://127.0.0.1:4317](http://127.0.0.1:4317). Stop the server with Ctrl+C
 
 ## Connect a model
 
-1. Open **Providers**. Add a profile with an alias, model ID and OpenAI-compatible base URL. For a typical local LM Studio server, use `http://127.0.0.1:1234/v1` and the exact model ID shown by LM Studio.
-2. For a remote OpenAI-compatible service, enter its HTTPS base URL and key if required. Review the destination and explicitly trust it before saving. The adapter appends `/chat/completions`.
-3. Open **New → Hello Intelligence**. Select the profile in the Operator Dock, edit **Your question** and press **Run workflow**. Read the result below the question. Use **How to use this workflow** to locate or inspect the task and result on the canvas. A run sends data to the selected provider.
+1. Choose **Models** in the left rail. Select **LM Studio** or **Custom OpenAI-compatible**. For a typical local LM Studio server use `http://127.0.0.1:1234/v1`.
+2. Choose **Discover models** and select a model, or enter the exact Model ID manually. For a remote HTTPS destination, enter a key if needed and explicitly trust the destination.
+3. Save the profile and choose **Set as default**. Close Settings.
+4. Open **Templates**, inspect **Basic Inference**, then choose **Use template**. Open **Operator Dock** from the editor toolbar and edit **Your question** and choose **Run**. Read the result in the dock.
+5. Restart with the same data directory and open the saved project from **Workflows**.
+
+The adapter uses Chat Completions. A node or workflow binding can override the local default. See [Models & Providers](docs/MODELS_PROVIDERS.md) for precedence and troubleshooting.
 
 A connection test is a separate request. Private data sent to an external provider requires additional approval. A local server must be running and its model loaded before a request can succeed.
 

@@ -231,3 +231,9 @@ Grouped Settings navigation with shared outline icons, compact controls, optiona
 ## C006.4 — Models & Providers Experience
 
 Added connection presets, explicit model discovery, local provider defaults and actionable connection diagnostics in Settings. Existing workflow bindings and inference parameter precedence remain supported.
+
+### C006.5 Release Engineering
+
+- Reworked English and Russian onboarding around Models, Templates and the Operator Dock.
+- Added a production first-run and restart smoke test using a disposable database and loopback fixture.
+- Prepared release notes, limitations, manual acceptance and release review.

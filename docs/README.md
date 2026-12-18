@@ -25,7 +25,8 @@
 - [Security and privacy](../SECURITY.md), [publication audit](PUBLICATION_SECURITY.md) and [third-party notices](../THIRD_PARTY_NOTICES.md)
 - [Roadmap](ROADMAP.md), [status](STATUS.md) and [technical debt](TECHNICAL_DEBT.md)
 - [Contributing](../CONTRIBUTING.md)
-- [Public roadmap](PUBLIC_ROADMAP.md) and [application screenshots](PUBLIC_SCREENSHOTS.md)
+- [Public roadmap](PUBLIC_ROADMAP.md) and [interface walkthrough](PUBLIC_SCREENSHOTS.md)
+- [Release review](C006_5_RELEASE_REVIEW.md), [release notes](C006_5_RELEASE_NOTES.md) and [manual acceptance](C006_5_ACCEPTANCE.md)
 
 ## Component Workshop
 
