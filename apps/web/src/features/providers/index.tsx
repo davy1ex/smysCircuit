@@ -78,10 +78,11 @@ export function ProvidersDialog({ providers, onClose, onChange }: { providers:Pr
           <div className="actions"><button onClick={()=>setConfirmProbe(false)}>Cancel</button><button className="primary" disabled={busy} onClick={()=>void probe()}>Authorize test</button></div></div>}
         {notice && <p role="status">{notice}</p>}
       </div> : <form onSubmit={save}>
+        <p className="provider-help">For LM Studio, start the local server with a model loaded. Use its base URL and exact model ID below. Saving makes no model request.</p>
         <label>Alias<input required value={alias} onChange={e=>setAlias(e.target.value)} placeholder="local-model" /></label>
-        <label>Endpoint base URL<input required type="url" value={endpoint} onChange={e=>{setEndpoint(e.target.value);setTrust(false);}} placeholder="http://127.0.0.1:1234/v1" /></label>
+        <label>Endpoint base URL<input required type="url" value={endpoint} onChange={e=>{setEndpoint(e.target.value);setTrust(false);}} placeholder="http://127.0.0.1:1234/v1" /><small>For a typical LM Studio server use http://127.0.0.1:1234/v1.</small></label>
         {needsTrust && <label className="check"><input type="checkbox" checked={trust} onChange={e=>setTrust(e.target.checked)}/> Trust {target?.endpoint} for inference</label>}
-        <label>Model ID<input required value={model} onChange={e=>setModel(e.target.value)} placeholder="Exact provider model ID" /></label>
+        <label>Model ID<input required value={model} onChange={e=>setModel(e.target.value)} placeholder="Exact provider model ID" /><small>Copy the model ID from your provider.</small></label>
         <label>Bearer key {selected?.hasKey && <small>Stored securely</small>}<input type="password" autoComplete="new-password" value={key} onChange={e=>{setKey(e.target.value); setRemoveKey(false);}} placeholder="Optional, write-only" /></label>
         {selected?.hasKey && <label className="check"><input type="checkbox" checked={removeKey} onChange={e=>{setRemoveKey(e.target.checked);setKey('');}} /> Remove stored key</label>}
         <label className="check"><input type="checkbox" checked={stream} onChange={e=>setStream(e.target.checked)} /> Stream responses</label>

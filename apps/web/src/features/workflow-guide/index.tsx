@@ -54,12 +54,13 @@ export function WorkflowGuide({graph,record,saveState,catalog,providers,bindings
     (field.kind==='profile-source' && !node.config.sectionId)));
   return <section className="workflow-guide" aria-label="Workflow guide">
     <h2>{description.title}</h2><p>{description.summary}</p>
+    {!executing && description.useCase && <p className="guide-purpose">{description.useCase}</p>}
     {!executing && <p className="guide-readiness" role="status">{saveState!=='saved' ? 'Saving changes…' :
       result?.ready ? 'Ready to run · up to '+result.calls+(result.calls===1?' model call':' model calls') :
-      result && !result.ready ? 'Configuration required · '+result.message :
+      result && !result.ready ? 'Configuration required · '+(missingProviders.length?'Select a model provider before running.':result.message) :
       check?.error && check.revision===record?.revision ? 'Readiness unavailable · '+check.error : 'Checking configuration…'}</p>}
     {!!providerFields.length && <section className="guide-setup"><h3>Model provider</h3>
-      {!providers.length && <p>Configure a local provider to run this workflow.</p>}
+      {!providers.length && <p>Add a model provider to run this workflow. For LM Studio, start its local server and enter the model ID shown there.</p>}
       {!readOnly && aliases.map(alias=><label key={alias}>{aliases.length===1?'Provider':'Provider · '+alias}
         <select aria-label={'Bind provider '+alias} value={bindings[alias] ?? ''} onChange={e=>{if(e.target.value) bind(alias,e.target.value);}}>
           <option value="">Select configured provider</option>
@@ -69,8 +70,8 @@ export function WorkflowGuide({graph,record,saveState,catalog,providers,bindings
         <select value="" onChange={e=>selectProvider(node.id,field.key,e.target.value)}>
           <option value="">Select configured provider</option>{providers.filter(p=>p.trusted).map(p=><option key={p.id} value={p.id}>{p.alias} · {p.model}</option>)}
         </select></label>)}
-      {!!missingProviders.length && <p role="status">A trusted provider binding is required.</p>}
-      {!readOnly && <button onClick={configureProviders}>Configure providers</button>}
+      {!!missingProviders.length && <p role="status">Select a configured provider above to send this workflow’s model requests.</p>}
+      {!readOnly && <button className={!providers.length?'primary':undefined} onClick={configureProviders}>Configure providers</button>}
     </section>}
     {resources.map(({node,field})=><section className="guide-setup" key={node.id+field.key}><h3>{node.label}</h3>
       {readOnly ? <button onClick={()=>inspect(node.id)}>Inspect source</button> :

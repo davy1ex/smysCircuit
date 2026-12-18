@@ -1111,12 +1111,19 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
               maskColor="#10171baa" nodeStrokeWidth={2}/> }
           </ReactFlow>
         </NodeControls.Provider></div>
+        {!monitor && !graph.nodes.length && !library && !palette && !discovery && <div className="blank-canvas-help">
+          <strong>Build your first circuit</strong>
+          <p>Add Text Input, LLM Inference and Markdown Viewer from Nodes. Connect text to the model’s input, then its response to the viewer.</p>
+          <button onClick={()=>setLibrary(true)}>Browse nodes</button>
+        </div>}
         {!monitor && discovery && <div className="canvas-palette discovery-palette" style={{left:discovery.left,top:discovery.top}}>
           <strong>Connect a component</strong><small>Compatible with {discovery.type}</small>
           <input autoFocus aria-label="Search compatible components" value={discoverySearch} onChange={e=>setDiscoverySearch(e.target.value)}/>
           {compatibleCandidates(catalog,types,discovery).filter(c=>matchesComponent(c.manifest,discoverySearch,types)).map(c=>
             <button key={c.manifest.typeId+c.manifest.version+c.port} onClick={()=>addNode(c.manifest,{x:discovery.x,y:discovery.y},c)}>
               {c.manifest.label} · {c.port}{c.configurable?' · Expose & connect':''}</button>)}
+          {!compatibleCandidates(catalog,types,discovery).filter(c=>matchesComponent(c.manifest,discoverySearch,types)).length &&
+            <small>No compatible components match. Try another search.</small>}
           <button onClick={()=>setDiscovery(undefined)}>Cancel</button>
         </div>}
         {!monitor && palette && <div className="canvas-palette" style={{left:palette.left,top:palette.top}}>

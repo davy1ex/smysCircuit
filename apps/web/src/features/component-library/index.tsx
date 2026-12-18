@@ -71,7 +71,7 @@ export function ComponentDetails({manifest:m,onClose}:{manifest:Manifest;onClose
     <div className="side-heading"><h2>{m.label}</h2><button aria-label="Close component details" onClick={onClose}>×</button></div>
     <p>{m.description}</p><p className="muted">{m.category} · {m.typeId} · v{m.version}</p>
     <ComponentPreview manifest={m}/>
-    <h3>Ports</h3>
+    <h3>Ports</h3><p>Connect an output to an input of the same type. Drag a port onto empty canvas to find compatible components.</p>
     {(['inputs','outputs'] as const).map(direction=><div key={direction}>
       {[...m[direction],...(direction==='inputs'?m.parameterPorts ?? []:[])].map(p=><p key={p.id}>
         {portHelp(p,direction==='inputs'?'input':'output',!!m.parameterPorts?.some(x=>x.id===p.id)).split('\n').join(' · ')}</p>)}
@@ -168,6 +168,7 @@ export function ComponentLibrary({catalog,types,search,setSearch,active,onClose,
     <div className="library-top"><strong>Nodes</strong><div className="library-view" aria-label="Library view">
       {(['list','preview'] as const).map(v=><button key={v} aria-pressed={pref.view===v} onClick={()=>update({view:v})}>{v==='list'?'List':'Preview'}</button>)}
     </div><button aria-label="Collapse library" onClick={onClose}>×</button></div>
+    <p className="library-description">Click to add a node, or drag it onto the canvas. Drag an output to a compatible input to connect them.</p>
     <label className="library-search"><Icon name="search" size={17}/><input aria-label="Search components" placeholder="Search nodes or port types…" value={search} onChange={e=>setSearch(e.target.value)}/></label>
     {visiblePresets.length>0 && <section><h3>Component presets</h3>{visiblePresets.map(p=>{
       const available=catalog.some(m=>m.typeId===p.type && m.version===p.version);

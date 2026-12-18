@@ -74,16 +74,61 @@ const summaries:Record<string,string>={
   'useless-messenger':'Observe a bounded conversation between AI participants.'
 };
 
+type ExampleCategory='Practical'|'Learning'|'Playful';
+type ExampleInfo={category:ExampleCategory;complexity:'Introductory'|'Intermediate'|'Advanced';interaction:string};
+const exampleInfo:Record<string,ExampleInfo>={
+  'hello-intelligence':{category:'Practical',complexity:'Introductory',interaction:'No follow-up input'},
+  'chat-reconstructed':{category:'Practical',complexity:'Introductory',interaction:'Repeated messages'},
+  'multichat':{category:'Practical',complexity:'Intermediate',interaction:'Repeated messages'},
+  'intellectual-conference':{category:'Learning',complexity:'Advanced',interaction:'Repeated messages'},
+  'chatgpt-disassembled':{category:'Learning',complexity:'Introductory',interaction:'No follow-up input'},
+  'controlled-amnesia':{category:'Learning',complexity:'Intermediate',interaction:'No follow-up input'},
+  'late-friend-amnesia':{category:'Learning',complexity:'Advanced',interaction:'No follow-up input'},
+  'internet-argument-machine':{category:'Playful',complexity:'Intermediate',interaction:'No follow-up input'},
+  'broken-telephone':{category:'Playful',complexity:'Intermediate',interaction:'No follow-up input'},
+  'human-interlock':{category:'Learning',complexity:'Introductory',interaction:'Human review'},
+  'brain-gym':{category:'Practical',complexity:'Introductory',interaction:'Human answer'},
+  'brain-gym-v2':{category:'Practical',complexity:'Intermediate',interaction:'Repeated answers'},
+  'brain-gym-v3':{category:'Practical',complexity:'Intermediate',interaction:'Repeated answers'},
+  'adaptive-interview':{category:'Practical',complexity:'Intermediate',interaction:'Repeated answers'},
+  'temperature-bench':{category:'Learning',complexity:'Intermediate',interaction:'No follow-up input'},
+  'intellectual-department':{category:'Learning',complexity:'Advanced',interaction:'No follow-up input'},
+  'genesis-machine':{category:'Playful',complexity:'Advanced',interaction:'No follow-up input'},
+  'personal-context-laboratory':{category:'Learning',complexity:'Intermediate',interaction:'No follow-up input'},
+  'digital-conscience':{category:'Practical',complexity:'Intermediate',interaction:'No follow-up input'},
+  'writing-style-context':{category:'Practical',complexity:'Intermediate',interaction:'No follow-up input'},
+  'know-thyself':{category:'Practical',complexity:'Advanced',interaction:'Repeated answers and review'},
+  'copium-detector':{category:'Practical',complexity:'Advanced',interaction:'No follow-up input'},
+  'useless-messenger':{category:'Playful',complexity:'Intermediate',interaction:'No follow-up input'},
+  'flip-flop-detector':{category:'Learning',complexity:'Intermediate',interaction:'No follow-up input'}
+};
 function ExampleList({catalog,choose,working,newDialog=false}:{catalog:Record<string,WorkflowDescription|undefined>;choose:(id:string)=>void;working:boolean;newDialog?:boolean}) {
-  return <div className="example-cards"><strong>Examples</strong>
-    {[...examples].sort(([a],[b])=>(featured.includes(a)?featured.indexOf(a):99)-(featured.includes(b)?featured.indexOf(b):99)).map(([key,label])=>{
-      const d=catalog[key];
+  const [query,setQuery]=useState('');
+  const [category,setCategory]=useState('All');
+  const rank=(key:string)=>key==='hello-intelligence'?-1:featured.includes(key)?featured.indexOf(key):99;
+  const matches=[...examples].sort(([a],[b])=>rank(a)-rank(b)).filter(([key,label])=>
+    (category==='All' || exampleInfo[key]?.category===category) &&
+    (label+' '+(catalog[key]?.summary ?? summaries[key] ?? '')+' '+exampleInfo[key]?.category).toLowerCase().includes(query.toLowerCase().trim()));
+  return <div className="example-cards"><strong>Example workflows</strong>
+    <p className="example-intro">Start with Hello Intelligence for one task and one model response.</p>
+    <input aria-label="Search example workflows" placeholder="Search examples…" value={query} onChange={e=>setQuery(e.target.value)}/>
+    <label className="example-filter">Show<select aria-label="Example category" value={category} onChange={e=>setCategory(e.target.value)}>
+      {['All','Practical','Learning','Playful'].map(c=><option key={c}>{c}</option>)}
+    </select></label>
+    <div className="example-list-items">{matches.map(([key,label])=>{
+      const d=catalog[key],info=exampleInfo[key];
       return <div className="example-card" key={key}>
         <button aria-label={label+(newDialog?' example':'')} disabled={working} onClick={()=>choose(key)}>{d?.title ?? label}</button>
+        <small>{info?.category} · {info?.complexity} · {info?.interaction}</small>
         {(d?.summary || summaries[key]) && <p>{d?.summary ?? summaries[key]}</p>}
-        {d && <small>{d.resources.join(' ')}</small>}
-      </div>;
+        {d && <details><summary>Inputs and results</summary>
+          <p>First steps · {d.steps.join(' ') || 'See workflow guide.'}</p>
+          <p>Inputs and resources · {d.resources.join(' ') || 'See workflow guide.'}</p>
+          <p>Result · {d.outputs.join(' ')}</p>
+        </details>}
+      </div>
     })}
+    {!matches.length && <p role="status">No examples match. Try another search or choose All.</p>}</div>
     <small>Knowledge examples create fresh fictional local resources.</small>
   </div>;
 }
@@ -324,6 +369,7 @@ export function Workspace() {
       <div className="example-list"><strong>Diagnostics</strong><button disabled={working} onClick={()=>void create(diagnostic[0])}>{diagnostic[1]}</button></div>
     </div>}
     {newDialog && <div className="modal-backdrop"><section className="dialog" role="dialog" aria-label="New circuit"><h2>New circuit</h2>
+      <p className="example-intro">Name a blank circuit or choose an example below.</p>
       <label>Name<input value={name} onChange={e=>setName(e.target.value)} maxLength={200}/></label>
       <ExampleList catalog={exampleDescriptions} choose={chooseExample} working={working} newDialog/>
       <div className="example-list"><strong>Diagnostics</strong><button disabled={working} onClick={()=>void create(diagnostic[0])}>{diagnostic[1]} example</button></div>

@@ -278,3 +278,15 @@
 .operator-pending .composer-input {min-width:0}
 .operator-pending .composer-input textarea {width:0;min-width:0;flex:1 1 0}
 .operator-pending .composer-input button {flex:none}
+.example-intro {margin:0;color:var(--shell-muted);font-size:13px}
+.example-filter {display:flex;align-items:center;gap:8px;font-size:13px}
+.example-filter select {flex:1}
+.example-card details {margin:2px 6px;font-size:12px;color:var(--shell-muted)}
+.example-card summary {cursor:pointer;width:fit-content}
+.example-card details p {margin:4px 0}
+.guide-purpose,.provider-help {color:var(--shell-muted);font-size:13px;line-height:1.45}
+.blank-canvas-help {position:absolute;left:50%;top:43%;transform:translate(-50%,-50%);width:min(340px,75%);padding:16px;border:1px solid var(--shell-line);border-radius:8px;background:var(--panel);color:var(--text);z-index:2}
+.blank-canvas-help p {font-size:13px;line-height:1.5;color:var(--shell-muted)}
+.dialog .example-cards,.workspace-popover .example-cards {max-height:none;overflow:visible}
+.dialog .example-filter,.workspace-popover .example-filter {flex-direction:row;align-items:center;margin:0}
+.example-list-items {display:grid;gap:8px;max-height:38vh;overflow:auto;min-height:0;padding-right:4px}
