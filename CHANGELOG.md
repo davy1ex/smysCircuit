@@ -219,3 +219,7 @@ Consolidated the bottom Inspector into the existing right workspace panel. Added
 ## C006.2
 
 Added a workspace template gallery with fictional result previews, graph inspection, explicit resource selection and idempotent project creation. Added four Core workflow definitions and reused the existing inference, conversation and MultiChat examples.
+
+## C006.3
+
+Added searchable Settings with a validated local preference registry, scope and source information, reset and preferences-only export. Models opens the existing provider editor in Settings. Workflow budgets and compatible sampling fallbacks are captured in run snapshots.

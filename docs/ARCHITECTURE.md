@@ -179,3 +179,7 @@ Component presentation metadata controls disclosure only. The registry and confi
 ## C005.3.2 right panel
 
 Canvas selection opens contextual inspection. Explicit canvas clicks switch the shared panel to Inspect, including clicks on inline fields. Deselecting closes Inspect. Operate and Results remain explicit views. Detailed recorded evidence opens Node Focus using the existing run and draft state. Panel width and visibility remain local preferences. See [the review](C005_3_2_REVIEW.md).
+
+## C006.3 settings boundary
+
+The browser-safe settings registry describes scalar preferences, categories, defaults and validation. The local settings service persists validated overrides with revision checks. The application shell presents Settings alongside the existing provider editor. Workflow and node configuration remain in the existing contracts. The executor captures resolved preference inputs in its run snapshot and includes execution defaults in the plan hash. See [Settings](SETTINGS.md).

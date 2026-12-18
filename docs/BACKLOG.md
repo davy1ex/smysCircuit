@@ -50,3 +50,7 @@ User-authored templates and a marketplace remain deferred. A future resource-cre
 | Reusable subgraphs | Group Frames organize a flat graph. Component Workshop registers reviewed source and saves configuration presets. Typed ports validate connections. | C009 requires versioned typed subworkflow interfaces, boundary validation, nested execution and inspection, recursion and budget rules, and portable versioning. There is no executable subgraph insertion today. |
 
 These are design dependencies for separate owner approval. No web integration or tool execution is supplied by the catalog.
+
+### C006.4 — Models & Providers Experience
+
+The next slice remains separately authorized. Improve profile setup and discovery while retaining explicit destination trust, write-only credentials, runtime limits and bounded connection tests. C006.3 keeps the existing provider editor in the shared Settings window.

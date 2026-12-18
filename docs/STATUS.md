@@ -818,3 +818,7 @@ Node 24.24.0 `npm run check` passed 138 tests and the production build passed wi
 | `node scripts/capture-c00622.mjs after --create` | PASS, production captures at 1280 × 800 and 1920 × 1080 with explicit creation in an isolated database. |
 
 An earlier browser run exposed a toast covering the template action. The detail dialog now uses the document-level portal and reports creation failures inline. The final full run passed. No live inference or provider probe was performed. C006.3 remains unstarted.
+
+## C006.3 — Settings Architecture & Preferences
+
+Implemented for owner review. Node 24.24.0 clean offline install, lint, typecheck, 143 deterministic tests and production build passed in the isolated implementation commit. The working tree passed 145 tests and 129 production browser tests with one opt-in capture skipped. A production restart test passed. The first browser run exposed a duplicate status role, corrected before the final run. See the [Settings guide](SETTINGS.md) and [review](C006_3_REVIEW.md) for evidence and limitations. No live inference, push or release was performed.

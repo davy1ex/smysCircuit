@@ -204,3 +204,7 @@ See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targete
 Chat with Memory is the existing bounded conversation foundation for a future Chat Workspace. A workspace would need explicit context selection and truncation, visible context provenance, a user stop action with defined cancellation behavior, conversation branching and replay, and separately authorized tool interfaces. The current circuit has no global chat history or automatic tool access. These capabilities require separate design and approval.
 
 Deep Query remains a planned research circuit under C008, with reusable execution dependencies under C009. The intended path starts with a research question and scope, proposes a plan for review, retrieves permitted sources within a budget, extracts attributable evidence, checks claims against sources, and drafts a cited synthesis for review. The operator must be able to stop the work and inspect gaps. Existing bounded loops, typed routing, human review and structured checks can support parts of this path. Search, retrieval, provenance and source verification remain unimplemented capabilities. See [the catalog audit](C006_2_2_CATALOG_AUDIT.md) and [backlog](BACKLOG.md).
+
+## C006.3 — Settings Architecture & Preferences
+
+Implemented for owner review. The [Settings guide](SETTINGS.md) describes the registry, scopes and precedence. See the [review](C006_3_REVIEW.md) for production evidence. C006.4 Models & Providers Experience requires separate approval.

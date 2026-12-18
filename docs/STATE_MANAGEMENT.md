@@ -63,3 +63,7 @@ Node Focus and Results inspect the existing run's individual attempts. The execu
 ## Binding edits during a wait
 
 Workflow-local provider bindings can be edited while a run is waiting or executing. The active run uses its frozen binding and provider snapshot. A subsequent run resolves the new bindings. Provider profile changes remain locked while execution is active, and workflow revision conflicts still require explicit recovery.
+
+## C006.3 application preferences
+
+The revisioned SQLite settings record owns registered application defaults. Workflow budgets and node values remain in portable definitions. The executor captures effective defaults at run start and retains them across human continuation. Browser workspace state keeps its existing localStorage keys. See [Settings](SETTINGS.md).

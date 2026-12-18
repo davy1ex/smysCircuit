@@ -573,3 +573,7 @@ Open Workflows to find and manage saved circuits. New creates an empty canvas an
 ## C006.2 review
 
 See [C006.2 review](docs/C006_2_REVIEW.md) for the gallery path, resource selection, screenshots and verification. Stop for owner acceptance before C006.3. No live inference or release is authorized.
+
+## C006.3 — Settings review
+
+Use Node 24 with `npm run build && npm start`. Open Settings from the bottom of the rail, search for Active time limit, edit and reset it. Models opens the same window on Models & Providers. See [Settings](docs/SETTINGS.md) and the [acceptance report](docs/C006_3_REVIEW.md). Owner acceptance remains pending. C006.4 requires separate approval. No live inference, push or release was performed.

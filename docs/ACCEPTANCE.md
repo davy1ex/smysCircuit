@@ -399,3 +399,7 @@ Follow the [C006.1 review](C006_1_REVIEW.md#manual-acceptance) to check project 
 ## C006.2 — Template gallery
 
 Follow the [C006.2 review](C006_2_REVIEW.md) for manual acceptance at both viewport sizes. Verify browsing has no side effects, resource selection is explicit, and repeated intentional use produces separate projects without starting a run.
+
+## C006.3 — Settings
+
+Follow the [Settings review](C006_3_REVIEW.md) to check search, persistence, reset, precedence, workflow compatibility, Models navigation and safe export at both desktop sizes.

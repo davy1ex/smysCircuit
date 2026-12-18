@@ -3,7 +3,7 @@
 ## Getting started
 
 - [Quick Start](../QUICKSTART.md) and [operator guide](OPERATOR_GUIDE.md)
-- [Provider and inference configuration](INFERENCE_CONFIGURATION.md)
+- [Settings and preferences](SETTINGS.md) and [provider and inference configuration](INFERENCE_CONFIGURATION.md)
 - [Demonstration workflows](WORKFLOW_DEMOS.md) and [first-run usability review](C005_3_USABILITY.md)
 
 ## Workflow authors
