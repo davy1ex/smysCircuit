@@ -541,3 +541,7 @@ Review the guided examples and conversation layouts using [the acceptance proced
 Launch with Node 24 using `npm ci && npm run build && npm start`. Open **Nodes** to discover Position Comparator. Select an LLM node and use **Node actions → Save as preset**. Search and insert the preset from Nodes. Open **New → Flip-Flop Detector** to review its two explicit contexts and provider bindings. Follow the [manual acceptance checklist](docs/ACCEPTANCE.md#c0052--component-workshop) and [workshop guide](docs/COMPONENT_WORKSHOP.md). The [captures](docs/images/c0052/) use deterministic local fixtures. Live inference requires separate owner authorization. Stop before C006.
 
 The contract, preset and reference checkpoints are `0a4b364`, `7a4a917` and `ed12256`. Final verification passed 131 deterministic tests and 102 production browser tests, with one optional capture skipped. The narrow MultiChat composer correction is covered by a browser boundary check. See [status](docs/STATUS.md) for the initial test isolation failure and recovery.
+
+## C005.3 — owner review
+
+Launch with Node 24 using `npm ci && npm run build && npm start`. Follow the [nine-scenario walkthrough](docs/ACCEPTANCE.md#c0053--first-run-owner-walkthrough). The [usability report](docs/C005_3_USABILITY.md) records developer observations, screenshots, limitations and the Circuit Assistant recommendation. The browser checks use a loopback fixture. Live inference and independent first-time human acceptance remain pending. Stop before C006.

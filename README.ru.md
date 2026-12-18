@@ -43,7 +43,7 @@ npm run build
 npm start
 ```
 
-Откройте [http://127.0.0.1:4317](http://127.0.0.1:4317). Настройте провайдера в **Providers**, выберите его в **New → Hello Intelligence** и нажмите **Run**. Веса моделей в комплект не входят. В [Quick Start](QUICKSTART.md) описаны клонирование, настройка LM Studio и удалённого провайдера.
+Откройте [http://127.0.0.1:4317](http://127.0.0.1:4317). Откройте **New → Hello Intelligence**. В Operator Dock выберите **Configure providers**, сохраните и выберите провайдера. Отредактируйте вопрос и нажмите **Run workflow**, чтобы прочитать результат. Веса моделей в комплект не входят. В **Nodes** можно собрать схему или вставить сохранённый пресет. Создание пресетов и добавление проверенных компонентов описаны в [Component Workshop](docs/COMPONENT_WORKSHOP.md) и [Contributing](CONTRIBUTING.md). В [Quick Start](QUICKSTART.md) описаны клонирование, настройка LM Studio и удалённого провайдера.
 
 ## Примеры схем
 

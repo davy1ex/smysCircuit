@@ -743,3 +743,19 @@ No unresolved automated failures remain. Live LM Studio compatibility, response 
 The initial sandbox integration run could not listen on loopback and passed with local listener permission. An initial browser check attempted keyboard submission before the UI returned to the human-wait state. The test now waits for the visible Send action. A full rerun exposed a temporary profile left by the new privacy test, which made a later Knowledge selector ambiguous. The test now removes its profile. The focused pair and the full suite passed after that correction.
 
 [Recording evidence](WORKFLOW_DEMOS.md#c00511-conversation-recording) uses deterministic loopback responses. The desktop and laptop captures were visually inspected against the supplied MultiChat reference. The [manual acceptance procedure](ACCEPTANCE.md#c00511-conversation-ux-polish) remains for owner review. Split view is deferred. Drafts and selected sessions are retained while the editor is open.
+
+## C005.3 — Usability Acceptance & First-run Experience
+
+**IMPLEMENTED / OWNER ACCEPTANCE PENDING.** Verified on macOS with Node 24.24.0. No live inference or provider probe was performed.
+
+| Gate | Actual result |
+|---|---|
+| `npm ci --offline` | PASS, zero vulnerabilities reported. npm warned about esbuild and fsevents install scripts. |
+| `npm run check` | PASS, lint, typecheck and 131 deterministic tests. |
+| `npm run build` | PASS, existing Vite chunk-size warning remains. |
+| `CAPTURE_C0053=1 npm run test:e2e -- tests/e2e/first-run.spec.ts --workers=1` | PASS, 2 tests and desktop/laptop captures. |
+| `npm run test:e2e -- --workers=1 --max-failures=5` | PASS, 104 passed, 1 opt-in branding capture skipped. |
+
+The initial restricted check could not bind loopback listeners and passed with local listener permission. An early browser run assumed the shared workspace had no configured provider. The test now creates a fresh example before checking readiness. The final serial suite passed.
+
+The [usability report](C005_3_USABILITY.md) records developer observations, [before and after captures](images/c0053/), limitations and the Circuit Assistant recommendation. The [owner walkthrough](ACCEPTANCE.md#c0053--first-run-owner-walkthrough) remains pending. Automated checks and fixture walkthroughs do not establish human usability acceptance. Stop before C006.

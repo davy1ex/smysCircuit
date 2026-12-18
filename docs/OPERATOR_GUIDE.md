@@ -153,3 +153,9 @@ Choose **New** or **Workflows** to browse examples. Read the purpose and require
 Copium Detector compares the decision with facts and selected profile sections. The logic, bias and values audits feed the final assessment. To compare without personal principles, disconnect the principles source in the guide, run again and compare the recorded results. Reconnect it to restore the original wiring. Changing a connection edits the workflow and autosaves. Private external transfers still require separate authorization.
 
 Readiness checks use the saved local graph and resources. A ready workflow can still fail at the provider or during execution. Inspect failure diagnostics and the actual request through Results or Node Focus.
+
+## First circuit
+
+Open **New**, then choose **Hello Intelligence**. Search and filter the examples by purpose. Expand **Inputs and results** for requirements and expected output. In the Operator Dock, configure and select a provider, edit **Your question**, then run when ready. Each run sends data to the selected provider. Read the result in Operate or expand **How to use this workflow** to inspect the actual graph.
+
+For a blank circuit, use **Browse nodes** to add Text Input, LLM Inference and Markdown Viewer. Connect the text output to the model input and the model response to the viewer. Select a provider before running. Save reusable configuration from Node actions and find the copy in Nodes. See [Component Workshop](COMPONENT_WORKSHOP.md) for limits.

@@ -371,3 +371,19 @@ Use a separately authorized provider for live acceptance. Automated tests use lo
 5. Import a workflow with an unavailable component. Confirm the unresolved node and actionable planning error. Verify no inference starts.
 
 The [fixture browser captures](images/c0052/) and [guide](COMPONENT_WORKSHOP.md) support review. Live model quality and physical trackpad behavior require owner acceptance.
+
+## C005.3 — first-run owner walkthrough
+
+Use Node 24, `npm ci && npm run build && npm start`, and an isolated `CIRCUITS_DATA_DIR` with owner-only permissions. Open the local URL. Authorize live inference separately before running against a real provider.
+
+1. Launch with a fresh workspace. Explain the task and result shown in Hello Intelligence.
+2. Open Configure providers. Enter the endpoint and exact model ID, review any remote trust request and save.
+3. Open New. Search and filter examples, then open Hello Intelligence.
+4. Bind the provider, edit Your question, run and read the result.
+5. Expand How to use this workflow. Locate the task and inspect the result.
+6. Change the question and confirm autosave. Run again only with authorization.
+7. Create a blank circuit. Add Text Input, LLM Inference and Markdown Viewer. Connect text to input and response to text, bind the model and run.
+8. Save an LLM preset from Node actions. Find it in Nodes and insert a copy.
+9. Open a fresh example without a provider binding or use an unavailable endpoint. Read the readiness or execution error, correct the configuration and review before retrying.
+
+Record where the participant hesitates, needs help or cannot complete a step. An independent first-time participant is still needed for usability acceptance. See [C005.3 findings](C005_3_USABILITY.md).

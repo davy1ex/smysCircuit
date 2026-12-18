@@ -22,7 +22,7 @@ Open [http://127.0.0.1:4317](http://127.0.0.1:4317). Stop the server with Ctrl+C
 
 1. Open **Providers**. Add a profile with an alias, model ID and OpenAI-compatible base URL. For a typical local LM Studio server, use `http://127.0.0.1:1234/v1` and the exact model ID shown by LM Studio.
 2. For a remote OpenAI-compatible service, enter its HTTPS base URL and key if required. Review the destination and explicitly trust it before saving. The adapter appends `/chat/completions`.
-3. Open **New → Hello Intelligence**. Select the profile on the LLM Inference node, edit the task if desired and press **Run**. Inspect the viewer and the node's request in the inspector. A run sends data to the selected provider.
+3. Open **New → Hello Intelligence**. Select the profile in the Operator Dock, edit **Your question** and press **Run workflow**. Read the result below the question. Use **How to use this workflow** to locate or inspect the task and result on the canvas. A run sends data to the selected provider.
 
 A connection test is a separate request. Private data sent to an external provider requires additional approval. A local server must be running and its model loaded before a request can succeed.
 
@@ -34,3 +34,5 @@ A connection test is a separate request. Private data sent to an external provid
 - If the data directory is rejected, ensure it is owned by your user and has mode 0700. Preserve the matching vault key when restoring a database.
 
 See the [workflow demonstrations](docs/WORKFLOW_DEMOS.md), [operator guide](docs/OPERATOR_GUIDE.md) and [security guidance](SECURITY.md).
+
+To reuse a configuration, select a node and choose **Node actions → Save as preset**. Select the fields to copy, then find the preset in **Nodes**. See [Component Workshop](docs/COMPONENT_WORKSHOP.md) for the source contribution procedure.

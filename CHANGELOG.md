@@ -191,3 +191,7 @@ Add optional portable workflow guidance, local readiness and guided configuratio
 ## C005.2 — Component Workshop
 
 Added local reusable component presets, the registered Position Comparator and the portable Flip-Flop Detector workflow. Improved unresolved component guidance and corrected narrow MultiChat composer clipping. See [Component Workshop](docs/COMPONENT_WORKSHOP.md).
+
+## C005.3
+
+Improved example discovery, provider setup guidance and the blank-circuit starting instructions. Added first-run browser checks and a usability walkthrough. Owner acceptance remains pending.

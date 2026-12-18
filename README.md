@@ -43,7 +43,7 @@ npm run build
 npm start
 ```
 
-Open [http://127.0.0.1:4317](http://127.0.0.1:4317). Configure a provider under **Providers**, select it in **New → Hello Intelligence**, then press **Run**. Model weights are not bundled. See [Quick Start](QUICKSTART.md) for cloning, LM Studio and remote provider setup.
+Open [http://127.0.0.1:4317](http://127.0.0.1:4317). Open **New → Hello Intelligence**. In the Operator Dock, choose **Configure providers**, save a provider and select it. Edit the question, then choose **Run workflow** and read the result. Model weights are not bundled. See [Quick Start](QUICKSTART.md) for cloning, LM Studio and remote provider setup. Use **Nodes** to build a circuit or reuse a saved preset. See [Component Workshop](docs/COMPONENT_WORKSHOP.md) and [Contributing](CONTRIBUTING.md) for preset creation and reviewed source contributions.
 
 ## Example circuits
 
