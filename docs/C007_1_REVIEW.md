@@ -47,3 +47,5 @@ Node 24.24.0 verification
 - The initial full production browser run passed 132, skipped 1 and failed 1. The failed right-panel test expected a disclosure removed by parallel node-property work. Its selector was updated and both right-panel tests passed on the final build.
 - Final-build metrics and provider browser tests passed, including Results, Node Focus and connection history.
 - Local captures are in `.data/c007/results.png` and `.data/c007/node-focus.png`.
+
+The final full production browser regression passed 133 tests with 1 opt-in capture skipped in 7.8 minutes. The earlier right-panel failure was resolved.
