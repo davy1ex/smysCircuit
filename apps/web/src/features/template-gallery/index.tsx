@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import type {WorkflowPreview} from '@circuits/contracts';
+import {TemplateVisualPreview} from './visual-preview.tsx';
 import {GraphThumbnail} from '../../shared/graph-thumbnail.tsx';
 import {Icon} from '../../shared/icons.tsx';
 import {api,message} from '../../shared/api.ts';
@@ -62,8 +63,7 @@ export function TemplateGallery({visible,close,use,busy}:{visible:boolean;close:
       !matches.length?<p role="status">No matching templates. Clear the search or choose another category.</p>:
       <div className="library-grid">{matches.map(c=><article className="project-card template-card" data-template-id={c.id} key={c.id}>
         <button className="card-open" aria-label={'Inspect '+c.name} onClick={e=>inspect(c,e.currentTarget)}>
-          <div className="result-sample" aria-hidden="true"><span className="sample-label">EXAMPLE RESULT</span>
-            {c.exampleResult.split('\n').slice(0,4).map((line,i)=><span className="sample-line" key={i}>{line}</span>)}</div>
+          <TemplateVisualPreview id={c.id} preview={c.preview}/>
           <span className="card-meta">{c.category}</span><span className="card-title">{c.name}</span><span className="card-description">{c.description}</span>
         </button>
       </article>)}</div>}
@@ -77,7 +77,8 @@ export function TemplateGallery({visible,close,use,busy}:{visible:boolean;close:
           <button aria-pressed={mode==='result'} onClick={()=>setMode('result')}>Example result</button>
           <button aria-pressed={mode==='graph'} onClick={()=>setMode('graph')}>View graph</button>
         </div>
-        {mode==='result'?<div className="detail-result"><small>Prepared fictional example</small><p>{selected.exampleResult}</p></div>:<GraphThumbnail preview={selected.preview}/>}
+        {mode==='result'?<div className="detail-result"><TemplateVisualPreview id={selected.id} preview={selected.preview} large/>
+          <details><summary>Example transcript</summary><p>{selected.exampleResult}</p></details></div>:<GraphThumbnail preview={selected.preview}/>}
         <div><h3>Required resources</h3><ul>{selected.resources.map((r,i)=><li key={i}>{r}</li>)}</ul></div>
         {selected.selection==='profile' && <div className="selection-fields">
           <small>Create profiles in Knowledge if none are available.</small>

@@ -58,3 +58,39 @@ The gallery contains the bundled templates. User-authored templates and a market
 Use Node 24, run `npm run build`, then `npm start`. Open the loopback address printed by the server. Choose Templates and follow the manual acceptance steps above. For an isolated instance set `CIRCUITS_DATA_DIR` to a new private temporary directory and `PORT` to an unused loopback port.
 
 The referenced SMYS-C006.1-2.md was unavailable in the repository. Scope was taken from the owner request and the C006 library audit. Unrelated working-tree changes were excluded from the C006.2 commits.
+
+## C006.2.1 — Visual Template Gallery Polish
+
+### Audit and decisions
+
+The original gallery rendered every result as the same small text list. The [before Core view](images/c00621/before/core-1280.png) shows the problem.
+
+The existing Conversation view provides message and participant panel styling. Its live projection reads execution evidence, so the gallery uses small static excerpts with the same visual language and no fabricated run. Document previews use a paper surface and findings panels. Profile, sequential result, comparison, exercise and verdict previews use prepared fictional content. All bundled templates have a visual composition. Unknown template IDs fall back to the existing graph thumbnail.
+
+Cards share a fixed preview height and responsive grid. The detail dialog enlarges the same composition, retains View graph and exposes the full example transcript on demand. Actions remain visible while scrolling the detail dialog.
+
+### Matched production captures
+
+The same isolated SQLite database and browser viewports were used before and after. Browsing did not instantiate a template.
+
+| Surface | Before 1280 | After 1280 | Before 1920 | After 1920 |
+|---|---|---|---|---|
+| Gallery | [Before](images/c00621/before/gallery-1280.png) | [After](images/c00621/after/gallery-1280.png) | [Before](images/c00621/before/gallery-1920.png) | [After](images/c00621/after/gallery-1920.png) |
+| Core | [Before](images/c00621/before/core-1280.png) | [After](images/c00621/after/core-1280.png) | [Before](images/c00621/before/core-1920.png) | [After](images/c00621/after/core-1920.png) |
+
+### Enlarged previews
+
+[Basic Inference](images/c00621/after/hello-intelligence-1280.png) · [Chat with Memory](images/c00621/after/chat-reconstructed-1280.png) · [MultiChat](images/c00621/after/multichat-1280.png) · [Document Analysis](images/c00621/after/document-analysis-1280.png) · [Personal Assistant](images/c00621/after/personal-assistant-1280.png) · [Draft → Critique → Rewrite](images/c00621/after/draft-critique-rewrite-1280.png) · [Model Comparison](images/c00621/after/model-comparison-1280.png) · [Brain Gym](images/c00621/after/brain-gym-1280.png) · [Copium Detector](images/c00621/after/copium-detector-1280.png)
+
+Each detail has a matching 1920 capture in [the image directory](images/c00621/after/). The capture script is `scripts/capture-c00621.mjs`.
+
+Visual inspection found a CSS name collision that squeezed participant columns. The preview styles now use scoped names. The final Core views show three readable participant columns, document findings, profile context, sequential stages and side-by-side models. The detail footer remains reachable at laptop height. Human recognition testing remains for owner acceptance.
+
+### C006.2.1 verification
+
+- Node 24.24.0, clean installed dependencies. `npm run check` passed 138 tests, including architecture and integration.
+- `npm run build` passed with the existing Vite large-chunk warning.
+- Production Playwright passed 121 tests with one opt-in recording test skipped. The isolated test copy used port 4500.
+- Nine visual-preview tests cover the requested layouts and graph switching. Existing gallery tests check inert browsing and independent creation.
+- Production screenshots were inspected at 1280 × 800 and 1920 × 1080. The first visual iteration exposed a CSS collision in the participant columns. The final captures show the corrected layout.
+- No live inference, push or release was performed. Owner visual recognition and hardware trackpad acceptance remain open.

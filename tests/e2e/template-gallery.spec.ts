@@ -19,7 +19,8 @@ for(const [width,height] of [[1280,800],[1920,1080]] as const) {
     await expect(gallery.locator('.template-card')).toHaveCount(1);
     await gallery.getByRole('button',{name:'Inspect MultiChat'}).click();
     const detail=page.getByRole('dialog',{name:'MultiChat'});
-    await expect(detail.getByText('Prepared fictional example')).toBeVisible();
+    await expect(detail.locator('.template-visual.large')).toBeVisible();
+    await detail.getByText('Example transcript').click();
     await detail.getByRole('button',{name:'View graph'}).click();
     await expect(detail.locator('.graph-thumbnail svg')).toBeVisible();
     await detail.getByRole('button',{name:'Example result'}).click();
@@ -38,5 +39,22 @@ for(const [width,height] of [[1280,800],[1920,1080]] as const) {
     expect(await counts()).toEqual([initial[0]!+2,initial[1],initial[2]]);
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
     await expect(page.locator('.workflow-row').filter({hasText:'MultiChat'})).toHaveCount(multiCount+2);
+  });
+}
+
+for(const [id,kind] of [
+  ['hello-intelligence','chat'],['chat-reconstructed','chat'],['multichat','columns'],
+  ['document-analysis','document'],['personal-assistant','profile'],['draft-critique-rewrite','sequence'],
+  ['model-comparison','columns'],['brain-gym','exercise'],['copium-detector','checks']
+]) {
+  test('prepared visual preview '+id,async({page})=>{
+    await page.goto('/');
+    await page.getByRole('button',{name:'Templates',exact:true}).click();
+    const card=page.locator('.template-card[data-template-id="'+id+'"]');
+    await expect(card.locator('.visual-'+kind)).toBeVisible();
+    await card.getByRole('button').click();
+    await expect(page.getByRole('dialog').locator('.template-visual.large.visual-'+kind)).toBeVisible();
+    await page.getByRole('button',{name:'View graph'}).click();
+    await expect(page.getByRole('dialog').locator('.graph-thumbnail')).toBeVisible();
   });
 }
