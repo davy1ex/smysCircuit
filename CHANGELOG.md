@@ -1,5 +1,10 @@
 # Changelog
 
+## Chat context follow-up
+
+- Restored a live context panel, model selection and message editing or regeneration in Chat Workspace.
+- Restored saved profile selection in Models and added an opt-in streaming usage request for compatible providers.
+
 ## C007.1
 
 Added recorded inference metrics, optional model tariffs and Results summaries.

@@ -4,12 +4,14 @@ import type {RunRepository} from '../domain/repository.ts';
 import {SafeError} from '../../../shared/errors.ts';
 
 export function prepareConversationContinuation(workflow:WorkflowRecord,scope:RunScope,repo:RunRepository):WorkflowRecord {
-    if((scope.excludedConversationEvents || scope.includedPartialAttempt || scope.chatKnowledge) && !scope.chatTurn)
+    if((scope.excludedConversationEvents || scope.includedPartialAttempt || scope.chatKnowledge || scope.editConversationEvent) && !scope.chatTurn)
       throw new SafeError('SCOPE','Chat context controls require a chat turn',422);
     if(scope.chatTurn && (scope.mode!=='workflow' || scope.nodeId || scope.runId || scope.usePins!==false || !isConventionalChat(workflow.definition)))
       throw new SafeError('SCOPE','Chat turns require the conventional chat and no pins',422);
     if(scope.includedPartialAttempt && !scope.continueConversationFrom)
       throw new SafeError('SCOPE','A stopped chat is required to include a partial response',422);
+    if(scope.editConversationEvent && (!scope.continueConversationFrom || scope.retryConversation || scope.includedPartialAttempt))
+      throw new SafeError('SCOPE','Editing requires a previous chat without retry or partial inclusion',422);
     if(scope.continueConversationFrom || scope.retryConversation) {
       if(scope.mode!=='workflow' || scope.nodeId || scope.runId || !scope.continueConversationFrom ||
         scope.usePins!==false || !isConventionalChat(workflow.definition))
@@ -35,6 +37,12 @@ export function prepareConversationContinuation(workflow:WorkflowRecord,scope:Ru
       if(!state || !state.participants.some(p=>p.id==='human' && p.kind==='human') ||
         !state.participants.some(p=>p.id==='assistant' && p.kind==='model'))
         throw new SafeError('INPUT','No committed chat history is available',422);
+      if(scope.editConversationEvent) {
+        const index=state.events.findIndex(e=>e.id===scope.editConversationEvent && e.sender==='human');
+        if(index<0) throw new SafeError('INPUT','Select a human message from this chat',422);
+        // The prior run remains immutable. The new turn starts at the selected message.
+        state.events=state.events.slice(0,index);
+      }
       let retriedId:string|undefined;
       if(scope.retryConversation) {
         if(!['failed','cancelled','interrupted'].includes(source.status) || state.events.at(-1)?.sender!=='human')
@@ -43,7 +51,7 @@ export function prepareConversationContinuation(workflow:WorkflowRecord,scope:Ru
       }
       if(scope.chatTurn) {
         const partial=source.attempts.findLast(a=>a.nodeId==='model-assistant' && !!a.partial && !!a.id);
-        const canKeepPartial=!scope.retryConversation && ['cancelled','interrupted'].includes(source.status) &&
+        const canKeepPartial=!scope.retryConversation && !scope.editConversationEvent && ['cancelled','interrupted'].includes(source.status) &&
           !!partial?.id && state.events.at(-1)?.sender==='human' && state.events.length<1000;
         if(scope.includedPartialAttempt && (!canKeepPartial || partial?.id!==scope.includedPartialAttempt))
           throw new SafeError('INPUT','No stopped partial response is available',422);

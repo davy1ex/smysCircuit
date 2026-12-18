@@ -89,7 +89,7 @@ export const scopeSchema = z.object({
   mode:z.enum(['workflow','node','upstream','replay']), nodeId:id.optional(),
   runId:id.optional(), usePins:z.boolean().optional(), continueConversationFrom:id.optional(), retryConversation:z.literal(true).optional(),
   chatTurn:z.literal(true).optional(), excludedConversationEvents:z.array(id).max(1000).optional(),
-  includedPartialAttempt:id.optional(),chatKnowledge:z.array(chatKnowledgeSourceSchema).max(10).optional()
+  includedPartialAttempt:id.optional(),editConversationEvent:id.optional(),chatKnowledge:z.array(chatKnowledgeSourceSchema).max(10).optional()
 }).strict();
 export type RunScope = z.infer<typeof scopeSchema>;
 export type ParameterPort = {id:string;field:string;key:string;type:string;description?:string;fallback?:string};
@@ -113,11 +113,11 @@ export type RequestRuntimeEvidence = {
   requestDeadlineMs:number; streamInactivityMs:number|null;
   maxResponseBytes:number; maxFrameBytes:number|null; maxOutputBytes:number;
 };
-export type Provider = { id: string; alias: string; endpoint: string; model: string; hasKey: boolean; revision: number; stream: boolean; trusted: boolean; runtimeLimits:RuntimeLimits; dialect?:import('./inference.ts').Dialect; reasoningModel?:boolean; generationDefaults?:import('./inference.ts').Generation; managed?: boolean; isDefault?: boolean; price?:import('./metrics.ts').ModelPrice };
+export type Provider = { id: string; alias: string; endpoint: string; model: string; hasKey: boolean; revision: number; stream: boolean; trusted: boolean; runtimeLimits:RuntimeLimits; dialect?:import('./inference.ts').Dialect; reasoningModel?:boolean; streamUsage?:boolean; generationDefaults?:import('./inference.ts').Generation; managed?: boolean; isDefault?: boolean; price?:import('./metrics.ts').ModelPrice };
 export const providerInputSchema = z.object({
   alias: z.string().min(1).max(80).regex(/^[\p{L}\p{N} _.-]+$/u), endpoint: z.string().url().max(2048),
   model: z.string().min(1).max(200), stream: z.boolean(),
-  price:modelPriceSchema.nullable().optional(), runtimeLimits:runtimeLimitsSchema.optional(), dialect:dialectSchema.optional(), reasoningModel:z.boolean().optional(), generationDefaults:generationSchema.optional(), key: z.string().min(1).max(4096).optional(), removeKey: z.boolean().optional(), trustEndpoint: z.boolean().optional()
+  price:modelPriceSchema.nullable().optional(), runtimeLimits:runtimeLimitsSchema.optional(), dialect:dialectSchema.optional(), reasoningModel:z.boolean().optional(), streamUsage:z.boolean().optional(), generationDefaults:generationSchema.optional(), key: z.string().min(1).max(4096).optional(), removeKey: z.boolean().optional(), trustEndpoint: z.boolean().optional()
 }).strict().refine(v => !(v.key && v.removeKey), 'Choose replacement or removal');
 export type ProviderInput = z.infer<typeof providerInputSchema>;
 export type ArtifactValue = { type: string; value: unknown; id?: string; source?: { nodeId: string; port: string; runId: string; attemptId?:string; loopId?:string; iteration?:number }; metadata?: { sensitivity:'normal'|'private'; derivedFrom:string[]; projection?:{visible:number} } };

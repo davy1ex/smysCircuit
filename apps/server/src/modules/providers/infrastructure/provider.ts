@@ -42,7 +42,7 @@ export function isLoopbackEndpoint(endpoint: string) {
   return host === 'localhost' || host === '127.0.0.1';
 }
 function generationFor(row:Row) {
-  return z.object({dialect:dialectSchema,reasoningModel:z.boolean().optional(),generationDefaults:generationSchema.optional()}).parse(
+  return z.object({dialect:dialectSchema,reasoningModel:z.boolean().optional(),streamUsage:z.boolean().optional(),generationDefaults:generationSchema.optional()}).parse(
     row.generation_profile ? JSON.parse(row.generation_profile) : {dialect:'generic'});
 }
 function dto(row: Row, trusted: boolean, envKey?:string): Provider {
@@ -191,6 +191,7 @@ export class Providers implements ProviderGateway {
     const previous=old?generationFor(old):undefined;
     const generationProfile={dialect:input.dialect ?? previous?.dialect ?? 'generic',
       reasoningModel:input.reasoningModel ?? previous?.reasoningModel ?? false,
+      streamUsage:input.streamUsage ?? previous?.streamUsage ?? false,
       generationDefaults:input.generationDefaults ?? previous?.generationDefaults ?? {}};
     try {resolveGeneration({dialect:generationProfile.dialect,reasoningModel:generationProfile.reasoningModel,profile:generationProfile.generationDefaults,legacyMax:(input.runtimeLimits ?? (old?limitsFor(old):runtimeLimitsSchema.parse({}))).maxOutputTokens});}
     catch(e) {throw new SafeError('GENERATION',e instanceof Error?e.message:'Invalid generation defaults',422);}
@@ -234,7 +235,7 @@ export class Providers implements ProviderGateway {
       throw new SafeError('STRUCTURED','Native schema requires an object root and all properties required',422);
     const instructions=structured?.mode==='local' ? '\nReturn only JSON matching this schema. Do not use Markdown fences.\n'+JSON.stringify(structured.schema) : '';
     const payload = buildChatPayload({model:row.model,stream:!!row.stream,system:system+instructions,input,context:extra?.context,memory:extra?.memory,apiFields:generation.apiFields});
-    if(row.stream && gp.dialect==='openai') Object.assign(payload,{stream_options:{include_usage:true}});
+    if(row.stream && (gp.dialect==='openai' || gp.streamUsage)) Object.assign(payload,{stream_options:{include_usage:true}});
     if(structured?.mode==='native') Object.assign(payload,{response_format:{type:'json_schema',json_schema:{name:'circuit_result',strict:true,schema:structured.schema}}});
     const body = JSON.stringify(payload);
     if (Buffer.byteLength(body) > 262144) throw new SafeError('LIMIT', 'Request exceeds 256 KiB', 422);

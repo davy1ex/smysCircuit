@@ -668,7 +668,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
     }
     finally {launchLock.current=false;setBusy(false);resume();}
   }
-  async function sendConversation(text:string,source?:string,retry=false,context?:ChatPreferences) {
+  async function sendConversation(text:string,source?:string,retry=false,context?:ChatPreferences,editId?:string) {
     if(source) {
       let previous=await api<Run>('/runs/'+source);
       if(!terminal(previous)) {
@@ -684,6 +684,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
     }
     const r=await start({mode:'workflow',usePins:false,chatTurn:true,...(source?{continueConversationFrom:source}:{}),
       ...(retry?{retryConversation:true as const}:{}),
+      ...(editId?{editConversationEvent:editId}:{}),
       ...(context?{excludedConversationEvents:context.excluded}:{}),
       ...(context?.knowledge.length?{chatKnowledge:context.knowledge}:{}),
       ...(context?.partial?{includedPartialAttempt:context.partial}:{})},true);
@@ -700,6 +701,12 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
       await new Promise(resolve=>setTimeout(resolve,100));
     }
     throw new Error('The chat is still starting. Open the active session to continue.');
+  }
+  async function selectChatProvider(providerId?:string) {
+    const alias=String(graphRef.current?.nodes.find(n=>n.id==='model-assistant')?.config.profileAlias ?? '');
+    if(!alias) throw new Error('This chat has no model binding.');
+    editBindings(old=>{const next={...old};if(providerId) next[alias]=providerId;else delete next[alias];return next;});
+    if(!await flush(true)) throw new Error('Model selection could not be saved. Check the workflow save status.');
   }
   async function pinNode(nodeId:string,runId?:string) {
     if(!record) return;
@@ -1368,7 +1375,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
         conversationSession={conversationSessions[n.id]} selectConversationSession={selectConversationSession} activeRunId={activeRun?.id}
         locate={id=>{setFocusId(undefined);navigateNode(id);}}
         onClose={()=>{setFocusId(undefined);if(n.id==='viewer' && chatRequest) onChatClosed(initial.id);}} start={scope=>{setFocusId(undefined);void start(scope);}}
-        chatKey={initial.id} chatOnly={!!chatRequest && n.id==='viewer'} sendConversation={sendConversation} openModels={()=>preferences.open('models',graph.budget)}
+        chatKey={initial.id} chatOnly={!!chatRequest && n.id==='viewer'} selectChatProvider={selectChatProvider} sendConversation={sendConversation} openModels={()=>preferences.open('models',graph.budget)}
         liveReasoning={liveReasoning}
         startWorkflow={()=>void start()} stopWorkflow={()=>void stop()} canStartWorkflow={!busy && !activeRun && !probing}
         canStopWorkflow={activeRun?.workflowId===initial.id}

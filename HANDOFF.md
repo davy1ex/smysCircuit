@@ -615,3 +615,8 @@ Expand Context beside the composer for the draft estimate, recorded usage and so
 ## CW.1.2 handoff
 
 Open Chats and select a conversation or create a new one. Use the message menu for context inclusion and Context for the next request and Knowledge selection. See [CW.1.2 review](docs/CW_1_2_REVIEW.md). Stop before CW.2 for owner acceptance.
+# Chat context follow-up
+
+Open Chats and inspect the right-hand Context panel. Use Models to edit the saved window and application default. Chat model in Context controls the explicit chat binding. Message menus offer Edit message and Regenerate response. See the [usage and verification guide](docs/CW_CHAT_CONTEXT_FOLLOWUP.md). Live provider compatibility remains unverified.
+
+---

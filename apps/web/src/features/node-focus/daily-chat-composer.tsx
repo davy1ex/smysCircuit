@@ -1,28 +1,40 @@
 import {useEffect,useState,useRef} from 'react';
+import {createPortal} from 'react-dom';
 import {contextCapacity} from '@circuits/contracts';
 import type {Context,HumanProfile,LocalTextFile,Provider,Run,Workflow} from '@circuits/contracts';
 import {useHumanDrafts} from '../../entities/human-interaction/index.tsx';
 import {conversationProjection} from '../../entities/conversation/index.tsx';
+import type {ConversationEdit} from '../../entities/conversation/index.tsx';
 import {ContextUsageView} from '../../entities/inference-metrics/index.tsx';
 import {useSettings} from '../../shared/settings-state/index.ts';
-import {SurfaceDialog} from '../../shared/text-editor/index.tsx';
 import {api,message} from '../../shared/api.ts';
 import {chatDocuments,previewChatContext} from './chat-context.ts';
 import {ChatKnowledgePicker} from './chat-context-controls.tsx';
 import type {useChatPreferences} from './chat-context-controls.tsx';
+import {ChatContextMeter,compactTokens} from './chat-context-panel.tsx';
 import './chat-context.css';
 
-const compact=(n:number)=>new Intl.NumberFormat(undefined,{notation:'compact',maximumFractionDigits:1}).format(n);
-export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,context,disabled,send,end,stop}:{
+export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,context,contextHost,initialContextOpen,editing,cancelEdit,selectProvider,disabled,send,end,stop}:{
   chatKey:string;graph:Workflow;run?:Run;runs:Run[];providers:Provider[];bindings:Record<string,string>;
-  context:ReturnType<typeof useChatPreferences>;disabled:boolean;send:(text:string,retry?:boolean)=>Promise<void>;end?:()=>Promise<void>;stop?:()=>void}) {
+  contextHost:HTMLElement|null;initialContextOpen:boolean;
+  editing?:ConversationEdit;cancelEdit:()=>void;
+  selectProvider:(id?:string)=>Promise<void>;
+  context:ReturnType<typeof useChatPreferences>;disabled:boolean;send:(text:string,retry?:boolean,editId?:string)=>Promise<void>;end?:()=>Promise<void>;stop?:()=>void}) {
   const drafts=useHumanDrafts(),settings=useSettings();
   const key=chatKey+'/daily-chat',value=drafts.values[key] ?? '';
-  const [sending,setSending]=useState(false),[error,setError]=useState(''),[inspect,setInspect]=useState(false);
+  const [sending,setSending]=useState(false),[error,setError]=useState(''),[inspect,setInspect]=useState(()=>initialContextOpen && window.matchMedia('(min-width: 1100px)').matches);
   const [profiles,setProfiles]=useState<HumanProfile[]>([]),[files,setFiles]=useState<LocalTextFile[]>([]);
   const [documents,setDocuments]=useState<Context>([]),[resourceError,setResourceError]=useState('');
   const [ready,setReady]=useState(false),[reveal,setReveal]=useState(false);
   const lock=useRef(false);
+  const previousDraft=useRef<string|undefined>(undefined),editRef=useRef<ConversationEdit|undefined>(undefined);
+  const inputRef=useRef<HTMLTextAreaElement>(null);
+  useEffect(()=>{
+    if(editing && editRef.current!==editing) {
+      if(previousDraft.current===undefined) previousDraft.current=value;
+      editRef.current=editing;drafts.set(key,editing.text);inputRef.current?.focus();
+    }
+  },[editing,key,value,drafts]);
   const selected=context.prefs.knowledge;
   const selectionKey=JSON.stringify(selected);
   useEffect(()=>{
@@ -36,10 +48,14 @@ export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,con
     return ()=>{active=false;};
   },[inspect,selectionKey,selected.length]);
   const projection=conversationProjection(graph,run,'viewer'),last=projection.state?.events.at(-1);
+  const editIndex=editing?projection.state?.events.findIndex(e=>e.id===editing.id):undefined;
+  const previewState=editing && projection.state && editIndex!==undefined && editIndex>=0
+    ? {...projection.state,events:projection.state.events.slice(0,editIndex)} : projection.state;
   const model=graph.nodes.find(n=>n.id==='model-assistant');
   const provider=providers.find(p=>p.id===bindings[String(model?.config.profileAlias ?? '')]) ?? providers.find(p=>p.isDefault);
-  const partial=run?.attempts.findLast(a=>a.id===context.prefs.partial && a.nodeId==='model-assistant')?.partial;
-  const preview=ready ? previewChatContext(graph,projection.state,value,provider,projection.privateState,settings.record.overrides,
+  const binding=bindings[String(model?.config.profileAlias ?? '')];
+  const partial=editing?undefined:run?.attempts.findLast(a=>a.id===context.prefs.partial && a.nodeId==='model-assistant')?.partial;
+  const preview=ready ? previewChatContext(graph,previewState,value,provider,projection.privateState,settings.record.overrides,
     context.prefs.excluded,documents,partial) : undefined;
   const usage=preview?.usage,capacity=usage?contextCapacity(usage):{};
   const lastCall=run?.attempts.findLast(a=>a.nodeId==='model-assistant' && !!a.request) ??
@@ -49,9 +65,13 @@ export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,con
     const text=retry ? last?.content : value;
     if(!text?.trim() || disabled || lock.current || !ready) return;
     lock.current=true;setSending(true);setError('');
-    try {await send(text,retry);if(!retry) drafts.set(key,'');}
+    try {await send(text,retry,editing?.id);if(!retry) drafts.set(key,editing?(previousDraft.current ?? ''):'');
+      if(editing) {previousDraft.current=undefined;editRef.current=undefined;}}
     catch(e) {setError(message(e));}
     finally {lock.current=false;setSending(false);}
+  }
+  function discardEdit() {
+    drafts.set(key,previousDraft.current ?? '');previousDraft.current=undefined;editRef.current=undefined;cancelEdit();
   }
   async function endSession() {
     if(!end || lock.current) return;
@@ -59,57 +79,66 @@ export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,con
     try {await end();} catch(e) {setError(message(e));}
     finally {lock.current=false;setSending(false);}
   }
+  async function changeProvider(id:string) {
+    setError('');setSending(true);
+    try {await selectProvider(id || undefined);} catch(e) {setError(message(e));} finally {setSending(false);}
+  }
   const sensitive=projection.privateState || documents.some(d=>d.sensitivity==='private');
   return <section className="conversation-composer" aria-label="Human interaction">
     {run?.status==='failed' && <p role="alert">Response failed. {run.error ?? 'Check the model settings and try again.'}</p>}
     {run?.status==='cancelled' && <p role="status">Generation stopped. You can send a follow-up.</p>}
+    {editing && <div className="chat-edit-banner"><span>{editing.mode==='edit'?'Editing message':'Regenerating response'} · Later messages will remain in the previous run.</span>
+      <button onClick={discardEdit}>Cancel edit</button></div>}
     <div className="composer-input">
-      <textarea aria-label="Message" placeholder="Write a message…" rows={2} maxLength={200000} value={value}
+      <textarea ref={inputRef} aria-label="Message" placeholder="Write a message…" rows={2} maxLength={200000} value={value}
         disabled={sending} onChange={e=>drafts.set(key,e.target.value)} onKeyDown={e=>{
           if(e.key==='Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode!==229) {
             e.preventDefault();if(!e.repeat) void submit();
           }
         }}/>
       {stop ? <button className="stop" onClick={stop}>Stop</button> :
-        <button className="human-primary" disabled={disabled || sending || !value.trim() || !ready} onClick={()=>void submit()}>{sending?'Sending…':'Send'}</button>}
+        <button className="human-primary" disabled={disabled || sending || !value.trim() || !ready} onClick={()=>void submit()}>{sending?'Sending…':editing?.mode==='regenerate'?'Regenerate':editing?'Send edit':'Send'}</button>}
     </div>
     <div className="chat-context-bar">
-      <button className="chat-context-trigger" onClick={()=>{setInspect(true);setReveal(false);}} aria-label="Context">
-        {usage ? '~'+compact(usage.estimatedTokens)+' / '+(usage.windowTokens===undefined?'Unknown limit':compact(usage.windowTokens)+' tokens')+
-          (capacity.remaining===undefined?'':' · ~'+compact(capacity.remaining)+' available') : 'Context · Unknown'}
+      <button className="chat-context-trigger" onClick={()=>{setInspect(v=>!v);setReveal(false);}} aria-label="Context" aria-expanded={inspect}>
+        {usage ? '~'+compactTokens(usage.estimatedTokens)+' / '+(usage.windowTokens===undefined?'Unknown limit':compactTokens(usage.windowTokens)+' tokens')+
+          (capacity.remaining===undefined?'':' · ~'+compactTokens(capacity.remaining)+' available') : 'Context · Unknown'}
         <span>Context ▸</span>
       </button>
-      {retryable && <button disabled={disabled || sending || !ready} onClick={()=>void submit(true)}>Retry last message</button>}
+      {retryable && !editing && <button disabled={disabled || sending || !ready} onClick={()=>void submit(true)}>Retry last message</button>}
       {end && <details className="composer-menu"><summary>Session actions</summary><button disabled={sending} onClick={()=>void endSession()}>End session</button></details>}
     </div>
-    {inspect && <SurfaceDialog title="Context" onClose={()=>setInspect(false)}>
-      <div className="chat-context-dialog">
-        <p>Next request · {usage?'~'+usage.estimatedTokens.toLocaleString()+' input tokens':'estimate unavailable'}
-          {' · Limit '+(usage?.windowTokens?.toLocaleString() ?? 'Unknown')}
-          {' · Response reserve '+(usage?.generationReserve?.toLocaleString() ?? 'Unknown')}</p>
-        {capacity.remaining!==undefined && <p>Estimated available · {capacity.remaining.toLocaleString()} tokens{usage?.generationReserve===undefined?' before response':''}</p>}
+    {inspect && contextHost && createPortal(<div className="chat-context-dialog chat-context-panel" role="dialog" aria-label="Context">
+        <header className="context-panel-header"><h2>Context</h2><button aria-label="Close Context" onClick={()=>setInspect(false)}>×</button></header>
+        <label className="chat-model-select">Chat model
+          <select aria-label="Chat model" value={binding ?? ''} disabled={disabled || sending || !!stop} onChange={e=>void changeProvider(e.target.value)}>
+            <option value="">Application default{providers.find(p=>p.isDefault)?' · '+providers.find(p=>p.isDefault)!.alias:' · Not set'}</option>
+            {providers.filter(p=>p.trusted || p.id===binding).map(p=><option key={p.id} value={p.id}>{p.alias} · {p.model}</option>)}
+          </select>
+        </label>
+        {provider && <small>{provider.model} · {binding?'Chat binding':'Application default'}</small>}
+        <ChatContextMeter usage={usage}/>
         {!ready && <p role="status">Loading selected Knowledge…</p>}
         {usage && <details><summary>Next request token breakdown</summary>
           <ContextUsageView expanded attempt={{nodeId:'model-assistant',status:'queued',inputs:{},contextUsage:usage}}/></details>}
-        <h3>Conversation messages</h3>
-        <ul>{projection.state?.events.map(e=><li key={e.id}>
+        {lastCall && <><h3>Previous request</h3>
+          <p>Provider input usage · {lastCall.metrics?.usage?.input===undefined?'Unknown':lastCall.metrics.usage.input.toLocaleString()+' tokens'}</p>
+          {lastCall.metrics?.usage?.input===undefined && <small>The provider did not report input tokens.</small>}
+          <details><summary>Previous request details</summary><ContextUsageView expanded attempt={lastCall}/></details></>}
+        <details><summary>Conversation messages</summary>
+        <ul>{previewState?.events.map(e=><li key={e.id}>
           {e.sender} · {context.prefs.excluded.includes(e.id)?'Excluded':'Included'}
           {' · '}{e.content.slice(0,100)}
           <button onClick={()=>context.toggle(e.id)}>{context.prefs.excluded.includes(e.id)?'Include':'Exclude'}</button>
-        </li>)}</ul>
-        <p>Draft · {value ? value.slice(0,200) : 'Empty'}</p>
+        </li>)}</ul></details>
+        <details><summary>Select Knowledge</summary>
         <ChatKnowledgePicker sources={selected} change={knowledge=>context.update({...context.prefs,knowledge})}
-          profiles={profiles} files={files} error={resourceError}/>
+          profiles={profiles} files={files} error={resourceError}/></details>
         {preview && <details><summary>Next provider request</summary>
           {sensitive && !reveal ? <button onClick={()=>setReveal(true)}>Reveal private request</button> :
             <pre>{JSON.stringify(preview.payload,null,2)}</pre>}
         </details>}
-        {lastCall && <><h3>Previous request</h3>
-          <p>Provider input usage · {lastCall.metrics?.usage?.input===undefined?'Unknown':lastCall.metrics.usage.input.toLocaleString()+' tokens'}</p>
-          <details><summary>Previous request details</summary><ContextUsageView expanded attempt={lastCall}/></details></>}
-        <button onClick={()=>setInspect(false)}>Done</button>
-      </div>
-    </SurfaceDialog>}
+      </div>,contextHost)}
     {error && <p role="alert">{error}</p>}
   </section>;
 }

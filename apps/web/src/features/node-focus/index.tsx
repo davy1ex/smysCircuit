@@ -1,6 +1,7 @@
 import {ContextPreview} from '../../shared/context-preview.tsx';
 import {CallMetrics,RequestEvidence} from '../../entities/inference-metrics/index.tsx';
-import {ConversationView} from '../../entities/conversation/index.tsx';
+import {ConversationView,conversationProjection} from '../../entities/conversation/index.tsx';
+import type {ConversationEdit} from '../../entities/conversation/index.tsx';
 import {useEffect,useRef,useState} from 'react';
 import type {FocusTarget} from '../../shared/focus-target.ts';
 import type {CircuitNode,HumanAction,Interaction,LiveReasoning,Manifest,Provider,Run,RunScope,Workflow} from '@circuits/contracts';
@@ -20,7 +21,7 @@ import {useChatPreferences} from './chat-context-controls.tsx';
 import type {ChatPreferences} from './chat-context-controls.tsx';
 export type {ChatPreferences} from './chat-context-controls.tsx';
 
-export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,update,rename,selectProvider,exposeParameters,respond,pending,readOnly,onClose,start,canRun,loopRestricted,initialTarget,startWorkflow,stopWorkflow,canStartWorkflow,canStopWorkflow,conversationSession,selectConversationSession,locate,activeRunId,chatKey,chatOnly,sendConversation,openModels,liveReasoning}:{
+export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,update,rename,selectProvider,exposeParameters,respond,pending,readOnly,onClose,start,canRun,loopRestricted,initialTarget,startWorkflow,stopWorkflow,canStartWorkflow,canStopWorkflow,conversationSession,selectConversationSession,locate,activeRunId,chatKey,chatOnly,sendConversation,openModels,selectChatProvider,liveReasoning}:{
   node:CircuitNode;manifest:Manifest;graph:Workflow;run?:Run;runs:Run[];providers:Provider[];bindings:Record<string,string>;
   update:(id:string,config:Record<string,unknown>)=>void;selectProvider:(id:string,key:string,provider:string)=>void;
   rename:(id:string,label:string)=>void;exposeParameters:(id:string,ports:string[])=>void;
@@ -28,10 +29,13 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
   onClose:()=>void;start:(scope:RunScope)=>void;canRun:boolean;loopRestricted?:boolean;initialTarget?:FocusTarget;
   startWorkflow:()=>void;stopWorkflow:()=>void;canStartWorkflow:boolean;canStopWorkflow:boolean;
   conversationSession?:string;selectConversationSession:(id:string)=>void;locate:(id:string)=>void;activeRunId?:string
-  chatKey:string;chatOnly?:boolean;sendConversation:(text:string,source?:string,retry?:boolean,context?:ChatPreferences)=>Promise<void>;openModels:()=>void
+  chatKey:string;chatOnly?:boolean;sendConversation:(text:string,source?:string,retry?:boolean,context?:ChatPreferences,editId?:string)=>Promise<void>;openModels:()=>void;
+  selectChatProvider:(id?:string)=>Promise<void>
   liveReasoning?:LiveReasoning
 }) {
   const configPane=useRef<HTMLElement>(null);
+  const [contextHost,setContextHost]=useState<HTMLElement|null>(null);
+  const [editing,setEditing]=useState<ConversationEdit>();
   const outputPane=useRef<HTMLElement>(null);
   const humanPane=useRef<HTMLDivElement>(null);
   const evidencePane=useRef<HTMLDetailsElement>(null);
@@ -109,7 +113,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
     const composingWhileRunning=viewingActive && !currentPending && conversationRun?.status==='running'
       ? conversationRun.attempts.findLast(a=>a.interaction?.action?.action==='choose' &&
         a.interaction.action.id==='send' && isConversationComposerSpec(a.interaction.request.specification))?.interaction : undefined;
-    return <section className="conversation-surface" role="dialog" aria-modal="false" aria-label={node.label+' · Conversation'}>
+    return <section className={'conversation-surface'+(conventional?' chat-workspace-surface':'')} role="dialog" aria-modal="false" aria-label={node.label+' · Conversation'}>
       <div className="conversation-workspace">
         <header className="conversation-toolbar">
           <button onClick={onClose}>{chatOnly?'Close chat':'Back to graph'}</button>
@@ -129,7 +133,8 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
             const el=e.currentTarget;
             following.current=el.scrollHeight-el.scrollTop-el.clientHeight<80;
             setJumpVisible(!following.current);
-          }}><div ref={scrollContent}><ConversationView graph={graph} run={conversationRun} viewer={node.id} locate={locate} liveReasoning={liveReasoning}
+          }}><div ref={scrollContent}><ConversationView graph={graph} run={conversationRun} viewer={node.id} locate={chatOnly?undefined:locate} liveReasoning={liveReasoning}
+            onEditMessage={conventional && !viewingActive && !readOnly ? setEditing : undefined}
             excluded={conventional?chatContext.prefs.excluded:undefined} onToggleContext={conventional?chatContext.toggle:undefined}
             partialIncluded={chatContext.prefs.partial} onPartialContext={conventional?(id=>chatContext.update({...chatContext.prefs,partial:id})):undefined}/></div></div>
           {jumpVisible && <button className="jump-latest" onClick={()=>{
@@ -145,25 +150,31 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
         {!conventional && composingWhileRunning && <div className="conversation-compose"><HumanInteraction interaction={composingWhileRunning}
           conversationBusy onStop={stopWorkflow} onAction={async()=>{throw new Error('Wait for the next message request');}}/></div>}
         {conventional &&
-          <div className="conversation-compose"><DailyChatComposer chatKey={chatKey} graph={graph} run={conversationRun} runs={runs} providers={providers} bindings={bindings} context={chatContext}
+          <div className="conversation-compose"><DailyChatComposer chatKey={chatKey} graph={graph} run={conversationRun} runs={runs} providers={providers} bindings={bindings} context={chatContext} contextHost={contextHost} initialContextOpen={!!chatOnly}
+            editing={editing} cancelEdit={()=>setEditing(undefined)} selectProvider={selectChatProvider}
             stop={chatOnly && viewingActive?stopWorkflow:undefined}
             disabled={readOnly || (!currentPending && !canStartWorkflow &&
               !(activeRunId===conversationRun?.id && !!conversationRun && ['succeeded','failed','cancelled','interrupted','limited'].includes(conversationRun.status))) ||
               (!!activeRunId && activeRunId!==conversationRun?.id)}
             end={currentPending?()=>respond(currentPending,{action:'choose',id:'end',values:{}}):undefined}
-            send={async(text,retry)=>{
+            send={async(text,retry,editId)=>{
               setFollow(true);
               {
                 const partial=conversationRun?.attempts.findLast(a=>a.nodeId==='model-assistant' && !!a.partial);
                 const excluded=[...chatContext.prefs.excluded];
-                if(partial?.id && conversationRun?.status==='cancelled' && !retry && chatContext.prefs.partial!==partial.id)
+                if(partial?.id && conversationRun?.status==='cancelled' && !retry && !editId && chatContext.prefs.partial!==partial.id)
                   excluded.push('partial-'+partial.id);
-                const context={...chatContext.prefs,excluded:[...new Set(excluded)]};
-                await sendConversation(text,conversationRun?.id,retry,context);
+                const events=conversationProjection(graph,conversationRun,'viewer').state?.events ?? [];
+                const index=editId?events.findIndex(e=>e.id===editId):-1;
+                const allowed=editId?new Set(events.slice(0,Math.max(0,index)).map(e=>e.id)):undefined;
+                const context={...chatContext.prefs,excluded:[...new Set(excluded)].filter(id=>!allowed || allowed.has(id)),...(editId?{partial:undefined}:{})};
+                await sendConversation(text,conversationRun?.id,retry,context,editId);
                 chatContext.update({...context,partial:undefined});
+                if(editId) setEditing(undefined);
               }
             }}/></div>}
       </div>
+      {conventional && <aside className="chat-context-host" ref={setContextHost}/>}
     </section>;
   }
 

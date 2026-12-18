@@ -56,7 +56,7 @@ test('Chat Reconstructed exposes measured context and separate provider reasonin
     await expect(panel.getByText('Provider input usage · '+reported.toLocaleString()+' tokens').filter({visible:true})).toBeVisible();
     await panel.getByText('Previous request details').click();
     await expect(panel.getByText('Remaining from provider input · '+(500-reported-50).toLocaleString()+' tokens')).toBeVisible();
-    await panel.getByRole('button',{name:'Done'}).click();
+    await panel.getByRole('button',{name:'Close Context'}).click();
     await capture(page,'04-usage');
     f.setReasoning();f.setMode('no-usage');
     await input().fill('Stop this response');await input().press('Enter');
@@ -75,7 +75,7 @@ test('Chat Reconstructed exposes measured context and separate provider reasonin
     await expect(chat.getByText('Response complete')).toBeVisible({timeout:15000});
     await indicator().click();
     await expect(panel.getByText('Provider input usage · Unknown').filter({visible:true})).toBeVisible();
-    await panel.getByRole('button',{name:'Done'}).click();
+    await panel.getByRole('button',{name:'Close Context'}).click();
     expect(f.requests).toHaveLength(3);
     expect(JSON.stringify(f.requests[2]!.body)).not.toContain('Provider reasoning sample');
     await capture(page,'05-unknown-after-restart');

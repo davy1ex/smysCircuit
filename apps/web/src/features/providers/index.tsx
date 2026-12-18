@@ -1,4 +1,4 @@
-import { useState,useEffect } from 'react';
+import { useState,useEffect,useRef } from 'react';
 import {CallMetrics} from '../../entities/inference-metrics/index.tsx';
 import type {InferenceMetrics} from '@circuits/contracts';
 import type { FormEvent } from 'react';
@@ -45,6 +45,8 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
   const [windowTokens,setWindowTokens]=useState('');
   const [dialect,setDialect]=useState<Dialect>('generic');
   const [reasoningModel,setReasoningModel]=useState(false);
+  const [streamUsage,setStreamUsage]=useState(false);
+  const initialized=useRef(false);
   const [price,setPrice]=useState(emptyPrice);
   const [generation,setGeneration]=useState<Generation>({});
   const [notice,setNotice] = useState('');
@@ -55,8 +57,13 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
   const [models,setModels]=useState<string[]|null>(null);
   const [diagnostic,setDiagnostic]=useState('');
   const [savedSignature,setSavedSignature]=useState('');
-  const signature=JSON.stringify([alias,endpoint,model,stream,dialect,reasoningModel,generation,deadline,inactivity,tokens,windowTokens,key,removeKey,price]);
+  const signature=JSON.stringify([alias,endpoint,model,stream,dialect,reasoningModel,streamUsage,generation,deadline,inactivity,tokens,windowTokens,key,removeKey,price]);
   const saved=!!selected && signature===savedSignature;
+  useEffect(()=>{
+    if(!initialized.current && providers.length) {
+      initialized.current=true;select(providers.find(p=>p.isDefault) ?? providers[0]!);
+    }
+  },[providers]);
   function showError(e:unknown,operation:'profile'|'discovery'='profile') {
     const detail=message(e);
     const status=detail.match(/HTTP (\d+)/)?.[1];
@@ -104,12 +111,13 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
     setBusy(true);
     try {
       const p=await api<Provider>('/providers/'+selected.id+'/default',selected.isDefault?'DELETE':'PUT',{revision:selected.revision});
-      await onChange();select(p);setNotice(selected.isDefault?'Default provider cleared.':'Default provider selected.');
+      await onChange();setSelected(p);setNotice(selected.isDefault?'Default provider cleared.':'Default provider selected.');
     } catch(e) {showError(e);} finally {setBusy(false);}
   }
   function select(p: Provider | null) {
+    initialized.current=true;
     setModels(null);setDiagnostic('');setPreset(p?.dialect==='lm-studio'?'lm':p?.dialect==='openai'?'openai':p?'custom':'');
-    setSavedSignature(p ? JSON.stringify([p.alias,p.endpoint,p.model,p.stream,p.dialect ?? 'generic',p.reasoningModel ?? false,p.generationDefaults ?? {},String(p.runtimeLimits.requestDeadlineSeconds),String(p.runtimeLimits.streamInactivitySeconds),p.runtimeLimits.maxOutputTokens?.toString() ?? '',p.runtimeLimits.contextWindowTokens?.toString() ?? '','',false,
+    setSavedSignature(p ? JSON.stringify([p.alias,p.endpoint,p.model,p.stream,p.dialect ?? 'generic',p.reasoningModel ?? false,p.streamUsage ?? false,p.generationDefaults ?? {},String(p.runtimeLimits.requestDeadlineSeconds),String(p.runtimeLimits.streamInactivitySeconds),p.runtimeLimits.maxOutputTokens?.toString() ?? '',p.runtimeLimits.contextWindowTokens?.toString() ?? '','',false,
       p.price?{input:String(p.price.inputPerMillion),output:String(p.price.outputPerMillion),currency:p.price.currency,source:p.price.source}:emptyPrice()]) : '');
     setPrice(p?.price?{input:String(p.price.inputPerMillion),output:String(p.price.outputPerMillion),currency:p.price.currency,source:p.price.source}:emptyPrice());
     setSelected(p); setAlias(p?.alias ?? ''); setEndpoint(p?.endpoint ?? ''); setModel(p?.model ?? '');
@@ -118,7 +126,7 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
     setInactivity(String(p?.runtimeLimits.streamInactivitySeconds ?? 60));
     setTokens(p?.runtimeLimits.maxOutputTokens?.toString() ?? '');
     setWindowTokens(p?.runtimeLimits.contextWindowTokens?.toString() ?? '');
-    setDialect(p?.dialect ?? 'generic');setReasoningModel(p?.reasoningModel ?? false);setGeneration(p?.generationDefaults ?? {});
+    setDialect(p?.dialect ?? 'generic');setReasoningModel(p?.reasoningModel ?? false);setStreamUsage(p?.streamUsage ?? false);setGeneration(p?.generationDefaults ?? {});
   }
   async function save(e: FormEvent) {
     e.preventDefault(); setBusy(true); setNotice('');
@@ -126,7 +134,7 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
       const configuredPrice=Object.values(price).some(Boolean)
         ? modelPriceSchema.parse({inputPerMillion:price.input===''?NaN:Number(price.input),outputPerMillion:price.output===''?NaN:Number(price.output),currency:price.currency,source:price.source}) : null;
       const p = await api<Provider>(selected ? '/providers/' + selected.id : '/providers', selected ? 'PUT' : 'POST',
-        { alias, endpoint, model, stream, price:configuredPrice, dialect,reasoningModel,generationDefaults:generation,runtimeLimits:{requestDeadlineSeconds:Number(deadline),streamInactivitySeconds:Number(inactivity),...(tokens?{maxOutputTokens:Number(tokens)}:{}),...(windowTokens?{contextWindowTokens:Number(windowTokens)}:{})}, ...(trust ? {trustEndpoint:true} : {}), ...(key ? {key} : {}), ...(removeKey ? {removeKey:true} : {}) });
+        { alias, endpoint, model, stream, price:configuredPrice, dialect,reasoningModel,streamUsage,generationDefaults:generation,runtimeLimits:{requestDeadlineSeconds:Number(deadline),streamInactivitySeconds:Number(inactivity),...(tokens?{maxOutputTokens:Number(tokens)}:{}),...(windowTokens?{contextWindowTokens:Number(windowTokens)}:{})}, ...(trust ? {trustEndpoint:true} : {}), ...(key ? {key} : {}), ...(removeKey ? {removeKey:true} : {}) });
       await onChange(); select(p); setNotice('Provider saved.');
     } catch (e) { showError(e); } finally { setBusy(false); }
   }
@@ -183,9 +191,10 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
         <div className="provider-tools">
           <button type="button" disabled={busy || !target || (needsTrust && !trust)} onClick={()=>void discover()}>Discover models</button>
           {selected && <>
-          <button type="button" disabled={busy || !saved || (!selected.trusted && !selected.isDefault)} onClick={()=>void makeDefault()}>{selected.isDefault?'Clear default':'Set as default'}</button>
-          {!saved && <small>Save changes to set the default or test the connection.</small>}</>}
+          <button type="button" disabled={busy || (!selected.trusted && !selected.isDefault)} onClick={()=>void makeDefault()}>{selected.isDefault?'Clear default':'Set as default'}</button>
+          {!saved && <small>Save changes before testing the connection.</small>}</>}
         </div>
+        {selected && <small>The application default is used by chats and workflows without an explicit model binding.</small>}
         <p className="provider-capabilities">Chat Completions · {stream?'Streaming enabled':'Non-streaming'} · {dialect}. {dialect==='generic'?'Basic sampling compatibility is assumed.':'Parameter mappings follow the selected dialect.'} Model capabilities are unverified. See Advanced for supported parameters.</p>
         <details className="generation-compatibility"><summary>Model pricing</summary>
           <p>Optional tariff per million tokens. Leave all fields blank when unknown. Enter 0 explicitly for a free model.</p>
@@ -197,6 +206,8 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
         <details className="generation-compatibility"><summary>Advanced · API and runtime settings</summary>
           <label>Context window tokens<input type="number" min="1" max="2147483647" step="1" value={windowTokens} onChange={e=>setWindowTokens(e.target.value)}/><small>Optional model limit from your provider. Leave blank when unknown.</small></label>
           <label className="check"><input type="checkbox" checked={stream} onChange={e=>setStream(e.target.checked)} /> Stream responses</label>
+          <label className="check"><input type="checkbox" checked={dialect==='openai' || streamUsage} disabled={dialect==='openai'} onChange={e=>setStreamUsage(e.target.checked)}/> Request streaming token usage</label>
+          <small>OpenAI requests usage automatically. Enable this for compatible servers that support stream_options. Usage appears only when the server returns it.</small>
         <details className="generation-compatibility"><summary>Generation compatibility</summary>
           <label>API dialect<select value={dialect} onChange={e=>setDialect(e.target.value as Dialect)}>
             <option value="generic">Generic compatible · assumed</option><option value="openai">OpenAI</option>

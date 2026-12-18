@@ -43,6 +43,7 @@ export function previewChatContext(graph:Workflow,state:ConversationState|undefi
       local:generationSchema.parse({sampling:model.config.sampling,options:model.config.options})});
     const payload=buildChatPayload({model:provider?.model ?? 'Unconfigured',stream:provider?.stream ?? false,
       system:String(model.config.systemPrompt ?? ''),input:serializeConversationEvent(state,event),memory,context,apiFields:generation.apiFields});
+    if(provider?.stream && (provider.dialect==='openai' || provider.streamUsage)) Object.assign(payload,{stream_options:{include_usage:true}});
     const usage=measureContextUsage(payload,{memory,context,windowTokens:provider?.runtimeLimits.contextWindowTokens,
       sources:{system:[{nodeId:model.id,port:'system'}],input:[{nodeId:'project-assistant',port:'input',private:privateState}],
         memory:[{nodeId:'project-assistant',port:'memory',private:privateState}],

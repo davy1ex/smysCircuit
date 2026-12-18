@@ -870,3 +870,7 @@ Implemented for owner review. Node 24.24.0 `npm run check` passed 158 tests in t
 ## CW.1.2 — Chat Workspace UX and Context Control
 
 Implemented for owner review. Node 24.24.0 `npm run check` passed 159 working-tree tests and 157 isolated checkpoint tests. The production build and three focused chat browser checks passed with local fixtures. See [CW.1.2 review](CW_1_2_REVIEW.md). CW.2 remains unstarted.
+
+## Chat context and model settings follow-up
+
+Implemented for owner review. Node 24.24.0 `npm run check` passed 159 working-tree tests and 157 isolated checkpoint tests. The production build passed with the existing chunk-size warning. Five focused production browser scenarios passed with loopback fixtures. See [the follow-up guide](CW_CHAT_CONTEXT_FOLLOWUP.md). Live provider compatibility remains unverified.
