@@ -65,6 +65,7 @@ test('conversation requests preserve explicit history, knowledge and delivery ac
     assert.equal(pending(r).id,interaction);assert.equal(f.requests.length,1);
     await send(chat,r,'CHAT_SECOND_SENTINEL',['assistant']);
     r=await wait(r.id,'waiting_for_human',3);
+    assert.deepEqual(r.attempts.filter(a=>a.contextUsage).at(-1)?.contextUsage?.historyComparison,{visible:3,sent:3});
     const second=JSON.stringify(f.requests[1]!.body);
     assert.match(second,/CHAT_FIRST_SENTINEL/);assert.match(second,/FIXTURE_RESPONSE_0/);assert.match(second,/CHAT_SECOND_SENTINEL/);
     await end(chat,r);
@@ -74,6 +75,7 @@ test('conversation requests preserve explicit history, knowledge and delivery ac
     r=await begin(disconnected);r=await wait(r.id,'waiting_for_human',1);
     await send(disconnected,r,'DISCONNECTED_FIRST',['assistant']);r=await wait(r.id,'waiting_for_human',2);
     await send(disconnected,r,'DISCONNECTED_SECOND',['assistant']);r=await wait(r.id,'waiting_for_human',3);
+    assert.deepEqual(r.attempts.filter(a=>a.contextUsage).at(-1)?.contextUsage?.historyComparison,{visible:3,sent:1});
     const without=JSON.stringify(f.requests.at(-1)!.body);
     assert.match(without,/DISCONNECTED_SECOND/);assert.doesNotMatch(without,/DISCONNECTED_FIRST|FIXTURE_RESPONSE_2/);
     await end(disconnected,r);
@@ -93,6 +95,15 @@ test('conversation requests preserve explicit history, knowledge and delivery ac
     r=await wait(r.id,'waiting_for_human',2);
     const requests=f.requests.slice(before).map(q=>JSON.stringify(q.body));
     assert.equal(requests.length,3);
+    const measured=r.attempts.filter(a=>a.contextUsage);
+    assert.ok(measured.length>=3);
+    assert.doesNotMatch(JSON.stringify(measured.map(a=>a.contextUsage)),/PRIVATE_KNOWLEDGE_SENTINEL|ALL_PARTICIPANTS_SENTINEL/);
+    const engineer=measured.find(a=>a.nodeId==='model-engineer')!;
+    const critic=measured.find(a=>a.nodeId==='model-critic')!;
+    assert.ok(engineer.contextUsage!.categories.knowledge>0);
+    assert.equal(critic.contextUsage!.categories.knowledge,0);
+    assert.deepEqual(engineer.contextUsage!.historyComparison,{visible:1,sent:1});
+    assert.deepEqual(critic.contextUsage!.historyComparison,{visible:1,sent:1});
     assert.match(requests[0]!,/PRIVATE_KNOWLEDGE_SENTINEL/);
     assert.doesNotMatch(requests[1]!,/PRIVATE_KNOWLEDGE_SENTINEL|FIXTURE_RESPONSE_6/);
     assert.doesNotMatch(requests[2]!,/PRIVATE_KNOWLEDGE_SENTINEL|FIXTURE_RESPONSE_6|FIXTURE_RESPONSE_7/);

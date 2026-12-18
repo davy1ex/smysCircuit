@@ -116,3 +116,7 @@ The Node Library consumes the catalog and renders generic controls and previews.
 An optional `presentation.fields` map is keyed by declared configuration field. Each entry has a `level` of `essential` or `advanced` and may include `group`, numeric `order`, `hint`, `required` and `when: {field, equals}`. Conditions compare an existing local configuration field with a literal value. Required is a presentation marker and the configuration schema remains responsible for validation.
 
 Advanced fields are grouped into disclosures. Without metadata, ordinary fields remain visible and sampling and inference fields are grouped as advanced. The registry validates field references and ordering. Presentation never changes execution, wiring or provider precedence. Avoid placing private text or secrets in summaries.
+
+## Projection evidence
+
+A reviewed component may attach `metadata.projection.visible` to an output artifact as a count of participant-visible events. The executor accepts integers from 1 through 100 and preserves sensitivity independently. The inference summary uses this evidence only for a directly connected input. See [Context Usage](CONTEXT_USAGE.md).

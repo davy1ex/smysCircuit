@@ -17,7 +17,7 @@ export const files:Record<string,string>={
   'chat-reconstructed':'21-chat-reconstructed','multichat':'22-multichat','intellectual-conference':'23-intellectual-conference',
   'useless-messenger':'24-useless-messenger','flip-flop-detector':'25-flip-flop-detector',
   'document-analysis':'26-document-analysis','personal-assistant':'27-personal-assistant',
-  'draft-critique-rewrite':'28-draft-critique-rewrite','model-comparison':'29-model-comparison'
+  'draft-critique-rewrite':'28-draft-critique-rewrite','model-comparison':'29-model-comparison','context-usage-laboratory':'30-context-usage-laboratory'
 };
 export type TemplateCard={id:string;name:string;category:TemplateCategory;description:string;exampleResult:string;
   resources:string[];selection?:'profile'|'file';preview:WorkflowPreview;useCase:TemplateUseCase};
@@ -67,7 +67,7 @@ export function templateCard(id:string,registry:RegistryPort):TemplateCard {
     resources:id==='document-analysis'?['Select a local text or Markdown document and configure a model binding.']:
       id==='personal-assistant'?['Select a local profile section and configure a model binding.']:
       id==='model-comparison'?['Configure model A and model B bindings independently.']:
-      id==='personal-context-laboratory'||id==='digital-conscience'||id==='writing-style-context'?['Using this example creates fictional local Knowledge resources. Configure a trusted model binding before running.']:
+      id==='context-usage-laboratory'||id==='personal-context-laboratory'||id==='digital-conscience'||id==='writing-style-context'?['Using this example creates fictional local Knowledge resources. Configure a trusted model binding before running.']:
       d?.resources ?? ['Configure the required model bindings before running.'],
     ...(id==='personal-assistant'?{selection:'profile' as const}:id==='document-analysis'?{selection:'file' as const}:{}),
     preview:projectPreview(g,registry)};

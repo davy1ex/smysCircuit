@@ -1,4 +1,4 @@
-import {CallMetrics} from '../../entities/inference-metrics/index.tsx';
+import {CallMetrics,RequestEvidence} from '../../entities/inference-metrics/index.tsx';
 import {ConversationView} from '../../entities/conversation/index.tsx';
 import {useEffect,useRef,useState} from 'react';
 import type {FocusTarget} from '../../shared/focus-target.ts';
@@ -147,14 +147,15 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
       <label><input type="checkbox" checked={follow} onChange={e=>{setFollow(e.target.checked);if(!e.target.checked) setSelectedRun(viewed?.id);}}/> Follow latest</label>
       <button onClick={()=>setCompare(true)}>Compare results</button>
     </div>
-    {attempt && !pendingHere && <CallMetrics attempt={attempt}/>}
+    {attempt && !pendingHere && <CallMetrics attempt={attempt} showRequest={false}/>}
     <ResultNavigator runs={runs} nodeId={node.id} runId={viewed?.id} attemptId={attempt?.id} select={r=>{setFollow(false);setSelectedRun(r.run.id);setSelectedAttempt(r.attempt.id);setSnapshot(undefined);}}/>
     {pendingHere && pending && <div className="human-focus-session" ref={humanPane} tabIndex={-1}><HumanInteraction history={matching.flatMap(a=>a.interaction?.action && a.interaction.id!==pending.id?[a.interaction]:[])} key={pending.id} focused interaction={pending} onAction={a=>respond(pending,a)}/></div>}
     {attempt && !pendingHere && <details className="focus-evidence" ref={evidencePane}>
       <summary>Recorded inputs, request and diagnostics</summary>
       <h3>Recorded inputs</h3><RecordedValues values={attempt.inputs}/>
+      {(!isModel || wide) && <RequestEvidence key={attempt.id ?? attempt.nodeId} attempt={attempt}/>}
       <details><summary>Provider request and execution evidence</summary>
-        <pre>{JSON.stringify({request:attempt.request,generation:attempt.generation,requestRuntime:attempt.requestRuntime,profileRuntimeLimits:attempt.provider?.runtimeLimits,
+        <pre>{JSON.stringify({generation:attempt.generation,requestRuntime:attempt.requestRuntime,profileRuntimeLimits:attempt.provider?.runtimeLimits,
           status:attempt.status,error:attempt.error,diagnostic:attempt.diagnostic},null,2)}</pre>
       </details>
     </details>}
@@ -162,7 +163,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
       {isModel && !wide && <section className="focus-pane"><h2>Recorded input</h2>
         {attempt ? <RecordedValues values={attempt.inputs}/> : <p>No recorded inputs.</p>}
         {attempt?.generation && <details><summary>Resolved generation configuration</summary><pre>{JSON.stringify(attempt.generation,null,2)}</pre></details>}
-        {attempt?.request && <details><summary>Actual provider request</summary><pre>{JSON.stringify(attempt.request,null,2)}</pre></details>}
+        {attempt?.request && <RequestEvidence key={attempt.id ?? attempt.nodeId} attempt={attempt}/>}
       </section>}
       {manifest.renderer!=='markdown' && !!manifest.fields.length && <section className="focus-pane focus-config" ref={configPane} tabIndex={-1}>
         <h2>{isModel?'Current configuration':'Editable configuration'}</h2>

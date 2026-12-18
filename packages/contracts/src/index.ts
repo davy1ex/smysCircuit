@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {modelPriceSchema} from './metrics.ts';
 export * from './metrics.ts';
+export * from './context-usage.ts';
 import {dialectSchema,generationSchema} from './inference.ts';
 import {profileReviewActionSchema,profileRefreshActionSchema} from './knowledge.ts';
 import {choiceActionSchema} from './adaptive.ts';
@@ -101,7 +102,8 @@ export type Manifest = {
 export const runtimeLimitsSchema = z.object({
   requestDeadlineSeconds:z.number().int().min(1).max(3600).default(60),
   streamInactivitySeconds:z.number().int().min(1).max(3600).default(60),
-  maxOutputTokens:z.number().int().min(1).max(131072).optional()
+  maxOutputTokens:z.number().int().min(1).max(131072).optional(),
+  contextWindowTokens:z.number().int().min(1).max(2147483647).optional()
 }).strict();
 export type RuntimeLimits = z.infer<typeof runtimeLimitsSchema>;
 export type RequestRuntimeEvidence = {
@@ -115,7 +117,7 @@ export const providerInputSchema = z.object({
   price:modelPriceSchema.nullable().optional(), runtimeLimits:runtimeLimitsSchema.optional(), dialect:dialectSchema.optional(), reasoningModel:z.boolean().optional(), generationDefaults:generationSchema.optional(), key: z.string().min(1).max(4096).optional(), removeKey: z.boolean().optional(), trustEndpoint: z.boolean().optional()
 }).strict().refine(v => !(v.key && v.removeKey), 'Choose replacement or removal');
 export type ProviderInput = z.infer<typeof providerInputSchema>;
-export type ArtifactValue = { type: string; value: unknown; id?: string; source?: { nodeId: string; port: string; runId: string; attemptId?:string; loopId?:string; iteration?:number }; metadata?: { sensitivity:'normal'|'private'; derivedFrom:string[] } };
+export type ArtifactValue = { type: string; value: unknown; id?: string; source?: { nodeId: string; port: string; runId: string; attemptId?:string; loopId?:string; iteration?:number }; metadata?: { sensitivity:'normal'|'private'; derivedFrom:string[]; projection?:{visible:number} } };
 export const humanModeSchema = z.enum(['approval','review','response']);
 export type HumanMode = z.infer<typeof humanModeSchema>;
 export const humanActionSchema = z.discriminatedUnion('action', [
@@ -139,7 +141,7 @@ export type FailureDiagnostic = {
 };
 export type Attempt = {
   nodeId: string; id?:string; loopId?:string; iteration?:number; label?:string; status: NodeStatus; inputs: Record<string, ArtifactValue[]>;
-  metrics?:import('./metrics.ts').InferenceMetrics; rawResponse?:string; request?: Record<string, unknown>; generation?:import('./inference.ts').GenerationResolution; outputs?: Record<string, ArtifactValue>;
+  contextUsage?:import('./context-usage.ts').ContextUsage; metrics?:import('./metrics.ts').InferenceMetrics; rawResponse?:string; request?: Record<string, unknown>; generation?:import('./inference.ts').GenerationResolution; outputs?: Record<string, ArtifactValue>;
   error?: string; diagnostic?: FailureDiagnostic; partial?: string; firstContentAt?: string; usage?: Record<string, number>; startedAt?: string; endedAt?: string;
   interaction?: Interaction; fingerprint?: string; pinnedFrom?: {runId:string; artifactId:string};
   component?: {type:string;version:string}; provider?: Provider; requestRuntime?:RequestRuntimeEvidence;

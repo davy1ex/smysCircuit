@@ -1,0 +1,9 @@
+.context-usage { margin: .6rem 0; }
+.context-usage-bar { display:flex; height: .65rem; overflow:hidden; border-radius: .25rem; background:#263248; }
+.context-usage ul { padding-left:1.2rem; }
+.context-usage li { margin:.25rem 0; }
+.context-usage li i { display:inline-block; width:.65rem; height:.65rem; margin-right:.45rem; border-radius:2px; }
+.context-usage > p { margin: .6rem 0 .25rem; font-weight:600; }
+.context-usage details > p { margin: .55rem 0; }
+.context-usage-bar { margin: .65rem 0; }
+.context-usage [role="alert"] { color:#fbbf24; border-left:2px solid currentColor; padding-left:.6rem; }

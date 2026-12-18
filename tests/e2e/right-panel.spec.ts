@@ -103,7 +103,9 @@ test('recorded evidence opens in Node Focus',async({page,request})=>{
     await expect(focus.locator('.focus-evidence')).toHaveAttribute('open','');
     await expect(focus.getByText('Recorded inputs', {exact:true}).last()).toBeVisible();
     await focus.getByText('Provider request and execution evidence').click();
-    await expect(focus.locator('.focus-evidence pre').last()).toContainText('fixture');
+    await expect(focus.locator('.focus-evidence pre').last()).toContainText('succeeded');
+    await focus.locator('.focus-pane').first().getByText('Actual provider request').click();
+    await expect(focus.locator('.focus-pane').first().locator('pre').last()).toContainText('fixture');
     expect(f.requests).toHaveLength(1);
   } finally {await f.close();}
 });

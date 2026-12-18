@@ -1,3 +1,4 @@
+import {measureContextUsage} from '@circuits/contracts';
 import Fastify from 'fastify';
 import fastifyStatic from '@fastify/static';
 import { existsSync, readFileSync } from 'node:fs';
@@ -166,7 +167,7 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
         if(!file || (file.sensitivity==='private' && !input.allowPrivate)) throw new SafeError('SELECTION','Select and authorize the document',422);
         graph.nodes.find(n=>n.type==='core.local-text-file')!.config={fileId:file.id,allowPrivate:input.allowPrivate===true};
       }
-      if(['personal-context-laboratory','digital-conscience','writing-style-context'].includes(id)) {
+      if(['personal-context-laboratory','digital-conscience','writing-style-context','context-usage-laboratory'].includes(id)) {
         const fixture=JSON.parse(readFileSync(resolve('examples/knowledge/fictional-profile.json'),'utf8'));
         const profile=knowledge.createProfile(fixture.profile.name,fixture.profile);
         const file=id==='writing-style-context' ? knowledge.saveFile({
@@ -401,10 +402,10 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
         if(profile.stream && metrics && start!==undefined && metrics.firstTokenMs===undefined) metrics.firstTokenMs=performance.now()-start;
       },(u,final)=>{
         if(metrics) {metrics.usage=normalizeUsage(u);metrics.usageSource='provider';if(final) metrics.usageComplete=true;}
-      },() => {
+      },(payload) => {
         start=performance.now();
         metrics={providerId:profile.id,providerName:profile.alias,requestedModel:profile.model,status:'running',
-          startedAt:new Date().toISOString(),timingSource:'client',...(profile.price?{price:{...profile.price}}:{})};
+          startedAt:new Date().toISOString(),timingSource:'client',contextUsage:measureContextUsage(payload,{windowTokens:profile.runtimeLimits.contextWindowTokens}),...(profile.price?{price:{...profile.price}}:{})};
         store.db.prepare('UPDATE provider_probes SET calls=1 WHERE id=?').run(probeId);save();
       },{onModel:model=>{if(metrics) metrics.reportedModel=model;}});
       if(metrics) metrics.status='succeeded';

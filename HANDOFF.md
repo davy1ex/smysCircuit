@@ -595,3 +595,7 @@ Run `node scripts/verify-release-first-run.mjs` after building for the isolated 
 ## C007.1 handoff
 
 Review [Inference Metrics](docs/INFERENCE_METRICS.md) and [C007.1 evidence](docs/C007_1_REVIEW.md). Run Node 24 checks and the fixture browser test. No external inference was authorized. Stop for owner acceptance before C007.2.
+
+## C007.2 handoff
+
+Review [Context Usage](docs/CONTEXT_USAGE.md) and [C007.2 evidence](docs/C007_2_REVIEW.md). Launch with Node 24 using `npm run build && npm start`. Open Context Usage Laboratory and select a local fixture provider. Owner acceptance remains pending. C007.3–5 remain unstarted.

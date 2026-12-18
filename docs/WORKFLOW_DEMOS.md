@@ -279,3 +279,7 @@ Open **Workflows** to search saved projects by name or description, filter favor
 ## C006.2 Core templates
 
 Open Templates and filter Core. Basic Inference, Chat with Memory and MultiChat reuse the existing examples. Document Analysis and Personal Assistant require an explicit local resource selection. Draft → Critique → Rewrite uses three sequential calls. Model Comparison requires two independently bound providers. See [the gallery review](C006_2_REVIEW.md) for acceptance steps and limits.
+
+## C007.2 Context Usage Laboratory
+
+Open **Templates → Context Usage Laboratory** to compare one question with explicit history and selected fictional Knowledge. Inspect each call in Results or Node Focus. See [Context Usage](CONTEXT_USAGE.md) for the portable example, privacy and acceptance steps.

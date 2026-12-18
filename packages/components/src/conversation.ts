@@ -83,7 +83,7 @@ export const conversationProject:ComponentDefinition={
       role:e.sender===id?'assistant':'user',content:e.sender===id?e.content:serialize(e)
     })) : [];
     messagesSchema.parse(memory);
-    return {active:{type:STRUCTURED,value:s},input:{type:'text',value:serialize(last)},memory:{type:'messages',value:memory}};
+    return {active:{type:STRUCTURED,value:s},input:{type:'text',value:serialize(last),metadata:{sensitivity:'normal',derivedFrom:[],projection:{visible:visible.length}}},memory:{type:'messages',value:memory}};
   }
 };
 export const conversationViewer:ComponentDefinition={

@@ -2,6 +2,8 @@ import type {TemplateCategory,TemplateStatus,TemplateUseCase} from '@circuits/co
 
 type Entry=[TemplateCategory,TemplateStatus,string,string,string,string[],string,string[],string,string?];
 const entries:Record<string,Entry>={
+  'context-usage-laboratory':['Laboratory','experimental','context-usage','Workflow authors','Compare the same question with history and selected Knowledge.',
+    ['Shared question','Model binding','Fictional profile section'],'Three responses with separate context measurements.',['Three sequential calls. Explicit use creates fictional local Knowledge.'],'Measures the actual request composition for each branch.'],
   'hello-intelligence':['Core','primary','inference','Workflow beginners','Ask a model one question and inspect its answer.',
     ['Question','Model binding'],'One response to the question.',['One model call. No conversation memory.'],'The smallest single-response circuit.'],
   'chat-reconstructed':['Core','primary','chat-memory','People continuing a conversation','Continue a conversation using the circuit’s bounded history.',

@@ -42,6 +42,7 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
   const [deadline,setDeadline]=useState('60');
   const [inactivity,setInactivity]=useState('60');
   const [tokens,setTokens]=useState('');
+  const [windowTokens,setWindowTokens]=useState('');
   const [dialect,setDialect]=useState<Dialect>('generic');
   const [reasoningModel,setReasoningModel]=useState(false);
   const [price,setPrice]=useState(emptyPrice);
@@ -54,7 +55,7 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
   const [models,setModels]=useState<string[]|null>(null);
   const [diagnostic,setDiagnostic]=useState('');
   const [savedSignature,setSavedSignature]=useState('');
-  const signature=JSON.stringify([alias,endpoint,model,stream,dialect,reasoningModel,generation,deadline,inactivity,tokens,key,removeKey,price]);
+  const signature=JSON.stringify([alias,endpoint,model,stream,dialect,reasoningModel,generation,deadline,inactivity,tokens,windowTokens,key,removeKey,price]);
   const saved=!!selected && signature===savedSignature;
   function showError(e:unknown,operation:'profile'|'discovery'='profile') {
     const detail=message(e);
@@ -83,7 +84,7 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
     };
     const p=presets[value];if(!p) return;
     if(!selected) {setAlias(p.name);setModel('');setKey('');}
-    setPrice(emptyPrice());setEndpoint(p.url);setDialect(p.dialect);setTrust(false);setReasoningModel(false);
+    setPrice(emptyPrice());setWindowTokens('');setEndpoint(p.url);setDialect(p.dialect);setTrust(false);setReasoningModel(false);
   }
   async function discover() {
     setBusy(true);setNotice('');setDiagnostic('');
@@ -108,7 +109,7 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
   }
   function select(p: Provider | null) {
     setModels(null);setDiagnostic('');setPreset(p?.dialect==='lm-studio'?'lm':p?.dialect==='openai'?'openai':p?'custom':'');
-    setSavedSignature(p ? JSON.stringify([p.alias,p.endpoint,p.model,p.stream,p.dialect ?? 'generic',p.reasoningModel ?? false,p.generationDefaults ?? {},String(p.runtimeLimits.requestDeadlineSeconds),String(p.runtimeLimits.streamInactivitySeconds),p.runtimeLimits.maxOutputTokens?.toString() ?? '','',false,
+    setSavedSignature(p ? JSON.stringify([p.alias,p.endpoint,p.model,p.stream,p.dialect ?? 'generic',p.reasoningModel ?? false,p.generationDefaults ?? {},String(p.runtimeLimits.requestDeadlineSeconds),String(p.runtimeLimits.streamInactivitySeconds),p.runtimeLimits.maxOutputTokens?.toString() ?? '',p.runtimeLimits.contextWindowTokens?.toString() ?? '','',false,
       p.price?{input:String(p.price.inputPerMillion),output:String(p.price.outputPerMillion),currency:p.price.currency,source:p.price.source}:emptyPrice()]) : '');
     setPrice(p?.price?{input:String(p.price.inputPerMillion),output:String(p.price.outputPerMillion),currency:p.price.currency,source:p.price.source}:emptyPrice());
     setSelected(p); setAlias(p?.alias ?? ''); setEndpoint(p?.endpoint ?? ''); setModel(p?.model ?? '');
@@ -116,6 +117,7 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
     setDeadline(String(p?.runtimeLimits.requestDeadlineSeconds ?? 60));
     setInactivity(String(p?.runtimeLimits.streamInactivitySeconds ?? 60));
     setTokens(p?.runtimeLimits.maxOutputTokens?.toString() ?? '');
+    setWindowTokens(p?.runtimeLimits.contextWindowTokens?.toString() ?? '');
     setDialect(p?.dialect ?? 'generic');setReasoningModel(p?.reasoningModel ?? false);setGeneration(p?.generationDefaults ?? {});
   }
   async function save(e: FormEvent) {
@@ -124,7 +126,7 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
       const configuredPrice=Object.values(price).some(Boolean)
         ? modelPriceSchema.parse({inputPerMillion:price.input===''?NaN:Number(price.input),outputPerMillion:price.output===''?NaN:Number(price.output),currency:price.currency,source:price.source}) : null;
       const p = await api<Provider>(selected ? '/providers/' + selected.id : '/providers', selected ? 'PUT' : 'POST',
-        { alias, endpoint, model, stream, price:configuredPrice, dialect,reasoningModel,generationDefaults:generation,runtimeLimits:{requestDeadlineSeconds:Number(deadline),streamInactivitySeconds:Number(inactivity),...(tokens?{maxOutputTokens:Number(tokens)}:{})}, ...(trust ? {trustEndpoint:true} : {}), ...(key ? {key} : {}), ...(removeKey ? {removeKey:true} : {}) });
+        { alias, endpoint, model, stream, price:configuredPrice, dialect,reasoningModel,generationDefaults:generation,runtimeLimits:{requestDeadlineSeconds:Number(deadline),streamInactivitySeconds:Number(inactivity),...(tokens?{maxOutputTokens:Number(tokens)}:{}),...(windowTokens?{contextWindowTokens:Number(windowTokens)}:{})}, ...(trust ? {trustEndpoint:true} : {}), ...(key ? {key} : {}), ...(removeKey ? {removeKey:true} : {}) });
       await onChange(); select(p); setNotice('Provider saved.');
     } catch (e) { showError(e); } finally { setBusy(false); }
   }
@@ -171,12 +173,12 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
           <option value="">Choose a preset</option><option value="lm">LM Studio</option><option value="openai">OpenAI</option><option value="custom">Custom OpenAI-compatible</option>
         </select></label>
         <label>Profile name<input aria-label="Alias" required value={alias} onChange={e=>setAlias(e.target.value)} placeholder="Local model" /></label></div>
-        <label>Endpoint base URL<input required type="url" value={endpoint} onChange={e=>{setEndpoint(e.target.value);setPrice(emptyPrice());setTrust(false);}} placeholder="http://127.0.0.1:1234/v1" /><small>For a typical LM Studio server use http://127.0.0.1:1234/v1.</small></label>
+        <label>Endpoint base URL<input required type="url" value={endpoint} onChange={e=>{setEndpoint(e.target.value);setWindowTokens('');setPrice(emptyPrice());setTrust(false);}} placeholder="http://127.0.0.1:1234/v1" /><small>For a typical LM Studio server use http://127.0.0.1:1234/v1.</small></label>
         {needsTrust && <label className="check"><input type="checkbox" checked={trust} onChange={e=>setTrust(e.target.checked)}/> Trust {target?.endpoint} for model requests</label>}
-        <label>Model ID<input required value={model} onChange={e=>{setModel(e.target.value);setPrice(emptyPrice());}} placeholder="Exact provider model ID" /><small>Copy the model ID from your provider.</small></label>
+        <label>Model ID<input required value={model} onChange={e=>{setModel(e.target.value);setWindowTokens('');setPrice(emptyPrice());}} placeholder="Exact provider model ID" /><small>Copy the model ID from your provider.</small></label>
         <label>Bearer key {selected?.hasKey && <small>Stored securely</small>}<input type="password" autoComplete="new-password" value={key} onChange={e=>{setKey(e.target.value); setRemoveKey(false);}} placeholder="Optional, write-only" /></label>
         {selected?.hasKey && <label className="check"><input type="checkbox" checked={removeKey} onChange={e=>{setRemoveKey(e.target.checked);setKey('');}} /> Remove stored key</label>}
-        {models && models.length>0 && <label>Discovered models<select value="" onChange={e=>{setModel(e.target.value);setPrice(emptyPrice());setNotice('Save the selected model to apply it.');}}>
+        {models && models.length>0 && <label>Discovered models<select value="" onChange={e=>{setModel(e.target.value);setWindowTokens('');setPrice(emptyPrice());setNotice('Save the selected model to apply it.');}}>
           <option value="">Choose a model</option>{models.map(m=><option key={m} value={m}>{m}</option>)}</select></label>}
         <div className="provider-tools">
           <button type="button" disabled={busy || !target || (needsTrust && !trust)} onClick={()=>void discover()}>Discover models</button>
@@ -193,6 +195,7 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
           <label>Price source<input maxLength={200} placeholder="Provider price list or local estimate" value={price.source} onChange={e=>setPrice(p=>({...p,source:e.target.value}))}/></label>
         </details>
         <details className="generation-compatibility"><summary>Advanced · API and runtime settings</summary>
+          <label>Context window tokens<input type="number" min="1" max="2147483647" step="1" value={windowTokens} onChange={e=>setWindowTokens(e.target.value)}/><small>Optional model limit from your provider. Leave blank when unknown.</small></label>
           <label className="check"><input type="checkbox" checked={stream} onChange={e=>setStream(e.target.checked)} /> Stream responses</label>
         <details className="generation-compatibility"><summary>Generation compatibility</summary>
           <label>API dialect<select value={dialect} onChange={e=>setDialect(e.target.value as Dialect)}>

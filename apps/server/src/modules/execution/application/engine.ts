@@ -1,4 +1,4 @@
-import {normalizeUsage,measuredCost} from '@circuits/contracts';
+import {normalizeUsage,measuredCost,measureContextUsage} from '@circuits/contracts';
 import type {KnowledgeResolver,ResolvedKnowledge} from '../../knowledge/domain/port.ts';
 import {resolveGeneration,manifestForNode,effectiveBudget,defaultSampling} from '@circuits/contracts';
 import { createHash, randomUUID } from 'node:crypto';
@@ -435,7 +435,9 @@ export class Engine {
       committed[p.id]={type:p.type,value:structuredClone(value.value),id:randomUUID(),
         source:{nodeId:n.id,port:p.id,runId:run.id,attemptId:attempt.id,
           ...(attempt.loopId?{loopId:attempt.loopId,iteration:attempt.iteration}:{})},
-        metadata:{sensitivity:isPrivate?'private':'normal',derivedFrom:inputs.flatMap(v=>v.id?[v.id]:[])}};
+        metadata:{sensitivity:isPrivate?'private':'normal',derivedFrom:inputs.flatMap(v=>v.id?[v.id]:[]),
+          ...(value.metadata?.projection && Number.isSafeInteger(value.metadata.projection.visible) &&
+            value.metadata.projection.visible>0 && value.metadata.projection.visible<=100 ? {projection:{visible:value.metadata.projection.visible}} : {})}};
     }
     return committed;
   }
@@ -611,6 +613,21 @@ export class Engine {
                 callStart=performance.now();
                 attempt.metrics={providerId:profile.id,providerName:profile.alias,requestedModel:profile.model,
                   status:'running',startedAt:now(),timingSource:'client',...(profile.price?{price:{...profile.price}}:{})};
+                const sources:Record<string,{nodeId?:string;port:string;private?:boolean}[]>={};
+                for(const [port,values] of Object.entries(attempt.inputs)) {
+                  sources[port]=values.flatMap(v=>{
+                    const source={nodeId:v.source?.nodeId,port,private:v.metadata?.sensitivity==='private'};
+                    if(port==='context' && Array.isArray(v.value)) return v.value.map(()=>source);
+                    return [source];
+                  });
+                }
+                attempt.contextUsage=measureContextUsage(payload,{context:req.context,memory:req.memory,
+                  windowTokens:profile.runtimeLimits.contextWindowTokens,sources,
+                  projection:attempt.inputs.input?.[0]?.metadata?.projection ? {
+                    visible:attempt.inputs.input[0].metadata.projection.visible,
+                    sent:1+(attempt.inputs.memory?.[0]?.source?.attemptId &&
+                      attempt.inputs.memory[0].source.attemptId===attempt.inputs.input[0].source?.attemptId ? (req.memory?.length ?? 0) : 0)
+                  } : undefined});
                 run.calls++; attempt.request = payload; attempt.provider=profile; attempt.requestRuntime=runtime; this.repo.save(run);
                 this.repo.event(run.id,'request.sent',n.id,{ payload, runtimeLimits:profile.runtimeLimits,requestRuntime:runtime });
               }, {context:req.context,memory:req.memory,generation:attempt.generation,structured:req.structured,onModel:model=>{if(!signal.aborted && attempt.status==='running' && attempt.metrics) attempt.metrics.reportedModel=model;}});

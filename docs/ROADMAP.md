@@ -226,3 +226,7 @@ Grouped navigation and compact settings rows are implemented for owner review. S
 ## C006.4 — Models & Providers Experience
 
 Implemented for owner review. Connection presets, explicit model discovery, local defaults and workflow return navigation use the existing provider adapter. See [Models & Providers](MODELS_PROVIDERS.md) and [acceptance](C006_4_REVIEW.md). C006.5 requires separate approval. Extension Manager and third-party installation remain deferred.
+
+## C007.2 — Context Usage
+
+Implemented for owner review. [Context Usage](CONTEXT_USAGE.md) covers request accounting, the laboratory and acceptance. C007.3–5 remain unstarted.

@@ -830,3 +830,18 @@ Implemented for owner review. Node 24 clean offline installation, checks and bui
 ## C006.4 — Models & Providers Experience
 
 Implemented for owner review. Node 24 clean offline installation, checks and build passed with 144 tests. The final clean production browser run passed 129 tests with one opt-in capture skipped. See [the acceptance report](C006_4_REVIEW.md) for evidence and limitations. No live external inference was performed.
+
+## C007.2 — Context Usage
+
+**IMPLEMENTED / OWNER ACCEPTANCE PENDING.** See [Context Usage](CONTEXT_USAGE.md) and [review](C007_2_REVIEW.md). No external inference was used.
+
+| Gate | Actual result |
+| --- | --- |
+| Node 24.24.0 clean offline install | PASS, 327 packages. npm warned about esbuild and fsevents install scripts. |
+| Clean checkpoint `npm run check` | PASS, lint, typecheck and 151 tests. |
+| Clean checkpoint `npm run build` | PASS, existing Vite chunk-size warning. |
+| Working tree `npm run check` | PASS, 153 tests including pre-existing workspace changes. |
+| Working tree production browser regression | PASS, 134 passed and 1 opt-in capture skipped. |
+| Clean checkpoint focused production browser | PASS, Context Usage and recorded evidence tests. The unrelated contextual-panel test fails on the original HEAD as well, because its Task Text field is collapsed. Existing uncommitted workspace changes resolve it. |
+
+Local production captures are under `.data/c007-2/`. The initial browser run exposed a fixture profile left behind and an outdated request assertion. Both were corrected before the final passing working-tree run. C007.3–5 remain unstarted.

@@ -1,0 +1,324 @@
+{
+  "formatVersion": 1,
+  "name": "Context Usage Laboratory",
+  "nodes": [
+    {
+      "id": "input",
+      "type": "core.text",
+      "version": "1.0.0",
+      "label": "Shared question",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "text": "What should the fictional umbrella rental pilot consider?"
+      }
+    },
+    {
+      "id": "system",
+      "type": "core.prompt",
+      "version": "1.0.0",
+      "label": "Shared instructions",
+      "position": {
+        "x": 0,
+        "y": 300
+      },
+      "config": {
+        "text": "Answer concisely. Distinguish evidence from assumptions."
+      }
+    },
+    {
+      "id": "provider",
+      "type": "core.provider",
+      "version": "1.0.0",
+      "label": "Shared model",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "profileAlias": "demo-model"
+      }
+    },
+    {
+      "id": "history",
+      "type": "core.memory",
+      "version": "1.0.0",
+      "label": "Previous messages",
+      "position": {
+        "x": 0,
+        "y": 900
+      },
+      "config": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "We are planning a small umbrella rental pilot."
+          },
+          {
+            "role": "assistant",
+            "content": "The pilot should be accessible."
+          }
+        ]
+      }
+    },
+    {
+      "id": "knowledge",
+      "type": "core.human-profile",
+      "version": "1.0.0",
+      "label": "Selected knowledge",
+      "position": {
+        "x": 360,
+        "y": 1200
+      },
+      "config": {
+        "profileId": "fictional-profile",
+        "sectionId": "occupation",
+        "allowPrivate": true
+      }
+    },
+    {
+      "id": "baseline",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "Question only",
+      "position": {
+        "x": 760,
+        "y": 0
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": ""
+      },
+      "operator": [
+        {
+          "controlId": "response",
+          "label": "Response",
+          "order": 0
+        }
+      ]
+    },
+    {
+      "id": "history-call",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "With history",
+      "position": {
+        "x": 760,
+        "y": 350
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": ""
+      },
+      "operator": [
+        {
+          "controlId": "response",
+          "label": "Response",
+          "order": 0
+        }
+      ]
+    },
+    {
+      "id": "knowledge-call",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "With Knowledge",
+      "position": {
+        "x": 760,
+        "y": 700
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "",
+        "systemMode": "inline",
+        "systemPrompt": ""
+      },
+      "operator": [
+        {
+          "controlId": "response",
+          "label": "Response",
+          "order": 0
+        }
+      ]
+    },
+    {
+      "id": "view-0",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Result 1",
+      "position": {
+        "x": 1160,
+        "y": 0
+      },
+      "config": {}
+    },
+    {
+      "id": "view-1",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Result 2",
+      "position": {
+        "x": 1160,
+        "y": 350
+      },
+      "config": {}
+    },
+    {
+      "id": "view-2",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Result 3",
+      "position": {
+        "x": 1160,
+        "y": 700
+      },
+      "config": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "input-baseline-input",
+      "source": "input",
+      "sourcePort": "text",
+      "target": "baseline",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "system-baseline-system",
+      "source": "system",
+      "sourcePort": "text",
+      "target": "baseline",
+      "targetPort": "system",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "provider-baseline-model",
+      "source": "provider",
+      "sourcePort": "model",
+      "target": "baseline",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "baseline-view-0-text",
+      "source": "baseline",
+      "sourcePort": "response",
+      "target": "view-0",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "input-history-call-input",
+      "source": "input",
+      "sourcePort": "text",
+      "target": "history-call",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "system-history-call-system",
+      "source": "system",
+      "sourcePort": "text",
+      "target": "history-call",
+      "targetPort": "system",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "provider-history-call-model",
+      "source": "provider",
+      "sourcePort": "model",
+      "target": "history-call",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "history-call-view-1-text",
+      "source": "history-call",
+      "sourcePort": "response",
+      "target": "view-1",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "input-knowledge-call-input",
+      "source": "input",
+      "sourcePort": "text",
+      "target": "knowledge-call",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "system-knowledge-call-system",
+      "source": "system",
+      "sourcePort": "text",
+      "target": "knowledge-call",
+      "targetPort": "system",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "provider-knowledge-call-model",
+      "source": "provider",
+      "sourcePort": "model",
+      "target": "knowledge-call",
+      "targetPort": "model",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "knowledge-call-view-2-text",
+      "source": "knowledge-call",
+      "sourcePort": "response",
+      "target": "view-2",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "history-history-call-memory",
+      "source": "history",
+      "sourcePort": "messages",
+      "target": "history-call",
+      "targetPort": "memory",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "knowledge-knowledge-call-context",
+      "source": "knowledge",
+      "sourcePort": "context",
+      "target": "knowledge-call",
+      "targetPort": "context",
+      "enabled": true,
+      "order": 0
+    }
+  ],
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "bindings": [
+    {
+      "alias": "demo-model",
+      "kind": "provider",
+      "label": "Choose a configured model"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "fixture": "Loopback JSON, fictional inputs; no request content or resource identifiers",
+  "calls": [
+    {
+      "node": "baseline",
+      "contentBytes": 113,
+      "estimatedTokens": 29,
+      "categories": {
+        "system": 56,
+        "input": 57,
+        "history": 0,
+        "knowledge": 0,
+        "connected": 0,
+        "protocol": 0
+      },
+      "windowTokens": 32,
+      "providerInput": 4
+    },
+    {
+      "node": "history-call",
+      "contentBytes": 190,
+      "estimatedTokens": 48,
+      "categories": {
+        "system": 56,
+        "input": 57,
+        "history": 77,
+        "knowledge": 0,
+        "connected": 0,
+        "protocol": 0
+      },
+      "windowTokens": 32,
+      "providerInput": 4
+    },
+    {
+      "node": "knowledge-call",
+      "contentBytes": 618,
+      "estimatedTokens": 155,
+      "categories": {
+        "system": 56,
+        "input": 57,
+        "history": 0,
+        "knowledge": 448,
+        "connected": 0,
+        "protocol": 57
+      },
+      "windowTokens": 32,
+      "providerInput": 4
+    }
+  ]
+}

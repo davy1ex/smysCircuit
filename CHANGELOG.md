@@ -241,3 +241,7 @@ Added connection presets, explicit model discovery, local provider defaults and 
 - Reworked English and Russian onboarding around Models, Templates and the Operator Dock.
 - Added a production first-run and restart smoke test using a disposable database and loopback fixture.
 - Prepared release notes, limitations, manual acceptance and release review.
+
+## C007.2 — Context Usage
+
+Added per-call context composition, local estimates, optional model window settings, protected request inspection and Context Usage Laboratory.

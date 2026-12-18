@@ -73,3 +73,7 @@ The branches share task, system instructions and provider. Temperature changes s
 6. Disable a temperature wire and set a local temperature in Sampling Settings. With approval, run again and inspect the fallback. Re-enable the wire to restore the connected value.
 
 No live LM Studio verification was performed for this checkpoint.
+
+## Context window
+
+The optional **Context window tokens** setting records a locally supplied model limit for context estimates. It changes no provider request parameter. See [Context Usage](CONTEXT_USAGE.md) for capacity calculations and unknown limits.

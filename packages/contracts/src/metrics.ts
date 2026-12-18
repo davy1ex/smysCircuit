@@ -8,6 +8,7 @@ export const modelPriceSchema=z.object({
 }).strict();
 export type ModelPrice=z.infer<typeof modelPriceSchema>;
 export type InferenceMetrics={
+  contextUsage?:import('./context-usage.ts').ContextUsage;
   providerId:string; providerName:string; requestedModel:string; reportedModel?:string;
   status:'running'|'succeeded'|'failed'|'cancelled'|'interrupted';
   startedAt:string; elapsedMs?:number; firstTokenMs?:number; tokensPerSecond?:number;

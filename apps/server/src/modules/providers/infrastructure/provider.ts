@@ -206,7 +206,7 @@ export class Providers implements ProviderGateway {
     if (duplicate && duplicate.id !== keyId) throw new SafeError('CONFLICT', 'Provider alias already exists', 409);
     this.store.transaction(()=>{
       this.store.db.prepare(`INSERT INTO providers (id,alias,endpoint,model,stream,revision,secret,runtime_limits) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET alias=excluded.alias, endpoint=excluded.endpoint, model=excluded.model, stream=excluded.stream, revision=excluded.revision, secret=excluded.secret, runtime_limits=excluded.runtime_limits`)
-        .run(keyId,input.alias,endpoint,input.model,Number(input.stream),(old?.revision ?? 0)+1,secret,JSON.stringify(input.runtimeLimits ?? (old ? limitsFor(old) : runtimeLimitsSchema.parse({}))));
+        .run(keyId,input.alias,endpoint,input.model,Number(input.stream),(old?.revision ?? 0)+1,secret,JSON.stringify(input.runtimeLimits ?? (old ? {...limitsFor(old),...(old.model!==input.model || old.endpoint!==endpoint ? {contextWindowTokens:undefined} : {})} : runtimeLimitsSchema.parse({}))));
       const price=input.price===undefined ? (old && old.model===input.model && old.endpoint===endpoint ? old.model_price : null) : input.price===null ? null : JSON.stringify(input.price);
       this.store.db.prepare('UPDATE providers SET model_price=? WHERE id=?').run(price,keyId);
       this.store.db.prepare('UPDATE providers SET generation_profile=? WHERE id=?').run(JSON.stringify(generationProfile),keyId);

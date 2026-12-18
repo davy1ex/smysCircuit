@@ -65,3 +65,7 @@ For conversation-shaped adaptive interactions, recipient chips select all initia
 Custom workflows can reuse the registered viewer and the existing adaptive interaction presentation. The compact composer recognizes the supplied text, recipients, send and optional end action contract. Other adaptive specifications retain their general controls. Routing is still validated by Conversation Append. The presentation derives active attempts from connected Conversation Projection nodes. Split presentation is deferred. There is no separate conversation store or inference runtime.
 
 See the [recording walkthrough](WORKFLOW_DEMOS.md#c00511-conversation-recording) for fixture evidence and the owner procedure.
+
+## Context Usage
+
+Conversation Projection records the selected participant's visible event count as bounded artifact metadata. The inference send records the count sent through the directly connected projection. Disconnecting memory leaves the current event only. See [Context Usage](CONTEXT_USAGE.md) for privacy and limitations.

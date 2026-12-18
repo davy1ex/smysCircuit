@@ -1,12 +1,14 @@
+import {ContextUsageView} from './context-usage.tsx';
+export {RequestEvidence} from './context-usage.tsx';
 import {summarizeInference,workflowWallMs} from '@circuits/contracts';
 import type {Attempt,Run} from '@circuits/contracts';
 
 const number=(n:number|undefined,digits=0)=>n===undefined?'Unknown':n.toLocaleString(undefined,{maximumFractionDigits:digits});
 const duration=(ms:number|undefined)=>ms===undefined?'Unknown':number(ms/1000,3)+' s';
-export function CallMetrics({attempt}:{attempt:Attempt}) {
+export function CallMetrics({attempt,showRequest=false}:{attempt:Attempt;showRequest?:boolean}) {
   const m=attempt.metrics;
   if(!m) return attempt.request ? <p>Inference metrics · Unknown for this historical call</p> : null;
-  return <section aria-label="Inference metrics">
+  return <><ContextUsageView attempt={attempt} showRequest={showRequest}/><section aria-label="Inference metrics">
     <p>Inference · {duration(m.elapsedMs)} · {number(m.usage?.total)} tokens · {m.cost===undefined?'Estimated cost unknown':'Est. '+number(m.cost,8)+' '+m.price?.currency+(m.usageComplete && m.status==='succeeded'?'':' · partial')}</p>
     <details><summary>Call metrics</summary>
       <dl>
@@ -23,7 +25,7 @@ export function CallMetrics({attempt}:{attempt:Attempt}) {
       </dl>
       <small>Client timing includes transport and buffering. Cost is a local estimate using reported usage and the recorded tariff.</small>
     </details>
-  </section>;
+  </section></>;
 }
 export function WorkflowMetrics({run}:{run:Run}) {
   const m=summarizeInference(run.attempts);
