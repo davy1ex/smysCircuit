@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { authorizationSchema, scopeSchema, workflowSchema, normalizeUsage, measuredCost } from '@circuits/contracts';
+import { authorizationSchema, scopeSchema, workflowSchema, normalizeUsage, measuredCost,isConventionalChat } from '@circuits/contracts';
 import type { WorkflowRecord, InferenceMetrics } from '@circuits/contracts';
 import { createRegistry } from '@circuits/components';
 import type { RegistryPort } from '@circuits/component-sdk';
@@ -130,6 +130,8 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     return graph;
   });
   app.get('/api/workflow-library',async()=>library.cards());
+  app.get('/api/chats',async()=>library.cards().filter(c=>isConventionalChat(workflow(c.id).definition))
+    .map(c=>({id:c.id,name:c.name})));
   app.get('/api/workflow-library/:id',async req=>library.cards(z.object({id:z.string()}).parse(req.params).id)[0] ??
     (()=>{throw new SafeError('NOT_FOUND','Workflow not found',404);})());
   app.patch('/api/workflow-library/:id',async req=>{

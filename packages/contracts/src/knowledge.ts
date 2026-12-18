@@ -16,6 +16,11 @@ export type HumanProfile=ProfileData & {id:string;revision:number};
 export const profileExportSchema=z.object({format:z.literal('smys-human-profile'),version:z.literal(1),profile:profileDataSchema}).strict();
 export const profileSourceSchema=z.object({profileId:z.string().max(100),sectionId:z.string().max(100),allowPrivate:z.boolean()}).strict();
 export const fileSourceSchema=z.object({fileId:z.string().max(100),allowPrivate:z.boolean()}).strict();
+export const chatKnowledgeSourceSchema=z.discriminatedUnion('kind',[
+  z.object({kind:z.literal('profile'),profileId:identity,sectionId:identity,allowPrivate:z.boolean()}).strict(),
+  z.object({kind:z.literal('file'),fileId:identity,allowPrivate:z.boolean()}).strict()
+]);
+export type ChatKnowledgeSource=z.infer<typeof chatKnowledgeSourceSchema>;
 export const FILE_MAX_BYTES=128*1024;
 export const fileDataSchema=z.object({
   name,content:z.string().max(FILE_MAX_BYTES),sensitivity:sensitivitySchema

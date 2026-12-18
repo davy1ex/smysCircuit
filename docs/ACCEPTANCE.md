@@ -419,3 +419,7 @@ Follow the [CW.1 manual procedure](CW_1_REVIEW.md#manual-acceptance). Verify str
 ## CW.1.1 — Chat Generation and Context Visibility
 
 Open Chat Reconstructed in Conversation. Edit a draft and expand Context to inspect the estimate and sources. Send it, observe a provider-supplied Reasoning section when available, and check the final response and reported usage. Stop a second response, send a correction, restart with the same data directory and continue. Repeat with an unknown window, no usage and a provider failure. See the [review](CW_1_1_REVIEW.md) for fixture commands and limits.
+
+## CW.1.2 — Chat Workspace UX and Context Control
+
+Open Chats and create or reopen a conversation. Send a message, exclude its response, inspect Context and select a local source. Stop the next response, send a correction, restart and continue. Compare the next fixture request with the preview. See [CW.1.2 review](CW_1_2_REVIEW.md).

@@ -257,3 +257,7 @@ Conventional chat opens with a composer, supports Stop and follow-up from commit
 ## CW.1.1 — Chat Generation and Context Visibility
 
 Show provider-supplied reasoning separately during the session and expose draft context estimates, recorded usage and source breakdowns beside the composer. See [CW.1.1 review](docs/CW_1_1_REVIEW.md).
+
+## CW.1.2 — Chat Workspace UX and Context Control
+
+Open chats directly, control message inclusion and select Knowledge for the next request. Each send uses one bounded conversation turn. See [CW.1.2 review](docs/CW_1_2_REVIEW.md).

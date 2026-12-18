@@ -1,7 +1,23 @@
-import {buildChatPayload,conversationStateSchema,defaultSampling,generationSchema,measureContextUsage,resolveGeneration,serializeConversationEvent} from '@circuits/contracts';
-import type {ContextUsage,ConversationState,ExplicitMessage,Provider,SettingValue,Workflow} from '@circuits/contracts';
+import {buildChatPayload,conversationStateSchema,defaultSampling,generationSchema,makeContextDocument,measureContextUsage,resolveGeneration,serializeConversationEvent} from '@circuits/contracts';
+import type {ChatKnowledgeSource,Context,ContextUsage,ConversationState,ExplicitMessage,HumanProfile,LocalTextFile,Provider,SettingValue,Workflow} from '@circuits/contracts';
 
-export function previewChatContext(graph:Workflow,state:ConversationState|undefined,draft:string,provider:Provider|undefined,privateState:boolean,settings:Record<string,SettingValue>):ContextUsage|undefined {
+export async function chatDocuments(sources:ChatKnowledgeSource[],profiles:HumanProfile[],files:LocalTextFile[]):Promise<Context> {
+  return Promise.all(sources.map(async s=>{
+    const profile=s.kind==='profile'?profiles.find(p=>p.id===s.profileId):undefined;
+    const section=s.kind==='profile'?profile?.sections.find(p=>p.id===s.sectionId):undefined;
+    const file=s.kind==='file'?files.find(f=>f.id===s.fileId):undefined;
+    if(s.kind==='profile' && (!profile || !section) || s.kind==='file' && !file) throw new Error('Selected Knowledge source is unavailable.');
+    const resource=s.kind==='profile'?profile!:file!;
+    const sensitivity=section?.sensitivity ?? file!.sensitivity;
+    if(sensitivity==='private' && !s.allowPrivate) throw new Error('Private source requires selection.');
+    const sourceId=s.kind==='profile'?'profile:'+s.profileId+'/'+s.sectionId:'file:'+s.fileId;
+    const label=(section?profile!.name+' / '+section.name:file!.name).slice(0,200);
+    return {...await makeContextDocument({sourceId,label,text:section?.content ?? file!.content,sensitivity}),
+      provenance:{kind:s.kind,resourceId:resource.id,revision:resource.revision,...(s.kind==='profile'?{sectionId:s.sectionId}:{})}};
+  }));
+}
+
+export function previewChatContext(graph:Workflow,state:ConversationState|undefined,draft:string,provider:Provider|undefined,privateState:boolean,settings:Record<string,SettingValue>,excluded:string[],context:Context,partial?:string):{usage:ContextUsage;payload:Record<string,unknown>}|undefined {
   const model=graph.nodes.find(n=>n.id==='model-assistant');
   if(!model) return undefined;
   if(!state) {
@@ -18,16 +34,19 @@ export function previewChatContext(graph:Workflow,state:ConversationState|undefi
     const event={id:'draft',sequence:state.events.length+1,turn:1,sender:'human',recipients:['assistant'],content:draft,
       source:{artifactId:'draft',nodeId:'human'}};
     const memory:ExplicitMessage[]=graph.nodes.find(n=>n.id==='project-assistant')?.config.includeHistory===false ? [] :
-      state.events.filter(e=>e.sender==='assistant' || e.recipients.includes('assistant')).map(e=>({
+      state.events.filter(e=>!excluded.includes(e.id) && (e.sender==='assistant' || e.recipients.includes('assistant'))).map(e=>({
         role:e.sender==='assistant'?'assistant':'user',content:e.sender==='assistant'?e.content:serializeConversationEvent(state!,e)
       }));
+    if(partial) memory.push({role:'assistant',content:partial});
     const generation=resolveGeneration({dialect:provider?.dialect ?? 'generic',reasoningModel:provider?.reasoningModel,
       legacyMax:provider?.runtimeLimits.maxOutputTokens,defaults:defaultSampling(settings),profile:provider?.generationDefaults,
       local:generationSchema.parse({sampling:model.config.sampling,options:model.config.options})});
     const payload=buildChatPayload({model:provider?.model ?? 'Unconfigured',stream:provider?.stream ?? false,
-      system:String(model.config.systemPrompt ?? ''),input:serializeConversationEvent(state,event),memory,apiFields:generation.apiFields});
-    return measureContextUsage(payload,{memory,windowTokens:provider?.runtimeLimits.contextWindowTokens,
+      system:String(model.config.systemPrompt ?? ''),input:serializeConversationEvent(state,event),memory,context,apiFields:generation.apiFields});
+    const usage=measureContextUsage(payload,{memory,context,windowTokens:provider?.runtimeLimits.contextWindowTokens,
       sources:{system:[{nodeId:model.id,port:'system'}],input:[{nodeId:'project-assistant',port:'input',private:privateState}],
-        memory:[{nodeId:'project-assistant',port:'memory',private:privateState}]}});
+        memory:[{nodeId:'project-assistant',port:'memory',private:privateState}],
+        context:context.map((_,i)=>({nodeId:'chat-knowledge-'+i,port:'context'}))}});
+    return usage ? {usage,payload} : undefined;
   } catch {return undefined;}
 }

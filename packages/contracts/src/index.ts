@@ -3,7 +3,7 @@ import {modelPriceSchema} from './metrics.ts';
 export * from './metrics.ts';
 export * from './context-usage.ts';
 import {dialectSchema,generationSchema} from './inference.ts';
-import {profileReviewActionSchema,profileRefreshActionSchema} from './knowledge.ts';
+import {profileReviewActionSchema,profileRefreshActionSchema,chatKnowledgeSourceSchema} from './knowledge.ts';
 import {choiceActionSchema} from './adaptive.ts';
 export * from './adaptive.ts';
 export * from './data.ts';
@@ -87,7 +87,9 @@ export type ComponentPreset = {id:string;name:string;type:string;version:string;
 export type PromptPreset = { id:string; name:string; content:string; revision:number; builtin:boolean };
 export const scopeSchema = z.object({
   mode:z.enum(['workflow','node','upstream','replay']), nodeId:id.optional(),
-  runId:id.optional(), usePins:z.boolean().optional(), continueConversationFrom:id.optional(), retryConversation:z.literal(true).optional()
+  runId:id.optional(), usePins:z.boolean().optional(), continueConversationFrom:id.optional(), retryConversation:z.literal(true).optional(),
+  chatTurn:z.literal(true).optional(), excludedConversationEvents:z.array(id).max(1000).optional(),
+  includedPartialAttempt:id.optional(),chatKnowledge:z.array(chatKnowledgeSourceSchema).max(10).optional()
 }).strict();
 export type RunScope = z.infer<typeof scopeSchema>;
 export type ParameterPort = {id:string;field:string;key:string;type:string;description?:string;fallback?:string};
@@ -149,7 +151,7 @@ export type Attempt = {
 };
 export type Run = { id: string; workflowId: string; revision: number; status: RunStatus; attempts: Attempt[]; calls: number; startedAt: string; endedAt?: string; error?: string; scope?:RunScope; groups?:GroupFrame[];
   activeMs?:number; termination?:string;
-  loops?:Record<string,{iteration:number;maxIterations:number;reason?:'condition'|'iteration_limit'|'model_budget';previous?:ArtifactValue}>;
+  loops?:Record<string,{iteration:number;maxIterations:number;reason?:'condition'|'iteration_limit'|'model_budget'|'chat_turn';previous?:ArtifactValue}>;
 };
 export type ActiveRun = Pick<Run,'id'|'workflowId'|'status'>;
 const authorizationBase = { privateTransferApproved:z.literal(true).optional(), planHash: z.string().min(1), approved: z.literal(true), maxCalls: z.number().int().min(0).max(20) };

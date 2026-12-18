@@ -27,14 +27,14 @@ test('Chat Reconstructed exposes measured context and separate provider reasonin
     await editor.getByRole('button',{name:'Conversation',exact:true}).click();
     const chat=page.getByRole('dialog',{name:/Conversation Viewer · Conversation/});
     const input=()=>chat.getByRole('textbox',{name:'Message'});
-    const indicator=()=>chat.locator('.chat-context-indicator > summary');
+    const indicator=()=>chat.getByRole('button',{name:'Context',exact:true});
     await input().fill('A short question');
     const before=await indicator().innerText();
-    expect(before).toContain('Window 500');expect(before).toContain('remaining');
+    expect(before).toContain('500 tokens');expect(before).toContain('available');
     await input().fill('A short question with several additional words about context');
     const draftSummary=await indicator().innerText();
     expect(draftSummary).not.toBe(before);
-    const estimated=Number(draftSummary.match(/~([\d,]+) input tokens/)?.[1]?.replaceAll(',',''));
+    const estimated=Number(draftSummary.match(/~([\d,]+) \/ 500/)?.[1]?.replaceAll(',',''));
     await capture(page,'01-draft');
     await input().press('Enter');
     await expect(chat.getByText('Reasoning',{exact:true})).toBeVisible({timeout:15000});
@@ -45,21 +45,23 @@ test('Chat Reconstructed exposes measured context and separate provider reasonin
     await expect(chat.getByText('Streaming · uncommitted')).toBeVisible();
     await expect(chat.getByText('Generating · response stream')).toBeVisible();
     await capture(page,'03-response');
-    await expect(chat.getByText('Session actions')).toBeVisible({timeout:15000});
+    await expect(chat.getByText('Response complete')).toBeVisible({timeout:15000});
     const body=f.requests[0]!.body;
     const messages=body.messages as ExplicitMessage[];
     const usage=measureContextUsage(body,{memory:messages.slice(1,-1),windowTokens:500})!;
     expect(estimated).toBe(usage.estimatedTokens);
     const reported=fixtureUsage(body,'First answer').prompt_tokens!;
-    await expect(indicator()).toContainText(reported.toLocaleString()+' input tokens');
-    await expect(indicator()).toContainText((500-reported-50).toLocaleString()+' remaining');
     await indicator().click();
-    await expect(chat.getByText('Fragment sources').first()).toBeVisible();
+    const panel=page.getByRole('dialog',{name:'Context',exact:true});
+    await expect(panel.getByText('Provider input usage · '+reported.toLocaleString()+' tokens').filter({visible:true})).toBeVisible();
+    await panel.getByText('Previous request details').click();
+    await expect(panel.getByText('Remaining from provider input · '+(500-reported-50).toLocaleString()+' tokens')).toBeVisible();
+    await panel.getByRole('button',{name:'Done'}).click();
     await capture(page,'04-usage');
     f.setReasoning();f.setMode('no-usage');
     await input().fill('Stop this response');await input().press('Enter');
     await expect(chat.getByText('Streaming · uncommitted')).toBeVisible({timeout:15000});
-    await expect(chat.getByText('Reasoning',{exact:true})).toHaveCount(1); // Earlier completed response only.
+    await expect(chat.getByText('Reasoning',{exact:true})).toHaveCount(0);
     await chat.getByRole('button',{name:'Stop',exact:true}).click();
     await expect(chat.getByText('Generation stopped. You can send a follow-up.')).toBeVisible({timeout:15000});
     await request.put('/api/providers/'+p.id,{data:{alias:p.alias,endpoint:f.endpoint,model:'fixture',stream:true,
@@ -67,16 +69,16 @@ test('Chat Reconstructed exposes measured context and separate provider reasonin
     await server.stop();await server.start();await page.reload();
     await editor.getByRole('button',{name:'Conversation',exact:true}).click();
     await expect(chat.getByText('First answer',{exact:true})).toBeVisible();
-    await expect(indicator()).toContainText('Window Unknown');
+    await expect(indicator()).toContainText('Unknown limit');
     await input().fill('Continue after restart');await input().press('Enter');
     await expect(chat.getByText('Third answer',{exact:true})).toBeVisible({timeout:15000});
-    await expect(chat.getByText('Session actions')).toBeVisible({timeout:15000});
+    await expect(chat.getByText('Response complete')).toBeVisible({timeout:15000});
     await indicator().click();
-    await expect(chat.getByText('Provider input usage · Unknown').first()).toBeVisible();
+    await expect(panel.getByText('Provider input usage · Unknown').filter({visible:true})).toBeVisible();
+    await panel.getByRole('button',{name:'Done'}).click();
     expect(f.requests).toHaveLength(3);
     expect(JSON.stringify(f.requests[2]!.body)).not.toContain('Provider reasoning sample');
     await capture(page,'05-unknown-after-restart');
     if(process.env.CAPTURE_CW111) writeFileSync('.data/cw111/requests.json',JSON.stringify(f.requests.map(r=>r.body),null,2));
-    await chat.getByRole('button',{name:'Stop',exact:true}).click();
   } finally {await request.dispose();await server.close();await f.close();}
 });

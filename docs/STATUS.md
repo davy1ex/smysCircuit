@@ -866,3 +866,7 @@ Implemented for owner review. Node 24.24.0 `npm run check` passed lint, typechec
 ## CW.1.1 — Chat Generation and Context Visibility
 
 Implemented for owner review. Node 24.24.0 `npm run check` passed 158 tests in the working tree and 156 in the isolated checkpoint. Production build and two focused Chat Reconstructed browser checks passed with local fixtures. See [CW.1.1 review](CW_1_1_REVIEW.md). No external inference was used. CW.2 remains unstarted.
+
+## CW.1.2 — Chat Workspace UX and Context Control
+
+Implemented for owner review. Node 24.24.0 `npm run check` passed 159 working-tree tests and 157 isolated checkpoint tests. The production build and three focused chat browser checks passed with local fixtures. See [CW.1.2 review](CW_1_2_REVIEW.md). CW.2 remains unstarted.

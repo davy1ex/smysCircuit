@@ -16,8 +16,11 @@ import {PromptLibraryDialog} from '../../shared/prompt-library/index.tsx';
 
 import {isConventionalChat} from '@circuits/contracts';
 import {DailyChatComposer} from './daily-chat-composer.tsx';
+import {useChatPreferences} from './chat-context-controls.tsx';
+import type {ChatPreferences} from './chat-context-controls.tsx';
+export type {ChatPreferences} from './chat-context-controls.tsx';
 
-export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,update,rename,selectProvider,exposeParameters,respond,pending,readOnly,onClose,start,canRun,loopRestricted,initialTarget,startWorkflow,stopWorkflow,canStartWorkflow,canStopWorkflow,conversationSession,selectConversationSession,locate,activeRunId,chatKey,sendConversation,openModels,liveReasoning}:{
+export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,update,rename,selectProvider,exposeParameters,respond,pending,readOnly,onClose,start,canRun,loopRestricted,initialTarget,startWorkflow,stopWorkflow,canStartWorkflow,canStopWorkflow,conversationSession,selectConversationSession,locate,activeRunId,chatKey,chatOnly,sendConversation,openModels,liveReasoning}:{
   node:CircuitNode;manifest:Manifest;graph:Workflow;run?:Run;runs:Run[];providers:Provider[];bindings:Record<string,string>;
   update:(id:string,config:Record<string,unknown>)=>void;selectProvider:(id:string,key:string,provider:string)=>void;
   rename:(id:string,label:string)=>void;exposeParameters:(id:string,ports:string[])=>void;
@@ -25,7 +28,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
   onClose:()=>void;start:(scope:RunScope)=>void;canRun:boolean;loopRestricted?:boolean;initialTarget?:FocusTarget;
   startWorkflow:()=>void;stopWorkflow:()=>void;canStartWorkflow:boolean;canStopWorkflow:boolean;
   conversationSession?:string;selectConversationSession:(id:string)=>void;locate:(id:string)=>void;activeRunId?:string
-  chatKey:string;sendConversation:(text:string,source?:string,retry?:boolean)=>Promise<void>;openModels:()=>void
+  chatKey:string;chatOnly?:boolean;sendConversation:(text:string,source?:string,retry?:boolean,context?:ChatPreferences)=>Promise<void>;openModels:()=>void
   liveReasoning?:LiveReasoning
 }) {
   const configPane=useRef<HTMLElement>(null);
@@ -87,6 +90,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
   const following=useRef(true);
   const [jumpVisible,setJumpVisible]=useState(false);
   const conversationRun=follow ? runs[0] ?? run : viewed ?? run;
+  const chatContext=useChatPreferences(chatKey,conversationRun);
   useEffect(()=>{
     if(manifest.renderer!=='conversation') return;
     following.current=true;setJumpVisible(false);
@@ -108,24 +112,26 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
     return <section className="conversation-surface" role="dialog" aria-modal="false" aria-label={node.label+' · Conversation'}>
       <div className="conversation-workspace">
         <header className="conversation-toolbar">
-          <button onClick={onClose}>Back to graph</button>
+          <button onClick={onClose}>{chatOnly?'Close chat':'Back to graph'}</button>
           <h2>{node.label==='Conversation Viewer'?graph.name.split(' — ')[0]:node.label}</h2>
-          <label>Session <select aria-label="Conversation session" value={conversationRun?.id ?? ''} onChange={e=>{
+          {!chatOnly && <label>Session <select aria-label="Conversation session" value={conversationRun?.id ?? ''} onChange={e=>{
             setFollow(false);setSelectedRun(e.target.value);selectConversationSession(e.target.value);
           }}>
             <option value="" disabled>No session</option>
             {runs.map(r=><option key={r.id} value={r.id}>{new Date(r.startedAt).toLocaleString()} · {r.status.replaceAll('_',' ')}</option>)}
-          </select></label>
+          </select></label>}
           {conventional && <button onClick={openModels}>Models</button>}
-          {!canStopWorkflow && <button className={conventional?'':'primary'} disabled={!canStartWorkflow || readOnly} onClick={()=>{setFollow(true);startWorkflow();}}>Run workflow</button>}
-          {viewingActive && (!composingWhileRunning || conventional) && <button className="stop" onClick={stopWorkflow}>{conventional?'Stop':'Stop run'}</button>}
+          {!conventional && !canStopWorkflow && <button className="primary" disabled={!canStartWorkflow || readOnly} onClick={()=>{setFollow(true);startWorkflow();}}>Run workflow</button>}
+          {viewingActive && !chatOnly && (!composingWhileRunning || conventional) && <button className="stop" onClick={stopWorkflow}>{conventional?'Stop':'Stop run'}</button>}
         </header>
         <div className="conversation-scroll-wrap">
           <div className="conversation-scroll" ref={scrollRef} onScroll={e=>{
             const el=e.currentTarget;
             following.current=el.scrollHeight-el.scrollTop-el.clientHeight<80;
             setJumpVisible(!following.current);
-          }}><div ref={scrollContent}><ConversationView graph={graph} run={conversationRun} viewer={node.id} locate={locate} liveReasoning={liveReasoning}/></div></div>
+          }}><div ref={scrollContent}><ConversationView graph={graph} run={conversationRun} viewer={node.id} locate={locate} liveReasoning={liveReasoning}
+            excluded={conventional?chatContext.prefs.excluded:undefined} onToggleContext={conventional?chatContext.toggle:undefined}
+            partialIncluded={chatContext.prefs.partial} onPartialContext={conventional?(id=>chatContext.update({...chatContext.prefs,partial:id})):undefined}/></div></div>
           {jumpVisible && <button className="jump-latest" onClick={()=>{
             following.current=true;setJumpVisible(false);
             if(scrollRef.current) scrollRef.current.scrollTop=scrollRef.current.scrollHeight;
@@ -139,13 +145,23 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
         {!conventional && composingWhileRunning && <div className="conversation-compose"><HumanInteraction interaction={composingWhileRunning}
           conversationBusy onStop={stopWorkflow} onAction={async()=>{throw new Error('Wait for the next message request');}}/></div>}
         {conventional &&
-          <div className="conversation-compose"><DailyChatComposer chatKey={chatKey} graph={graph} run={conversationRun} providers={providers} bindings={bindings}
-            disabled={readOnly || (!currentPending && !canStartWorkflow) || (!!activeRunId && activeRunId!==conversationRun?.id)}
+          <div className="conversation-compose"><DailyChatComposer chatKey={chatKey} graph={graph} run={conversationRun} runs={runs} providers={providers} bindings={bindings} context={chatContext}
+            stop={chatOnly && viewingActive?stopWorkflow:undefined}
+            disabled={readOnly || (!currentPending && !canStartWorkflow &&
+              !(activeRunId===conversationRun?.id && !!conversationRun && ['succeeded','failed','cancelled','interrupted','limited'].includes(conversationRun.status))) ||
+              (!!activeRunId && activeRunId!==conversationRun?.id)}
             end={currentPending?()=>respond(currentPending,{action:'choose',id:'end',values:{}}):undefined}
             send={async(text,retry)=>{
               setFollow(true);
-              if(currentPending) await respond(currentPending,{action:'choose',id:'send',values:{text,recipients:JSON.stringify(['assistant'])}});
-              else await sendConversation(text,conversationRun?.id,retry);
+              {
+                const partial=conversationRun?.attempts.findLast(a=>a.nodeId==='model-assistant' && !!a.partial);
+                const excluded=[...chatContext.prefs.excluded];
+                if(partial?.id && conversationRun?.status==='cancelled' && !retry && chatContext.prefs.partial!==partial.id)
+                  excluded.push('partial-'+partial.id);
+                const context={...chatContext.prefs,excluded:[...new Set(excluded)]};
+                await sendConversation(text,conversationRun?.id,retry,context);
+                chatContext.update({...context,partial:undefined});
+              }
             }}/></div>}
       </div>
     </section>;

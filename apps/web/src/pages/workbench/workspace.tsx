@@ -13,6 +13,7 @@ import type { SaveState } from '../../features/workflow-persistence/index.ts';
 import {WorkspaceRail} from '../../features/workspace-shell/index.tsx';
 import {useSettings} from '../../shared/settings-state/index.ts';
 import {PromptLibraryDialog} from '../../features/prompt-library/index.tsx';
+import {ChatLibrary} from '../../features/chat-workspace/index.tsx';
 
 export type EditorHandle={flush:()=>Promise<WorkflowRecord|undefined>;rename:(name:string)=>Promise<WorkflowRecord|undefined>};
 export type EditorProps={
@@ -23,16 +24,17 @@ export type EditorProps={
   onStatus:(id:string,state:SaveState)=>void; clipboard:GraphClipboard; editorRef:(handle:EditorHandle|null)=>void;
   monitor:boolean;onMonitor:(id:string,value:boolean)=>void;
   dock:DockPreference;onDock:(id:string,patch:Partial<DockPreference>)=>void;
+  onChats:()=>void;chatRequest:number;onChatClosed:(id:string)=>void;
 };
 const storageKey='thinking-circuits.workspace.v1';
 import type {DockPreference} from '../../features/operator-workspace/index.tsx';
 export const defaultDock:DockPreference={open:false,width:420,maximized:false,mode:'operate'};
-type Preferences={tabs:string[];active?:string;modes?:Record<string,'editor'|'operator'>;docks?:Record<string,Partial<DockPreference>>};
+type Preferences={tabs:string[];active?:string;modes?:Record<string,'editor'|'operator'>;docks?:Record<string,Partial<DockPreference>>;chats?:string[]};
 function readPreferences():Preferences|undefined {
   try {
     const raw=JSON.parse(localStorage.getItem(storageKey) ?? 'null') as Preferences|null;
     if(raw && Array.isArray(raw.tabs) && raw.tabs.every(id=>typeof id==='string'))
-      return {tabs:[...new Set(raw.tabs)],active:raw.active,modes:raw.modes,docks:raw.docks};
+      return {tabs:[...new Set(raw.tabs)],active:raw.active,modes:raw.modes,docks:raw.docks,chats:raw.chats};
   } catch { /* Storage may be unavailable. */ }
 }
 const blank=(name:string):Workflow=>({formatVersion:1,name,nodes:[],edges:[],bindings:[],viewport:{x:0,y:0,zoom:1}});
@@ -62,6 +64,12 @@ export function Workspace() {
   const [statuses,setStatuses]=useState<Record<string,SaveState>>({});
   const [library,setLibrary]=useState(false);
   const [templates,setTemplates]=useState(false);
+  const [chatLibrary,setChatLibrary]=useState(false);
+  const [chatViews,setChatViews]=useState<Record<string,number>>(()=>Object.fromEntries((readPreferences()?.chats ?? []).map(id=>[id,1])));
+  const requestChat=useCallback((id:string)=>setChatViews(old=>({...old,[id]:(old[id] ?? 0)+1})),[]);
+  const closeChat=useCallback((id:string)=>{
+    setChatViews(old=>{const next={...old};delete next[id];return next;});setChatLibrary(true);
+  },[]);
   const [cards,setCards]=useState<WorkflowCard[]>([]);
   const [libraryError,setLibraryError]=useState('');
   const [libraryLoading,setLibraryLoading]=useState(true);
@@ -92,8 +100,8 @@ export function Workspace() {
     return ()=>{alive=false;};
   },[]);
   useEffect(()=>{
-    if(ready) try {localStorage.setItem(storageKey,JSON.stringify({tabs,active,docks}));} catch { /* Optional browser storage. */ }
-  },[tabs,active,docks,ready]);
+    if(ready) try {localStorage.setItem(storageKey,JSON.stringify({tabs,active,docks,chats:Object.keys(chatViews)}));} catch { /* Optional browser storage. */ }
+  },[tabs,active,docks,chatViews,ready]);
   useEffect(()=>{
     if(!ready) return;
     let alive=true, timer:ReturnType<typeof setTimeout>;
@@ -151,7 +159,7 @@ export function Workspace() {
       setTabs(remaining);if(active===id) setActive(remaining[Math.min(index,remaining.length-1)]);
     } catch(e) {setNotice(message(e));} finally {setWorking(false);}
   }
-  async function create(example?:string,selection:TemplateSelection={}) {
+  async function create(example?:string,selection:TemplateSelection={},enterChat=false) {
     if(operation.current) return;
     operation.current=true;setWorking(true);setNotice('');setTemplateError(undefined);
     try {
@@ -161,6 +169,7 @@ export function Workspace() {
         ? await api<WorkflowRecord>('/workflow-templates/'+example+'/instantiate','POST',{...selection,requestId:creationRequest.current!.id})
         : await api<WorkflowRecord>('/workflows','POST',{graph:blank('Untitled circuit'),uniqueName:true});
       creationRequest.current=undefined;opened(r);
+      if(enterChat) {setChatLibrary(false);requestChat(r.id);}
     } catch(e) {if(example) setTemplateError({id:example,message:message(e)});else setNotice(message(e));} finally {operation.current=false;setWorking(false);}
   }
   const openNew=()=>{void create();};
@@ -172,6 +181,9 @@ export function Workspace() {
   async function openExisting(id:string) {
     if(tabs.includes(id)) {setActive(id);setLibrary(false);setTemplates(false);markOpened(id);return;}
     try {opened(await api<WorkflowRecord>('/workflows/'+id));} catch(e) {setNotice(message(e));}
+  }
+  async function openChat(id:string) {
+    await openExisting(id);requestChat(id);setChatLibrary(false);
   }
   async function duplicate(id:string) {
     if(working) return;setWorking(true);
@@ -234,6 +246,7 @@ export function Workspace() {
       return <div key={id} className={'document-editor '+(active===id?'visible':'hidden')} inert={active!==id} aria-hidden={active!==id ? true : undefined}>
         <ReactFlowProvider><Bench initial={r} active={active===id} activeRun={activeRun} probing={probing} monitor={monitors[id]===true} onMonitor={setMonitor} dock={{...defaultDock,...docks[id]}} onDock={setDock}
           onSaved={saved} onOpen={opened} onNew={openNew} onWorkflows={openWorkflows} onTemplates={openTemplates} workflowLibrary={library} templatesOpen={templates} onRunStarted={started} onRunFinished={finished}
+          onChats={()=>setChatLibrary(true)} chatRequest={chatViews[id] ?? 0} onChatClosed={closeChat}
           tabBar={active===id?tabBar:null} onStatus={statusChanged} clipboard={clipboard} editorRef={handle=>{if(handle) editors.current.set(id,handle);else editors.current.delete(id);}}/>
         </ReactFlowProvider>
       </div>;
@@ -242,6 +255,7 @@ export function Workspace() {
       {tabBar}<div className="empty-shell">
         <WorkspaceRail items={[
           {label:'Workflows',icon:'folder',active:library,action:openWorkflows},
+          {label:'Chats',icon:'viewer',active:chatLibrary,action:()=>setChatLibrary(true)},
           {label:'Templates',icon:'book',active:templates,action:openTemplates},
           {label:'Nodes',icon:'cube',accessible:'Components',disabled:true,action:()=>{}},
           {label:'Prompts',icon:'book',action:()=>setEmptyDialog('prompts')},
@@ -257,6 +271,8 @@ export function Workspace() {
     {emptyDialog==='knowledge' && <KnowledgeLibrary onClose={()=>setEmptyDialog(undefined)}
       onOpenWorkflow={w=>{setEmptyDialog(undefined);void openExisting(w.id);}}/>}
     {emptyDialog==='prompts' && <PromptLibraryDialog onClose={()=>setEmptyDialog(undefined)}/>}
+    {chatLibrary && <ChatLibrary close={()=>setChatLibrary(false)} busy={working}
+      open={id=>void openChat(id)} create={()=>void create('chat-reconstructed',{},true)}/>}
     <WorkflowLibraryView visible={library} cards={cards} loading={libraryLoading} error={libraryError}
       tabs={tabs} busy={working} retry={()=>void reloadLibrary()} open={id=>void openExisting(id)}
       favorite={(id,value)=>{void api<WorkflowCard>('/workflow-library/'+id,'PATCH',{favorite:value}).then(updateCard).catch(e=>setNotice(message(e)));}}

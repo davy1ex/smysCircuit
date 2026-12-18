@@ -1,0 +1,90 @@
+import {test,expect} from '@playwright/test';
+import type {Page} from '@playwright/test';
+import type {Provider,Run,WorkflowRecord} from '@circuits/contracts';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {fixture,fixtureUsage} from '../fixtures/provider.ts';
+import {productionServer} from './helpers/production-server.ts';
+
+async function capture(page:Page,name:string) {
+  if(!process.env.CAPTURE_CW112) return;
+  mkdirSync('.data/cw112',{recursive:true});await page.screenshot({path:'.data/cw112/'+name+'.png'});
+}
+
+test('Chat Workspace controls the next request without opening the graph',async({page,playwright})=>{
+  test.setTimeout(120000);
+  const server=await productionServer(),origin=server.origin;
+  const api=await playwright.request.newContext({baseURL:origin,extraHTTPHeaders:{origin}});
+  const f=await fixture('stream',['First answer','Stopped partial','Corrected answer','After restart'],1600,false,fixtureUsage,'Provider reasoning');
+  try {
+    const p=await (await api.post('/api/providers',{data:{alias:'chat-fixture',endpoint:f.endpoint,model:'fixture',stream:true,
+      runtimeLimits:{contextWindowTokens:500,maxOutputTokens:50}}})).json() as Provider;
+    await api.put('/api/providers/'+p.id+'/default',{data:{revision:p.revision}});
+    await api.post('/api/knowledge/files',{data:{name:'Notes.md',content:'Selected knowledge fact',sensitivity:'normal'}});
+    await page.goto(origin);
+    await page.getByRole('button',{name:'Chats',exact:true}).click();
+    await page.getByRole('dialog',{name:'Chats'}).getByRole('button',{name:'New chat'}).click();
+    const chat=page.getByRole('dialog',{name:/Conversation Viewer · Conversation/});
+    const input=()=>chat.getByRole('textbox',{name:'Message'});
+    const context=()=>chat.getByRole('button',{name:'Context',exact:true});
+    await expect(input()).toBeVisible({timeout:15000});
+    await input().fill('First question');await capture(page,'01-draft');await input().press('Enter');
+    await expect(chat.getByText('First answer',{exact:true})).toBeVisible({timeout:15000});
+    await expect(chat.getByText('Response complete')).toBeVisible();
+    await chat.getByLabel('Actions for Assistant').first().click();
+    await chat.getByRole('button',{name:'Exclude from context'}).click();
+    await expect(chat.getByText('Excluded from context').first()).toBeVisible();
+    await capture(page,'02-excluded');
+    await input().fill('Second question');await context().click();
+    const panel=page.getByRole('dialog',{name:'Context',exact:true});
+    await panel.getByLabel('Notes.md').check();
+    await expect(panel.getByText(/^Next request ·/)).toBeVisible();
+    await panel.getByText('Next provider request').click();
+    await expect(panel.locator('pre').first()).toContainText('Selected knowledge fact');
+    await expect(panel.locator('pre').first()).not.toContainText('First answer');
+    const preview=JSON.parse(await panel.locator('pre').first().innerText()) as unknown;
+    await panel.getByText('Next provider request').click();
+    await panel.locator('.chat-context-dialog').evaluate(el=>{el.scrollTop=0;});
+    await expect(panel.getByText(/^Next request ·/)).toBeVisible();
+    await capture(page,'03-context');
+    await panel.getByRole('button',{name:'Done'}).click();
+    f.setReasoning();f.setMode('slow');
+    await input().press('Enter');
+    await expect(chat.getByText('Streaming · uncommitted')).toBeVisible({timeout:15000});
+    await expect(chat.getByText('Stopped',{exact:true})).toBeVisible();
+    expect(f.requests[1]!.body).toEqual(preview);
+    await chat.getByRole('button',{name:'Stop',exact:true}).click();
+    await expect(chat.getByText('Generation stopped. You can send a follow-up.')).toBeVisible({timeout:15000});
+    await expect(chat.getByText('Stopped · Excluded from context')).toBeVisible();
+    await chat.getByRole('button',{name:'Include in context'}).click();
+    await chat.getByRole('button',{name:'Exclude from context'}).click();
+    await expect(chat.getByText('Stopped · Excluded from context')).toBeVisible();
+    await capture(page,'04-stopped');
+    f.setMode('stream');
+    await input().fill('Correction');await input().press('Enter');
+    await expect(chat.getByText('Corrected answer',{exact:true})).toBeVisible({timeout:15000});
+    await expect(chat.getByText('Response complete')).toBeVisible();
+    expect(f.requests).toHaveLength(3);
+    const correction=JSON.stringify(f.requests[2]!.body);
+    expect(correction).toContain('Selected knowledge fact');expect(correction).toContain('Correction');
+    expect(correction).not.toContain('First answer');expect(correction).not.toContain('Stopped');
+    await capture(page,'05-correction');
+    await server.stop();await server.start();await page.reload();
+    await expect(input()).toBeVisible({timeout:15000});
+    await expect(chat.getByText('Corrected answer',{exact:true})).toBeVisible();
+    await chat.getByRole('button',{name:'Close chat'}).click();
+    const library=page.getByRole('dialog',{name:'Chats'});
+    await library.getByRole('button',{name:/Chat Reconstructed/}).click();
+    await expect(input()).toBeVisible();
+    await expect(chat.getByText('Corrected answer',{exact:true})).toBeVisible();
+    await input().fill('Continue after restart');await input().press('Enter');
+    await expect(chat.getByText('After restart',{exact:true})).toBeVisible({timeout:15000});
+    await expect(chat.getByText('Response complete')).toBeVisible();
+    const resumed=JSON.stringify(f.requests[3]!.body);
+    expect(resumed).toContain('Selected knowledge fact');expect(resumed).not.toContain('First answer');expect(resumed).not.toContain('Stopped');
+    await capture(page,'06-restarted');
+    const workflows=await (await api.get('/api/workflows')).json() as WorkflowRecord[];
+    const runs=await (await api.get('/api/workflows/'+workflows[0]!.id+'/runs')).json() as Run[];
+    expect(runs.every(r=>r.scope?.chatTurn===true)).toBe(true);
+    if(process.env.CAPTURE_CW112) writeFileSync('.data/cw112/requests.json',JSON.stringify(f.requests.map(r=>r.body),null,2));
+  } finally {await api.dispose();await server.close();await f.close();}
+});

@@ -20,7 +20,7 @@ import { copyFragment, parseFragment, pasteFragment } from '../../features/graph
 import { useWorkflowPersistence } from '../../features/workflow-persistence/index.ts';
 import { PromptLibraryDialog } from '../../features/prompt-library/index.tsx';
 import {useSettings} from '../../shared/settings-state/index.ts';
-import {settingsRegistry} from '@circuits/contracts';
+import {isConventionalChat,settingsRegistry} from '@circuits/contracts';
 import { api, ApiError, message } from '../../shared/api.ts';
 import { MonitorMetrics } from '../../features/monitor/index.tsx';
 import { ExecutionConsole } from '../../features/execution-console/index.tsx';
@@ -33,6 +33,7 @@ import { SignalWire } from '../../features/signal-wire/index.tsx';
 import {LoopFrame,LoopEditor,BudgetEditor} from '../../features/loop-scopes/index.tsx';
 import type {LoopFlowNode} from '../../features/loop-scopes/index.tsx';
 import {NodeFocus} from '../../features/node-focus/index.tsx';
+import type {ChatPreferences} from '../../features/node-focus/index.tsx';
 import type {FocusTarget} from '../../shared/focus-target.ts';
 import type { SignalEdge } from '../../features/signal-wire/index.tsx';
 import {ComponentLibrary,SaveComponentPreset,componentDragType,presetDragType,compatibleCandidates,matchesComponent} from '../../features/component-library/index.tsx';
@@ -53,7 +54,7 @@ function reuseAttempts(previous:Run|undefined,next:Run):Run {
 }
 const id = () => crypto.randomUUID();
 
-export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflows,onTemplates,workflowLibrary,templatesOpen,onRunStarted,onRunFinished,onStatus,tabBar,clipboard,editorRef,dock,onDock,monitor,onMonitor}:EditorProps) {
+export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflows,onTemplates,workflowLibrary,templatesOpen,onRunStarted,onRunFinished,onStatus,tabBar,clipboard,editorRef,dock,onDock,monitor,onMonitor,onChats,chatRequest,onChatClosed}:EditorProps) {
   const preferences=useSettings();
   const flow = useReactFlow();
   const zoom = useStore(s=>s.transform[2]);
@@ -101,6 +102,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   const [focusTarget,setFocusTarget]=useState<FocusTarget>();
   const openFocus=useCallback((id:string,target?:FocusTarget)=>{setFocusTarget(target);setFocusId(id);},[]);
   useEffect(()=>{if(!active) setFocusId(undefined);},[active]);
+  const handledChat=useRef(0);
   const [selectedIds,setSelectedIds]=useState<string[]>([]);
   const [selectedGroups,setSelectedGroups]=useState<string[]>([]);
   const [groupEditor,setGroupEditor]=useState(false);
@@ -162,6 +164,13 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   const openRequest = useRef(0);
   const persistence=useWorkflowPersistence(onSaved);
   const {record,graph,bindings,contentDirty,state:saveState,error:saveError,graphRef,viewport,edit,editBindings,changed,load,flush,hold,resume,keepLocal,markConflict}=persistence;
+  useEffect(()=>{
+    if(!active || !chatRequest) {handledChat.current=0;return;}
+    if(chatRequest && chatRequest!==handledChat.current && graph && isConventionalChat(graph) &&
+      catalog.some(m=>m.typeId==='core.conversation-viewer')) {
+      handledChat.current=chatRequest;openFocus('viewer');
+    }
+  },[active,chatRequest,graph,catalog,openFocus]);
   const rememberView=useCallback(()=>{
     const v=flow.getViewport();
     previousViews.current=[...previousViews.current.slice(-9),v];setHasPrevious(true);
@@ -200,6 +209,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   },[active,record?.id,graph?.viewport.x,graph?.viewport.y,graph?.nodes.length,nodesInitialized,newKey,flow]);
   useEffect(()=>{onStatus(initial.id,saveState);},[initial.id,onStatus,saveState]);
   const launchLock=useRef(false);
+  const releasedChatRun=useRef<string|undefined>(undefined);
   const manifest = useCallback((type:string,version:string)=>catalog.find(m=>m.typeId===type && m.version===version),[catalog]);
   const loadProviders = useCallback(async()=>setProviders(await api<Provider[]>('/providers')),[]);
   const loadRuns = useCallback(async(workflowId:string)=>{
@@ -634,7 +644,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
     } catch(e) {setNotice(message(e));}
   }
   async function start(scope?:RunScope,propagate=false) {
-    if(launchLock.current || activeRun || probing || (run && !terminal(run))) return;
+    if(launchLock.current || (activeRun && activeRun.id!==releasedChatRun.current) || probing ||
+      (run && !terminal(run) && run.id!==releasedChatRun.current)) return;
     launchLock.current=true;hold();setBusy(true);setNotice('');setProviderSetupNeeded(false);
     try {
       const saved=await flush(true);
@@ -657,9 +668,25 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
     }
     finally {launchLock.current=false;setBusy(false);resume();}
   }
-  async function sendConversation(text:string,source?:string,retry=false) {
-    const r=await start({mode:'workflow',usePins:false,...(source?{continueConversationFrom:source}:{}),
-      ...(retry?{retryConversation:true as const}:{})},true);
+  async function sendConversation(text:string,source?:string,retry=false,context?:ChatPreferences) {
+    if(source) {
+      let previous=await api<Run>('/runs/'+source);
+      if(!terminal(previous)) {
+        previous=await api<Run>('/runs/'+source+'/cancel','POST',{});
+        for(let i=0;!terminal(previous) && i<300;i++) {
+          await new Promise(resolve=>setTimeout(resolve,100));
+          previous=await api<Run>('/runs/'+source);
+        }
+        if(!terminal(previous)) throw new Error('The previous chat turn is still stopping.');
+        setRun(previous);setRuns(old=>reconcileRun(old,previous));
+      }
+      releasedChatRun.current=source;onRunFinished(previous);
+    }
+    const r=await start({mode:'workflow',usePins:false,chatTurn:true,...(source?{continueConversationFrom:source}:{}),
+      ...(retry?{retryConversation:true as const}:{}),
+      ...(context?{excludedConversationEvents:context.excluded}:{}),
+      ...(context?.knowledge.length?{chatKnowledge:context.knowledge}:{}),
+      ...(context?.partial?{includedPartialAttempt:context.partial}:{})},true);
     if(!r) throw new Error('Chat could not be started. Check the workflow and model settings.');
     // Wait for the existing durable interaction before submitting the user's message.
     for(let i=0;i<300;i++) {
@@ -924,6 +951,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
       <div className="editor-workspace">
         <WorkspaceRail items={[
           {label:'Workflows',icon:'folder',active:workflowLibrary,action:onWorkflows},
+          {label:'Chats',icon:'viewer',action:onChats},
           {label:'Templates',icon:'book',active:templatesOpen,action:onTemplates},
           {label:'Nodes',icon:'cube',accessible:'Components',active:library && !monitor,action:()=>{if(monitor) onMonitor(initial.id,false);setKnowledgeOpen(false);setLibrary(!library);}},
           {label:'Prompts',icon:'book',action:()=>setPromptDialog({})},
@@ -1339,8 +1367,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
         update={update} selectProvider={selectProvider} exposeParameters={exposeParameters} respond={respond} pending={pending} readOnly={monitor}
         conversationSession={conversationSessions[n.id]} selectConversationSession={selectConversationSession} activeRunId={activeRun?.id}
         locate={id=>{setFocusId(undefined);navigateNode(id);}}
-        onClose={()=>setFocusId(undefined)} start={scope=>{setFocusId(undefined);void start(scope);}}
-        chatKey={initial.id} sendConversation={sendConversation} openModels={()=>preferences.open('models',graph.budget)}
+        onClose={()=>{setFocusId(undefined);if(n.id==='viewer' && chatRequest) onChatClosed(initial.id);}} start={scope=>{setFocusId(undefined);void start(scope);}}
+        chatKey={initial.id} chatOnly={!!chatRequest && n.id==='viewer'} sendConversation={sendConversation} openModels={()=>preferences.open('models',graph.budget)}
         liveReasoning={liveReasoning}
         startWorkflow={()=>void start()} stopWorkflow={()=>void stop()} canStartWorkflow={!busy && !activeRun && !probing}
         canStopWorkflow={activeRun?.workflowId===initial.id}

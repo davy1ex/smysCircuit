@@ -1,34 +1,71 @@
-import {isConventionalChat,conversationStateSchema} from '@circuits/contracts';
+import {isConventionalChat,conversationStateSchema,baseChatSnapshot,withChatKnowledge} from '@circuits/contracts';
 import type {WorkflowRecord,RunScope,ConversationState} from '@circuits/contracts';
 import type {RunRepository} from '../domain/repository.ts';
 import {SafeError} from '../../../shared/errors.ts';
 
 export function prepareConversationContinuation(workflow:WorkflowRecord,scope:RunScope,repo:RunRepository):WorkflowRecord {
+    if((scope.excludedConversationEvents || scope.includedPartialAttempt || scope.chatKnowledge) && !scope.chatTurn)
+      throw new SafeError('SCOPE','Chat context controls require a chat turn',422);
+    if(scope.chatTurn && (scope.mode!=='workflow' || scope.nodeId || scope.runId || scope.usePins!==false || !isConventionalChat(workflow.definition)))
+      throw new SafeError('SCOPE','Chat turns require the conventional chat and no pins',422);
+    if(scope.includedPartialAttempt && !scope.continueConversationFrom)
+      throw new SafeError('SCOPE','A stopped chat is required to include a partial response',422);
     if(scope.continueConversationFrom || scope.retryConversation) {
       if(scope.mode!=='workflow' || scope.nodeId || scope.runId || !scope.continueConversationFrom ||
         scope.usePins!==false || !isConventionalChat(workflow.definition))
         throw new SafeError('SCOPE','Conversation continuation requires the conventional chat and no pins',422);
       const source=repo.get(scope.continueConversationFrom);
       const snapshot=repo.snapshot(source.id) as {workflow:WorkflowRecord};
+      const base=baseChatSnapshot(snapshot.workflow.definition,source.scope?.chatKnowledge);
       if(source.workflowId!==workflow.id || ['queued','running','waiting_for_human'].includes(source.status) ||
-        !isConventionalChat(snapshot.workflow.definition))
+        !base || !isConventionalChat(base))
         throw new SafeError('SCOPE','Select a completed session of this chat',422);
       const states=source.attempts.filter(a=>a.status==='succeeded' && ['receive','append-assistant','viewer'].includes(a.nodeId))
         .flatMap(a=>Object.values(a.outputs ?? {})).filter(v=>v.metadata?.sensitivity!=='private')
         .map(v=>conversationStateSchema.safeParse(v.value)).filter(v=>v.success).map(v=>v.data);
-      const state=states.reduce<ConversationState|undefined>((best,s)=>
+      let state=states.reduce<ConversationState|undefined>((best,s)=>
         !best || s.events.length>=best.events.length ? s : best,undefined);
+      if(!state && scope.chatTurn && source.status==='cancelled') {
+        try {
+          const initial=base.nodes.find(n=>n.id==='initial');
+          const parsed=conversationStateSchema.safeParse(JSON.parse(String(initial?.config.value ?? '{}')));
+          if(parsed.success) state=parsed.data;
+        } catch {/* An invalid initial state cannot be continued. */}
+      }
       if(!state || !state.participants.some(p=>p.id==='human' && p.kind==='human') ||
         !state.participants.some(p=>p.id==='assistant' && p.kind==='model'))
         throw new SafeError('INPUT','No committed chat history is available',422);
+      let retriedId:string|undefined;
       if(scope.retryConversation) {
         if(!['failed','cancelled','interrupted'].includes(source.status) || state.events.at(-1)?.sender!=='human')
           throw new SafeError('INPUT','Only an unanswered message can be retried',422);
-        state.events.pop();
+        retriedId=state.events.pop()?.id;
+      }
+      if(scope.chatTurn) {
+        const partial=source.attempts.findLast(a=>a.nodeId==='model-assistant' && !!a.partial && !!a.id);
+        const canKeepPartial=!scope.retryConversation && ['cancelled','interrupted'].includes(source.status) &&
+          !!partial?.id && state.events.at(-1)?.sender==='human' && state.events.length<1000;
+        if(scope.includedPartialAttempt && (!canKeepPartial || partial?.id!==scope.includedPartialAttempt))
+          throw new SafeError('INPUT','No stopped partial response is available',422);
+        if(canKeepPartial && partial?.id && partial.partial) {
+          const id='partial-'+partial.id;
+          state.events.push({id,sequence:state.events.length+1,turn:state.events.at(-1)!.turn,sender:'assistant',recipients:['human'],
+            content:partial.partial,source:{artifactId:id,nodeId:partial.nodeId,invocationId:partial.id},
+            ...(scope.includedPartialAttempt===partial.id?{}:{contextExcluded:true as const})});
+        }
+        const excluded=new Set((scope.excludedConversationEvents ?? state.events.filter(e=>e.contextExcluded).map(e=>e.id)).filter(id=>id!==retriedId));
+        if(canKeepPartial && partial?.id && scope.includedPartialAttempt!==partial.id) excluded.add('partial-'+partial.id);
+        if([...excluded].some(id=>!state.events.some(e=>e.id===id))) throw new SafeError('INPUT','Unknown conversation message',422);
+        for(const event of state.events) {
+          if(excluded.has(event.id)) event.contextExcluded=true;
+          else delete event.contextExcluded;
+        }
       }
       state.ended=false;
       workflow=structuredClone(workflow);
       workflow.definition.nodes.find(n=>n.id==='initial')!.config={value:JSON.stringify(state)};
     }
+  if(scope.chatTurn && scope.chatKnowledge?.length)
+    workflow={...workflow,definition:withChatKnowledge(workflow.definition,scope.chatKnowledge)};
   return workflow;
 }

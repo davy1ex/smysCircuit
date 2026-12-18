@@ -79,7 +79,7 @@ export const conversationProject:ComponentDefinition={
     const last=visible.at(-1);
     if(s.ended || !last || last.sender===id) return {skip:{type:STRUCTURED,value:s}};
     const serialize=(e:typeof last)=>serializeConversationEvent(s,e);
-    const memory:ExplicitMessage[]=ctx.config.includeHistory ? visible.slice(0,-1).map(e=>({
+    const memory:ExplicitMessage[]=ctx.config.includeHistory ? visible.slice(0,-1).filter(e=>!e.contextExcluded).map(e=>({
       role:e.sender===id?'assistant':'user',content:e.sender===id?e.content:serialize(e)
     })) : [];
     messagesSchema.parse(memory);

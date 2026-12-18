@@ -68,7 +68,7 @@ export const inferenceOptionsSchema=z.object({
 export type SamplingConfig=z.infer<typeof samplingConfigSchema>;
 export type InferenceOptions=z.infer<typeof inferenceOptionsSchema>;
 
-export const explicitMessagesSchema = z.array(z.object({role:z.enum(['user','assistant']),content:z.string().max(200000)}).strict()).max(100);
+export const explicitMessagesSchema = z.array(z.object({role:z.enum(['user','assistant']),content:z.string().max(200000)}).strict()).max(1000);
 export function createDataTypeRegistry() {
   const r=new DataTypeRegistry();
   for(const [wireId,name,description,schema] of [

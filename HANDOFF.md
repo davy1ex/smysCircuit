@@ -611,3 +611,7 @@ Open Chat Reconstructed and choose Conversation. The composer can start a sessio
 ## CW.1.1 handoff
 
 Expand Context beside the composer for the draft estimate, recorded usage and sources. A separate provider reasoning stream appears in a collapsible section during the session and is not retained across restart. See [CW.1.1 review](docs/CW_1_1_REVIEW.md). Stop before CW.2 for owner acceptance.
+
+## CW.1.2 handoff
+
+Open Chats and select a conversation or create a new one. Use the message menu for context inclusion and Context for the next request and Knowledge selection. See [CW.1.2 review](docs/CW_1_2_REVIEW.md). Stop before CW.2 for owner acceptance.

@@ -1,7 +1,7 @@
 import {prepareConversationContinuation} from './conversation-continuation.ts';
 import {normalizeUsage,measuredCost,measureContextUsage} from '@circuits/contracts';
 import type {KnowledgeResolver,ResolvedKnowledge} from '../../knowledge/domain/port.ts';
-import {resolveGeneration,manifestForNode,effectiveBudget,defaultSampling,isConventionalChat} from '@circuits/contracts';
+import {resolveGeneration,manifestForNode,effectiveBudget,defaultSampling,isConventionalChat,baseChatSnapshot} from '@circuits/contracts';
 import { createHash, randomUUID } from 'node:crypto';
 import type { ArtifactValue, Attempt, Provider, Run, RunPlan, Authorization, WorkflowRecord, Workflow, RunScope, CircuitNode, Interaction } from '@circuits/contracts';
 import {ComponentError} from '@circuits/component-sdk';
@@ -196,7 +196,7 @@ export class Engine {
       const isDerived=edges.some(e=>ancestors.has(e.source));
       if (def.manifest.capabilities.includes('llm')) {
         const loop=graph.loops?.find(l=>l.members.includes(n.id));
-        calls+=loop?.maxIterations ?? 1; if(isDerived) derived=true; ancestors.add(n.id); }
+        calls+=scope.chatTurn ? 1 : loop?.maxIterations ?? 1; if(isDerived) derived=true; ancestors.add(n.id); }
       else if(isDerived) ancestors.add(n.id);
       fingerprints[n.id]=replay ? digest({node:n,replay}) : fingerprint(n);
       for (const f of def.manifest.fields) {
@@ -496,8 +496,8 @@ export class Engine {
           const state=outputs.get(ending.stateSource.nodeId)?.[ending.stateSource.port];
           if(done?.type!=='core.boolean@1.0.0' || typeof done.value!=='boolean' || state?.type!=='core.structured-json@1.0.0')
             throw new SafeError('LOOP','Loop condition or state is inactive or invalid');
-          if(done.value || progress.iteration>=ending.maxIterations || ending.stopOnModelBudget && run.calls>=budget.maxModelCalls) {
-            progress.reason=done.value?'condition':progress.iteration>=ending.maxIterations?'iteration_limit':'model_budget';
+          if(done.value || run.scope?.chatTurn || progress.iteration>=ending.maxIterations || ending.stopOnModelBudget && run.calls>=budget.maxModelCalls) {
+            progress.reason=done.value?'condition':run.scope?.chatTurn?'chat_turn':progress.iteration>=ending.maxIterations?'iteration_limit':'model_budget';
             progress.previous=state;
             this.repo.event(run.id,'loop.terminal',undefined,{loopId:ending.id,iteration:progress.iteration,reason:progress.reason});
             this.repo.save(run);
@@ -639,7 +639,8 @@ export class Engine {
               }, {context:req.context,memory:req.memory,generation:attempt.generation,structured:req.structured,
                 onModel:model=>{if(!signal.aborted && attempt.status==='running' && attempt.metrics) attempt.metrics.reportedModel=model;},
                 onReasoning:text=>{
-                  if(signal.aborted || attempt.status!=='running' || run.status!=='running' || !attempt.id || !isConventionalChat(graph)) return;
+                  const chatGraph=baseChatSnapshot(graph,run.scope?.chatKnowledge);
+                  if(signal.aborted || attempt.status!=='running' || run.status!=='running' || !attempt.id || !chatGraph || !isConventionalChat(chatGraph)) return;
                   const previous=this.reasoningLive?.attemptId===attempt.id ? this.reasoningLive.text : '';
                   this.reasoningLive={runId:run.id,attemptId:attempt.id,nodeId:n.id,text:(previous+text).slice(0,65536)};
                 }});

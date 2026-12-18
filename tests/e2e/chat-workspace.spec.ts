@@ -52,7 +52,7 @@ test('CW.1 daily chat stops, follows up, restarts and recovers from provider fai
     await capture(page,'03-stopped');
     const stopped=await (await request.get('/api/runs/'+stoppedId)).json() as Run;
     expect(stopped.status).toBe('cancelled');
-    expect(stopped.attempts.filter(a=>a.nodeId==='append-assistant' && a.status==='succeeded')).toHaveLength(1);
+    expect(stopped.attempts.filter(a=>a.nodeId==='append-assistant' && a.status==='succeeded')).toHaveLength(0);
     f.setMode('stream');
     await input().fill('CORRECTION');await chat.getByRole('button',{name:'Send',exact:true}).click();
     await expect(chat.getByText('Corrected response',{exact:false}).first()).toBeVisible({timeout:15000});
@@ -67,10 +67,7 @@ test('CW.1 daily chat stops, follows up, restarts and recovers from provider fai
     await editor.getByRole('button',{name:'Conversation',exact:true}).click();
     await expect(chat.getByText('Corrected response',{exact:false}).first()).toBeVisible();
     await expect(input()).toBeVisible();
-    // Complete the waiting session, then exercise a fresh failed inference.
-    await chat.getByText('Session actions').click();
-    await chat.getByRole('button',{name:'End session'}).click();
-    await expect(chat.getByText('Session ended',{exact:true})).toBeVisible({timeout:15000});
+    await expect(chat.getByText('Response complete')).toBeVisible({timeout:15000});
     await expect(input()).toBeVisible({timeout:15000});
     f.setMode('error');
     await input().fill('FAILURE_QUESTION');await input().press('Enter');
