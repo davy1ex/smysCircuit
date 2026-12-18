@@ -1,6 +1,9 @@
 import type { CSSProperties } from 'react';
-export type IconName = 'scope'|'source'|'model'|'viewer'|'layers'|'sliders'|'terminal'|'settings'|'inspect'|'play'|'stop'|'save'|'plus'|'chevron'|'search'|'close'|'expand'|'check'|'copy'|'download'|'wire'|'activity'|'panel'|'trash'|'cube'|'folder'|'book'|'history'|'more'|'minus'|'fit';
+export type IconName = 'scope'|'source'|'model'|'viewer'|'layers'|'sliders'|'terminal'|'settings'|'inspect'|'play'|'stop'|'save'|'plus'|'chevron'|'search'|'close'|'expand'|'check'|'copy'|'download'|'wire'|'activity'|'panel'|'trash'|'cube'|'folder'|'book'|'history'|'more'|'minus'|'fit'|'shield'|'database'|'info';
 const paths: Record<IconName, React.ReactNode> = {
+  shield:<><path d="M12 3 4.5 6v5.5c0 4.4 3.2 7.6 7.5 9.5 4.3-1.9 7.5-5.1 7.5-9.5V6L12 3Z"/><path d="m9 12 2 2 4-4"/></>,
+  database:<><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></>,
+  info:<><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9h.01"/></>,
   cube:<><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm-8 4.5 8 4.5 8-4.5M12 12v9"/></>,
   folder:<path d="M3 7V5h7l2 3h9v12H3z"/>,
   book:<><path d="M4 5c4-1 6 0 8 2 2-2 4-3 8-2v14c-4-1-6 0-8 2-2-2-4-3-8-2zM12 7v14"/></>,

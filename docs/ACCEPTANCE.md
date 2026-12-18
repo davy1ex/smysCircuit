@@ -403,3 +403,7 @@ Follow the [C006.2 review](C006_2_REVIEW.md) for manual acceptance at both viewp
 ## C006.3 — Settings
 
 Follow the [Settings review](C006_3_REVIEW.md) to check search, persistence, reset, precedence, workflow compatibility, Models navigation and safe export at both desktop sizes.
+
+## C006.3.1 — Settings UI Polish
+
+Follow the [visual review](C006_3_1_SETTINGS_REVIEW.md) to check grouped navigation, source disclosure, keyboard controls, persistence and both desktop sizes.

@@ -208,3 +208,7 @@ Deep Query remains a planned research circuit under C008, with reusable executio
 ## C006.3 — Settings Architecture & Preferences
 
 Implemented for owner review. The [Settings guide](SETTINGS.md) describes the registry, scopes and precedence. See the [review](C006_3_REVIEW.md) for production evidence. C006.4 Models & Providers Experience requires separate approval.
+
+## C006.3.1 — Settings UI Polish
+
+Grouped navigation and compact settings rows are implemented for owner review. See the [visual comparison](C006_3_1_SETTINGS_REVIEW.md). C006.4 requires separate approval.

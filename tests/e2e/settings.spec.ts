@@ -101,6 +101,7 @@ test('validation, category reset and provider value sources',async({page,request
     await dialog.getByRole('spinbutton',{name:'Active time limit',exact:true}).press('Enter');
     await expect(dialog.getByText('Effective · 30 · Application preference')).toBeVisible();
     await dialog.getByRole('button',{name:'Reset category'}).click();
+    await dialog.getByRole('button',{name:'Value source for Maximum model calls'}).click();
     await expect(dialog.getByText('Effective · 20 · Built-in default')).toBeVisible();
     await dialog.getByRole('button',{name:'Inference',exact:true}).click();
     const temperature=dialog.getByRole('spinbutton',{name:'Temperature',exact:true});
@@ -108,5 +109,40 @@ test('validation, category reset and provider value sources',async({page,request
     await expect(dialog.getByText('Effective · 0.2 · Application preference')).toBeVisible();
     await dialog.getByLabel('Provider profile').selectOption(provider.id);
     await expect(dialog.getByText('temperature · 0.4 · provider profile')).toBeVisible();
+  } finally {await reset();}
+});
+
+test('grouped settings navigation and switches work with the keyboard',async({page,request,baseURL})=>{
+  const origin=baseURL!;
+  const reset=async()=>{
+    const r=await (await request.get('/api/settings')).json() as SettingsRecord;
+    await request.put('/api/settings',{headers:{origin},data:{revision:r.revision,changes:{},reset:['general.animations']}});
+  };
+  await reset();
+  try {
+    await page.goto('/');
+    await page.getByRole('button',{name:'Settings',exact:true}).click();
+    const dialog=page.getByRole('dialog',{name:'Settings'});
+    await expect(dialog.getByLabel('Search settings')).toBeFocused();
+    const nav=dialog.getByRole('navigation',{name:'Settings categories'});
+    await page.keyboard.press('Tab');
+    await expect(nav.getByRole('button',{name:'General',exact:true})).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(nav.getByRole('button',{name:'Canvas & Editor'})).toBeFocused();
+    await expect(dialog.getByRole('heading',{name:'Canvas & Editor'})).toBeVisible();
+    await page.keyboard.press('End');
+    await expect(dialog.getByRole('heading',{name:'About'})).toBeVisible();
+    await page.keyboard.press('Home');
+    await expect(dialog.getByRole('heading',{name:'General'})).toBeVisible();
+    const toggle=dialog.getByRole('switch',{name:'Interface animations'});
+    await toggle.focus();await page.keyboard.press('Space');
+    await expect(toggle).not.toBeChecked();
+    await expect(dialog.getByText('Effective · false · Application preference')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await page.reload();await page.getByRole('button',{name:'Settings',exact:true}).click();
+    await expect(dialog.getByRole('switch',{name:'Interface animations'})).not.toBeChecked();
+    await dialog.getByRole('button',{name:'Reset Interface animations'}).click();
+    await expect(dialog.getByRole('switch',{name:'Interface animations'})).toBeChecked();
   } finally {await reset();}
 });

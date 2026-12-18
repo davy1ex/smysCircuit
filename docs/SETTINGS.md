@@ -1,6 +1,6 @@
 # Settings and preferences
 
-Open **Settings** at the bottom of the workspace rail. Search by setting name or topic, or select a category. **Models** opens the same window on **Models & Providers**. Changes to preference fields save on change for switches and on Enter or leaving a numeric field. Reset removes an override and restores its default. Reset category clears that category's application preferences. A revision conflict is shown and the latest stored values are reloaded.
+Open **Settings** at the bottom of the workspace rail. Search by setting name or topic, or select a grouped category. Tab reaches navigation controls. Up, Down, Home and End move between categories. **Models** opens the same window on **Models & Providers**. Changes to preference fields save on change for switches and on Enter or leaving a numeric field. Value sources appear beside overridden settings or through the information button. Reset appears for modified values and restores the default. Reset category clears that category's application preferences. A revision conflict is shown and the latest stored values are reloaded.
 
 ## Scope and ownership
 
@@ -45,3 +45,5 @@ Launch-time configuration remains in environment variables. `PORT` selects the l
 The workspace key `thinking-circuits.workspace.v1` stores open tabs and per-workflow dock width, visibility, mode, Follow Run and selected result. Monitor Mode uses `thinking-circuits.monitor.v1`. Node Library view, bookmarks and collapsed sections use `thinking-circuits.component-library.v1`. Canvas follow and overview can be changed for the mounted canvas. Pan and zoom are saved with the workflow. Execution pins and provider bindings are local workflow associations. Prompt presets, component presets and Knowledge resources have separate SQLite libraries.
 
 Optional environment provider limits are `CIRCUITS_PROVIDER_REQUEST_DEADLINE_SECONDS`, `CIRCUITS_PROVIDER_STREAM_INACTIVITY_SECONDS` and `CIRCUITS_PROVIDER_MAX_OUTPUT_TOKENS`. Each is validated at startup. Provider transport size limits and hard execution bounds are application constraints and have no global editor.
+
+[Settings UI comparison](C006_3_1_SETTINGS_REVIEW.md) documents the C006.3.1 visual review.

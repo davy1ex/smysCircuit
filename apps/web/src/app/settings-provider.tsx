@@ -5,6 +5,7 @@ import type {SettingDefinition,SettingsRecord,SettingValue,Provider,Workflow} fr
 import {api,message,ApiError} from '../shared/api.ts';
 import {ProvidersDialog} from '../features/providers/index.tsx';
 import {Icon} from '../shared/icons.tsx';
+import type {IconName} from '../shared/icons.tsx';
 import {SettingsContext} from '../shared/settings-state/index.ts';
 import './settings.css';
 
@@ -14,6 +15,17 @@ const extraSearch:Record<string,string>={
   privacy:'knowledge private sensitivity context transfer profile file consent',
   storage:'sqlite export backup local preferences',
   about:'version application SMYS Circuits'
+};
+const navigationGroups=[
+  {label:'Application',ids:['general','canvas']},
+  {label:'Intelligence',ids:['models','inference']},
+  {label:'Execution',ids:['execution']},
+  {label:'Data',ids:['privacy','storage']},
+  {label:'Information',ids:['about']}
+];
+const categoryIcons:Record<string,IconName>={
+  general:'settings',canvas:'panel',models:'model',inference:'sliders',
+  execution:'activity',privacy:'shield',storage:'database',about:'info'
 };
 export function SettingsProvider({children}:{children:ReactNode}) {
   const [record,setRecord]=useState<SettingsRecord>(empty);
@@ -91,7 +103,7 @@ export function SettingsProvider({children}:{children:ReactNode}) {
             else if(!e.shiftKey && document.activeElement===focusable.at(-1)) {e.preventDefault();focusable[0]?.focus();}
           }
         }}>
-        <header className="settings-header"><div><span className="eyebrow">SMYS CIRCUITS</span><h2>Settings</h2></div>
+        <header className="settings-header"><h2>Settings</h2>
           <button onClick={close} aria-label="Close settings"><Icon name="close"/></button></header>
         <div className="settings-layout">
           <aside className="settings-nav">
@@ -99,13 +111,30 @@ export function SettingsProvider({children}:{children:ReactNode}) {
               onChange={e=>{const q=e.target.value;setQuery(q);const w=q.toLowerCase().trim().split(/\s+/).filter(Boolean);
                 if(w.length) {const hit=categories.find(c=>w.every(s=>[c.label,c.description,extraSearch[c.id]??'',...definitions.filter(d=>d.category===c.id).flatMap(d=>[d.label,d.description])].join(' ').toLowerCase().includes(s)));if(hit) setCategory(hit.id);}
               }}/></label>
-            <nav aria-label="Settings categories">{visible.map(c=><button key={c.id} className={current.id===c.id?'selected':''} aria-current={current.id===c.id?'page':undefined}
-              onClick={()=>setCategory(c.id)}>{c.label}</button>)}</nav>
+            <nav aria-label="Settings categories" onKeyDown={e=>{
+              if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key)) return;
+              const buttons=[...e.currentTarget.querySelectorAll<HTMLButtonElement>('button')];
+              const index=buttons.indexOf(document.activeElement as HTMLButtonElement);
+              if(index<0) return;
+              e.preventDefault();
+              const next=e.key==='Home'?0:e.key==='End'?buttons.length-1:
+                (index+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length;
+              buttons[next]?.focus();buttons[next]?.click();
+            }}>
+              {[...navigationGroups,{label:'Other',ids:categories.filter(c=>!navigationGroups.some(g=>g.ids.includes(c.id))).map(c=>c.id)}].map(group=>{
+                const entries=group.ids.flatMap(id=>visible.filter(c=>c.id===id));
+                return entries.length>0 && <div className="settings-nav-group" role="group" aria-label={group.label} key={group.label}>
+                  <span className="settings-group-label" aria-hidden="true">{group.label}</span>
+                  {entries.map(c=><button key={c.id} className={current.id===c.id?'selected':''} aria-current={current.id===c.id?'page':undefined}
+                    onClick={()=>setCategory(c.id)}><Icon name={categoryIcons[c.id] ?? 'settings'} size={18}/><span>{c.label}</span></button>)}
+                </div>;
+              })}
+            </nav>
             {!visible.length && <p>No matching settings.</p>}
           </aside>
           <main className="settings-content">
             <div className="settings-title"><div><h3>{current.label}</h3><p>{current.description}</p></div>
-              {definitions.some(d=>d.category===current.id) && <button disabled={saving || !ready || !definitions.some(d=>d.category===current.id && Object.hasOwn(record.overrides,d.id))}
+              {definitions.some(d=>d.category===current.id && Object.hasOwn(record.overrides,d.id)) && <button disabled={saving || !ready}
                 onClick={()=>void update({},definitions.filter(d=>d.category===current.id).map(d=>d.id))}>Reset category</button>}</div>
             {error && <div className="settings-error" role="alert">{error} <button onClick={()=>void reload()}>Reload</button></div>}
             {!ready && <p role="status">Loading preferences… <button onClick={()=>void reload()}>Retry</button></p>}
@@ -130,7 +159,7 @@ export function SettingsProvider({children}:{children:ReactNode}) {
             {current.id==='about' && <div className="settings-note"><strong>SMYS Circuits</strong><p>Developer Preview · 0.1.0</p><p>Local visual workspace for explicit AI workflows.</p></div>}
           </main>
         </div>
-        <footer className="settings-footer" aria-live="polite">{saving?'Saving…':'Changes save automatically'}</footer>
+        <div className={saving?'settings-save-indicator':'settings-sr-only'} aria-live="polite">{saving?'Saving…':''}</div>
       </section>
     </div>}
   </SettingsContext.Provider>;
@@ -141,6 +170,9 @@ function SettingField({definition:d,record,disabled,update}:{definition:SettingD
   const resolved=settingsRegistry.resolve(record.overrides,d.id);
   const [draft,setDraft]=useState(String(resolved.value ?? ''));
   const [error,setError]=useState('');
+  const [showSource,setShowSource]=useState(false);
+  const overridden=Object.hasOwn(record.overrides,d.id);
+  const dirty=d.editor.kind!=='boolean' && draft!==String(resolved.value ?? '');
   useEffect(()=>{setDraft(String(resolved.value ?? ''));setError('');},[resolved.value]);
   function commit() {
     const value=d.editor.kind==='number' ? (draft.trim()===''?null:Number(draft)) : draft;
@@ -150,20 +182,25 @@ function SettingField({definition:d,record,disabled,update}:{definition:SettingD
     if(value!==resolved.value) void update({[d.id]:value},[]);
   }
   return <div className="setting-field">
-    <div><label htmlFor={'setting-'+d.id}>{d.label}</label><p>{d.description}</p>
-      <small>Effective · {resolved.value===null?'No application override':String(resolved.value)} · {resolved.source}</small></div>
+    <div className="setting-copy">
+      <div className="setting-label"><label htmlFor={'setting-'+d.id}>{d.label}</label>
+        {!overridden && <button className="setting-info" aria-label={'Value source for '+d.label} aria-expanded={showSource}
+          onClick={()=>setShowSource(v=>!v)}><Icon name="info" size={14}/></button>}</div>
+      <p>{d.description}</p>
+      {(overridden || showSource) && <small className="setting-source">Effective · {resolved.value===null?'No application override':String(resolved.value)} · {resolved.source}</small>}
+      {error && <p className="settings-error" role="alert">{error}</p>}
+    </div>
     <div className="setting-controls">
-      {d.editor.kind==='boolean' ? <input id={'setting-'+d.id} type="checkbox" checked={Boolean(resolved.value)} disabled={disabled}
+      {d.editor.kind==='boolean' ? <input id={'setting-'+d.id} type="checkbox" role="switch" checked={Boolean(resolved.value)} disabled={disabled}
         onChange={e=>void update({[d.id]:e.target.checked},[])}/> :
         <input id={'setting-'+d.id} type={d.editor.kind==='number'?'number':'text'} min={d.editor.min} max={d.editor.max} step={d.editor.step}
           value={draft} placeholder="Unset" disabled={disabled} aria-invalid={!!error} onChange={e=>setDraft(e.target.value)}
           onBlur={e=>{if(!(e.relatedTarget as HTMLElement|null)?.closest('.setting-controls button')) commit();}} onKeyDown={e=>{if(e.key==='Enter') e.currentTarget.blur();}}/>}
-      <button disabled={disabled || (!Object.hasOwn(record.overrides,d.id) && draft===String(resolved.value ?? ''))} onClick={()=>{
+      {(overridden || dirty) && <button disabled={disabled} onClick={()=>{
         setDraft(String(d.defaultValue ?? ''));setError('');
-        if(Object.hasOwn(record.overrides,d.id)) void update({},[d.id]);
-      }} aria-label={'Reset '+d.label}>Reset</button>
+        if(overridden) void update({},[d.id]);
+      }} aria-label={'Reset '+d.label}>Reset</button>}
     </div>
-    {error && <p className="settings-error" role="alert">{error}</p>}
   </div>;
 }
 

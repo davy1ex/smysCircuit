@@ -223,3 +223,7 @@ Added a workspace template gallery with fictional result previews, graph inspect
 ## C006.3
 
 Added searchable Settings with a validated local preference registry, scope and source information, reset and preferences-only export. Models opens the existing provider editor in Settings. Workflow budgets and compatible sampling fallbacks are captured in run snapshots.
+
+## C006.3.1
+
+Grouped Settings navigation with shared outline icons, compact controls, optional source details and responsive window sizing. Kept the existing settings and provider contracts.

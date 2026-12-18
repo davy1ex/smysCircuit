@@ -822,3 +822,7 @@ An earlier browser run exposed a toast covering the template action. The detail 
 ## C006.3 — Settings Architecture & Preferences
 
 Implemented for owner review. Node 24.24.0 clean offline install, lint, typecheck, 143 deterministic tests and production build passed in the isolated implementation commit. The working tree passed 145 tests and 129 production browser tests with one opt-in capture skipped. A production restart test passed. The first browser run exposed a duplicate status role, corrected before the final run. See the [Settings guide](SETTINGS.md) and [review](C006_3_REVIEW.md) for evidence and limitations. No live inference, push or release was performed.
+
+## C006.3.1 — Settings UI Polish
+
+Implemented for owner review. Node 24 clean offline installation, checks and build passed. The working tree passed 145 deterministic tests and 130 production browser tests, with one opt-in capture skipped. See the [visual comparison](C006_3_1_SETTINGS_REVIEW.md) for production captures and verification.

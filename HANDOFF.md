@@ -577,3 +577,7 @@ See [C006.2 review](docs/C006_2_REVIEW.md) for the gallery path, resource select
 ## C006.3 — Settings review
 
 Use Node 24 with `npm run build && npm start`. Open Settings from the bottom of the rail, search for Active time limit, edit and reset it. Models opens the same window on Models & Providers. See [Settings](docs/SETTINGS.md) and the [acceptance report](docs/C006_3_REVIEW.md). Owner acceptance remains pending. C006.4 requires separate approval. No live inference, push or release was performed.
+
+## C006.3.1 — Settings UI review
+
+Open Settings and compare General, Inference and Models & Providers. See the [production comparison](docs/C006_3_1_SETTINGS_REVIEW.md) for before and after captures and the keyboard checklist. C006.4 remains outside this slice.
