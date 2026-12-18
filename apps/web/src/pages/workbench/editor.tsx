@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ReactFlow, Background, BackgroundVariant, MiniMap, useReactFlow, useStore, useNodesInitialized } from '@xyflow/react';
 import type { Connection, Edge, NodeChange, EdgeChange, NodeTypes } from '@xyflow/react';
 import { compatibleTypes,manifestForNode,dependsOnLoop } from '@circuits/contracts';
-import type { DataTypeDescriptor, Manifest, Provider, WorkflowRecord, Run, RunPlan, RunEvent, RunScope, HumanAction, Interaction } from '@circuits/contracts';
+import type { ComponentPreset, DataTypeDescriptor, Manifest, Provider, WorkflowRecord, Run, RunPlan, RunEvent, RunScope, HumanAction, Interaction } from '@circuits/contracts';
 import {HumanDraftProvider,HumanInteraction} from '../../entities/human-interaction/index.tsx';
 import {ExposureEditor,OperatorDock} from '../../features/operator-workspace/index.tsx';
 import {WorkflowGuide,DescriptionEditor} from '../../features/workflow-guide/index.tsx';
@@ -34,7 +34,7 @@ import type {LoopFlowNode} from '../../features/loop-scopes/index.tsx';
 import {NodeFocus} from '../../features/node-focus/index.tsx';
 import type {FocusTarget} from '../../shared/focus-target.ts';
 import type { SignalEdge } from '../../features/signal-wire/index.tsx';
-import {ComponentLibrary,componentDragType,compatibleCandidates,matchesComponent} from '../../features/component-library/index.tsx';
+import {ComponentLibrary,SaveComponentPreset,componentDragType,presetDragType,compatibleCandidates,matchesComponent} from '../../features/component-library/index.tsx';
 import type {Discovery,Candidate} from '../../features/component-library/index.tsx';
 import {WorkspaceRail} from '../../features/workspace-shell/index.tsx';
 
@@ -83,6 +83,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
     } catch {setFullscreenError('Fullscreen is unavailable in this browser.');}
   }
 
+  const [presetNode,setPresetNode]=useState<{manifest:Manifest;config:Record<string,unknown>}>();
+  const [presetRevision,setPresetRevision]=useState(0);
   const [catalog,setCatalog] = useState<Manifest[]>([]);
   const [types,setTypes]=useState<DataTypeDescriptor[]>([]);
   const [providers,setProviders] = useState<Provider[]>([]);
@@ -858,8 +860,12 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
           {label:'History',icon:'history',active:historyOpen,action:()=>setHistoryOpen(v=>!v)},
           {label:'Operator',icon:'panel',accessible:'Toggle operator dock',active:dock.open,pending:!!pending,action:()=>onDock(initial.id,{open:!dock.open,maximized:false})}
         ]}/>
+      {presetNode && <SaveComponentPreset {...presetNode} onClose={()=>setPresetNode(undefined)} onSaved={()=>{setPresetRevision(v=>v+1);setLibrary(true);setNotice('Component preset saved.');}}/>}
       {library && !monitor && <ComponentLibrary catalog={catalog} types={types} search={search} setSearch={setSearch} active={active}
-        onClose={()=>setLibrary(false)} onAdd={m=>addNode(m)} onGroup={emptyGroup}/>}
+        onClose={()=>setLibrary(false)} onAdd={m=>addNode(m)} onGroup={emptyGroup}
+        presetRevision={presetRevision} onPreset={p=>{
+          const m=manifest(p.type,p.version);if(m) addNode(m,undefined,undefined,{...structuredClone(m.defaults),...structuredClone(p.config)});
+        }}/>}
       {knowledgeOpen && <KnowledgeLibrary initialProfileId={knowledgeProfile} onClose={()=>setKnowledgeOpen(false)} onAdd={monitor?undefined:s=>void addKnowledge(s)}
         onOpenWorkflow={w=>{setKnowledgeOpen(false);onOpen(w);}}/>}
       {historyOpen && <aside className="shell-popover history-popover" aria-label="Execution history">
@@ -871,11 +877,21 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
         {!runs.length && <p>No executions yet.</p>}
       </aside>}
       <div className="canvas" ref={canvas} onClickCapture={e=>{if((e.target as HTMLElement).closest('.react-flow__controls')) userViewChange.current=true;}}
-        onDragOver={e=>{if(!monitor && (e.dataTransfer.types.includes(componentDragType) || e.dataTransfer.types.includes(knowledgeDragType))) {e.preventDefault();e.dataTransfer.dropEffect='copy';}}}
+        onDragOver={e=>{if(!monitor && (e.dataTransfer.types.includes(componentDragType) || e.dataTransfer.types.includes(presetDragType) || e.dataTransfer.types.includes(knowledgeDragType))) {e.preventDefault();e.dataTransfer.dropEffect='copy';}}}
         onDrop={e=>{
           const selection=parseKnowledgeSelection(e.dataTransfer.getData(knowledgeDragType));
           if(selection && !monitor) {
             e.preventDefault();void addKnowledge(selection,flow.screenToFlowPosition({x:e.clientX,y:e.clientY}));return;
+          }
+          const presetId=e.dataTransfer.getData(presetDragType);
+          if(presetId && !monitor) {
+            e.preventDefault();
+            const at=flow.screenToFlowPosition({x:e.clientX,y:e.clientY});
+            void api<ComponentPreset[]>('/component-presets').then(ps=>{
+              const p=ps.find(p=>p.id===presetId),m=p && manifest(p.type,p.version);
+              if(p && m) addNode(m,at,undefined,{...structuredClone(m.defaults),...structuredClone(p.config)});
+              else setNotice('Preset component is unavailable.');
+            }).catch(err=>setNotice(message(err)));return;
           }
           const key=e.dataTransfer.getData(componentDragType);
           const m=catalog.find(m=>m.typeId+'@'+m.version===key);
@@ -921,6 +937,11 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
             <Icon name="more" size={16}/> {selectedFrame?'Group actions':selectedEdge?'Wire actions':'Node actions'}</button>
           {actionsOpen && <div className="shell-menu context-menu">
             {selectedNode && <>
+              {!!manifest(selectedNode.type,selectedNode.version)?.presetFields?.length && <button onClick={()=>{
+                const m=manifest(selectedNode.type,selectedNode.version);
+                if(m) setPresetNode({manifest:m,config:structuredClone(selectedNode.config)});
+                setActionsOpen(false);
+              }}>Save as preset</button>}
               <button onClick={()=>{inspect(selectedNode.id);setActionsOpen(false);}}>Inspect</button>
               <button onClick={()=>{const text=copySelection();if(text) void navigator.clipboard?.writeText(text).catch(()=>{});setActionsOpen(false);}}>Copy {selectedIds.length>1 ? selectedIds.length+' nodes' : 'node'}</button>
               <button title={dependsOnLoop(graph,selectedNode.id)?'Run the complete workflow for loop results':undefined} disabled={dependsOnLoop(graph,selectedNode.id) || busy || !!activeRun || probing || (!!run && !terminal(run))} onClick={()=>{setActionsOpen(false);void start({mode:'node',nodeId:selectedNode.id,...(run?{runId:run.id}:{})});}}>Run Node</button>

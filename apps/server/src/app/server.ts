@@ -17,6 +17,7 @@ import { Engine } from '../modules/execution/application/engine.ts';
 import { SqliteRunRepository } from '../modules/execution/infrastructure/sqlite.ts';
 import { clearExecutionData, previewExecutionData } from '../modules/execution/infrastructure/clear-data.ts';
 import {KnowledgeLibrary} from '../modules/knowledge/infrastructure/library.ts';
+import {ComponentPresets} from '../modules/component-presets/library.ts';
 import { PromptLibrary } from '../modules/prompts/infrastructure/library.ts';
 
 export function createApp(options: { directory: string; devOrigin?: string; webRoot?: string; registry?: RegistryPort; providerTimeoutMs?:number; providerClock?:RuntimeClock }) {
@@ -28,6 +29,7 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   const knowledge = new KnowledgeLibrary(store);
   const engine = new Engine(runRepository,registry,providers,knowledge);
   const prompts = new PromptLibrary(store);
+  const componentPresets=new ComponentPresets(store,registry);
   const app = Fastify({ logger: false, bodyLimit: 1048576 });
   let probing = false;
   function writable() { if (engine.busy || probing) throw new SafeError('BUSY','An execution or probe is active',409); }
@@ -69,6 +71,13 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   app.get('/api/execution/active', async () => {
     const row=store.db.prepare("SELECT id,workflow_id,status FROM runs WHERE status IN ('queued','running','waiting_for_human') ORDER BY rowid DESC LIMIT 1").get() as {id:string;workflow_id:string;status:string}|undefined;
     return {run:row ? {id:row.id,workflowId:row.workflow_id,status:row.status} : null, probing};
+  });
+  app.get('/api/component-presets',async()=>componentPresets.list());
+  app.post('/api/component-presets',async(req,reply)=>reply.code(201).send(componentPresets.create(req.body)));
+  app.put('/api/component-presets/:id',async req=>componentPresets.rename(z.object({id:z.string()}).parse(req.params).id,req.body));
+  app.delete('/api/component-presets/:id',async req=>{
+    const {revision}=z.object({revision:z.number().int().positive()}).strict().parse(req.body);
+    componentPresets.delete(z.object({id:z.string()}).parse(req.params).id,revision);return {ok:true};
   });
   app.get('/api/components', async () => registry.catalog());
   app.get('/api/data-types', async () => registry.types.catalog());

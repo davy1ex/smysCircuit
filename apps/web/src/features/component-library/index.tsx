@@ -1,9 +1,10 @@
 import {useEffect,useMemo,useState} from 'react';
 import {createPortal} from 'react-dom';
 import type {DragEvent} from 'react';
-import type {DataTypeDescriptor,Manifest,Port} from '@circuits/contracts';
+import type {ComponentPreset,DataTypeDescriptor,Manifest,Port} from '@circuits/contracts';
 import {compatibleTypes} from '@circuits/contracts';
 import {componentAccent,portClass,portHelp} from '../../shared/component-presentation/index.ts';
+import {api,message} from '../../shared/api.ts';
 import {Icon} from '../../shared/icons.tsx';
 import {Markdown} from '../../shared/markdown/index.tsx';
 
@@ -14,6 +15,7 @@ const bundledGuides:Record<string,()=>Promise<{default:string}>>={
 };
 
 const preferenceKey='thinking-circuits.component-library.v1';
+export const presetDragType='application/x-smys-component-preset';
 export const componentDragType='application/x-smys-component';
 export type LibraryPreference={view:'preview'|'list';bookmarks:string[];collapsed:string[]};
 export const componentKey=(m:Manifest)=>m.typeId+'@'+m.version;
@@ -89,11 +91,48 @@ export function ComponentDetails({manifest:m,onClose}:{manifest:Manifest;onClose
     {guide!==undefined && <div className="component-guide"><Markdown text={guide}/></div>}
   </section></div>,document.body);
 }
-type LibraryProps={catalog:Manifest[];types:DataTypeDescriptor[];search:string;setSearch:(s:string)=>void;active:boolean;onClose:()=>void;
+export function SaveComponentPreset({manifest,config,onClose,onSaved}:{manifest:Manifest;config:Record<string,unknown>;onClose:()=>void;onSaved:()=>void}) {
+  const [name,setName]=useState('');
+  const [fields,setFields]=useState<string[]>([]);
+  const [error,setError]=useState('');
+  async function save() {
+    try {await api('/component-presets','POST',{name,type:manifest.typeId,version:manifest.version,config,fields});onSaved();onClose();}
+    catch(e) {setError(message(e));}
+  }
+  return createPortal(<div className="modal-backdrop"><section className="dialog" role="dialog" aria-label="Save component preset">
+    <h2>Save component preset</h2><p>{manifest.label} · Select configuration fields to copy. Review text for private information before saving.</p>
+    <label>Name<input value={name} maxLength={100} onChange={e=>setName(e.target.value)}/></label>
+    {(manifest.presetFields ?? []).map(key=><label key={key}><input type="checkbox" checked={fields.includes(key)}
+      onChange={e=>setFields(old=>e.target.checked?[...old,key]:old.filter(k=>k!==key))}/>{manifest.fields.find(f=>f.key===key)?.label ?? key}</label>)}
+    <p>Unselected fields use component defaults. Provider and knowledge bindings are excluded.</p>
+    {error && <p role="alert">{error}</p>}
+    <button disabled={!name.trim() || !fields.length} onClick={()=>void save()}>Save preset</button><button onClick={onClose}>Cancel</button>
+  </section></div>,document.body);
+}
+type LibraryProps={presetRevision:number;onPreset:(p:ComponentPreset)=>void;catalog:Manifest[];types:DataTypeDescriptor[];search:string;setSearch:(s:string)=>void;active:boolean;onClose:()=>void;
   onAdd:(m:Manifest)=>void;onGroup:()=>void};
-export function ComponentLibrary({catalog,types,search,setSearch,active,onClose,onAdd,onGroup}:LibraryProps) {
+export function ComponentLibrary({catalog,types,search,setSearch,active,onClose,onAdd,onGroup,presetRevision,onPreset}:LibraryProps) {
   const [pref,setPref]=useState(readLibraryPreference);
   const [details,setDetails]=useState<Manifest>();
+  const [presets,setPresets]=useState<ComponentPreset[]>([]);
+  const [editing,setEditing]=useState<ComponentPreset>();
+  const [presetName,setPresetName]=useState('');
+  const [error,setError]=useState('');
+  useEffect(()=>{
+    if(active) void api<ComponentPreset[]>('/component-presets').then(setPresets).catch(e=>setError(message(e)));
+  },[active,presetRevision]);
+  async function rename() {
+    if(!editing) return;
+    try {
+      const updated=await api<ComponentPreset>('/component-presets/'+editing.id,'PUT',{name:presetName,revision:editing.revision});
+      setPresets(old=>old.map(p=>p.id===updated.id?updated:p));setEditing(undefined);setError('');
+    } catch(e) {setError(message(e));}
+  }
+  async function remove(p:ComponentPreset) {
+    try {await api('/component-presets/'+p.id,'DELETE',{revision:p.revision});setPresets(old=>old.filter(x=>x.id!==p.id));setEditing(undefined);setError('');}
+    catch(e) {setError(message(e));}
+  }
+  const visiblePresets=presets.filter(p=>(p.name+' '+p.type).toLowerCase().includes(search.toLowerCase().trim()));
   useEffect(()=>{
     if(active) setPref(readLibraryPreference());
     const sync=(e:StorageEvent)=>{if(e.key===preferenceKey) setPref(readLibraryPreference());};
@@ -126,6 +165,21 @@ export function ComponentLibrary({catalog,types,search,setSearch,active,onClose,
       {(['list','preview'] as const).map(v=><button key={v} aria-pressed={pref.view===v} onClick={()=>update({view:v})}>{v==='list'?'List':'Preview'}</button>)}
     </div><button aria-label="Collapse library" onClick={onClose}>×</button></div>
     <label className="library-search"><Icon name="search" size={17}/><input aria-label="Search components" placeholder="Search nodes or port types…" value={search} onChange={e=>setSearch(e.target.value)}/></label>
+    {visiblePresets.length>0 && <section><h3>Component presets</h3>{visiblePresets.map(p=>{
+      const available=catalog.some(m=>m.typeId===p.type && m.version===p.version);
+      return <article className="library-card" key={p.id} draggable={available} onDragStart={e=>{
+        e.dataTransfer.setData(presetDragType,p.id);e.dataTransfer.effectAllowed='copy';
+      }}><button className="library-item" disabled={!available} onClick={()=>onPreset(p)}>{p.name} <small>{available?p.type:'Component unavailable'}</small></button>
+        <div className="library-card-actions"><button aria-label={'Manage preset '+p.name} onClick={()=>{setEditing(p);setPresetName(p.name);setError('');}}>Edit</button></div>
+      </article>;
+    })}</section>}
+    {error && <p role="alert">{error}</p>}
+    {editing && createPortal(<div className="modal-backdrop"><section className="dialog" role="dialog" aria-label="Manage component preset">
+      <h2>Manage component preset</h2><label>Name<input value={presetName} maxLength={100} onChange={e=>setPresetName(e.target.value)}/></label>
+      <button disabled={!presetName.trim()} onClick={()=>void rename()}>Rename</button>
+      <button onClick={()=>{if(window.confirm('Delete this preset? Existing nodes will stay unchanged.')) void remove(editing);}}>Delete</button>
+      <button onClick={()=>setEditing(undefined)}>Cancel</button>{error && <p role="alert">{error}</p>}
+    </section></div>,document.body)}
     {pref.bookmarks.length>0 && <section><h3>Bookmarked</h3>{filtered.filter(m=>pref.bookmarks.includes(componentKey(m))).map(item)}</section>}
     {categories.map(category=><section key={category}>
       <button className="library-category" aria-expanded={!!search || !pref.collapsed.includes(category)}
