@@ -66,6 +66,9 @@ test('connect models, recover, use default and override a node',async({page,requ
     await settings.getByRole('button',{name:'Test connection'}).click();
     await settings.getByRole('button',{name:'Authorize test'}).click();
     await expect(settings.getByRole('status')).toHaveText('Connection verified with one request.');
+    await settings.getByText('Connection test history',{exact:true}).click();
+    await settings.getByText('Call metrics',{exact:true}).click();
+    await expect(settings.getByText('Client throughput',{exact:true})).toBeVisible();
     await settings.getByRole('button',{name:/New profile/}).click();
     await settings.getByLabel('Connection preset').selectOption('custom');
     await settings.getByLabel('Alias',{exact:true}).fill('Manual server');

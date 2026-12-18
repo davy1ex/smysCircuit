@@ -1,3 +1,4 @@
+import {CallMetrics} from '../../entities/inference-metrics/index.tsx';
 import {ConversationView} from '../../entities/conversation/index.tsx';
 import {useEffect,useRef,useState} from 'react';
 import type {FocusTarget} from '../../shared/focus-target.ts';
@@ -146,6 +147,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
       <label><input type="checkbox" checked={follow} onChange={e=>{setFollow(e.target.checked);if(!e.target.checked) setSelectedRun(viewed?.id);}}/> Follow latest</label>
       <button onClick={()=>setCompare(true)}>Compare results</button>
     </div>
+    {attempt && !pendingHere && <CallMetrics attempt={attempt}/>}
     <ResultNavigator runs={runs} nodeId={node.id} runId={viewed?.id} attemptId={attempt?.id} select={r=>{setFollow(false);setSelectedRun(r.run.id);setSelectedAttempt(r.attempt.id);setSnapshot(undefined);}}/>
     {pendingHere && pending && <div className="human-focus-session" ref={humanPane} tabIndex={-1}><HumanInteraction history={matching.flatMap(a=>a.interaction?.action && a.interaction.id!==pending.id?[a.interaction]:[])} key={pending.id} focused interaction={pending} onAction={a=>respond(pending,a)}/></div>}
     {attempt && !pendingHere && <details className="focus-evidence" ref={evidencePane}>

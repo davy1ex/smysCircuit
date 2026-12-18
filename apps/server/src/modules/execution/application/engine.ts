@@ -586,7 +586,7 @@ export class Engine {
           try {
             const response=await this.providers.infer(profile,req.system,req.input,signal,
               s => {
-                if (attempt.status!=='running' || run.status!=='running') return;
+                if (signal.aborted || attempt.status!=='running' || run.status!=='running') return;
                 if(profile.stream && attempt.metrics && callStart!==undefined && attempt.metrics.firstTokenMs===undefined)
                   attempt.metrics.firstTokenMs=Math.max(0,performance.now()-callStart);
                 if (!attempt.firstContentAt) { attempt.firstContentAt=now(); this.repo.event(run.id,'response.first-content',n.id,{}); }
@@ -596,10 +596,14 @@ export class Engine {
                   else if (!timer) timer=setTimeout(flush,40);
                 }
               },
-              u => { if (attempt.status!=='running' || run.status!=='running') return; attempt.usage = u;
+              (u,final) => { if (signal.aborted || attempt.status!=='running' || run.status!=='running') return; attempt.usage = u;
                 if(attempt.metrics) {
-                  attempt.metrics.usage={...attempt.metrics.usage,...normalizeUsage(u)};
+                  if(attempt.metrics.usageComplete && !final) return;
+                  // A final snapshot must not inherit fields from an earlier partial one.
+                  attempt.metrics.usage=final && !attempt.metrics.usageComplete
+                    ? normalizeUsage(u) : {...attempt.metrics.usage,...normalizeUsage(u)};
                   attempt.metrics.usageSource='provider';
+                  if(final) attempt.metrics.usageComplete=true;
                 }
                 this.repo.event(run.id,'usage.reported',n.id,{ usage:u }); },
               (payload,runtime) => {
@@ -609,7 +613,7 @@ export class Engine {
                   status:'running',startedAt:now(),timingSource:'client',...(profile.price?{price:{...profile.price}}:{})};
                 run.calls++; attempt.request = payload; attempt.provider=profile; attempt.requestRuntime=runtime; this.repo.save(run);
                 this.repo.event(run.id,'request.sent',n.id,{ payload, runtimeLimits:profile.runtimeLimits,requestRuntime:runtime });
-              }, {context:req.context,memory:req.memory,generation:attempt.generation,structured:req.structured,onModel:model=>{if(attempt.metrics) attempt.metrics.reportedModel=model;}});
+              }, {context:req.context,memory:req.memory,generation:attempt.generation,structured:req.structured,onModel:model=>{if(!signal.aborted && attempt.status==='running' && attempt.metrics) attempt.metrics.reportedModel=model;}});
             if(attempt.metrics) attempt.metrics.status='succeeded';
             if(req.structured) { attempt.rawResponse=response; this.repo.save(run); }
             return response;

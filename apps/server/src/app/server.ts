@@ -4,8 +4,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { authorizationSchema, scopeSchema, workflowSchema } from '@circuits/contracts';
-import type { WorkflowRecord } from '@circuits/contracts';
+import { authorizationSchema, scopeSchema, workflowSchema, normalizeUsage, measuredCost } from '@circuits/contracts';
+import type { WorkflowRecord, InferenceMetrics } from '@circuits/contracts';
 import { createRegistry } from '@circuits/components';
 import type { RegistryPort } from '@circuits/component-sdk';
 import { Store } from '../shared/store.ts';
@@ -377,6 +377,11 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     void approved;
     return providers.trust(params.parse(req.params).id,revision,endpoint);
   });
+  app.get('/api/providers/:id/probes', async req=>{
+    const id=params.parse(req.params).id; providers.row(id);
+    return (store.db.prepare('SELECT id,status,at,calls,metrics FROM provider_probes WHERE provider_id=? ORDER BY at DESC LIMIT 10').all(id) as
+      {id:string;status:string;at:string;calls:number;metrics:string|null}[]).map(r=>({...r,metrics:r.metrics?JSON.parse(r.metrics) as InferenceMetrics:undefined}));
+  });
   app.post('/api/providers/:id/probe', async req => {
     writable();
     const id = params.parse(req.params).id;
@@ -386,19 +391,39 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     const profile = providers.alias(row.alias);
     if (!profile.trusted) throw new SafeError('TRUST_REQUIRED','Trust this external destination in provider settings first',403);
     const probeId=randomUUID();
-    store.db.prepare('INSERT INTO provider_probes VALUES (?,?,?,?,?,?)').run(probeId,id,row.revision,0,'running',new Date().toISOString());
+    store.db.prepare('INSERT INTO provider_probes (id,provider_id,revision,calls,status,at) VALUES (?,?,?,?,?,?)').run(probeId,id,row.revision,0,'running',new Date().toISOString());
     probing = true;
+    let metrics:InferenceMetrics|undefined;
+    let start:number|undefined;
+    const save=()=>store.db.prepare('UPDATE provider_probes SET metrics=? WHERE id=?').run(metrics?JSON.stringify(metrics):null,probeId);
     try {
-      await providers.infer(profile,'','Reply with OK.',new AbortController().signal,() => {},() => {},() => {
-        store.db.prepare('UPDATE provider_probes SET calls=1 WHERE id=?').run(probeId);
-      });
+      await providers.infer(profile,'','Reply with OK.',new AbortController().signal,() => {
+        if(profile.stream && metrics && start!==undefined && metrics.firstTokenMs===undefined) metrics.firstTokenMs=performance.now()-start;
+      },(u,final)=>{
+        if(metrics) {metrics.usage=normalizeUsage(u);metrics.usageSource='provider';if(final) metrics.usageComplete=true;}
+      },() => {
+        start=performance.now();
+        metrics={providerId:profile.id,providerName:profile.alias,requestedModel:profile.model,status:'running',
+          startedAt:new Date().toISOString(),timingSource:'client',...(profile.price?{price:{...profile.price}}:{})};
+        store.db.prepare('UPDATE provider_probes SET calls=1 WHERE id=?').run(probeId);save();
+      },{onModel:model=>{if(metrics) metrics.reportedModel=model;}});
+      if(metrics) metrics.status='succeeded';
       store.db.prepare('UPDATE provider_probes SET status=? WHERE id=?').run('succeeded',probeId);
       return { status:'ok', calls:1 };
     } catch (e) {
+      if(metrics) metrics.status='failed';
       store.db.prepare('UPDATE provider_probes SET status=? WHERE id=?').run('failed',probeId);
       if(e instanceof SafeError) throw e;
       throw new SafeError('PROBE',safeMessage(e),502);
-    } finally { probing = false; }
+    } finally {
+      if(metrics && start!==undefined) {
+        metrics.elapsedMs=Math.max(0,performance.now()-start);
+        const ms=metrics.firstTokenMs===undefined?metrics.elapsedMs:metrics.elapsedMs-metrics.firstTokenMs;
+        if(metrics.usage?.output!==undefined && ms>0) metrics.tokensPerSecond=metrics.usage.output*1000/ms;
+        metrics.cost=measuredCost(metrics.usage,metrics.price);save();
+      }
+      probing = false;
+    }
   });
   function expectedWorkflow(id:string, revision?:number) {
     const current=workflow(id);

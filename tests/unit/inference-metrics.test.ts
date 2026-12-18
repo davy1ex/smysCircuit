@@ -9,7 +9,7 @@ test('usage and tariff preserve unknown and explicit zero',()=>{
   assert.equal(measuredCost({input:4},price),undefined);
   assert.equal(measuredCost({input:4,output:3},{...price,inputPerMillion:0,outputPerMillion:0}),0);
   assert.equal(modelPriceSchema.safeParse({...price,inputPerMillion:-1}).success,false);
-  const a={metrics:{providerId:'p',providerName:'P',requestedModel:'m',status:'succeeded' as const,startedAt:'now',timingSource:'client' as const,usage:{total:7},price,cost:0.1}};
+  const a={metrics:{providerId:'p',providerName:'P',requestedModel:'m',status:'succeeded' as const,usageComplete:true,startedAt:'now',timingSource:'client' as const,usage:{total:7},price,cost:0.1}};
   assert.equal(summarizeInference([a,a,{}]).total,14);
   assert.equal(summarizeInference([a,{request:{}}]).total,undefined);
   assert.equal(summarizeInference([a,{request:{}}]).costs,undefined);

@@ -29,6 +29,12 @@ test('Results shows recorded call and workflow metrics',async({page,request})=>{
     await expect(dock.getByText('fixture-revision',{exact:true})).toBeVisible();
     await dock.getByText(/Workflow inference · 3 calls/).click();
     await expect(dock.getByText(/Estimated cost/)).toBeVisible();
+    await dock.getByRole('button',{name:'Open Node Focus'}).click();
+    const focus=page.getByRole('dialog',{name:/Node Focus/});
+    await expect(focus.getByRole('region',{name:'Inference metrics'})).toBeVisible();
+    await focus.getByText('Call metrics',{exact:true}).click();
+    await expect(focus.getByText('fixture-revision',{exact:true})).toBeVisible();
+    if(process.env.CAPTURE_C007) await page.screenshot({path:'.data/c007/node-focus.png'});
     expect(f.requests).toHaveLength(3);
     if(process.env.CAPTURE_C007) {
       mkdirSync('.data/c007',{recursive:true});

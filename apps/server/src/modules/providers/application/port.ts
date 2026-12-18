@@ -2,6 +2,6 @@ import type { Provider, ExplicitMessage, Context, GenerationResolution, JsonShap
 export interface ProviderGateway {
   bound(workflowId: string, alias: string, allowDefault?:boolean): Provider;
   infer(profile: Provider, system: string, input: string, signal: AbortSignal,
-    onDelta: (s: string) => void, onUsage: (u: Record<string,number>) => void,
+    onDelta: (s: string) => void, onUsage: (u: Record<string,number>, final?:boolean) => void,
     onSend: (payload: Record<string,unknown>, runtime:RequestRuntimeEvidence) => void, extra?:{context?:Context;memory?:ExplicitMessage[];generation?:GenerationResolution;structured?:{schema:JsonShape;mode:'local'|'native'};onModel?:(model:string)=>void}): Promise<string>;
 }

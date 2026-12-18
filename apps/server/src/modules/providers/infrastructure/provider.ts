@@ -217,7 +217,7 @@ export class Providers implements ProviderGateway {
     return this.dto(this.row(keyId));
   }
   async infer(profile: Provider, system: string, input: string, signal: AbortSignal,
-    onDelta: (s: string) => void, onUsage: (u: Record<string,number>) => void, onSend: (payload: Record<string,unknown>, runtime:RequestRuntimeEvidence) => void, extra?:{context?:Context;memory?:ExplicitMessage[];generation?:GenerationResolution;structured?:{schema:JsonShape;mode:'local'|'native'};onModel?:(model:string)=>void}): Promise<string> {
+    onDelta: (s: string) => void, onUsage: (u: Record<string,number>, final?:boolean) => void, onSend: (payload: Record<string,unknown>, runtime:RequestRuntimeEvidence) => void, extra?:{context?:Context;memory?:ExplicitMessage[];generation?:GenerationResolution;structured?:{schema:JsonShape;mode:'local'|'native'};onModel?:(model:string)=>void}): Promise<string> {
     const row = this.row(profile.id);
     this.requireTrust(this.dto(row));
     if (row.revision !== profile.revision) throw new SafeError('STALE', 'Provider changed since approval', 409);
@@ -282,7 +282,7 @@ export class Providers implements ProviderGateway {
         if (Buffer.byteLength(output) > runtime.maxOutputBytes) throw new SafeError('LIMIT', 'Output exceeds 256 KiB', 422);
         if (s) onDelta(s);
       };
-      const usage = (u: unknown) => {
+      const usage = (u: unknown,final=false) => {
         if (!u || typeof u !== 'object') return;
         const obj = u as Record<string,unknown>;
         const safe: Record<string,number> = {};
@@ -291,7 +291,7 @@ export class Providers implements ProviderGateway {
         const details=(v:unknown)=>v && typeof v==='object' ? v as Record<string,unknown> : {};
         take('cached_tokens',details(obj.prompt_tokens_details).cached_tokens ?? obj.cached_tokens);
         take('reasoning_tokens',details(obj.completion_tokens_details).reasoning_tokens ?? obj.reasoning_tokens);
-        if (Object.keys(safe).length) onUsage(safe);
+        if (Object.keys(safe).length) onUsage(safe,final);
       };
       const modelIdentity=(data:unknown)=>{
         if(data && typeof data==='object' && 'model' in data && typeof data.model==='string' && data.model.length>0 && data.model.length<=200) extra?.onModel?.(data.model);
@@ -307,8 +307,9 @@ export class Providers implements ProviderGateway {
         if (parsed && typeof parsed==='object' && 'error' in parsed) throw new SafeError('PROVIDER_RESPONSE','Provider reported a response error',502);
         modelIdentity(parsed);
         const data = z.object({ choices: z.array(z.object({ message: z.object({ content: z.string() }), finish_reason: z.string() })).min(1), usage: z.unknown().optional() }).parse(parsed);
+        usage(data.usage,true);
         if (data.choices[0]!.finish_reason !== 'stop') throw new SafeError('INVALID_RESPONSE', 'Provider did not finish normally', 502);
-        add(data.choices[0]!.message.content); usage(data.usage);
+        add(data.choices[0]!.message.content);
       } else {
         const decoder = new TextDecoder();
         let pending = '', done = false, finish = false;
@@ -325,6 +326,7 @@ export class Providers implements ProviderGateway {
             content: z.string().nullable().optional(), reasoning_content:z.string().nullable().optional(),
             reasoning:z.string().nullable().optional()
           }).optional(), finish_reason: z.string().nullable().optional() })), usage: z.unknown().optional() }).parse(parsed);
+          usage(chunk.usage,finish || chunk.choices[0]?.finish_reason==='stop');
           const choice = chunk.choices[0];
           const delta=choice?.delta;
           // Reasoning deltas count as generation progress but are never exposed or stored.
@@ -338,7 +340,6 @@ export class Providers implements ProviderGateway {
             if (choice.finish_reason !== 'stop') throw new SafeError('INVALID_STREAM', 'Provider did not finish normally', 502);
             finish = true;
           }
-          usage(chunk.usage);
         };
         for await (const chunk of response) {
           const b = Buffer.from(chunk); responseBytes += b.length;

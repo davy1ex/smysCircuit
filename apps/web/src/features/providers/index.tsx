@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useState,useEffect } from 'react';
+import {CallMetrics} from '../../entities/inference-metrics/index.tsx';
+import type {InferenceMetrics} from '@circuits/contracts';
 import type { FormEvent } from 'react';
 import {samplingConfigSchema,inferenceOptionsSchema,providerCapabilities,modelPriceSchema} from '@circuits/contracts';
 import type { Provider,Dialect,Generation } from '@circuits/contracts';
@@ -13,7 +15,23 @@ function destination(value:string) {
   } catch {return undefined;}
 }
 
+function ProbeHistory({id,refresh}:{id:string;refresh:number}) {
+  const [rows,setRows]=useState<{status:string;at:string;metrics?:InferenceMetrics}[]>([]);
+  useEffect(()=>{
+    let current=true;
+    void api<{status:string;at:string;metrics?:InferenceMetrics}[]>('/providers/'+id+'/probes')
+      .then(data=>{if(current) setRows(data);}).catch(()=>{if(current) setRows([]);});
+    return ()=>{current=false;};
+  },[id,refresh]);
+  if(!rows.length) return null;
+  return <details><summary>Connection test history</summary>{rows.map((r,i)=><div key={i}>
+    <p>{new Date(r.at).toLocaleString()} · {r.status}</p>
+    {r.metrics && <CallMetrics attempt={{nodeId:'probe',status:'succeeded',inputs:{},metrics:r.metrics}}/>}
+  </div>)}</details>;
+}
+
 export function ProvidersDialog({ providers, onClose, onChange,embedded=false }: { providers:Provider[]; onClose:()=>void; onChange:()=>Promise<void>; embedded?:boolean }) {
+  const [probeRefresh,setProbeRefresh]=useState(0);
   const [selected,setSelected] = useState<Provider | null>(null);
   const [alias,setAlias] = useState('');
   const [endpoint,setEndpoint] = useState('');
@@ -126,7 +144,7 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
     try {
       await api('/providers/' + selected.id + '/probe','POST',{ approved:true, revision:selected.revision, endpoint:selected.endpoint, model:selected.model, maxCalls:1, sensitivity:'non-sensitive' });
       setNotice('Connection verified with one request.');
-    } catch (e) { showError(e); } finally { setBusy(false); setConfirmProbe(false); }
+    } catch (e) { showError(e); } finally { setBusy(false); setConfirmProbe(false);setProbeRefresh(v=>v+1); }
   }
   const content = <>
     {!embedded && <header className="dialog-head"><div><span className="eyebrow">LOCAL CONFIGURATION</span><h2>Models &amp; Providers</h2></div><button onClick={onClose} aria-label="Close settings">×</button></header>}
@@ -204,6 +222,7 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
         {diagnostic && <details><summary>Technical diagnostics</summary><pre>{diagnostic}</pre></details>}
       </form>}
     </div>
+    {selected && <ProbeHistory key={selected.id} id={selected.id} refresh={probeRefresh}/>}
   </>;
   return embedded ? content : <div className="modal-backdrop" onMouseDown={onClose}><section className="dialog provider-dialog" role="dialog" aria-modal="true" aria-label="Provider settings" onMouseDown={e=>e.stopPropagation()}>{content}</section></div>;
 }

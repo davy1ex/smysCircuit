@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import type {AddressInfo} from 'node:net';
 import type {Run,RunPlan,WorkflowRecord,Provider,Workflow} from '@circuits/contracts';
+import {summarizeInference} from '@circuits/contracts';
 import {createApp} from '../../apps/server/src/app/server.ts';
 import {fixture} from '../fixtures/provider.ts';
 
@@ -60,6 +61,9 @@ test('bounded feedback preserves attempts, state and a second durable human requ
     r=await wait(started.id,'succeeded');
     assert.equal(f.requests.length,2);assert.equal(r.calls,2);assert.equal(r.loops?.loop?.reason,'condition');
     const evaluations=r.attempts.filter(a=>a.nodeId==='evaluate');
+    assert.equal(summarizeInference(r.attempts).calls,2);
+    assert.equal(summarizeInference(r.attempts).total,14);
+    assert.ok(evaluations.every(a=>a.metrics?.status==='succeeded' && a.metrics.firstTokenMs===undefined));
     assert.equal(evaluations.length,2);assert.notEqual(evaluations[0]!.outputs?.result?.id,evaluations[1]!.outputs?.result?.id);
     assert.equal(evaluations[1]!.outputs?.result?.source?.iteration,2);
     assert.equal(r.attempts.filter(a=>a.nodeId==='state')[1]!.inputs.initial?.[0]?.id,evaluations[0]!.outputs?.result?.id);
@@ -117,6 +121,8 @@ test('bounded feedback preserves attempts, state and a second durable human requ
     server.engine.cancel(next.id);
     completed=await wait(next.id,'cancelled');
     assert.equal(completed.calls,1);assert.equal(completed.loops?.loop?.iteration,1);
+    assert.equal(completed.attempts.find(a=>a.metrics)?.metrics?.status,'cancelled');
+    assert.equal(summarizeInference(completed.attempts).total,undefined);
     await req('/providers/'+p.id,'PUT',{alias:p.alias,endpoint:p.endpoint,model:p.model,stream:true,
       runtimeLimits:{requestDeadlineSeconds:1,streamInactivitySeconds:1}});
     next=await begin();await answer(next.id,'9');

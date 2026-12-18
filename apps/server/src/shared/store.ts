@@ -107,6 +107,10 @@ export class Store {
           CREATE TABLE default_provider (id INTEGER PRIMARY KEY CHECK(id=1), provider_id TEXT NOT NULL REFERENCES providers(id));
           INSERT INTO migrations VALUES (13);`));
       }
+      if (!this.db.prepare('SELECT version FROM migrations WHERE version=15').get()) {
+        this.transaction(()=>this.db.exec(`ALTER TABLE provider_probes ADD COLUMN metrics TEXT; INSERT INTO migrations VALUES (15);`));
+      }
+      this.db.exec("UPDATE provider_probes SET metrics=json_set(metrics,'$.status','interrupted') WHERE status='interrupted' AND json_valid(metrics)");
       if (!this.db.prepare('SELECT version FROM migrations WHERE version=14').get()) {
         this.transaction(()=>this.db.exec(`ALTER TABLE providers ADD COLUMN model_price TEXT; INSERT INTO migrations VALUES (14);`));
       }
