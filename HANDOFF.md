@@ -599,3 +599,7 @@ Review [Inference Metrics](docs/INFERENCE_METRICS.md) and [C007.1 evidence](docs
 ## C007.2 handoff
 
 Review [Context Usage](docs/CONTEXT_USAGE.md) and [C007.2 evidence](docs/C007_2_REVIEW.md). Launch with Node 24 using `npm run build && npm start`. Open Context Usage Laboratory and select a local fixture provider. Owner acceptance remains pending. C007.3–5 remain unstarted.
+
+## C007.2.1 handoff
+
+Review [measurement accuracy](docs/C007_2_1_REVIEW.md) and the [fictional request trace](docs/examples/c007-2-1-fixture-request.json). Use Node 24 to run checks. Stop for owner acceptance before C007.3.

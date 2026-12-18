@@ -1,16 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';
+import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import type {AddressInfo} from 'node:net';
 import type {Provider,Run,RunPlan,WorkflowRecord} from '@circuits/contracts';
 import {createApp} from '../../apps/server/src/app/server.ts';
-import {fixture} from '../fixtures/provider.ts';
+import {fixture,fixtureUsage} from '../fixtures/provider.ts';
 
 test('Context Usage Laboratory measures actual sends, disconnected inputs and durable snapshots',async()=>{
   const directory=mkdtempSync(join(tmpdir(),'context-usage-'));
-  const f=await fixture('json');
+  const f=await fixture('json',undefined,35,false,fixtureUsage);
   let server=createApp({directory});
   async function listen(){await server.app.listen({host:'127.0.0.1',port:0});}
   async function req<T>(path:string,method='GET',body?:unknown):Promise<T> {
@@ -50,14 +50,12 @@ test('Context Usage Laboratory measures actual sends, disconnected inputs and du
       assert.ok(sent);
       const messages=sent.body.messages as {content:string}[];
       assert.equal(u.contentBytes,messages.reduce((n,m)=>n+Buffer.byteLength(m.content),0));
-      assert.equal(u.estimatedTokens,Math.ceil(u.contentBytes/4));
-      assert.equal(a.metrics?.usage?.input,4);
-      assert.notEqual(u.estimatedTokens,4);
+      assert.equal(u.estimatedTokens,Object.values(u.categoryTokens!).reduce((n,v)=>n+v,0));
+      assert.equal(a.metrics?.usage?.input,fixtureUsage(sent.body,'').prompt_tokens);
       return {node:a.nodeId,contentBytes:u.contentBytes,estimatedTokens:u.estimatedTokens,categories:u.categories,
         windowTokens:u.windowTokens,providerInput:a.metrics?.usage?.input};
     });
-    if(process.env.CAPTURE_C007_2_TRACE) writeFileSync('docs/examples/c007-2-context-trace.json',JSON.stringify({
-      fixture:'Loopback JSON, fictional inputs; no request content or resource identifiers',calls:trace},null,2)+'\n');
+    assert.equal(trace.length,3);
     const changed=structuredClone(saved.definition);
     for(const e of changed.edges) if(e.targetPort==='memory' || e.targetPort==='context') e.enabled=false;
     const updated=await req<WorkflowRecord>('/workflows/'+w.id,'PUT',{revision:saved.revision,graph:changed});

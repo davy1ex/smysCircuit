@@ -1,11 +1,11 @@
 import {test,expect} from '@playwright/test';
 import {mkdirSync} from 'node:fs';
-import {fixture} from '../fixtures/provider.ts';
+import {fixture,fixtureUsage} from '../fixtures/provider.ts';
 import type {HumanProfile,Provider,Run,WorkflowRecord} from '@circuits/contracts';
 
 test('production Context Usage Laboratory exposes recorded composition in Results and Node Focus',async({page,request})=>{
-  test.setTimeout(60000);
-  const f=await fixture('json');
+  test.setTimeout(30000);page.setDefaultTimeout(5000);
+  const f=await fixture('json',undefined,35,false,fixtureUsage);
   const headers={origin:'http://127.0.0.1:4399'};
   let profileId:string|undefined;
   try {
@@ -18,15 +18,19 @@ test('production Context Usage Laboratory exposes recorded composition in Result
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
     await page.getByRole('region',{name:'Workflow library'}).locator('.workflow-row[data-workflow-id='+JSON.stringify(w.id)+'] .workflow-open').click();
     await expect(page.getByRole('tab',{name:w.definition.name,selected:true,exact:true})).toBeVisible();
+    await page.locator('.document-editor.visible .react-flow__node[data-id="baseline"] .node-header').dblclick();
+    const draft=page.getByRole('dialog',{name:/Node Focus/});
+    await expect(draft.getByText(/draft context/i)).toBeVisible();
+    await draft.getByRole('button',{name:'Close expanded view'}).click();
     await page.locator('.document-editor.visible').getByRole('button',{name:'Run',exact:true}).click();
     await expect.poll(async()=>((await (await request.get('/api/workflows/'+w.id+'/runs')).json()) as Run[]).filter(r=>r.status==='succeeded').length).toBe(1);
-    await page.getByRole('button',{name:'Toggle operator dock'}).click();
     const dock=page.getByRole('complementary',{name:'Operator dock'});
+    if(!await dock.isVisible()) await page.getByRole('button',{name:'Toggle operator dock'}).click();
     await dock.getByRole('tab',{name:'Results'}).click();
     await dock.getByLabel('Component filter').selectOption('inference');
-    await dock.getByText('With Knowledge',{exact:true}).click();
+    await dock.getByRole('button',{name: /^With Knowledge/}).click();
     await dock.getByText('Context breakdown',{exact:true}).click();
-    await expect(dock.getByText(/Estimated input and configured reserve exceed/)).toBeVisible();
+    await expect(dock.getByText(/exceed the configured context window/)).toBeVisible();
     await dock.getByText('Context breakdown',{exact:true}).scrollIntoViewIfNeeded();
     if(process.env.CAPTURE_C007_2) {
       mkdirSync('.data/c007-2',{recursive:true});
@@ -38,12 +42,26 @@ test('production Context Usage Laboratory exposes recorded composition in Result
     await expect(focus.getByText(/Provider input usage/)).toBeVisible();
     if(process.env.CAPTURE_C007_2) await page.screenshot({path:'.data/c007-2/node-focus.png'});
     expect(f.requests).toHaveLength(3);
+    await focus.getByRole('button',{name:'Close expanded view'}).click();
+    await request.put('/api/providers/'+p.id,{headers,data:{alias:p.alias,endpoint:f.endpoint,model:'fixture',stream:true,
+      runtimeLimits:{requestDeadlineSeconds:60,streamInactivitySeconds:60}}});
+    f.setMode('no-usage');
+    await page.locator('.document-editor.visible').getByRole('button',{name:'Run',exact:true}).click();
+    await expect.poll(async()=>((await (await request.get('/api/workflows/'+w.id+'/runs')).json()) as Run[]).filter(r=>r.status==='succeeded').length).toBe(2);
+    if(!await dock.isVisible()) await page.getByRole('button',{name:'Toggle operator dock'}).click();
+    await dock.getByRole('tab',{name:'Results'}).click();
+    await dock.getByLabel('Component filter').selectOption('inference');
+    await dock.getByRole('button',{name: /^With Knowledge/}).click();
+    await expect(dock.getByText(/input tokens · local estimate/)).toBeVisible();
+    const breakdown=dock.getByText('Context breakdown',{exact:true});
+    if(await breakdown.locator('..').getAttribute('open')===null) await breakdown.click();
+    await expect(dock.getByText('Configured model window · Unknown')).toBeVisible();
+    await expect(dock.getByText('Provider input usage · Unknown')).toBeVisible();
   } finally {
-    if(profileId) {
+    try { if(profileId) {
       const profiles=await (await request.get('/api/knowledge/profiles')).json() as HumanProfile[];
       const profile=profiles.find(p=>p.id===profileId);
       if(profile) await request.delete('/api/knowledge/profiles/'+profile.id,{headers,data:{revision:profile.revision}});
-    }
-    await f.close();
+    } } finally {await f.close();}
   }
 });

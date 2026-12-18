@@ -845,3 +845,16 @@ Implemented for owner review. Node 24 clean offline installation, checks and bui
 | Clean checkpoint focused production browser | PASS, Context Usage and recorded evidence tests. The unrelated contextual-panel test fails on the original HEAD as well, because its Task Text field is collapsed. Existing uncommitted workspace changes resolve it. |
 
 Local production captures are under `.data/c007-2/`. The initial browser run exposed a fixture profile left behind and an outdated request assertion. Both were corrected before the final passing working-tree run. C007.3–5 remain unstarted.
+
+## C007.2.1 — Context Measurement Accuracy & UX
+
+**IMPLEMENTED / OWNER ACCEPTANCE PENDING.** See [audit and verification](C007_2_1_REVIEW.md). No live provider was called.
+
+| Gate | Actual result |
+| --- | --- |
+| Node 24.24.0 `npm run check` | PASS, 157 tests in the working tree. |
+| Clean checkpoint offline install and checks | PASS, 155 tests and production build. |
+| Production browser regression | PASS, 134 passed and 1 opt-in capture skipped in the working tree. |
+| Final build and focused browser checks | PASS, 2 tests in both the working tree and clean checkpoint. |
+
+The full browser regression preceded a final draft-preview label correction. The final focused checks cover that build. The Vite chunk-size warning remains. C007.3 is unstarted.

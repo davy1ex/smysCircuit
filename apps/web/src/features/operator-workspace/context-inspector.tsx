@@ -1,3 +1,4 @@
+import {ContextPreview} from '../../shared/context-preview.tsx';
 import type {CircuitNode,Manifest,Provider,Run,Workflow} from '@circuits/contracts';
 import type {FocusTarget} from '../../shared/focus-target.ts';
 import {ConfigField} from '../../shared/config-editors/field.tsx';
@@ -63,6 +64,7 @@ export function ContextInspector({graph,catalog,ids,groups,edgeId,run,stale,hist
           return <details key={f.key}><summary>{f.label} <small>{connected(f.overriddenBy)?'Connected':node.config[f.key]?'Configured':'Empty'}</small></summary>{field}</details>;
         return field;
       }}/>
+    {manifest.capabilities.includes('llm') && <ContextPreview graph={graph} node={node} providers={providers} bindings={bindings}/>}
     {manifest.capabilities.includes('llm') && <ProviderLimits provider={provider} connected={!!connected('model')}/>}
     {!readOnly && !!manifest.operator?.length && <details><summary>Operator controls</summary><ExposureEditor node={node} manifest={manifest} onChange={expose}/></details>}
     <div className="inspector-actions">

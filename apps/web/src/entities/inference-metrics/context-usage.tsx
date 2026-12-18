@@ -21,30 +21,46 @@ export function RequestEvidence({attempt}:{attempt:Attempt}) {
 }
 export function ContextUsageView({attempt,showRequest=false}:{attempt:Attempt;showRequest?:boolean}) {
   const u=attempt.contextUsage ?? attempt.metrics?.contextUsage;
-  if(!u) return attempt.request ? <p>Context usage · Unavailable for this call</p> : null;
-  const capacity=contextCapacity(u);
+  if(!u) {
+    const reported=attempt.metrics?.usage?.input;
+    return reported!==undefined ? <p>Context usage · {num(reported)} input tokens · provider reported{attempt.metrics?.usageComplete?'':' · partial'}</p> :
+      attempt.request ? <p>Context usage · Unavailable for this call</p> : null;
+  }
+  const reported=attempt.metrics?.usage?.input;
+  const complete=reported!==undefined && attempt.metrics?.usageComplete===true;
+  const capacity=contextCapacity(u,complete?reported:undefined);
+  const tokens=u.categoryTokens;
   return <section className="context-usage" aria-label="Context usage">
-    <p>Context usage · ~{num(u.estimatedTokens)} input tokens</p>
+    <p>Context usage · {reported===undefined ? '~'+num(u.estimatedTokens)+' input tokens · local estimate' :
+      num(reported)+' input tokens · provider reported'+(complete?'':' · partial')}</p>
+    {reported!==undefined && reported!==u.estimatedTokens && <small>Local estimate ~{num(u.estimatedTokens)} tokens. Provider tokenization and message formatting may differ.</small>}
     <details><summary>Context breakdown</summary>
-      <p>Local estimate for {u.model} · {num(u.contentBytes)} UTF-8 content bytes. Exact local token count unavailable. Tokenization varies by model.</p>
-      <div className="context-usage-bar" aria-label="Content bytes by category">
-        {contextCategories.map(c=>u.categories[c]>0 && <span key={c} style={{width:(100*u.categories[c]/u.contentBytes)+'%',background:colors[c]}}/>)}
-      </div>
-      <ul>{contextCategories.map(c=><li key={c}><i style={{background:colors[c]}}/>{names[c]} · {num(u.categories[c])} bytes</li>)}</ul>
-      <p>Provider input usage · {attempt.metrics?.usage?.input===undefined?'Unknown':num(attempt.metrics.usage.input)+' tokens'}{attempt.metrics?.usage?.input!==undefined && !attempt.metrics.usageComplete?' · partial':''}</p>
-      <p>Window · {u.windowTokens===undefined?'Unknown':num(u.windowTokens)+' tokens'}</p>
+      <p>Local estimate · ~{num(u.estimatedTokens)} tokens · {u.model}</p>
+      {reported!==undefined && <p>Provider input usage · {num(reported)} tokens{complete?'':' · partial'}</p>}
+      {reported===undefined && <p>Provider input usage · Unknown</p>}
+      {tokens && <>
+        <div className="context-usage-bar" aria-label="Estimated tokens by category">
+          {contextCategories.map(c=>tokens[c]>0 && <span key={c} style={{width:(100*tokens[c]/u.estimatedTokens)+'%',background:colors[c]}}/>)}
+        </div>
+        <ul>{contextCategories.map(c=><li key={c}><i style={{background:colors[c]}}/>{names[c]} · ~{num(tokens[c])} tokens</li>)}</ul>
+      </>}
+      <p>Configured model window · {u.windowTokens===undefined?'Unknown':num(u.windowTokens)+' tokens'}</p>
       <p>Generation reserve · {u.generationReserve===undefined?'Unknown':num(u.generationReserve)+' tokens'}</p>
-      {capacity.remaining!==undefined && <p>Estimated remaining · {num(capacity.remaining)} tokens{u.generationReserve===undefined?' before generation':''} · {capacity.percent!.toFixed(1)}% input</p>}
-      {capacity.warning && <p role="alert">Estimated input and configured reserve exceed the context window.</p>}
+      {capacity.remaining!==undefined && <p>{complete?'Remaining from provider input':'Estimated remaining'} · {num(capacity.remaining)} tokens{u.generationReserve===undefined?' before generation':''}</p>}
+      {capacity.warning && <p role="alert">{complete?'Reported input and configured reserve exceed':'Estimated input and configured reserve may exceed'} the configured context window.</p>}
       {u.historyComparison && <p>Participant-visible events · {num(u.historyComparison.visible)} · Sent from projection · {num(u.historyComparison.sent)}</p>}
       <p>Only messages sent to this model are counted. A visible conversation can contain additional events excluded by projection or disconnected memory.</p>
       <details><summary>Fragment sources</summary><ul>{u.fragments.map((f,i)=><li key={i}>
-        {names[f.category]} · {num(f.bytes)} bytes
+        {names[f.category]} · {f.tokens===undefined?'~'+num(Math.ceil(f.bytes/4)): '~'+num(f.tokens)} tokens
         {f.source && <> · {f.source.nodeId ?? 'Local configuration'} / {f.source.port} [{f.source.index+1}]</>}
         {f.private && ' · private'}
       </li>)}</ul></details>
+      <details><summary>Technical measurement details</summary>
+        <p>Method · {u.method} · {num(u.contentBytes)} UTF-8 content bytes</p>
+        <ul>{contextCategories.map(c=><li key={c}>{names[c]} · {num(u.categories[c])} bytes</li>)}</ul>
+        <small>Local estimates exclude provider message framing and do not use a model tokenizer. Historical byte-based estimates retain their original values.</small>
+      </details>
       {showRequest && <RequestEvidence key={attempt.id ?? attempt.nodeId} attempt={attempt}/>}
-      <small>Estimate uses one token per four content bytes. Message framing and model-specific tokenization are excluded. Provider usage is reported separately.</small>
     </details>
   </section>;
 }

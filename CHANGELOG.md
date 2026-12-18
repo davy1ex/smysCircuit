@@ -245,3 +245,7 @@ Added connection presets, explicit model discovery, local provider defaults and 
 ## C007.2 — Context Usage
 
 Added per-call context composition, local estimates, optional model window settings, protected request inspection and Context Usage Laboratory.
+
+## C007.2.1 — Context measurement
+
+Prioritized reported input tokens, added a non-executing draft estimate, and separated technical bytes from token summaries. Added a multilingual heuristic and local dialect fixtures with explicit synthetic token counts.

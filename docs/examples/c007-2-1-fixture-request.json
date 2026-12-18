@@ -1,0 +1,66 @@
+{
+  "description": "Actual loopback request. All text is fictional public fixture data.",
+  "request": {
+    "model": "fixture-model",
+    "stream": false,
+    "max_completion_tokens": 50,
+    "messages": [
+      {
+        "role": "system",
+        "content": "Answer briefly."
+      },
+      {
+        "role": "assistant",
+        "content": "The plan is ready."
+      },
+      {
+        "role": "user",
+        "content": "Context protocol v1\n{\"request\":\"Plan a fictional reading room.\",\"additionalContext\":[{\"sourceId\":\"fictional-note\",\"label\":\"Public note\",\"text\":\"The room opens on Monday.\",\"sensitivity\":\"normal\",\"contentHash\":\"4a3bc6365a9b188325bf4f1fdab805460b1a83a9db5778fd068421ecd4fe4fe8\"}]}"
+      }
+    ]
+  },
+  "providerUsage": {
+    "input": 127,
+    "output": 5,
+    "total": 132
+  },
+  "localEstimate": 143,
+  "method": "unicode-runs-v1",
+  "calculations": {
+    "fixtureTokenizer": "Unicode words, numbers and individual punctuation; 3 tokens per message plus 3 reply priming",
+    "prompt": 127,
+    "messages": [
+      {
+        "role": "system",
+        "roleTokens": 1,
+        "contentTokens": 3,
+        "framing": 3
+      },
+      {
+        "role": "assistant",
+        "roleTokens": 1,
+        "contentTokens": 5,
+        "framing": 3
+      },
+      {
+        "role": "user",
+        "roleTokens": 1,
+        "contentTokens": 104,
+        "framing": 3
+      }
+    ],
+    "replyPriming": 3,
+    "localCategoryTokens": {
+      "system": 5,
+      "input": 9,
+      "history": 6,
+      "knowledge": 0,
+      "connected": 96,
+      "protocol": 27
+    },
+    "contentBytes": 310,
+    "generationReserve": 50,
+    "configuredWindow": 500,
+    "remaining": 323
+  }
+}
