@@ -1,3 +1,4 @@
+import {createNamedCircuit} from './helpers/library.ts';
 import {openActions,openWorkflowActions,openHistory} from './helpers.ts';
 import { test, expect } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -16,7 +17,7 @@ test('Controlled Amnesia isolates context and supports prompt reuse and portabil
     await settings.getByRole('button',{name:'Save profile'}).click();
     await expect(settings.getByText('Provider saved.')).toBeVisible();
     await settings.getByRole('button',{name:'Close settings'}).click();
-    await page.getByRole('button',{name:'New',exact:false}).first().click();
+    await page.getByRole('button',{name:'Templates',exact:false}).first().click();
     await page.getByRole('button',{name:'Controlled Amnesia example'}).click();
     await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toHaveText('Controlled Amnesia');
     const card=(label:string)=>page.locator('.document-editor.visible .react-flow__node').filter({has:page.locator('.node-header strong',{hasText:label})});
@@ -108,9 +109,7 @@ test('assemble two isolated branches from a blank circuit using the component li
     await settings.getByRole('button',{name:'Save profile'}).click();
     await expect(settings.getByText('Provider saved.')).toBeVisible();
     await settings.getByRole('button',{name:'Close settings'}).click();
-    await page.getByRole('button',{name:'New',exact:true}).click();
-    await page.getByRole('dialog',{name:'New circuit'}).getByLabel('Name').fill('Assembled comparison');
-    await page.getByRole('button',{name:'Create',exact:true}).click();
+    await createNamedCircuit(page,'Assembled comparison');
   await expect(page.getByRole('tab',{name:'Assembled comparison',exact:true})).toHaveAttribute('aria-selected','true');
     await page.getByRole('button',{name:'Components',exact:true}).click();
     for(const type of ['Text Input','System Prompt','Model Provider','Context','LLM Inference','LLM Inference','Markdown Viewer','Markdown Viewer']) {

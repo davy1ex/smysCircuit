@@ -5,8 +5,8 @@ import type {Workflow,Run,Provider} from '@circuits/contracts';
 
 test('direct expansion and header shortcut edit the shared canvas state',async({page})=>{
   await page.goto('/');
-  await page.getByRole('button',{name:'New',exact:true}).click();
-  const created=page.waitForResponse(r=>r.url().endsWith('/api/workflows') && r.request().method()==='POST');
+  await page.getByRole('button',{name:'Templates',exact:true}).click();
+  const created=page.waitForResponse(r=>r.url().endsWith('/instantiate') && r.request().method()==='POST');
   await page.getByRole('button',{name:'Hello Intelligence example'}).click();
   const workflow=await (await created).json() as {id:string};
   await expect(page.locator('.document-editor.visible [role=tab][data-workflow-id='+JSON.stringify(workflow.id)+']')).toHaveAttribute('aria-selected','true');

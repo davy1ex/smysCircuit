@@ -14,7 +14,7 @@ async function shot(page:Page,name:string) {
   }
 }
 async function openDemo(page:Page,label:string) {
-  await page.getByRole('button',{name:'New',exact:true}).click();
+  await page.getByRole('button',{name:'Templates',exact:true}).click();
   await page.getByRole('button',{name:label+' example',exact:true}).click();
   await expect(page.getByRole('tab',{name:label,selected:true,exact:true})).toBeVisible();
   await editor(page).getByRole('button',{name:'Fit View'}).click();
@@ -32,7 +32,7 @@ test('knowledge library browses, edits, reads and inserts explicit resources',as
   await request.post('/api/workflows',{headers,data:{graph:{...graph,name:'Knowledge UX review'}}});
   await page.goto('/');
   await page.getByRole('button',{name:'Workflows',exact:true}).click();
-  await page.getByRole('region',{name:'Workflow library'}).getByRole('button',{name:'Knowledge UX review'}).click();
+  await page.getByRole('region',{name:'Workflow library'}).getByRole('button',{name:'Knowledge UX review',exact:true}).click();
   await expect(page.getByRole('tab',{name:'Knowledge UX review',selected:true})).toBeVisible();
   await expect(editor(page).locator('.react-flow__node')).toHaveCount(3);
   await page.getByRole('button',{name:'Knowledge',exact:true}).click();

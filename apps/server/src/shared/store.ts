@@ -71,6 +71,26 @@ export class Store {
           CREATE TABLE IF NOT EXISTS profile_applications (interaction_id TEXT PRIMARY KEY, run_id TEXT NOT NULL, proposal TEXT NOT NULL, result TEXT NOT NULL);
           INSERT INTO migrations VALUES (9);`));
       }
+      if (!this.db.prepare('SELECT version FROM migrations WHERE version=10').get()) {
+        this.transaction(()=>this.db.exec(`
+          CREATE TABLE workflow_library (
+            workflow_id TEXT PRIMARY KEY REFERENCES workflows(id) ON DELETE CASCADE,
+            description TEXT NOT NULL DEFAULT '', favorite INTEGER NOT NULL DEFAULT 0,
+            modified_at TEXT, opened_at TEXT, preview_revision INTEGER, preview TEXT
+          );
+          INSERT INTO workflow_library(workflow_id,description)
+            SELECT id,CASE WHEN json_valid(definition) THEN coalesce(json_extract(definition,'$.description.summary'),'') ELSE '' END FROM workflows;
+          CREATE TRIGGER workflow_library_insert AFTER INSERT ON workflows BEGIN
+            INSERT INTO workflow_library(workflow_id,description,modified_at)
+            VALUES(new.id,coalesce(json_extract(new.definition,'$.description.summary'),''),strftime('%Y-%m-%dT%H:%M:%fZ','now'));
+          END;
+          CREATE TRIGGER workflow_library_modified AFTER UPDATE OF revision ON workflows
+          WHEN new.revision != old.revision BEGIN
+            UPDATE workflow_library SET modified_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),
+              preview_revision=NULL,preview=NULL WHERE workflow_id=new.id;
+          END;
+          INSERT INTO migrations VALUES (10);`));
+      }
       if (!this.db.prepare('SELECT version FROM migrations WHERE version=7').get()) {
         this.transaction(()=>this.db.exec(`
           ALTER TABLE providers ADD COLUMN generation_profile TEXT;

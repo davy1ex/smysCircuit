@@ -1,4 +1,5 @@
-import {openOperator} from './helpers.ts';
+import {openWorkflowGuide as openOperator} from './helpers/library.ts';
+import {createNamedCircuit} from './helpers/library.ts';
 import {test,expect} from '@playwright/test';
 import type {Page} from '@playwright/test';
 import type {Provider,Run,Workflow} from '@circuits/contracts';
@@ -21,10 +22,7 @@ test('component discovery, presets and detector use the ordinary workspace',asyn
     const response=await request.post('/api/providers',{headers:{origin},data:{alias:'workshop-fixture',endpoint:f.endpoint,model:'fixture',stream:false}});
     const provider=await response.json() as Provider;
     await page.goto('/');
-    await page.getByRole('button',{name:'New',exact:true}).click();
-    const create=page.getByRole('dialog',{name:'New circuit'});
-    await create.getByLabel('Name',{exact:true}).fill('Workshop test circuit');
-    await create.getByRole('button',{name:'Create',exact:true}).click();
+    await createNamedCircuit(page,'Workshop test circuit');
     await expect(page.getByRole('tab',{name:'Workshop test circuit'})).toBeVisible();
     const editor=page.locator('.document-editor.visible');
     await editor.getByRole('button',{name:'Components',exact:true}).click();
@@ -79,8 +77,8 @@ test('component discovery, presets and detector use the ordinary workspace',asyn
     await manage.getByRole('button',{name:'Rename'}).click();
     await library.getByLabel('Search components').fill('Logic Reviewer');
     await expect(library.locator('.library-item').filter({hasText:'Logic Reviewer'})).toBeVisible();
-    await page.getByRole('button',{name:'New',exact:true}).click();
-    await page.getByRole('dialog',{name:'New circuit'}).getByRole('button',{name:/Flip-Flop Detector/}).click();
+    await page.getByRole('button',{name:'Templates',exact:true}).click();
+    await page.getByRole('dialog',{name:'Templates'}).getByRole('button',{name:/Flip-Flop Detector/}).click();
     await openOperator(page);
     const guide=editor.getByRole('region',{name:'Workflow guide'});
     for(const alias of ['demo-a','demo-b']) await guide.getByLabel('Bind provider '+alias).selectOption(provider.id);
@@ -126,8 +124,8 @@ test('MultiChat comparison fits the narrow operator dock',async({page,request})=
     const response=await request.post('/api/providers',{headers:{origin},data:{alias:'narrow-fixture',endpoint:f.endpoint,model:'fixture',stream:true}});
     const provider=await response.json() as Provider;
     await page.goto('/');
-    await page.getByRole('button',{name:'New',exact:true}).click();
-    await page.getByRole('dialog',{name:'New circuit'}).getByRole('button',{name:/MultiChat.*example/}).click();
+    await page.getByRole('button',{name:'Templates',exact:true}).click();
+    await page.getByRole('dialog',{name:'Templates'}).getByRole('button',{name:/MultiChat.*example/}).click();
     const editor=page.locator('.document-editor.visible');
     await openOperator(page);
     const binding=editor.getByLabel('Bind provider demo-model');

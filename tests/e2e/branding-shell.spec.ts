@@ -6,7 +6,7 @@ import {fixture} from '../fixtures/provider.ts';
 const headers={origin:'http://127.0.0.1:4399'};
 async function openWorkflow(page:Page,name:string) {
   await page.getByRole('button',{name:'Workflows',exact:true}).click();
-  await page.getByLabel('Find workflow').fill(name);
+  await page.getByLabel('Search workflows').fill(name);
   await page.getByRole('region',{name:'Workflow library'}).locator('.workflow-open').filter({hasText:name}).click();
   await expect(page.getByRole('tab',{name,selected:true})).toBeVisible();
 }

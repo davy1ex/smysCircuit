@@ -1,4 +1,4 @@
-import {openOperator} from './helpers.ts';
+import {openWorkflowGuide as openOperator} from './helpers/library.ts';
 import {test,expect} from '@playwright/test';
 import type {Page} from '@playwright/test';
 import {mkdirSync,readFileSync} from 'node:fs';
@@ -37,7 +37,7 @@ test('Copium Detector binds local sections, runs, disconnects and compares recor
     providerId=provider.id;
     await page.setViewportSize({width:1920,height:1080});
     await page.goto('/');
-    await page.getByRole('button',{name:'New',exact:true}).click();
+    await page.getByRole('button',{name:'Templates',exact:true}).click();
     await page.getByRole('button',{name:'Copium Detector — Artificial Conscience example',exact:true}).click();
     const tab=page.getByRole('tab',{name:'Copium Detector — Artificial Conscience',selected:true});
     await expect(tab).toBeVisible();

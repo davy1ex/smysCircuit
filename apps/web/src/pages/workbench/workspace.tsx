@@ -1,11 +1,12 @@
 import {KnowledgeLibrary} from '../../features/knowledge/index.tsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
-import type { ActiveRun, Provider, Run, Workflow, WorkflowDescription, WorkflowRecord } from '@circuits/contracts';
+import type { ActiveRun, Provider, Run, Workflow, WorkflowCard, WorkflowDescription, WorkflowRecord } from '@circuits/contracts';
 import type { GraphClipboard } from '../../features/graph-clipboard/index.ts';
 import { api, message } from '../../shared/api.ts';
 import { Icon } from '../../shared/icons.tsx';
 import { Bench } from './editor.tsx';
+import {WorkflowLibraryView} from '../../features/workflow-library/index.tsx';
 import type { SaveState } from '../../features/workflow-persistence/index.ts';
 import {WorkspaceRail} from '../../features/workspace-shell/index.tsx';
 import {ProvidersDialog} from '../../features/providers/index.tsx';
@@ -15,7 +16,7 @@ export type EditorHandle={flush:()=>Promise<WorkflowRecord|undefined>;rename:(na
 export type EditorProps={
   initial:WorkflowRecord; active:boolean; activeRun:ActiveRun|null; probing:boolean;
   onSaved:(r:WorkflowRecord)=>void; onOpen:(r:WorkflowRecord)=>void; onNew:()=>void;
-  onWorkflows:()=>void;
+  onWorkflows:()=>void; onTemplates:()=>void; workflowLibrary:boolean;
   onRunStarted:(r:Run)=>void; onRunFinished:(r:Run)=>void; tabBar:React.ReactNode;
   onStatus:(id:string,state:SaveState)=>void; clipboard:GraphClipboard; editorRef:(handle:EditorHandle|null)=>void;
   monitor:boolean;onMonitor:(id:string,value:boolean)=>void;
@@ -156,12 +157,12 @@ export function Workspace() {
   const [probing,setProbing]=useState(false);
   const [statuses,setStatuses]=useState<Record<string,SaveState>>({});
   const [library,setLibrary]=useState(false);
-  const [newDialog,setNewDialog]=useState(false);
-  const [name,setName]=useState('Untitled circuit');
-  const [renaming,setRenaming]=useState<string>();
-  const [renameText,setRenameText]=useState('');
+  const [templates,setTemplates]=useState(false);
+  const [cards,setCards]=useState<WorkflowCard[]>([]);
+  const [libraryError,setLibraryError]=useState('');
+  const [libraryLoading,setLibraryLoading]=useState(true);
+  const operation=useRef(false);
   const [notice,setNotice]=useState('');
-  const [filter,setFilter]=useState('');
   const [working,setWorking]=useState(false);
   const editors=useRef(new Map<string,EditorHandle>());
   const clipboard=useRef<GraphClipboard['current']>(undefined);
@@ -180,12 +181,14 @@ export function Workspace() {
     void api<{id:string;description?:WorkflowDescription}[]>('/example-catalog').then(items=>{
       if(alive) setExampleDescriptions(Object.fromEntries(items.map(i=>[i.id,i.description])));
     }).catch(()=>{/* Example names remain available. */});
-    void api<WorkflowRecord[]>('/workflows').then(rs=>{
+    void api<WorkflowCard[]>('/workflow-library').then(async cs=>{
+      const pref=readPreferences(), valid=new Set(cs.map(r=>r.id));
+      const open=pref ? pref.tabs.filter(id=>valid.has(id)) : cs[0] ? [cs[0].id] : [];
+      const rs=await Promise.all(open.map(id=>api<WorkflowRecord>('/workflows/'+id)));
       if(!alive) return;
-      const pref=readPreferences(), valid=new Set(rs.map(r=>r.id));
-      const open=pref ? pref.tabs.filter(id=>valid.has(id)) : rs[0] ? [rs[0].id] : [];
-      setRecords(rs);setTabs(open);setActive(pref?.active && open.includes(pref.active) ? pref.active : open[0]);setReady(true);
-    }).catch(e=>{if(alive) setNotice(message(e));});
+      setCards(cs);setRecords(rs);setTabs(open);setActive(pref?.active && open.includes(pref.active) ? pref.active : open[0]);
+      setReady(true);setLibraryLoading(false);
+    }).catch(e=>{if(alive) {setLibraryError(message(e));setNotice(message(e));setReady(true);setLibraryLoading(false);}});
     return ()=>{alive=false;};
   },[]);
   useEffect(()=>{
@@ -214,15 +217,31 @@ export function Workspace() {
     const observer=new ResizeObserver(measure);observer.observe(el);measure();
     return ()=>observer.disconnect();
   },[strip,tabs,records,active]);
-  const saved=useCallback((r:WorkflowRecord)=>setRecords(old=>old.map(x=>x.id===r.id ? r : x)),[]);
+  const updateCard=useCallback((c:WorkflowCard)=>setCards(old=>old.some(x=>x.id===c.id)?old.map(x=>x.id===c.id?c:x):[...old,c]),[]);
+  const refreshCard=useCallback(async(id:string)=>{
+    const c=await api<WorkflowCard>('/workflow-library/'+id);updateCard(c);
+  },[updateCard]);
+  const reloadLibrary=useCallback(async()=>{
+    setLibraryLoading(true);setLibraryError('');
+    try {setCards(await api<WorkflowCard[]>('/workflow-library'));}
+    catch(e){setLibraryError(message(e));} finally {setLibraryLoading(false);}
+  },[]);
+  const markOpened=useCallback((id:string)=>{
+    void api<WorkflowCard>('/workflow-library/'+id,'PATCH',{opened:true}).then(updateCard).catch(()=>{});
+  },[updateCard]);
+  const saved=useCallback((r:WorkflowRecord)=>{
+    setRecords(old=>old.map(x=>x.id===r.id ? r : x));
+    void refreshCard(r.id).catch(()=>{});
+  },[refreshCard]);
   const opened=useCallback((r:WorkflowRecord)=>{
     setRecords(old=>old.some(x=>x.id===r.id) ? old.map(x=>x.id===r.id ? r : x) : [...old,r]);
-    setTabs(old=>old.includes(r.id) ? old : [...old,r.id]);setActive(r.id);setLibrary(false);
-  },[]);
+    setTabs(old=>old.includes(r.id) ? old : [...old,r.id]);setActive(r.id);setLibrary(false);setTemplates(false);
+    markOpened(r.id);
+  },[markOpened]);
   const statusChanged=useCallback((id:string,state:SaveState)=>setStatuses(old=>old[id]===state ? old : {...old,[id]:state}),[]);
   const finished=useCallback((r:Run)=>{runGeneration.current++;setActiveRun(current=>current?.id===r.id ? null : current);},[]);
   const started=useCallback((r:Run)=>{runGeneration.current++;setActiveRun(['queued','running','waiting_for_human'].includes(r.status) ? r : null);},[]);
-  const openNew=()=>{setName('Untitled circuit');setNewDialog(true);setLibrary(false);};
+
   async function closeTab(id:string) {
     if(working) return;
     setWorking(true);
@@ -232,59 +251,44 @@ export function Workspace() {
       setTabs(remaining);if(active===id) setActive(remaining[Math.min(index,remaining.length-1)]);
     } catch(e) {setNotice(message(e));} finally {setWorking(false);}
   }
-  function chooseExample(example:string) {
-    void create(example);
-  }
   async function create(example?:string) {
-    if(working) return;
-    setWorking(true);setNotice('');
+    if(operation.current) return;
+    operation.current=true;setWorking(true);setNotice('');
     try {
-      const knowledgeDemo=example && ['personal-context-laboratory','digital-conscience','writing-style-context'].includes(example);
-      const graph=knowledgeDemo ? await api<Workflow>('/knowledge/examples/'+example,'POST',{}) :
-        example ? await api<Workflow>('/examples/'+example) : blank(name.trim() || 'Untitled circuit');
-      const r=await api<WorkflowRecord>('/workflows','POST',{graph});
-      opened(r);setNewDialog(false);
-    } catch(e) {setNotice(message(e));} finally {setWorking(false);}
+      const r=example
+        ? await api<WorkflowRecord>('/workflow-templates/'+example+'/instantiate','POST',{})
+        : await api<WorkflowRecord>('/workflows','POST',{graph:blank('Untitled circuit'),uniqueName:true});
+      opened(r);
+    } catch(e) {setNotice(message(e));} finally {operation.current=false;setWorking(false);}
   }
+  const openNew=()=>{void create();};
+  const openTemplates=()=>{setTemplates(true);};
   async function getCurrent(id:string) {
     return tabs.includes(id) ? await editors.current.get(id)?.flush() : await api<WorkflowRecord>('/workflows/'+id);
   }
   async function openExisting(id:string) {
-    if(tabs.includes(id)) {setActive(id);setLibrary(false);return;}
+    if(tabs.includes(id)) {setActive(id);setLibrary(false);markOpened(id);return;}
     try {opened(await api<WorkflowRecord>('/workflows/'+id));} catch(e) {setNotice(message(e));}
-  }
-  async function rename(id:string) {
-    const title=renameText.trim();if(!title || working) return;
-    setWorking(true);
-    try {
-      const editor=editors.current.get(id);
-      let r:WorkflowRecord|undefined;
-      if(editor) r=await editor.rename(title);
-      else {
-        const current=await api<WorkflowRecord>('/workflows/'+id);
-        r=await api<WorkflowRecord>('/workflows/'+id,'PUT',{revision:current.revision,graph:{...current.definition,name:title}});
-      }
-      if(r) {saved(r);setRenaming(undefined);}
-    } catch(e) {setNotice(message(e));} finally {setWorking(false);}
   }
   async function duplicate(id:string) {
     if(working) return;setWorking(true);
     try {
       const r=await getCurrent(id);if(!r) return;
-      opened(await api<WorkflowRecord>('/workflows/'+id+'/duplicate','POST',{revision:r.revision,name:(r.definition.name+' copy').slice(0,200)}));
+      const copy=await api<WorkflowRecord>('/workflows/'+id+'/duplicate','POST',{revision:r.revision,name:r.definition.name,allocateName:true,unbound:true});
+      opened(copy);
       setNotice('Duplicated without pins or execution history.');
     } catch(e) {setNotice(message(e));} finally {setWorking(false);}
   }
   async function remove(id:string) {
     if(working || activeRun?.workflowId===id) return;
-    const label=records.find(r=>r.id===id)?.definition.name ?? 'this workflow';
+    const label=cards.find(r=>r.id===id)?.name ?? 'this workflow';
     if(!window.confirm('Delete “'+label+'” and its local runs, artifacts and pins? This cannot be undone.')) return;
     setWorking(true);
     try {
       const r=await getCurrent(id);if(!r) return;
       await api('/workflows/'+id,'DELETE',{revision:r.revision});
       const index=tabs.indexOf(id), remaining=tabs.filter(t=>t!==id);
-      setRecords(old=>old.filter(x=>x.id!==id));setTabs(remaining);
+      setRecords(old=>old.filter(x=>x.id!==id));setCards(old=>old.filter(x=>x.id!==id));setTabs(remaining);
       if(active===id) setActive(remaining[Math.min(index,remaining.length-1)]);
     } catch(e) {setNotice(message(e));} finally {setWorking(false);}
   }
@@ -296,14 +300,14 @@ export function Workspace() {
         const r=records.find(x=>x.id===id);if(!r) return null;
         return <div key={id} className={'workspace-tab '+(active===id?'current':'')}>
           <button role="tab" aria-label={r.definition.name} aria-description={'Save status '+(statuses[id] ?? 'saved')}
-            data-workflow-id={id} aria-selected={active===id} tabIndex={active===id ? 0 : -1} onClick={()=>setActive(id)}
+            data-workflow-id={id} aria-selected={active===id} tabIndex={active===id ? 0 : -1} onClick={()=>{setActive(id);setLibrary(false);markOpened(id);}}
             onKeyDown={e=>{
               if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return;
               e.preventDefault();
               const next=e.key==='Home' ? tabs[0] : e.key==='End' ? tabs.at(-1) :
                 tabs[(tabs.indexOf(id)+(e.key==='ArrowRight' ? 1 : -1)+tabs.length)%tabs.length];
               if(next) {
-                setActive(next);
+                setActive(next);setLibrary(false);markOpened(next);
                 requestAnimationFrame(()=>shell.current?.querySelector<HTMLElement>('.document-editor.visible [data-workflow-id="'+CSS.escape(next)+'"][role=tab]')?.focus());
               }
             }}>
@@ -315,7 +319,7 @@ export function Workspace() {
       })}
     </div>
     {overflow && <div className="tab-overflow"><button aria-label="Open tab list" aria-expanded={tabMenu} onClick={()=>setTabMenu(v=>!v)}><Icon name="chevron" size={16}/></button>
-      {tabMenu && <div className="shell-menu">{tabs.map(id=><button key={id} onClick={()=>{setActive(id);setTabMenu(false);}}>
+      {tabMenu && <div className="shell-menu">{tabs.map(id=><button key={id} onClick={()=>{setActive(id);setTabMenu(false);setLibrary(false);markOpened(id);}}>
         {activeRun?.workflowId===id && '● '}{records.find(r=>r.id===id)?.definition.name}</button>)}</div>}</div>}
     {activeRun && activeRun.workflowId!==active && <button className="background-run" onClick={()=>void openExisting(activeRun.workflowId)}>{activeRun.status==='waiting_for_human'?'● Waiting for human':'● Background run'}</button>}
     {probing && <span className="background-run">Provider probe active</span>}
@@ -326,7 +330,7 @@ export function Workspace() {
       const r=records.find(x=>x.id===id);if(!r) return null;
       return <div key={id} className={'document-editor '+(active===id?'visible':'hidden')} inert={active!==id} aria-hidden={active!==id ? true : undefined}>
         <ReactFlowProvider><Bench initial={r} active={active===id} activeRun={activeRun} probing={probing} monitor={monitors[id]===true} onMonitor={setMonitor} dock={{...defaultDock,...docks[id]}} onDock={setDock}
-          onSaved={saved} onOpen={opened} onNew={openNew} onWorkflows={()=>setLibrary(v=>!v)} onRunStarted={started} onRunFinished={finished}
+          onSaved={saved} onOpen={opened} onNew={openNew} onWorkflows={()=>setLibrary(true)} onTemplates={openTemplates} workflowLibrary={library} onRunStarted={started} onRunFinished={finished}
           tabBar={active===id?tabBar:null} onStatus={statusChanged} clipboard={clipboard} editorRef={handle=>{if(handle) editors.current.set(id,handle);else editors.current.delete(id);}}/>
         </ReactFlowProvider>
       </div>;
@@ -334,7 +338,8 @@ export function Workspace() {
     {ready && !tabs.length && <div className="bench">
       {tabBar}<div className="empty-shell">
         <WorkspaceRail items={[
-          {label:'Workflows',icon:'folder',action:()=>setLibrary(v=>!v)},
+          {label:'Workflows',icon:'folder',active:library,action:()=>setLibrary(true)},
+          {label:'Templates',icon:'book',action:openTemplates},
           {label:'Nodes',icon:'cube',accessible:'Components',disabled:true,action:()=>{}},
           {label:'Prompts',icon:'book',action:()=>setEmptyDialog('prompts')},
           {label:'Knowledge',icon:'layers',active:emptyDialog==='knowledge',action:()=>setEmptyDialog(old=>old==='knowledge'?undefined:'knowledge')},
@@ -350,28 +355,38 @@ export function Workspace() {
     {emptyDialog==='prompts' && <PromptLibraryDialog onClose={()=>setEmptyDialog(undefined)}/>}
     {emptyDialog==='providers' && <ProvidersDialog providers={providers} onClose={()=>setEmptyDialog(undefined)}
       onChange={async()=>{await loadProviders();}}/>}
-    {library && <div className="workspace-popover" role="region" aria-label="Workflow library">
-      <div className="side-heading"><strong>Workflow library</strong><button onClick={()=>setLibrary(false)} aria-label="Close workflow library">×</button></div>
-      <input placeholder="Find workflow…" aria-label="Find workflow" value={filter} onChange={e=>setFilter(e.target.value)}/>
-      <div className="workflow-list">{records.filter(r=>r.definition.name.toLowerCase().includes(filter.toLowerCase())).map(r=><div className="workflow-row" data-workflow-id={r.id} key={r.id}>
-        {renaming===r.id ? <><input aria-label="Workflow name" value={renameText} maxLength={200} onChange={e=>setRenameText(e.target.value)}
-          onKeyDown={e=>{if(e.key==='Enter') void rename(r.id);if(e.key==='Escape') setRenaming(undefined);}}/>
-          <button onClick={()=>void rename(r.id)}>Save</button><button onClick={()=>setRenaming(undefined)}>Cancel</button></> :
-          <><button className="workflow-open" onClick={()=>void openExisting(r.id)}>{r.definition.name}{tabs.includes(r.id) && <small> · Open</small>}</button>
-            <button onClick={()=>{setRenaming(r.id);setRenameText(r.definition.name);}}>Rename</button>
-            <button disabled={working} onClick={()=>void duplicate(r.id)}>Duplicate</button>
-            <button disabled={working || activeRun?.workflowId===r.id} onClick={()=>void remove(r.id)}>Delete</button></>}
-      </div>)}</div>
-      <button onClick={openNew}><Icon name="plus" size={14}/> New circuit</button>
-      <ExampleList catalog={exampleDescriptions} choose={chooseExample} working={working}/>
-      <div className="example-list"><strong>Diagnostics</strong><button disabled={working} onClick={()=>void create(diagnostic[0])}>{diagnostic[1]}</button></div>
-    </div>}
-    {newDialog && <div className="modal-backdrop"><section className="dialog" role="dialog" aria-label="New circuit"><h2>New circuit</h2>
-      <p className="example-intro">Name a blank circuit or choose an example below.</p>
-      <label>Name<input value={name} onChange={e=>setName(e.target.value)} maxLength={200}/></label>
-      <ExampleList catalog={exampleDescriptions} choose={chooseExample} working={working} newDialog/>
+    <WorkflowLibraryView visible={library} cards={cards} loading={libraryLoading} error={libraryError}
+      tabs={tabs} busy={working} retry={()=>void reloadLibrary()} open={id=>void openExisting(id)}
+      favorite={(id,value)=>{void api<WorkflowCard>('/workflow-library/'+id,'PATCH',{favorite:value}).then(updateCard).catch(e=>setNotice(message(e)));}}
+      edit={async(id,title,description)=>{
+        if(working || !title) return false;
+        setWorking(true);
+        try {
+          const editor=editors.current.get(id);
+          let r:WorkflowRecord|undefined;
+          if(cards.find(c=>c.id===id)?.name===title) {
+            updateCard(await api<WorkflowCard>('/workflow-library/'+id,'PATCH',{description}));
+            return true;
+          }
+          if(editor) r=await editor.rename(title);
+          else {
+            const current=await api<WorkflowRecord>('/workflows/'+id);
+            r=current.definition.name===title ? current : await api<WorkflowRecord>('/workflows/'+id,'PUT',
+              {revision:current.revision,graph:{...current.definition,name:title}});
+          }
+          if(!r) return false;
+          saved(r);
+          updateCard(await api<WorkflowCard>('/workflow-library/'+id,'PATCH',{description}));
+          return true;
+        } catch(e) {setNotice(message(e));return false;} finally {setWorking(false);}
+      }}
+      duplicate={id=>void duplicate(id)} remove={id=>void remove(id)} create={openNew}
+      templates={openTemplates} close={()=>setLibrary(false)}/>
+    {templates && <div className="modal-backdrop"><section className="dialog template-dialog" role="dialog" aria-label="Templates">
+      <h2>Templates</h2><p className="example-intro">Create an editable circuit from an example.</p>
+      <ExampleList catalog={exampleDescriptions} choose={id=>void create(id)} working={working} newDialog/>
       <div className="example-list"><strong>Diagnostics</strong><button disabled={working} onClick={()=>void create(diagnostic[0])}>{diagnostic[1]} example</button></div>
-      <div className="actions"><button onClick={()=>setNewDialog(false)}>Cancel</button><button className="primary" disabled={working} onClick={()=>void create()}>Create</button></div>
+      <div className="actions"><button onClick={()=>setTemplates(false)}>Close</button></div>
     </section></div>}
     {notice && <div className="toast" role="status">{notice}<button onClick={()=>setNotice('')} aria-label="Dismiss workspace message">×</button></div>}
   </div>;

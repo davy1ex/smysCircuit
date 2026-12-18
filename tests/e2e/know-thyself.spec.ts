@@ -1,3 +1,4 @@
+import {createNamedCircuit} from './helpers/library.ts';
 import {test,expect} from '@playwright/test';
 import type {Page} from '@playwright/test';
 import type {HumanProfile,Provider,Run,WorkflowRecord} from '@circuits/contracts';
@@ -90,10 +91,7 @@ test('Know Thyself opens from Knowledge, reviews edits and saves reusable sectio
     await shot(page,'10-update');
     await page.getByRole('button',{name:'Stop',exact:true}).first().click();
     await expect(updateEditor.locator('.run-state')).toContainText('cancelled');
-    await page.getByRole('button',{name:'New',exact:true}).click();
-    const newCircuit=page.getByRole('dialog',{name:'New circuit'});
-    await newCircuit.getByLabel('Name').fill('Fictional reuse circuit');
-    await newCircuit.getByRole('button',{name:'Create',exact:true}).click();
+    await createNamedCircuit(page,'Fictional reuse circuit');
     await expect(page.getByRole('tab',{name:'Fictional reuse circuit',selected:true})).toBeVisible();
     await page.getByRole('button',{name:'Knowledge',exact:true}).click();
     const reuseLibrary=page.getByRole('complementary',{name:'Knowledge library'});

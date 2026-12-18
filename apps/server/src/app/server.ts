@@ -17,6 +17,7 @@ import { Engine } from '../modules/execution/application/engine.ts';
 import { SqliteRunRepository } from '../modules/execution/infrastructure/sqlite.ts';
 import { clearExecutionData, previewExecutionData } from '../modules/execution/infrastructure/clear-data.ts';
 import {KnowledgeLibrary} from '../modules/knowledge/infrastructure/library.ts';
+import {WorkflowLibrary} from '../modules/workflows/infrastructure/library.ts';
 import {ComponentPresets} from '../modules/component-presets/library.ts';
 import { PromptLibrary } from '../modules/prompts/infrastructure/library.ts';
 
@@ -27,6 +28,7 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   try { providers=new Providers(store,options.providerTimeoutMs,options.providerClock); } catch (e) { store.close(); throw e; }
   const runRepository = new SqliteRunRepository(store);
   const knowledge = new KnowledgeLibrary(store);
+  const library = new WorkflowLibrary(store,registry);
   const engine = new Engine(runRepository,registry,providers,knowledge);
   const prompts = new PromptLibrary(store);
   const componentPresets=new ComponentPresets(store,registry);
@@ -121,10 +123,45 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     }
     return graph;
   });
+  app.get('/api/workflow-library',async()=>library.cards());
+  app.get('/api/workflow-library/:id',async req=>library.cards(z.object({id:z.string()}).parse(req.params).id)[0] ??
+    (()=>{throw new SafeError('NOT_FOUND','Workflow not found',404);})());
+  app.patch('/api/workflow-library/:id',async req=>{
+    const {id}=z.object({id:z.string()}).parse(req.params);
+    const patch=z.object({description:z.string().trim().max(500).optional(),favorite:z.boolean().optional(),opened:z.literal(true).optional()}).strict().parse(req.body);
+    return library.update(id,patch);
+  });
+  // Instantiate existing examples and their optional fictional resources as one transaction.
+  app.post('/api/workflow-templates/:id/instantiate',async(req,reply)=>{
+    const {id}=z.object({id:z.string()}).parse(req.params);
+    if(!Object.hasOwn(examples,id)) throw new SafeError('NOT_FOUND','Example not found',404);
+    const file=examples[id as keyof typeof examples];
+    const graph=JSON.parse(readFileSync(resolve('examples/workflows/'+file+'.json'),'utf8')) as import('@circuits/contracts').Workflow;
+    let newId='';
+    store.transaction(()=>{
+      if(['personal-context-laboratory','digital-conscience','writing-style-context'].includes(id)) {
+        const fixture=JSON.parse(readFileSync(resolve('examples/knowledge/fictional-profile.json'),'utf8'));
+        const profile=knowledge.createProfile(fixture.profile.name,fixture.profile);
+        const file=id==='writing-style-context' ? knowledge.saveFile({
+          name:'fictional-posts.md',content:readFileSync(resolve('examples/knowledge/fictional-posts.md'),'utf8'),sensitivity:'private'
+        }) : undefined;
+        for(const n of graph.nodes) {
+          if(n.config.profileId==='fictional-profile') n.config.profileId=profile.id;
+          if(n.config.fileId==='fictional-file' && file) n.config.fileId=file.id;
+        }
+      }
+      graph.name=library.freeName(graph.name);
+      const {graph:definition}=validateGraph(graph,registry,false,true);
+      newId=randomUUID();
+      store.db.prepare('INSERT INTO workflows VALUES (?,?,?)').run(newId,1,JSON.stringify(definition));
+    });
+    return reply.code(201).send(workflow(newId));
+  });
   app.get('/api/workflows', async () => (store.db.prepare('SELECT id FROM workflows ORDER BY rowid').all() as {id:string}[]).map(r => workflow(r.id)));
   app.post('/api/workflows', async (req,reply) => {
-    const { graph } = z.object({graph:z.unknown()}).parse(req.body);
-    const { graph:definition } = validateGraph(graph,registry,false,true);
+    const {graph,uniqueName}=z.object({graph:z.unknown(),uniqueName:z.boolean().optional()}).parse(req.body);
+    const {graph:definition}=validateGraph(graph,registry,false,true);
+    if(uniqueName) definition.name=library.freeName(definition.name);
     const id = randomUUID();
     store.db.prepare('INSERT INTO workflows VALUES (?,?,?)').run(id,1,JSON.stringify(definition));
     return reply.code(201).send(workflow(id));
@@ -148,14 +185,23 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   });
   app.post('/api/workflows/:id/duplicate', async (req,reply) => {
     const source=workflow(params.parse(req.params).id);
-    const {revision,name}=z.object({revision:z.number().int().positive(),name:z.string().min(1).max(200)}).strict().parse(req.body);
+    const {revision,name,allocateName,unbound}=z.object({revision:z.number().int().positive(),name:z.string().min(1).max(200),allocateName:z.boolean().optional(),unbound:z.boolean().optional()}).strict().parse(req.body);
     if(source.revision!==revision) throw new SafeError('STALE','Workflow changed. Reload before duplicating.',409);
     const bindings=providers.bindings(source.id);
     const id=randomUUID();
-    const definition={...source.definition,name};
+    const definition=structuredClone({...source.definition,name:allocateName?library.freeName(name):name});
+    if(unbound) for(const n of definition.nodes) {
+      if(n.type==='core.human-profile') n.config={...n.config,profileId:'',sectionId:'',allowPrivate:false};
+      if(n.type==='core.profile-snapshot') n.config={...n.config,profileId:'',allowPrivate:false};
+      if(n.type==='core.local-text-file') n.config={...n.config,fileId:'',allowPrivate:false};
+      if(Array.isArray(n.config.documents)) n.config={...n.config,documents:n.config.documents.filter(d=>
+        !d || typeof d!=='object' || (d as {sensitivity?:unknown}).sensitivity!=='private')};
+      if(n.type==='core.memory') n.config={...n.config,messages:[]};
+    }
     store.transaction(()=>{
       store.db.prepare('INSERT INTO workflows VALUES (?,?,?)').run(id,1,JSON.stringify(definition));
-      for(const [alias,providerId] of Object.entries(bindings)) providers.bind(id,alias,providerId);
+      store.db.prepare('UPDATE workflow_library SET description=(SELECT description FROM workflow_library WHERE workflow_id=?) WHERE workflow_id=?').run(source.id,id);
+      if(!unbound) for(const [alias,providerId] of Object.entries(bindings)) providers.bind(id,alias,providerId);
     });
     return reply.code(201).send(workflow(id));
   });

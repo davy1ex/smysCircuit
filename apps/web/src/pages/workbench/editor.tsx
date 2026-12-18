@@ -52,7 +52,7 @@ function reuseAttempts(previous:Run|undefined,next:Run):Run {
 }
 const id = () => crypto.randomUUID();
 
-export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflows,onRunStarted,onRunFinished,onStatus,tabBar,clipboard,editorRef,dock,onDock,monitor,onMonitor}:EditorProps) {
+export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflows,onTemplates,workflowLibrary,onRunStarted,onRunFinished,onStatus,tabBar,clipboard,editorRef,dock,onDock,monitor,onMonitor}:EditorProps) {
   const flow = useReactFlow();
   const zoom = useStore(s=>s.transform[2]);
   const nodesInitialized=useNodesInitialized();
@@ -718,7 +718,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   }
   useEffect(()=>{
     const key=(e:KeyboardEvent)=>{
-      if(!active) return;
+      if(!active || workflowLibrary) return;
       if(document.querySelector('[role=dialog]') && e.key!=='Escape') return;
       if(monitor) {
         if((e.metaKey || e.ctrlKey) && e.key==='Enter' && !settings) {e.preventDefault();if(!e.repeat) void start();}
@@ -847,7 +847,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
     } catch(e) {setNotice(message(e));}
   }
   useEffect(()=>{
-    if(!active || monitor) return;
+    if(!active || monitor || workflowLibrary) return;
     const copy=(e:ClipboardEvent)=>{
       if((e.target as HTMLElement).closest('input,textarea,select,[contenteditable=true]')) return;
       const text=copySelection();if(text && e.clipboardData) {e.preventDefault();e.clipboardData.setData('text/plain',text);}
@@ -875,7 +875,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
     <div className="workspace">
       <div className="editor-workspace">
         <WorkspaceRail items={[
-          {label:'Workflows',icon:'folder',action:onWorkflows},
+          {label:'Workflows',icon:'folder',active:workflowLibrary,action:onWorkflows},
+          {label:'Templates',icon:'book',action:onTemplates},
           {label:'Nodes',icon:'cube',accessible:'Components',active:library && !monitor,action:()=>{if(monitor) onMonitor(initial.id,false);setKnowledgeOpen(false);setLibrary(!library);}},
           {label:'Prompts',icon:'book',action:()=>setPromptDialog({})},
           {label:'Knowledge',icon:'layers',active:knowledgeOpen,action:()=>{setLibrary(false);setKnowledgeProfile(undefined);setKnowledgeOpen(v=>!v);}},

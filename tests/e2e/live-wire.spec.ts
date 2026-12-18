@@ -1,3 +1,4 @@
+import {createNamedCircuit} from './helpers/library.ts';
 import { test, expect } from '@playwright/test';
 import {openRecordedEvidence} from './helpers.ts';
 import { fixture } from '../fixtures/provider.ts';
@@ -68,9 +69,7 @@ test('editing and dragging do not execute, and blank circuits can be assembled',
     const saved=await (await page.request.get('/api/workflows')).json();
     return saved[0].definition.nodes.find((n:{id:string})=>n.id==='input').size?.width ?? 0;
   }).toBeGreaterThan(260);
-  await page.getByRole('button',{name:'New'}).click();
-  await page.getByRole('dialog',{name:'New circuit'}).getByLabel('Name').fill('Blank assembly');
-  await page.getByRole('button',{name:'Create',exact:true}).click();
+  await createNamedCircuit(page,'Blank assembly');
   await expect(page.getByRole('tab',{name:'Blank assembly',exact:true})).toHaveAttribute('aria-selected','true');
   await page.getByRole('button',{name:'Components',exact:true}).click();
   await page.locator('.document-editor.visible .library-item').filter({hasText:'Text Input'}).click();

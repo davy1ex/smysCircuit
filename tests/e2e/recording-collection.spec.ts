@@ -24,11 +24,11 @@ test('recording examples open independently with one local model selection and n
     await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toBeVisible();
     for(const [id,name] of examples) {
       const template=await (await request.get('/api/examples/'+id)).json() as Workflow;
-      await page.getByRole('button',{name:'New',exact:true}).click();
+      await page.getByRole('button',{name:'Templates',exact:true}).click();
       await page.getByRole('button',{name:name+' example',exact:true}).click();
-      await expect(page.getByRole('dialog',{name:'New circuit'})).toHaveCount(0);
-      await expect(page.getByRole('tab',{name,selected:true,exact:true})).toBeVisible();
-      const selected=page.getByRole('tab',{name,selected:true,exact:true});
+      await expect(page.getByRole('dialog',{name:'Templates'})).toHaveCount(0);
+      const selected=page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{name:new RegExp('^'+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?: \\(\\d+\\))?$'),selected:true});
+      await expect(selected).toBeVisible();
       const workflowId=await selected.getAttribute('data-workflow-id');
       const editor=page.locator('.document-editor.visible');
       await expect(editor.locator('.react-flow__node-circuit')).toHaveCount(template.nodes.length);
@@ -56,9 +56,9 @@ test('recording examples open independently with one local model selection and n
         await page.screenshot({path:'docs/images/c0034-'+id+'.png'});
       }
       const current=await (await request.get('/api/workflows/'+workflowId)).json() as WorkflowRecord;
-      expect(current.definition.name).toBe(name);
+      expect(current.definition.name).toMatch(new RegExp('^'+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?: \\(\\d+\\))?$'));
       expect(await (await request.get('/api/examples/'+id)).json()).toEqual(template);
-      await selected.locator('..').getByRole('button',{name:'Close '+name,exact:true}).click();
+      await selected.locator('..').getByRole('button',{name:/Close/}).click();
     }
     expect(f.requests).toHaveLength(0);
   } finally {await f.close();}

@@ -1,4 +1,4 @@
-import {openOperator} from './helpers.ts';
+import {openWorkflowGuide as openOperator} from './helpers/library.ts';
 import {test,expect} from '@playwright/test';
 import type {Page,APIRequestContext} from '@playwright/test';
 import type {HumanProfile,Provider,WorkflowRecord,Run} from '@circuits/contracts';
@@ -24,8 +24,8 @@ test('first use discovers a template, configures it and reads its result',async(
     await openOperator(page);
     await expect(guide).toBeVisible();
     const previous=await editor.locator('[role=tab][data-workflow-id][aria-selected=true]').getAttribute('data-workflow-id');
-    await page.getByRole('button',{name:'New',exact:true}).click();
-    const dialog=page.getByRole('dialog',{name:'New circuit'});
+    await page.getByRole('button',{name:'Templates',exact:true}).click();
+    const dialog=page.getByRole('dialog',{name:'Templates'});
     await expect(dialog.locator('.example-card').filter({hasText:'MultiChat'}).first()).toContainText('independent participants');
     await capture(page,'01-template-discovery');
     await dialog.getByRole('button',{name:'Hello Intelligence example'}).click();
@@ -61,8 +61,8 @@ test('first use discovers a template, configures it and reads its result',async(
 });
 test('Copium exposes local knowledge and reversible source connections',async({page,request})=>{
   await page.goto('/');
-  await page.getByRole('button',{name:'New',exact:true}).click();
-  await page.getByRole('dialog',{name:'New circuit'}).getByRole('button',{name:/Copium Detector.*example/}).click();
+  await page.getByRole('button',{name:'Templates',exact:true}).click();
+  await page.getByRole('dialog',{name:'Templates'}).getByRole('button',{name:/Copium Detector.*example/}).click();
   const guide=page.locator('.document-editor.visible').getByRole('region',{name:'Workflow guide'});
   await openOperator(page);
   await expect(guide.getByRole('heading',{name:'Copium Detector',exact:true})).toBeVisible();
@@ -83,8 +83,8 @@ test('MultiChat stacks in the dock and preserves top-aligned columns in the conv
   try {
     const provider=await post(request,'/providers',{alias:'usability-multi',endpoint:f.endpoint,model:'fixture',stream:true}) as Provider;
     await page.goto('/');
-    await page.getByRole('button',{name:'New',exact:true}).click();
-    await page.getByRole('dialog',{name:'New circuit'}).getByRole('button',{name:/MultiChat.*example/}).click();
+    await page.getByRole('button',{name:'Templates',exact:true}).click();
+    await page.getByRole('dialog',{name:'Templates'}).getByRole('button',{name:/MultiChat.*example/}).click();
     const editor=page.locator('.document-editor.visible');
     const dock=editor.getByRole('complementary',{name:'Operator dock'});
     await openOperator(page);
@@ -131,8 +131,8 @@ test('Copium can be configured, run and compared without editing the graph',asyn
     const profile=await post(request,'/knowledge/import',data) as HumanProfile;
     const provider=await post(request,'/providers',{alias:'usability-copium',endpoint:f.endpoint,model:'fixture',stream:true}) as Provider;
     await page.goto('/');
-    await page.getByRole('button',{name:'New',exact:true}).click();
-    await page.getByRole('dialog',{name:'New circuit'}).getByRole('button',{name:/Copium Detector.*example/}).click();
+    await page.getByRole('button',{name:'Templates',exact:true}).click();
+    await page.getByRole('dialog',{name:'Templates'}).getByRole('button',{name:/Copium Detector.*example/}).click();
     const dock=page.locator('.document-editor.visible').getByRole('complementary',{name:'Operator dock'});
     const guide=dock.getByRole('region',{name:'Workflow guide'});
     await openOperator(page);

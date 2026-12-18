@@ -1,0 +1,31 @@
+import {expect,type Page} from '@playwright/test';
+export async function openWorkflowGuide(page:Page) {
+  await page.getByRole('dialog',{name:'Templates'}).waitFor({state:'hidden'});
+  const editor=page.locator('.document-editor.visible');
+  const dock=editor.getByRole('complementary',{name:'Operator dock'});
+  const toggle=editor.getByRole('button',{name:'Operator dock',exact:true});
+  const operate=dock.getByRole('tab',{name:'Operate'});
+  await expect.poll(async()=>{
+    if(await operate.isVisible()) {
+      if(await operate.getAttribute('aria-selected')!=='true') await operate.click();
+      return await operate.getAttribute('aria-selected')==='true';
+    }
+    if(await toggle.count() && await toggle.getAttribute('aria-pressed')==='false') await toggle.click();
+    return false;
+  },{timeout:10000}).toBe(true);
+}
+export async function createNamedCircuit(page:Page,name:string) {
+  await page.getByRole('button',{name:'New',exact:true}).click();
+  const tab=page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true});
+  await expect(tab).toHaveText(/Untitled circuit/);
+  const id=await tab.getAttribute('data-workflow-id');
+  await page.getByRole('button',{name:'Workflows',exact:true}).click();
+  const card=page.locator('.workflow-row[data-workflow-id="'+id+'"]');
+  await card.getByRole('button',{name:/Actions for/}).click();
+  await card.getByRole('button',{name:'Edit details'}).click();
+  const dialog=page.getByRole('dialog',{name:'Edit project details'});
+  await dialog.getByLabel('Name',{exact:true}).fill(name);
+  await dialog.getByRole('button',{name:'Save details'}).click();
+  await page.getByRole('button',{name:'Return to editor'}).click();
+  await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{name,selected:true})).toBeVisible();
+}

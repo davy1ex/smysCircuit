@@ -1,4 +1,5 @@
-import {openOperator} from './helpers.ts';
+import {openWorkflowGuide as openOperator} from './helpers/library.ts';
+import {createNamedCircuit} from './helpers/library.ts';
 import {test,expect} from '@playwright/test';
 import type {Page} from '@playwright/test';
 import {mkdirSync} from 'node:fs';
@@ -28,8 +29,8 @@ test('first user discovers, configures and runs the introductory workflow',async
     await capture(page,'launch');
     const selected=()=>page.locator('[role=tab][data-workflow-id][aria-selected=true]').getAttribute('data-workflow-id');
     const previous=await selected();
-    await page.getByRole('button',{name:'New',exact:true}).click();
-    const dialog=page.getByRole('dialog',{name:'New circuit'});
+    await page.getByRole('button',{name:'Templates',exact:true}).click();
+    const dialog=page.getByRole('dialog',{name:'Templates'});
     await expect(dialog.getByText('Start with Hello Intelligence for one task and one model response.')).toBeVisible();
     await dialog.getByLabel('Search example workflows').fill('MultiChat');
     await expect(dialog.getByRole('button',{name:/MultiChat.*example/})).toBeVisible();
@@ -70,10 +71,7 @@ test('first user discovers, configures and runs the introductory workflow',async
 
 test('blank circuit explains construction and discovers compatible nodes',async({page})=>{
   await page.goto('/');
-  await page.getByRole('button',{name:'New',exact:true}).click();
-  const dialog=page.getByRole('dialog',{name:'New circuit'});
-  await dialog.getByLabel('Name',{exact:true}).fill('First circuit');
-  await dialog.getByRole('button',{name:'Create',exact:true}).click();
+  await createNamedCircuit(page,'First circuit');
   await expect(page.getByRole('tab',{name:'First circuit'})).toHaveAttribute('aria-selected','true');
   const editor=page.locator('.document-editor.visible');
   await expect(editor.getByText('Build your first circuit')).toBeVisible();
