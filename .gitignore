@@ -28,3 +28,11 @@ instance.lock
 *.db-shm
 *.log
 logs/
+
+# Local UI acceptance captures
+docs/images/**/*.png
+docs/images/**/*.jpg
+docs/images/**/*.jpeg
+docs/images/**/*.gif
+docs/images/**/*.webp
+docs/images/**/*.avif
