@@ -47,3 +47,7 @@ The workspace key `thinking-circuits.workspace.v1` stores open tabs and per-work
 Optional environment provider limits are `CIRCUITS_PROVIDER_REQUEST_DEADLINE_SECONDS`, `CIRCUITS_PROVIDER_STREAM_INACTIVITY_SECONDS` and `CIRCUITS_PROVIDER_MAX_OUTPUT_TOKENS`. Each is validated at startup. Provider transport size limits and hard execution bounds are application constraints and have no global editor.
 
 [Settings UI comparison](C006_3_1_SETTINGS_REVIEW.md) documents the C006.3.1 visual review.
+
+## Models and providers
+
+The embedded Models page supports connection presets, explicit model discovery, manual IDs and a local default. See [Models & Providers](MODELS_PROVIDERS.md). Provider configuration remains outside registered preferences and preferences export. Settings category and field registration remain available for source extensions.

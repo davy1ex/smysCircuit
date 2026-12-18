@@ -407,3 +407,7 @@ Follow the [Settings review](C006_3_REVIEW.md) to check search, persistence, res
 ## C006.3.1 — Settings UI Polish
 
 Follow the [visual review](C006_3_1_SETTINGS_REVIEW.md) to check grouped navigation, source disclosure, keyboard controls, persistence and both desktop sizes.
+
+## C006.4 — Models & Providers Experience
+
+Follow [the C006.4 review](C006_4_REVIEW.md) to connect a local fixture, select a default, override a node and verify persistence. External inference requires owner authorization.

@@ -227,3 +227,7 @@ Added searchable Settings with a validated local preference registry, scope and 
 ## C006.3.1
 
 Grouped Settings navigation with shared outline icons, compact controls, optional source details and responsive window sizing. Kept the existing settings and provider contracts.
+
+## C006.4 — Models & Providers Experience
+
+Added connection presets, explicit model discovery, local provider defaults and actionable connection diagnostics in Settings. Existing workflow bindings and inference parameter precedence remain supported.

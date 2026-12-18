@@ -212,3 +212,7 @@ Implemented for owner review. The [Settings guide](SETTINGS.md) describes the re
 ## C006.3.1 — Settings UI Polish
 
 Grouped navigation and compact settings rows are implemented for owner review. See the [visual comparison](C006_3_1_SETTINGS_REVIEW.md). C006.4 requires separate approval.
+
+## C006.4 — Models & Providers Experience
+
+Implemented for owner review. Connection presets, explicit model discovery, local defaults and workflow return navigation use the existing provider adapter. See [Models & Providers](MODELS_PROVIDERS.md) and [acceptance](C006_4_REVIEW.md). C006.5 requires separate approval. Extension Manager and third-party installation remain deferred.

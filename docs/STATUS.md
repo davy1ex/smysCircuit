@@ -826,3 +826,7 @@ Implemented for owner review. Node 24.24.0 clean offline install, lint, typechec
 ## C006.3.1 — Settings UI Polish
 
 Implemented for owner review. Node 24 clean offline installation, checks and build passed. The working tree passed 145 deterministic tests and 130 production browser tests, with one opt-in capture skipped. See the [visual comparison](C006_3_1_SETTINGS_REVIEW.md) for production captures and verification.
+
+## C006.4 — Models & Providers Experience
+
+Implemented for owner review. Node 24 clean offline installation, checks and build passed with 144 tests. The final clean production browser run passed 129 tests with one opt-in capture skipped. See [the acceptance report](C006_4_REVIEW.md) for evidence and limitations. No live external inference was performed.

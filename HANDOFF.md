@@ -581,3 +581,7 @@ Use Node 24 with `npm run build && npm start`. Open Settings from the bottom of 
 ## C006.3.1 — Settings UI review
 
 Open Settings and compare General, Inference and Models & Providers. See the [production comparison](docs/C006_3_1_SETTINGS_REVIEW.md) for before and after captures and the keyboard checklist. C006.4 remains outside this slice.
+
+## C006.4 review
+
+See [Models & Providers](docs/MODELS_PROVIDERS.md) and [C006.4 acceptance](docs/C006_4_REVIEW.md). Launch with Node 24 using `npm run build && npm start`. Owner acceptance remains pending. C006.5 has not started.
