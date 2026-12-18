@@ -238,13 +238,14 @@ Chat Workspace is a separate product direction. The owner prioritizes context co
 | Slice | Outcome | Status |
 | --- | --- | --- |
 | CW.1 | Daily chat with streaming, cancellation, follow-up, history and recovery | Implemented for owner review |
+| CW.1.1 | Generation visibility and context accounting in ordinary chat | Implemented for owner review |
 | CW.2 | Branching, selective transfer and reviewed context compression | Proposed |
 | CW.3 | Agreed editable Markdown artifacts across chats | Proposed |
 | CW.4 | Early C008.1 integration with search parameters and sources | Proposed |
 | CW.5 | Search personal conversations and authorized knowledge | Proposed |
 | CW.6 | Week of real-work evaluation | Proposed |
 
-See [Chat Workspace specification](CHAT_WORKSPACE_SPEC.md) and [CW.1 review](CW_1_REVIEW.md). CW.2–6 require separate approval.
+See [Chat Workspace specification](CHAT_WORKSPACE_SPEC.md), [CW.1 review](CW_1_REVIEW.md) and [CW.1.1 review](CW_1_1_REVIEW.md). CW.2–6 require separate approval.
 
 ### C007.3–5 and C008.1 dependencies
 

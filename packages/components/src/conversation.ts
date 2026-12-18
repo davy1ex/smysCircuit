@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {BOOLEAN,STRUCTURED,conversationStateSchema,participantIdSchema,messagesSchema} from '@circuits/contracts';
+import {BOOLEAN,STRUCTURED,conversationStateSchema,participantIdSchema,messagesSchema,serializeConversationEvent} from '@circuits/contracts';
 import type {ConversationState,ExplicitMessage} from '@circuits/contracts';
 import {ComponentError} from '@circuits/component-sdk';
 import type {Manifest} from '@circuits/contracts';
@@ -78,9 +78,7 @@ export const conversationProject:ComponentDefinition={
     const visible=s.events.filter(e=>e.sender===id || e.recipients.includes(id));
     const last=visible.at(-1);
     if(s.ended || !last || last.sender===id) return {skip:{type:STRUCTURED,value:s}};
-    const serialize=(e:typeof last)=>'Conversation message v1\n'+JSON.stringify({
-      senderId:e.sender,senderName:s.participants.find(p=>p.id===e.sender)!.name,content:e.content
-    });
+    const serialize=(e:typeof last)=>serializeConversationEvent(s,e);
     const memory:ExplicitMessage[]=ctx.config.includeHistory ? visible.slice(0,-1).map(e=>({
       role:e.sender===id?'assistant':'user',content:e.sender===id?e.content:serialize(e)
     })) : [];

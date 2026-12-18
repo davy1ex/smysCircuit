@@ -862,3 +862,7 @@ The full browser regression preceded a final draft-preview label correction. The
 ## CW.1 — Chat Workspace
 
 Implemented for owner review. Node 24.24.0 `npm run check` passed lint, typecheck and 158 deterministic tests. `npm run build` passed with the existing Vite chunk-size warning. Production browser regression results are recorded in [CW.1 review](CW_1_REVIEW.md). No external inference was used. CW.2–6 remain unstarted.
+
+## CW.1.1 — Chat Generation and Context Visibility
+
+Implemented for owner review. Node 24.24.0 `npm run check` passed 158 tests in the working tree and 156 in the isolated checkpoint. Production build and two focused Chat Reconstructed browser checks passed with local fixtures. See [CW.1.1 review](CW_1_1_REVIEW.md). No external inference was used. CW.2 remains unstarted.

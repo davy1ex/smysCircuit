@@ -1,11 +1,12 @@
 import {useEffect,useState} from 'react';
 import {api} from '../../shared/api.ts';
-import type {Attempt,ConversationEvent,Run,Workflow} from '@circuits/contracts';
+import type {Attempt,ConversationEvent,LiveReasoning,Run,Workflow} from '@circuits/contracts';
+import {isConventionalChat} from '@circuits/contracts';
 import {Markdown} from '../../shared/markdown/index.tsx';
 import {SurfaceDialog} from '../../shared/text-editor/index.tsx';
 import {conversationProjection,participantColor} from './projection.ts';
 
-export function ConversationView({graph,run,viewer,locate}:{graph:Workflow;run?:Run;viewer:string;locate?:(id:string)=>void}) {
+export function ConversationView({graph,run,viewer,locate,liveReasoning}:{graph:Workflow;run?:Run;viewer:string;locate?:(id:string)=>void;liveReasoning?:LiveReasoning}) {
   const [snapshot,setSnapshot]=useState<{runId:string;graph:Workflow}>();
   const [snapshotError,setSnapshotError]=useState<string>();
   const [expanded,setExpanded]=useState<{text:string;name:string}>();
@@ -24,6 +25,9 @@ export function ConversationView({graph,run,viewer,locate}:{graph:Workflow;run?:
   const panels=topology.nodes.find(n=>n.id===viewer)?.config.layout==='participants';
   const name=(id:string)=>state?.participants.find(p=>p.id===id)?.name ?? id;
   const color=(id:string)=>participantColor(Math.max(0,participants.findIndex(p=>p.id===id)));
+  const reasoningFor=(attemptId?:string)=>liveReasoning && liveReasoning.runId===run?.id && liveReasoning.attemptId===attemptId ? liveReasoning.text : undefined;
+  const reasoningSection=(text:string|undefined)=>text && <details className="conversation-reasoning">
+    <summary>Reasoning</summary><Markdown text={text}/></details>;
   function actions(text:string,sender:string,nodeId?:string) {
     return <details className="conversation-actions" onClick={e=>{
       if((e.target as HTMLElement).closest('button')) e.currentTarget.open=false;
@@ -40,17 +44,20 @@ export function ConversationView({graph,run,viewer,locate}:{graph:Workflow;run?:
       <header><strong>{name(e.sender)}</strong><small>{human?'To '+e.recipients.map(name).join(', '):'Completed · To '+(e.recipients.map(name).join(', ') || 'nobody')}</small>
         {!human && actions(e.content,name(e.sender),e.source.nodeId)}</header>
       <div className="conversation-reading"><Markdown text={e.content}/></div>
+      {!human && reasoningSection(reasoningFor(e.source.invocationId))}
     </article>;
   }
   function streamCard(a:Attempt) {
     const privateInput=Object.values(a.inputs).flat().some(v=>v.metadata?.sensitivity==='private');
-    const body=<><strong>Streaming · uncommitted</strong><Markdown text={a.partial ?? ''}/></>;
+    const body=<>{reasoningSection(reasoningFor(a.id))}
+      {a.partial!==undefined ? <><strong>Streaming · uncommitted</strong><Markdown text={a.partial}/></> : <strong>Generating</strong>}</>;
     return <article className="conversation-message streaming">
       {privateInput?<details><summary>Private stream · reveal</summary>{body}</details>:body}
     </article>;
   }
-  const live=attempts.filter(a=>a.status==='running' && a.partial!==undefined);
-  const liveFor=(turn:number)=>live.filter(a=>(a.iteration ?? 1)===turn).map(a=>{
+  const live=attempts.filter(a=>a.status==='running' && (a.partial!==undefined || !!a.request || !!reasoningFor(a.id)));
+  const liveTurn=(a:Attempt)=>isConventionalChat(topology) ? state?.events.at(-1)?.turn ?? a.iteration ?? 1 : a.iteration ?? 1;
+  const liveFor=(turn:number)=>live.filter(a=>liveTurn(a)===turn).map(a=>{
     const edge=topology.edges.find(e=>e.enabled && e.target===a.nodeId && e.targetPort==='input');
     const participant=topology.nodes.find(n=>n.id===edge?.source && ancestors.has(n.id))?.config.participant;
     return <div key={a.id ?? a.nodeId} style={{'--participant-color':color(String(participant))} as React.CSSProperties}>
@@ -82,7 +89,7 @@ export function ConversationView({graph,run,viewer,locate}:{graph:Workflow;run?:
             <header><h4>{p.name}</h4>{event && <><button className="conversation-expand" onClick={()=>setExpanded({text:event.content,name:p.name})}>Expand</button>{actions(event.content,p.name,event.source.nodeId)}</>}</header>
             <p className="conversation-status">{status}</p>
             {event && <div className="conversation-reading"><Markdown text={event.content}/></div>}
-            {attempt?.status==='running' && attempt.partial!==undefined && streamCard(attempt)}
+            {attempt?.status==='running' && (attempt.partial!==undefined || !!attempt.request || !!reasoningFor(attempt.id)) && streamCard(attempt)}
             {status==='Failed' && attempt?.error && <p className="status-error">{attempt.error}</p>}
           </>}
         </section>)}
@@ -94,7 +101,7 @@ export function ConversationView({graph,run,viewer,locate}:{graph:Workflow;run?:
       {round.events.map(eventCard)}
       {liveFor(round.turn)}
     </section>)}
-    {[...new Set(live.map(a=>a.iteration ?? 1))].filter(turn=>!rounds.some(r=>r.turn===turn)).map(turn=>
+    {[...new Set(live.map(liveTurn))].filter(turn=>!rounds.some(r=>r.turn===turn)).map(turn=>
       <section className="conversation-timeline-round" key={turn}>
         {participants.length>1 && <h3>Round {String(turn).padStart(2,'0')}</h3>}
         {liveFor(turn)}
@@ -103,7 +110,11 @@ export function ConversationView({graph,run,viewer,locate}:{graph:Workflow;run?:
   return <section className={'conversation-view '+(panels?'round-layout':participants.length===1?'messenger-layout':'discussion-layout')} aria-label="Conversation">
     {snapshotError && <p role="alert">{snapshotError}</p>}
     {run && !recorded && !snapshotError && <p>Loading recorded conversation…</p>}
-    <p className="conversation-status" role="status">{status}</p>
+    <p className="conversation-status" role="status">{run?.status==='running' && live.some(a=>reasoningFor(a.id) && a.partial!==undefined)
+      ? 'Generating · response stream' : run?.status==='running' && live.some(a=>reasoningFor(a.id) && a.partial===undefined)
+        ? 'Generating · reasoning stream' : run?.status==='running' &&
+          ((isConventionalChat(topology) && !live.length) || (live.length>0 && live.every(a=>a.partial===undefined)))
+          ? 'Waiting for response' : status}</p>
     {privateState ? <details><summary>Private conversation · reveal</summary>{sessionInfo}{content}</details> : <>{sessionInfo}{content}</>}
     {run && <details className="conversation-evidence"><summary>Session details</summary>
       <p>{run.status.replaceAll('_',' ')} · {run.calls} model calls</p>

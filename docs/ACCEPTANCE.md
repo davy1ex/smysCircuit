@@ -415,3 +415,7 @@ Follow [the C006.4 review](C006_4_REVIEW.md) to connect a local fixture, select 
 ## CW.1 — Daily Chat
 
 Follow the [CW.1 manual procedure](CW_1_REVIEW.md#manual-acceptance). Verify streaming, Stop, follow-up, restart and provider recovery using a local fixture. Owner acceptance remains pending.
+
+## CW.1.1 — Chat Generation and Context Visibility
+
+Open Chat Reconstructed in Conversation. Edit a draft and expand Context to inspect the estimate and sources. Send it, observe a provider-supplied Reasoning section when available, and check the final response and reported usage. Stop a second response, send a correction, restart with the same data directory and continue. Repeat with an unknown window, no usage and a provider failure. See the [review](CW_1_1_REVIEW.md) for fixture commands and limits.

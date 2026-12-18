@@ -14,8 +14,9 @@ export function fixtureUsage(body:Record<string,unknown>,output:string) {
   return {prompt_tokens,completion_tokens,total_tokens:prompt_tokens+completion_tokens};
 }
 export async function fixture(initial: FixtureMode = 'stream', responses?:string[], delayMs=35, detailedUsage=false,
-  countUsage?:(body:Record<string,unknown>,output:string)=>Record<string,number>) {
+  countUsage?:(body:Record<string,unknown>,output:string)=>Record<string,number>,initialReasoning?:string) {
   let mode = initial;
+  let reasoning=initialReasoning;
   const requests: { body: Record<string,unknown>; authorization?: string; path?: string }[] = [];
   let closed = 0;
   const server = createServer((req,res)=>{
@@ -37,18 +38,23 @@ export async function fixture(initial: FixtureMode = 'stream', responses?:string
       const split=responses ? Math.ceil(content.length/2) : 10;
       const first=frame({choices:[{delta:{content:content.slice(0,split)}}]});
       // Split a frame across writes to exercise incremental parsing.
-      res.write(first.slice(0,11)); res.write(first.slice(11));
+      const writeFirst=()=>{res.write(first.slice(0,11));res.write(first.slice(11));};
+      let firstTimer:ReturnType<typeof setTimeout>|undefined;
+      if(reasoning) {
+        res.write(frame({choices:[{delta:{reasoning_content:reasoning}}]}));
+        firstTimer=setTimeout(writeFirst,600);
+      } else writeFirst();
       const timer=setTimeout(()=>{
         res.write(frame({choices:[{delta:{content:content.slice(split)}}]}));
         res.write(frame({choices:[{delta:{},finish_reason:mode==='length'?'length':'stop'}],usage:mode==='no-usage'?undefined:countUsage?countUsage(body,content):detailedUsage?{prompt_tokens:4,completion_tokens:3,total_tokens:7,prompt_tokens_details:{cached_tokens:2},completion_tokens_details:{reasoning_tokens:1}}:{total_tokens:7},...(detailedUsage?{model:'fixture-revision'}:{})}));
         if(mode!=='truncated') res.write('data: [DONE]\r\n\r\n');
         res.end();
-      }, mode==='slow' ? 10000 : delayMs);
-      res.on('close',()=>clearTimeout(timer));
+      }, (reasoning?600:0)+(mode==='slow' ? 10000 : delayMs));
+      res.on('close',()=>{clearTimeout(timer);if(firstTimer) clearTimeout(firstTimer);});
     });
   });
   await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));
   return { endpoint:'http://127.0.0.1:'+(server.address() as AddressInfo).port+'/v1', requests,
-    get closed(){return closed;}, setMode(m:FixtureMode){mode=m;},
+    get closed(){return closed;}, setMode(m:FixtureMode){mode=m;},setReasoning(value?:string){reasoning=value;},
     close:()=>new Promise<void>((resolve,reject)=>server.close(e=>e?reject(e):resolve())) };
 }

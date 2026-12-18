@@ -3,7 +3,7 @@ import {CallMetrics,RequestEvidence} from '../../entities/inference-metrics/inde
 import {ConversationView} from '../../entities/conversation/index.tsx';
 import {useEffect,useRef,useState} from 'react';
 import type {FocusTarget} from '../../shared/focus-target.ts';
-import type {CircuitNode,HumanAction,Interaction,Manifest,Provider,Run,RunScope,Workflow} from '@circuits/contracts';
+import type {CircuitNode,HumanAction,Interaction,LiveReasoning,Manifest,Provider,Run,RunScope,Workflow} from '@circuits/contracts';
 import {SurfaceDialog} from '../../shared/text-editor/index.tsx';
 import {PresentedFields,ProviderLimits} from '../../shared/config-editors/presentation.tsx';
 import {ConfigField} from '../../shared/config-editors/field.tsx';
@@ -17,7 +17,7 @@ import {PromptLibraryDialog} from '../../shared/prompt-library/index.tsx';
 import {isConventionalChat} from '@circuits/contracts';
 import {DailyChatComposer} from './daily-chat-composer.tsx';
 
-export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,update,rename,selectProvider,exposeParameters,respond,pending,readOnly,onClose,start,canRun,loopRestricted,initialTarget,startWorkflow,stopWorkflow,canStartWorkflow,canStopWorkflow,conversationSession,selectConversationSession,locate,activeRunId,chatKey,sendConversation,openModels}:{
+export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,update,rename,selectProvider,exposeParameters,respond,pending,readOnly,onClose,start,canRun,loopRestricted,initialTarget,startWorkflow,stopWorkflow,canStartWorkflow,canStopWorkflow,conversationSession,selectConversationSession,locate,activeRunId,chatKey,sendConversation,openModels,liveReasoning}:{
   node:CircuitNode;manifest:Manifest;graph:Workflow;run?:Run;runs:Run[];providers:Provider[];bindings:Record<string,string>;
   update:(id:string,config:Record<string,unknown>)=>void;selectProvider:(id:string,key:string,provider:string)=>void;
   rename:(id:string,label:string)=>void;exposeParameters:(id:string,ports:string[])=>void;
@@ -26,6 +26,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
   startWorkflow:()=>void;stopWorkflow:()=>void;canStartWorkflow:boolean;canStopWorkflow:boolean;
   conversationSession?:string;selectConversationSession:(id:string)=>void;locate:(id:string)=>void;activeRunId?:string
   chatKey:string;sendConversation:(text:string,source?:string,retry?:boolean)=>Promise<void>;openModels:()=>void
+  liveReasoning?:LiveReasoning
 }) {
   const configPane=useRef<HTMLElement>(null);
   const outputPane=useRef<HTMLElement>(null);
@@ -124,7 +125,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
             const el=e.currentTarget;
             following.current=el.scrollHeight-el.scrollTop-el.clientHeight<80;
             setJumpVisible(!following.current);
-          }}><div ref={scrollContent}><ConversationView graph={graph} run={conversationRun} viewer={node.id} locate={locate}/></div></div>
+          }}><div ref={scrollContent}><ConversationView graph={graph} run={conversationRun} viewer={node.id} locate={locate} liveReasoning={liveReasoning}/></div></div>
           {jumpVisible && <button className="jump-latest" onClick={()=>{
             following.current=true;setJumpVisible(false);
             if(scrollRef.current) scrollRef.current.scrollTop=scrollRef.current.scrollHeight;
@@ -138,7 +139,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
         {!conventional && composingWhileRunning && <div className="conversation-compose"><HumanInteraction interaction={composingWhileRunning}
           conversationBusy onStop={stopWorkflow} onAction={async()=>{throw new Error('Wait for the next message request');}}/></div>}
         {conventional &&
-          <div className="conversation-compose"><DailyChatComposer chatKey={chatKey} graph={graph} run={conversationRun}
+          <div className="conversation-compose"><DailyChatComposer chatKey={chatKey} graph={graph} run={conversationRun} providers={providers} bindings={bindings}
             disabled={readOnly || (!currentPending && !canStartWorkflow) || (!!activeRunId && activeRunId!==conversationRun?.id)}
             end={currentPending?()=>respond(currentPending,{action:'choose',id:'end',values:{}}):undefined}
             send={async(text,retry)=>{

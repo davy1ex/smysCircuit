@@ -496,9 +496,16 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     reply.hijack();
     const res = reply.raw;
     res.writeHead(200, { 'Content-Type':'text/event-stream', 'Cache-Control':'no-cache', 'Connection':'keep-alive', 'X-Accel-Buffering':'no' });
+    let lastReasoning='';
     const tick = () => {
       if (res.destroyed || res.writableEnded) return;
       try {
+        const reasoning=engine.liveReasoning(id);
+        const encoded=reasoning ? JSON.stringify(reasoning) : '';
+        if(encoded && encoded!==lastReasoning) {
+          res.write('event: transient-reasoning\ndata: '+encoded+'\n\n');
+          lastReasoning=encoded;
+        }
         const events = engine.events(id,seq);
         for (const ev of events) { res.write('id: ' + ev.seq + '\ndata: ' + JSON.stringify(ev) + '\n\n'); seq = ev.seq; }
         if (events.length < 500 && !['queued','running','waiting_for_human'].includes(engine.get(id).status)) { clearInterval(timer); res.end(); }

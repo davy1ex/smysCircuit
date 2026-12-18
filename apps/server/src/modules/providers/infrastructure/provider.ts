@@ -217,7 +217,7 @@ export class Providers implements ProviderGateway {
     return this.dto(this.row(keyId));
   }
   async infer(profile: Provider, system: string, input: string, signal: AbortSignal,
-    onDelta: (s: string) => void, onUsage: (u: Record<string,number>, final?:boolean) => void, onSend: (payload: Record<string,unknown>, runtime:RequestRuntimeEvidence) => void, extra?:{context?:Context;memory?:ExplicitMessage[];generation?:GenerationResolution;structured?:{schema:JsonShape;mode:'local'|'native'};onModel?:(model:string)=>void}): Promise<string> {
+    onDelta: (s: string) => void, onUsage: (u: Record<string,number>, final?:boolean) => void, onSend: (payload: Record<string,unknown>, runtime:RequestRuntimeEvidence) => void, extra?:{context?:Context;memory?:ExplicitMessage[];generation?:GenerationResolution;structured?:{schema:JsonShape;mode:'local'|'native'};onModel?:(model:string)=>void;onReasoning?:(text:string)=>void}): Promise<string> {
     const row = this.row(profile.id);
     this.requireTrust(this.dto(row));
     if (row.revision !== profile.revision) throw new SafeError('STALE', 'Provider changed since approval', 409);
@@ -329,11 +329,13 @@ export class Providers implements ProviderGateway {
           usage(chunk.usage,finish || chunk.choices[0]?.finish_reason==='stop');
           const choice = chunk.choices[0];
           const delta=choice?.delta;
-          // Reasoning deltas count as generation progress but are never exposed or stored.
+          // Reasoning is a separate transient provider channel.
           if (delta && (delta.content?.length || delta.reasoning_content?.length || delta.reasoning?.length)) {
             if (finish) throw new SafeError('INVALID_STREAM','Unexpected content after finish',502);
             timing.progress();
             if (combined.aborted) throw new Error('Aborted');
+            const reasoning=delta.reasoning_content || delta.reasoning;
+            if(reasoning) extra?.onReasoning?.(reasoning);
             if (delta.content) add(delta.content);
           }
           if (choice?.finish_reason) {

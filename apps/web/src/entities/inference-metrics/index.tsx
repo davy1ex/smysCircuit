@@ -1,5 +1,5 @@
 import {ContextUsageView} from './context-usage.tsx';
-export {RequestEvidence} from './context-usage.tsx';
+export {RequestEvidence,ContextUsageView} from './context-usage.tsx';
 import {summarizeInference,workflowWallMs} from '@circuits/contracts';
 import type {Attempt,Run} from '@circuits/contracts';
 

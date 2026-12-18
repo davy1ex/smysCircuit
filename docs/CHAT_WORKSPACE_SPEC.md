@@ -30,13 +30,14 @@ Voice dictation and speech playback have low priority and are in the backlog. Th
 | Slice | Direction | Status |
 | --- | --- | --- |
 | CW.1 | Daily chat with streaming, Stop, follow-up, persistent history, existing model settings and recovery | Implemented for owner review |
+| CW.1.1 | Separate provider reasoning when supplied, live generation status and composer context visibility | Implemented for owner review |
 | CW.2 | Branches, selective transfer, context inspection and reviewed compression | Proposed, separately approved |
 | CW.3 | Editable, versioned Markdown artifacts and explicit agreement | Proposed |
 | CW.4 | Early C008.1 search integration with visible sources and text overrides | Proposed |
 | CW.5 | Search across conversations and authorized knowledge, with provenance | Proposed |
 | CW.6 | Real-work evaluation and a week of friction notes | Proposed |
 
-The slice numbers after CW.1 are planning labels. Their precise boundaries require owner approval. Voice features remain in the backlog.
+The slice numbers after CW.1.1 are planning labels. Their precise boundaries require owner approval. Voice features remain in the backlog and outside first-release acceptance. See [CW.1.1 review](CW_1_1_REVIEW.md).
 
 ## Dependencies and open decisions
 

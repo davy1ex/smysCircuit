@@ -1,5 +1,7 @@
 # Context Usage
 
+Chat Reconstructed also exposes this measurement beside the composer. Drafts use a local estimate, and completed responses use provider input usage when available. Expand Context for sources and technical details. See [CW.1.1](CW_1_1_REVIEW.md) for limits and acceptance.
+
 ## Use
 
 Select an inference node to see the current draft estimate in Inspect or Node Focus before running. Direct authored text, messages and Context sources are included. Dynamic sources are marked incomplete until execution. Preview never executes nodes or resolves Knowledge.

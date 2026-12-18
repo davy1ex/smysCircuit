@@ -19,7 +19,7 @@ export function RequestEvidence({attempt}:{attempt:Attempt}) {
         <button onClick={()=>setRevealed(true)}>Reveal recorded request</button></>}
   </details>;
 }
-export function ContextUsageView({attempt,showRequest=false}:{attempt:Attempt;showRequest?:boolean}) {
+export function ContextUsageView({attempt,showRequest=false,expanded=false}:{attempt:Attempt;showRequest?:boolean;expanded?:boolean}) {
   const u=attempt.contextUsage ?? attempt.metrics?.contextUsage;
   if(!u) {
     const reported=attempt.metrics?.usage?.input;
@@ -34,7 +34,7 @@ export function ContextUsageView({attempt,showRequest=false}:{attempt:Attempt;sh
     <p>Context usage · {reported===undefined ? '~'+num(u.estimatedTokens)+' input tokens · local estimate' :
       num(reported)+' input tokens · provider reported'+(complete?'':' · partial')}</p>
     {reported!==undefined && reported!==u.estimatedTokens && <small>Local estimate ~{num(u.estimatedTokens)} tokens. Provider tokenization and message formatting may differ.</small>}
-    <details><summary>Context breakdown</summary>
+    <details open={expanded || undefined}><summary>Context breakdown</summary>
       <p>Local estimate · ~{num(u.estimatedTokens)} tokens · {u.model}</p>
       {reported!==undefined && <p>Provider input usage · {num(reported)} tokens{complete?'':' · partial'}</p>}
       {reported===undefined && <p>Provider input usage · Unknown</p>}
@@ -50,7 +50,7 @@ export function ContextUsageView({attempt,showRequest=false}:{attempt:Attempt;sh
       {capacity.warning && <p role="alert">{complete?'Reported input and configured reserve exceed':'Estimated input and configured reserve may exceed'} the configured context window.</p>}
       {u.historyComparison && <p>Participant-visible events · {num(u.historyComparison.visible)} · Sent from projection · {num(u.historyComparison.sent)}</p>}
       <p>Only messages sent to this model are counted. A visible conversation can contain additional events excluded by projection or disconnected memory.</p>
-      <details><summary>Fragment sources</summary><ul>{u.fragments.map((f,i)=><li key={i}>
+      <details open={expanded || undefined}><summary>Fragment sources</summary><ul>{u.fragments.map((f,i)=><li key={i}>
         {names[f.category]} · {f.tokens===undefined?'~'+num(Math.ceil(f.bytes/4)): '~'+num(f.tokens)} tokens
         {f.source && <> · {f.source.nodeId ?? 'Local configuration'} / {f.source.port} [{f.source.index+1}]</>}
         {f.private && ' · private'}

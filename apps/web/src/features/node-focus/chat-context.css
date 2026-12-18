@@ -1,0 +1,20 @@
+.chat-context-indicator {
+  color: var(--muted, #a5b6c3);
+  font-size: 0.85rem;
+  min-width: 0;
+}
+.chat-context-indicator > summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.chat-context-indicator[open] {
+  max-height: 28vh;
+  overflow: auto;
+  border-top: 1px solid var(--border, #344653);
+  padding-top: 6px;
+}
+.conversation-reasoning {
+  margin: 8px 0;
+  color: var(--muted, #a5b6c3);
+}
+.conversation-reasoning > summary { cursor: pointer; }

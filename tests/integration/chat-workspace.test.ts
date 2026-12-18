@@ -21,11 +21,12 @@ test('daily chat continuation excludes late output and survives SQLite restart',
       const frame=(v:unknown)=>'data: '+JSON.stringify(v)+'\n\n';
       if(n===4) {res.writeHead(500);res.end('fixture failure');return;}
       res.writeHead(200,{'content-type':'text/event-stream'});
+      res.write(frame({choices:[{delta:{reasoning_content:'TRANSIENT_REASONING_'+n}}]}));
       res.write(frame({choices:[{delta:{content:n===2?'UNCOMMITTED':'ANSWER_'+n}}]}));
       if(n===2) {
         setTimeout(()=>{
           lateAttempted=true;
-          if(!res.destroyed) res.end(frame({choices:[{delta:{content:'LATE'},finish_reason:'stop'}]})+'data: [DONE]\n\n');
+          if(!res.destroyed) res.end(frame({choices:[{delta:{content:'LATE',reasoning_content:'LATE_REASONING'},finish_reason:'stop'}]})+'data: [DONE]\n\n');
         },350);
       } else res.end(frame({choices:[{delta:{},finish_reason:'stop'}],usage:{prompt_tokens:4,completion_tokens:2,total_tokens:6}})+'data: [DONE]\n\n');
     });
@@ -71,10 +72,15 @@ test('daily chat continuation excludes late output and survives SQLite restart',
     r=await wait(r.id,'waiting_for_human',2);await send(r,'SECOND');
     for(let i=0;i<300 && !requests[1];i++) await new Promise(resolve=>setTimeout(resolve,10));
     assert.equal(requests.length,2);
+    for(let i=0;i<300 && !instance.engine.liveReasoning(r.id)?.text.includes('TRANSIENT_REASONING_2');i++) await new Promise(resolve=>setTimeout(resolve,10));
+    const transient=instance.engine.liveReasoning(r.id);
+    assert.equal(transient?.text,'TRANSIENT_REASONING_2');
     await request('/runs/'+r.id+'/cancel','POST',{});
     const stopped=await wait(r.id,'cancelled');
     await new Promise(resolve=>setTimeout(resolve,400));
     assert.equal(lateAttempted,true);
+    assert.deepEqual(instance.engine.liveReasoning(r.id),transient);
+    assert.doesNotMatch(JSON.stringify(stopped),/TRANSIENT_REASONING|LATE_REASONING/);
     assert.deepEqual((await request<Run>('/runs/'+r.id)).attempts,stopped.attempts);
     assert.ok(stopped.attempts.some(a=>a.metrics?.status==='cancelled'));
     await instance.app.close();instance=createApp({directory});await listen();
@@ -84,7 +90,7 @@ test('daily chat continuation excludes late output and survives SQLite restart',
     r=await wait(r.id,'waiting_for_human',2);
     const payload=JSON.stringify(requests[2]);
     for(const text of ['FIRST','ANSWER_1','SECOND','CORRECTION']) assert.ok(payload.includes(text),text);
-    assert.doesNotMatch(payload,/UNCOMMITTED|LATE/);
+    assert.doesNotMatch(payload,/UNCOMMITTED|LATE|TRANSIENT_REASONING/);
     await send(r,'FAILURE');r=await wait(r.id,'failed');
     const retry=await begin({mode:'workflow',usePins:false,continueConversationFrom:r.id,retryConversation:true});
     r=await wait(retry.id,'waiting_for_human',1);await send(r,'FAILURE');

@@ -23,3 +23,11 @@ export const conversationStateSchema=z.object({
 });
 export type ConversationState=z.infer<typeof conversationStateSchema>;
 export type ConversationEvent=z.infer<typeof conversationEventSchema>;
+// Ephemeral presentation data. This type is excluded from persisted run evidence.
+export type LiveReasoning={runId:string;attemptId:string;nodeId:string;text:string};
+
+export function serializeConversationEvent(state:ConversationState,event:ConversationEvent):string {
+  return 'Conversation message v1\n'+JSON.stringify({
+    senderId:event.sender,senderName:state.participants.find(p=>p.id===event.sender)!.name,content:event.content
+  });
+}

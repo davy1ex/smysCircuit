@@ -131,6 +131,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   const [planRevision,setPlanRevision] = useState<number>();
   const [previewOpen,setPreviewOpen]=useState(false);
   const [run,setRun] = useState<Run>();
+  const [liveReasoning,setLiveReasoning]=useState<{runId:string;attemptId:string;nodeId:string;text:string}>();
   const viewedRun=useRef<string|undefined>(undefined);
   viewedRun.current=run?.id;
   const [activeWaiting,setActiveWaiting]=useState<Interaction>();
@@ -263,6 +264,13 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
     const runId=observedRunId;
     let last=0, alive=true, timer:ReturnType<typeof setTimeout>|undefined;
     const stream = new EventSource('/api/runs/'+runId+'/events');
+    stream.addEventListener('transient-reasoning',e=>{
+      if(!alive) return;
+      try {
+        const value=JSON.parse((e as MessageEvent<string>).data) as {runId:string;attemptId:string;nodeId:string;text:string};
+        if(value.runId===runId && typeof value.text==='string') setLiveReasoning(value);
+      } catch {/* Ignore malformed transient presentation data. */}
+    });
     const refresh = () => {
       if (timer) return;
       timer = setTimeout(()=>{
@@ -1333,6 +1341,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
         locate={id=>{setFocusId(undefined);navigateNode(id);}}
         onClose={()=>setFocusId(undefined)} start={scope=>{setFocusId(undefined);void start(scope);}}
         chatKey={initial.id} sendConversation={sendConversation} openModels={()=>preferences.open('models',graph.budget)}
+        liveReasoning={liveReasoning}
         startWorkflow={()=>void start()} stopWorkflow={()=>void stop()} canStartWorkflow={!busy && !activeRun && !probing}
         canStopWorkflow={activeRun?.workflowId===initial.id}
         canRun={!busy && !activeRun && !probing && !dependsOnLoop(graph,n.id)} loopRestricted={dependsOnLoop(graph,n.id)}/> : null;})()}

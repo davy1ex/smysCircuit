@@ -253,3 +253,7 @@ Prioritized reported input tokens, added a non-executing draft estimate, and sep
 ## CW.1 — Chat Workspace
 
 Conventional chat opens with a composer, supports Stop and follow-up from committed history, and offers retry and existing model settings. Conversation continuation creates a new bounded run with a local snapshot of committed state. The graph remains available. See [CW.1 review](docs/CW_1_REVIEW.md).
+
+## CW.1.1 — Chat Generation and Context Visibility
+
+Show provider-supplied reasoning separately during the session and expose draft context estimates, recorded usage and source breakdowns beside the composer. See [CW.1.1 review](docs/CW_1_1_REVIEW.md).

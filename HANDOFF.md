@@ -607,3 +607,7 @@ Review [measurement accuracy](docs/C007_2_1_REVIEW.md) and the [fictional reques
 ## CW.1 handoff
 
 Open Chat Reconstructed and choose Conversation. The composer can start a session, send follow-ups, stop a response and retry an unanswered message. Models opens the existing settings. Back to graph returns to the editor. See [CW.1 review](docs/CW_1_REVIEW.md) and [Chat Workspace specification](docs/CHAT_WORKSPACE_SPEC.md). CW.2–6 and C008.1 remain proposed. No external inference or publication is authorized.
+
+## CW.1.1 handoff
+
+Expand Context beside the composer for the draft estimate, recorded usage and sources. A separate provider reasoning stream appears in a collapsible section during the session and is not retained across restart. See [CW.1.1 review](docs/CW_1_1_REVIEW.md). Stop before CW.2 for owner acceptance.

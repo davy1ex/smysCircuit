@@ -1,7 +1,7 @@
 import {prepareConversationContinuation} from './conversation-continuation.ts';
 import {normalizeUsage,measuredCost,measureContextUsage} from '@circuits/contracts';
 import type {KnowledgeResolver,ResolvedKnowledge} from '../../knowledge/domain/port.ts';
-import {resolveGeneration,manifestForNode,effectiveBudget,defaultSampling} from '@circuits/contracts';
+import {resolveGeneration,manifestForNode,effectiveBudget,defaultSampling,isConventionalChat} from '@circuits/contracts';
 import { createHash, randomUUID } from 'node:crypto';
 import type { ArtifactValue, Attempt, Provider, Run, RunPlan, Authorization, WorkflowRecord, Workflow, RunScope, CircuitNode, Interaction } from '@circuits/contracts';
 import {ComponentError} from '@circuits/component-sdk';
@@ -39,6 +39,9 @@ function hasHumanBoundary(graph:Workflow,registry:RegistryPort,id:string,seen=ne
 }
 export class Engine {
   private active?: { id: string; controller: AbortController; waiting?:string };
+  // Provider-supplied reasoning is transient and never enters execution evidence.
+  private reasoningLive?:{runId:string;attemptId:string;nodeId:string;text:string};
+  liveReasoning(id:string) {return this.reasoningLive?.runId===id ? this.reasoningLive : undefined;}
   constructor(private repo: RunRepository, private registry: RegistryPort, private providers: ProviderGateway, private knowledge?:KnowledgeResolver, private readSettings:()=>Record<string,import('@circuits/contracts').SettingValue>=()=>({})) {
     for (const run of this.repo.unfinished()) {
       if (run.status==='waiting_for_human') {
@@ -302,6 +305,7 @@ export class Engine {
       this.repo.event(run.id,'run.queued',undefined,{});
     });
     const controller = new AbortController();
+    this.reasoningLive=undefined;
     this.active = { id: run.id, controller };
     this.launch(run,snapshot,controller,prepared);
     return structuredClone(run);
@@ -632,7 +636,13 @@ export class Engine {
                   } : undefined});
                 run.calls++; attempt.request = payload; attempt.provider=profile; attempt.requestRuntime=runtime; this.repo.save(run);
                 this.repo.event(run.id,'request.sent',n.id,{ payload, runtimeLimits:profile.runtimeLimits,requestRuntime:runtime });
-              }, {context:req.context,memory:req.memory,generation:attempt.generation,structured:req.structured,onModel:model=>{if(!signal.aborted && attempt.status==='running' && attempt.metrics) attempt.metrics.reportedModel=model;}});
+              }, {context:req.context,memory:req.memory,generation:attempt.generation,structured:req.structured,
+                onModel:model=>{if(!signal.aborted && attempt.status==='running' && attempt.metrics) attempt.metrics.reportedModel=model;},
+                onReasoning:text=>{
+                  if(signal.aborted || attempt.status!=='running' || run.status!=='running' || !attempt.id || !isConventionalChat(graph)) return;
+                  const previous=this.reasoningLive?.attemptId===attempt.id ? this.reasoningLive.text : '';
+                  this.reasoningLive={runId:run.id,attemptId:attempt.id,nodeId:n.id,text:(previous+text).slice(0,65536)};
+                }});
             if(attempt.metrics) attempt.metrics.status='succeeded';
             if(req.structured) { attempt.rawResponse=response; this.repo.save(run); }
             return response;
