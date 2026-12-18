@@ -796,3 +796,7 @@ Independent owner acceptance remains pending. C006.1 is outside this slice.
 - The 100-project list response decreased from 223,164 to 64,207 bytes in the measured fixture. Timing results and limitations are in the review.
 
 The implementation checkpoint is `3310c09`. C006.2 has not started.
+
+## C006.2 — Visual Template Gallery and Core Workflows
+
+Node 24.24.0 clean offline install, lint, typecheck, 138 unit/integration/architecture tests and production build passed. The clean production Playwright run passed 112 tests with one opt-in recording test skipped. The test server used port 4500 in a temporary copy because 4399 was occupied. Build retains the Vite large-chunk warning. No live inference was performed. Owner visual acceptance and hardware trackpad review remain pending. See [C006.2 review](C006_2_REVIEW.md).

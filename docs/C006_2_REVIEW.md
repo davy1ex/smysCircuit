@@ -42,3 +42,19 @@ See the verification record below. Local fixtures cover graph validation, explic
 ## Limits
 
 The gallery contains the bundled templates. User-authored templates and a marketplace remain deferred. A selected local document or profile section must already exist in Knowledge. Provider bindings are local and must be configured before running. Owner visual acceptance remains pending.
+
+### Recorded verification
+
+- Node 24.24.0, npm 11.21.3. `npm ci --offline` passed in a clean temporary copy. npm reported unapproved esbuild and fsevents install scripts and zero vulnerabilities.
+- `npm run check` passed with 138 tests, including architecture, transaction and fixture integration tests.
+- `npm run build` passed with the existing Vite large-chunk warning.
+- Production Playwright, one worker, passed 112 tests with one opt-in recording test skipped. The clean copy used port 4500 because 4399 was occupied. Test origins and the test server port were adjusted in the temporary copy only.
+- The gallery tests cover both viewport sizes, search, Core filtering, preview switching, Escape, double-click creation, intentional repeated use and Workflows. Integration tests cover read-only browsing, forced rollback, retry receipts, explicit private selection and independent model routing.
+- The four added graphs were validated against the registry. Document Analysis, Personal Assistant, Draft → Critique → Rewrite and Model Comparison executed against local deterministic fixtures. Existing conversation tests cover memory and participant routing.
+- No live inference, push or release occurred. Hardware trackpad behavior and owner visual acceptance remain open.
+
+### Launch and review
+
+Use Node 24, run `npm run build`, then `npm start`. Open the loopback address printed by the server. Choose Templates and follow the manual acceptance steps above. For an isolated instance set `CIRCUITS_DATA_DIR` to a new private temporary directory and `PORT` to an unused loopback port.
+
+The referenced SMYS-C006.1-2.md was unavailable in the repository. Scope was taken from the owner request and the C006 library audit. Unrelated working-tree changes were excluded from the C006.2 commits.
