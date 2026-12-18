@@ -189,3 +189,5 @@ export * from './template-catalog.ts';
 export * from './settings.ts';
 
 export * from './context-preview.ts';
+
+export * from './chat-workspace.ts';

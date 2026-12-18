@@ -10,6 +10,7 @@ test('Context Laboratory edits documents, orders sources, isolates and exports',
     await page.goto('/');
     await page.getByRole('button',{name:'Providers',exact:true}).click();
     const settings=page.getByRole('dialog',{name:'Provider settings'});
+    await settings.getByRole('button',{name:/New profile/}).click();
     await settings.getByLabel('Alias',{exact:true}).fill('context-fixture');
     await settings.getByLabel('Endpoint base URL').fill(f.endpoint);
     await settings.getByLabel('Model ID').fill('fixture-model');

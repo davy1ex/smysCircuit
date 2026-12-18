@@ -1,3 +1,4 @@
+import {productionServer} from './helpers/production-server.ts';
 import {useTemplate} from './helpers/library.ts';
 import {openWorkflowGuide as openOperator} from './helpers/library.ts';
 import {createNamedCircuit} from './helpers/library.ts';
@@ -20,9 +21,10 @@ async function capture(page:Page,name:string) {
 test('first user discovers, configures and runs the introductory workflow',async({page})=>{
   test.setTimeout(60000);
   page.setDefaultTimeout(8000);
+  const server=await productionServer();
   const f=await fixture('stream',['# Example result\n\nLocal fixture answer.']);
   try {
-    await page.goto('/');
+    await page.goto(server.origin);
     const editor=page.locator('.document-editor.visible');
     const guide=editor.getByRole('region',{name:'Workflow guide'});
     await openOperator(page);
@@ -66,7 +68,7 @@ test('first user discovers, configures and runs the introductory workflow',async
     await guide.getByRole('button',{name:'Inspect',exact:true}).first().click();
     await expect(dock.getByRole('tab',{name:'Inspect'})).toHaveAttribute('aria-selected','true');
     expect(f.requests).toHaveLength(1);
-  } finally {await f.close();}
+  } finally {await f.close();await server.close();}
 });
 
 test('blank circuit explains construction and discovers compatible nodes',async({page})=>{

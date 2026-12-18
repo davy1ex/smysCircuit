@@ -10,6 +10,8 @@ import type { WorkflowRecord, InferenceMetrics } from '@circuits/contracts';
 import { createRegistry } from '@circuits/components';
 import type { RegistryPort } from '@circuits/component-sdk';
 import { Store } from '../shared/store.ts';
+import {ChatWorkspaceService} from '../modules/chat-workspace/service.ts';
+import {chatCreateSchema,chatReturnSchema} from '@circuits/contracts';
 import { SafeError, safeMessage } from '../shared/errors.ts';
 import { Providers } from '../modules/providers/infrastructure/provider.ts';
 import type { RuntimeClock } from '../modules/providers/infrastructure/runtime-limits.ts';
@@ -34,7 +36,8 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   const knowledge = new KnowledgeLibrary(store);
   const library = new WorkflowLibrary(store,registry);
   const settings=new SettingsLibrary(store);
-  const engine = new Engine(runRepository,registry,providers,knowledge,()=>settings.read().overrides);
+  const chats=new ChatWorkspaceService(store,runRepository,workflow);
+  const engine = new Engine(runRepository,registry,providers,knowledge,()=>settings.read().overrides,(w,s)=>chats.prepare(w,s));
   const prompts = new PromptLibrary(store);
   const componentPresets=new ComponentPresets(store,registry);
   const app = Fastify({ logger: false, bodyLimit: 1048576 });
@@ -132,6 +135,23 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   app.get('/api/workflow-library',async()=>library.cards());
   app.get('/api/chats',async()=>library.cards().filter(c=>isConventionalChat(workflow(c.id).definition))
     .map(c=>({id:c.id,name:c.name})));
+  app.get('/api/chats/:id/material',async req=>{
+    const {id}=z.object({id:z.string()}).parse(req.params);
+    const {runId}=z.object({runId:z.string().optional()}).parse(req.query);
+    return chats.material(id,runId);
+  });
+  app.post('/api/chats/:id/create',async(req,reply)=>{
+    writable();
+    const {id}=z.object({id:z.string()}).parse(req.params);
+    const input=chatCreateSchema.parse(req.body);
+    chats.material(id,input.sourceRunId);
+    return reply.code(201).send(chats.create(id,input,providers.bindings(id),name=>library.freeName(name)));
+  });
+  app.post('/api/chats/:id/return',async req=>{
+    writable();
+    const {id}=z.object({id:z.string()}).parse(req.params);
+    return chats.returnToParent(id,chatReturnSchema.parse(req.body));
+  });
   app.get('/api/workflow-library/:id',async req=>library.cards(z.object({id:z.string()}).parse(req.params).id)[0] ??
     (()=>{throw new SafeError('NOT_FOUND','Workflow not found',404);})());
   app.patch('/api/workflow-library/:id',async req=>{

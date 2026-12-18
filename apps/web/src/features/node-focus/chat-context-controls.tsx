@@ -1,13 +1,22 @@
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import type {ChatKnowledgeSource,HumanProfile,LocalTextFile,Run} from '@circuits/contracts';
 
 export type ChatPreferences={excluded:string[];knowledge:ChatKnowledgeSource[];partial?:string};
-export function useChatPreferences(key:string,run?:Run) {
+export function useChatPreferences(key:string,run?:Run,initialExcluded?:string[]) {
   const storage='smys.chat.context.v1.'+key;
   const [prefs,setPrefs]=useState<ChatPreferences>(()=>{
     try {const saved=localStorage.getItem(storage);if(saved) return JSON.parse(saved) as ChatPreferences;} catch {/* Use recorded selection. */}
     return {excluded:run?.scope?.excludedConversationEvents ?? [],knowledge:run?.scope?.chatKnowledge ?? []};
   });
+  useEffect(()=>{
+    if(!initialExcluded?.length) return;
+    try {if(localStorage.getItem(storage)) return;} catch {/* Optional storage. */}
+    setPrefs(old=>{
+      const next={...old,excluded:[...new Set([...old.excluded,...initialExcluded])]};
+      try {localStorage.setItem(storage,JSON.stringify(next));} catch {/* Optional storage. */}
+      return next;
+    });
+  },[storage,JSON.stringify(initialExcluded)]);
   function update(next:ChatPreferences) {
     setPrefs(next);
     try {localStorage.setItem(storage,JSON.stringify(next));} catch {/* Selection remains in this view. */}

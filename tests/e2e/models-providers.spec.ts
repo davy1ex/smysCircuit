@@ -33,6 +33,7 @@ test('connect models, recover, use default and override a node',async({page,requ
     const guide=page.locator('.document-editor.visible').getByRole('region',{name:'Workflow guide'});
     await guide.getByRole('button',{name:'Configure providers'}).click();
     const settings=page.getByRole('dialog',{name:'Provider settings'});
+    await settings.getByRole('button',{name:/New profile/}).click();
     await settings.getByLabel('Connection preset').selectOption('lm');
     const unavailable=createServer();
     await new Promise<void>(r=>unavailable.listen(0,'127.0.0.1',r));

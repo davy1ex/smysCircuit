@@ -1,14 +1,14 @@
 import {useEffect,useRef,useState} from 'react';
 import {api} from '../../shared/api.ts';
-import type {Attempt,ConversationEvent,LiveReasoning,Run,Workflow} from '@circuits/contracts';
+import type {Attempt,ConversationEvent,ChatMaterial,LiveReasoning,Run,Workflow} from '@circuits/contracts';
 import {baseChatSnapshot,isConventionalChat} from '@circuits/contracts';
 import {Markdown} from '../../shared/markdown/index.tsx';
 import {SurfaceDialog} from '../../shared/text-editor/index.tsx';
 import {conversationProjection,participantColor} from './projection.ts';
 
 export type ConversationEdit={id:string;text:string;mode:'edit'|'regenerate'};
-export function ConversationView({graph,run,viewer,locate,liveReasoning,excluded,onToggleContext,partialIncluded,onPartialContext,onEditMessage}:{graph:Workflow;run?:Run;viewer:string;locate?:(id:string)=>void;liveReasoning?:LiveReasoning;
-  excluded?:string[];onToggleContext?:(id:string)=>void;partialIncluded?:string;onPartialContext?:(id?:string)=>void;onEditMessage?:(edit:ConversationEdit)=>void}) {
+export function ConversationView({graph,run,viewer,locate,liveReasoning,excluded,onToggleContext,partialIncluded,onPartialContext,onEditMessage,material,onBranch,onReturn,onOpenSource}:{graph:Workflow;run?:Run;viewer:string;locate?:(id:string)=>void;liveReasoning?:LiveReasoning;
+  material?:ChatMaterial;onOpenSource?:(id:string)=>void;onBranch?:(id:string)=>void;onReturn?:(id:string)=>void;excluded?:string[];onToggleContext?:(id:string)=>void;partialIncluded?:string;onPartialContext?:(id?:string)=>void;onEditMessage?:(edit:ConversationEdit)=>void}) {
   const [snapshot,setSnapshot]=useState<{runId:string;graph:Workflow}>();
   const [snapshotError,setSnapshotError]=useState<string>();
   const [expanded,setExpanded]=useState<{text:string;name:string}>();
@@ -24,7 +24,7 @@ export function ConversationView({graph,run,viewer,locate,liveReasoning,excluded
   },[run?.id]);
   const recorded=run ? (snapshot?.runId===run.id ? snapshot.graph : undefined) : graph;
   const topology=recorded ?? {...graph,nodes:[],edges:[]};
-  const {state,privateState,rounds,participants,attempts,ancestors,nodeFor}=conversationProjection(topology,run,viewer);
+  const {state,privateState,rounds,participants,attempts,ancestors,nodeFor}=conversationProjection(topology,run,viewer,material && (!run || material.pendingIds.length)?material:undefined);
   const panels=topology.nodes.find(n=>n.id===viewer)?.config.layout==='participants';
   const name=(id:string)=>state?.participants.find(p=>p.id===id)?.name ?? id;
   const color=(id:string)=>participantColor(Math.max(0,participants.findIndex(p=>p.id===id)));
@@ -33,13 +33,15 @@ export function ConversationView({graph,run,viewer,locate,liveReasoning,excluded
     open={stopped && id ? reasoningExpanded.current.has(id) : undefined}
     onToggle={e=>{if(id) {if(e.currentTarget.open) reasoningExpanded.current.add(id);else reasoningExpanded.current.delete(id);}}}>
     <summary>Reasoning</summary><Markdown text={text}/></details>;
-  function actions(text:string,sender:string,nodeId?:string,contextId?:string,isExcluded=false,edit?:ConversationEdit) {
+  function actions(text:string,sender:string,nodeId?:string,contextId?:string,isExcluded=false,edit?:ConversationEdit,eventId?:string) {
     return <details className="conversation-actions" onClick={e=>{
       if((e.target as HTMLElement).closest('button')) e.currentTarget.open=false;
     }}><summary aria-label={'Actions for '+sender}>•••</summary>
       <div><button onClick={()=>setExpanded({text,name:sender})}>Expand response</button>
         <button onClick={()=>void navigator.clipboard.writeText(text)}>Copy</button>
         {edit && onEditMessage && <button onClick={()=>onEditMessage(edit)}>{edit.mode==='edit'?'Edit message':'Regenerate response'}</button>}
+        {eventId && onBranch && <button onClick={()=>onBranch(eventId)}>Branch from here</button>}
+        {eventId && onReturn && <button onClick={()=>onReturn(eventId)}>Return to parent</button>}
         {contextId && onToggleContext && <button onClick={()=>onToggleContext(contextId)}>{isExcluded?'Include in context':'Exclude from context'}</button>}
         {locate && nodeId && <button onClick={()=>locate(nodeId)}>Locate on canvas</button>}</div>
     </details>;
@@ -48,11 +50,13 @@ export function ConversationView({graph,run,viewer,locate,liveReasoning,excluded
     const human=state?.participants.find(p=>p.id===e.sender)?.kind==='human';
     const isExcluded=excluded?.includes(e.id) ?? !!e.contextExcluded;
     const prompt=human?e:state?.events.findLast(x=>x.sequence<e.sequence && x.turn===e.turn && state?.participants.find(p=>p.id===x.sender)?.kind==='human');
-    const edit=prompt?{id:prompt.id,text:prompt.content,mode:human?'edit' as const:'regenerate' as const}:undefined;
+    const edit=prompt && !material?.pendingIds.includes(prompt.id)?{id:prompt.id,text:prompt.content,mode:human?'edit' as const:'regenerate' as const}:undefined;
     return <article key={e.id} className={'conversation-message '+(human?'from-human':'from-model')}
       style={{'--participant-color':human?'#aabeca':color(e.sender)} as React.CSSProperties}>
       <header><strong>{name(e.sender)}</strong><small>{e.id.startsWith('partial-')?'Stopped · partial':human?'To '+e.recipients.map(name).join(', '):'Completed · To '+(e.recipients.map(name).join(', ') || 'nobody')}</small>
-        {(!human || onToggleContext) && actions(e.content,name(e.sender),e.source.nodeId,e.id,isExcluded,edit)}</header>
+        {(!human || onToggleContext) && actions(e.content,name(e.sender),e.source.nodeId,e.id,isExcluded,edit,e.id)}</header>
+      {material?.origins.some(o=>o.eventId===e.id) && <small className="context-excluded">Transferred from {material.origins.find(o=>o.eventId===e.id)!.sources.map((s,i)=>
+        <button key={i} onClick={()=>onOpenSource?.(s.chatId)}>Source {i+1} · {s.eventId.slice(0,12)}</button>)}</small>}
       {isExcluded && <small className="context-excluded">Excluded from context</small>}
       <div className="conversation-reading"><Markdown text={e.content}/></div>
       {!human && reasoningSection(reasoningFor(e.source.invocationId),e.source.invocationId)}

@@ -620,3 +620,7 @@ Open Chats and select a conversation or create a new one. Use the message menu f
 Open Chats and inspect the right-hand Context panel. Use Models to edit the saved window and application default. Chat model in Context controls the explicit chat binding. Message menus offer Edit message and Regenerate response. See the [usage and verification guide](docs/CW_CHAT_CONTEXT_FOLLOWUP.md). Live provider compatibility remains unverified.
 
 ---
+
+## CW.2 handoff
+
+Review [CW.2](docs/CW_2_REVIEW.md) and its manual acceptance steps. Local fixture evidence is under `.data/cw2/`. Run `npm run check`, `npm run build` and the focused production browser test. Owner acceptance remains pending.

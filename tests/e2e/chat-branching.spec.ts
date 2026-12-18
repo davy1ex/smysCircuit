@@ -1,0 +1,72 @@
+import {test,expect} from '@playwright/test';
+import type {Page} from '@playwright/test';
+import type {Provider,ChatMaterial} from '@circuits/contracts';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {fixture} from '../fixtures/provider.ts';
+import {productionServer} from './helpers/production-server.ts';
+
+async function capture(page:Page,name:string) {
+  if(!process.env.CAPTURE_CW2) return;
+  mkdirSync('.data/cw2',{recursive:true});await page.screenshot({path:'.data/cw2/'+name+'.png'});
+}
+test('production chat branching, reviewed transfer and return survive restart',async({page,playwright})=>{
+  test.setTimeout(120000);
+  const server=await productionServer(),origin=server.origin;
+  const api=await playwright.request.newContext({baseURL:origin,extraHTTPHeaders:{origin}});
+  const f=await fixture('stream',['Original answer','Later answer','Branch answer','Transferred answer','Main continuation'],40);
+  try {
+    const p=await (await api.post('/api/providers',{data:{alias:'CW2 fixture',endpoint:f.endpoint,model:'fixture',stream:true}})).json() as Provider;
+    expect((await api.put('/api/providers/'+p.id+'/default',{data:{revision:p.revision}})).ok()).toBeTruthy();
+    await page.goto(origin);
+    await page.getByRole('button',{name:'Chats',exact:true}).click();
+    await page.getByRole('dialog',{name:'Chats'}).getByRole('button',{name:'New chat'}).click();
+    const chat=page.getByRole('dialog',{name:/Conversation Viewer · Conversation/});
+    const input=chat.getByRole('textbox',{name:'Message',exact:true});
+    await input.fill('Original question');await input.press('Enter');
+    await expect(chat.getByText('Original answer',{exact:true})).toBeVisible();
+    await input.fill('Later secret');await input.press('Enter');
+    await expect(chat.getByText('Later answer',{exact:true})).toBeVisible();
+    await chat.getByLabel('Actions for Assistant').first().click();
+    await capture(page,'01-branch-menu');
+    await chat.getByRole('button',{name:'Branch from here'}).click();
+    await expect(chat.getByRole('button',{name:'Open parent chat'})).toBeVisible();
+    await expect(chat.getByText('Later secret',{exact:true})).toHaveCount(0);
+    await capture(page,'02-branch');
+    await input.fill('Branch question');await input.press('Enter');
+    await expect(chat.getByText('Branch answer',{exact:true})).toBeVisible();
+    expect(JSON.stringify(f.requests[2]!.body)).not.toContain('Later secret');
+    await chat.getByLabel('Actions for Assistant').last().click();
+    await chat.getByRole('button',{name:'Return to parent'}).click();
+    const returning=page.getByRole('dialog',{name:'Return result to parent'});
+    await returning.getByLabel('Result to return').fill('Reviewed branch result');
+    await capture(page,'03-return-review');
+    await returning.getByRole('button',{name:'Confirm and add to parent'}).click();
+    await expect(chat.getByText('Reviewed branch result',{exact:true})).toBeVisible();
+    await chat.getByRole('button',{name:'Transfer context'}).click();
+    const transfer=page.getByRole('dialog',{name:'Transfer context'});
+    await transfer.getByRole('checkbox',{name:/Original question/}).check();
+    await transfer.getByRole('checkbox',{name:/Later answer/}).check();
+    await transfer.getByRole('button',{name:'Prepare Markdown summary'}).click();
+    await transfer.getByLabel('Review Markdown summary').fill('# Approved\n\nOnly the reviewed summary');
+    await capture(page,'04-summary-review');
+    await transfer.getByRole('button',{name:'Create chat with context'}).click();
+    await expect(transfer).toBeHidden();
+    await expect(chat.getByText('Only the reviewed summary',{exact:true})).toBeVisible();
+    await input.click();
+    await input.fill('Transferred question');
+    await expect(input).toHaveValue('Transferred question');
+    await expect(chat.getByRole('button',{name:'Send',exact:true})).toBeEnabled();
+    await chat.getByRole('button',{name:'Send',exact:true}).click();
+    await expect(chat.getByText('Transferred answer',{exact:true})).toBeVisible();
+    const body=JSON.stringify(f.requests[3]!.body);
+    expect(body).toContain('Only the reviewed summary');expect(body).not.toContain('Original question');expect(body).not.toContain('Later answer');
+    const chats=await (await api.get('/api/chats')).json() as {id:string;name:string}[];
+    const branch=chats.find(c=>c.name.includes('Branch'))!;
+    const before=await (await api.get('/api/chats/'+branch.id+'/material')).json() as ChatMaterial;
+    await server.stop();await server.start();await page.reload();
+    await expect(chat.getByText('Transferred answer',{exact:true})).toBeVisible({timeout:15000});
+    const after=await (await api.get('/api/chats/'+branch.id+'/material')).json() as ChatMaterial;
+    expect(after.parent).toEqual(before.parent);
+    if(process.env.CAPTURE_CW2) writeFileSync('.data/cw2/browser-fixture-requests.json',JSON.stringify(f.requests.map(r=>r.body),null,2));
+  } finally {await api.dispose();await server.close();await f.close();}
+});

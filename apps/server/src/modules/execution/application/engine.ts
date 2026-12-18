@@ -42,7 +42,7 @@ export class Engine {
   // Provider-supplied reasoning is transient and never enters execution evidence.
   private reasoningLive?:{runId:string;attemptId:string;nodeId:string;text:string};
   liveReasoning(id:string) {return this.reasoningLive?.runId===id ? this.reasoningLive : undefined;}
-  constructor(private repo: RunRepository, private registry: RegistryPort, private providers: ProviderGateway, private knowledge?:KnowledgeResolver, private readSettings:()=>Record<string,import('@circuits/contracts').SettingValue>=()=>({})) {
+  constructor(private repo: RunRepository, private registry: RegistryPort, private providers: ProviderGateway, private knowledge?:KnowledgeResolver, private readSettings:()=>Record<string,import('@circuits/contracts').SettingValue>=()=>({}), private prepareChat?:(w:WorkflowRecord,s:RunScope)=>WorkflowRecord) {
     for (const run of this.repo.unfinished()) {
       if (run.status==='waiting_for_human') {
         const interaction=run.attempts.find(a=>a.status==='waiting_for_human')?.interaction;
@@ -88,6 +88,7 @@ export class Engine {
   }
   private prepare(workflow:WorkflowRecord, scope:RunScope = {mode:'workflow'}) {
     workflow=prepareConversationContinuation(workflow,scope,this.repo);
+    if(this.prepareChat) workflow=this.prepareChat(workflow,scope);
     const settings=this.readSettings();
     const {graph,order:all} = validateGraph(workflow.definition,this.registry,false);
     if(all.some(n=>this.registry.get(n.type,n.version)?.manifest.loopState && !graph.loops?.some(l=>l.stateNode===n.id)))

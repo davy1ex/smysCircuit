@@ -266,3 +266,7 @@ Show provider-supplied reasoning separately during the session and expose draft 
 ## CW.1.2 — Chat Workspace UX and Context Control
 
 Open chats directly, control message inclusion and select Knowledge for the next request. Each send uses one bounded conversation turn. See [CW.1.2 review](docs/CW_1_2_REVIEW.md).
+
+## CW.2 — Chat branching and context transfer
+
+Added independent chat branches, reviewed message transfer, editable local Markdown summaries and confirmed return of branch results. Local provenance survives restart.

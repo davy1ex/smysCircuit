@@ -111,6 +111,12 @@ export class Store {
         this.transaction(()=>this.db.exec(`ALTER TABLE provider_probes ADD COLUMN metrics TEXT; INSERT INTO migrations VALUES (15);`));
       }
       this.db.exec("UPDATE provider_probes SET metrics=json_set(metrics,'$.status','interrupted') WHERE status='interrupted' AND json_valid(metrics)");
+      if (!this.db.prepare('SELECT version FROM migrations WHERE version=16').get()) {
+        this.transaction(()=>this.db.exec(`
+          CREATE TABLE chat_workspace (workflow_id TEXT PRIMARY KEY REFERENCES workflows(id) ON DELETE CASCADE, body TEXT NOT NULL);
+          CREATE TABLE chat_returns (id TEXT PRIMARY KEY, workflow_id TEXT NOT NULL REFERENCES workflows(id) ON DELETE CASCADE, anchor_run TEXT, body TEXT NOT NULL);
+          INSERT INTO migrations VALUES (16);`));
+      }
       if (!this.db.prepare('SELECT version FROM migrations WHERE version=14').get()) {
         this.transaction(()=>this.db.exec(`ALTER TABLE providers ADD COLUMN model_price TEXT; INSERT INTO migrations VALUES (14);`));
       }

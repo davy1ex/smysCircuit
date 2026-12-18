@@ -1,3 +1,4 @@
+import {productionServer} from './helpers/production-server.ts';
 import {useTemplate} from './helpers/library.ts';
 import {openWorkflowGuide as openOperator} from './helpers/library.ts';
 import {test,expect} from '@playwright/test';
@@ -17,9 +18,10 @@ async function capture(page:Page,name:string) {
   await page.screenshot({path:dir+'/'+name+'.png'});
 }
 test('first use discovers a template, configures it and reads its result',async({page,request})=>{
+  const server=await productionServer();
   const f=await fixture('stream',['# Fixture response\n\nA recorded answer.'],100);
   try {
-    await page.goto('/');
+    await page.goto(server.origin);
     const editor=page.locator('.document-editor.visible');
     const guide=editor.getByRole('region',{name:'Workflow guide'});
     await openOperator(page);
@@ -35,6 +37,7 @@ test('first use discovers a template, configures it and reads its result',async(
     await expect(guide).toContainText('Configuration required');
     await guide.getByRole('button',{name:'Configure providers'}).click();
     const settings=page.getByRole('dialog',{name:'Provider settings'});
+    await settings.getByRole('button',{name:/New profile/}).click();
     await settings.getByLabel('Alias',{exact:true}).fill('usability-fixture');
     await settings.getByLabel('Endpoint base URL').fill(f.endpoint);
     await settings.getByLabel('Model ID').fill('fixture');
@@ -55,13 +58,15 @@ test('first use discovers a template, configures it and reads its result',async(
     await guide.getByText('How to use this workflow').click();
     await guide.getByRole('button',{name:'Inspect',exact:true}).first().click();
     await expect(dock.getByRole('tab',{name:'Inspect'})).toHaveAttribute('aria-selected','true');
-    const records=await (await request.get('/api/workflows')).json() as WorkflowRecord[];
-    const runs=await (await request.get('/api/workflows/'+records.at(-1)!.id+'/runs')).json() as Run[];
+    const records=await (await request.get(server.origin+'/api/workflows')).json() as WorkflowRecord[];
+    const runs=await (await request.get(server.origin+'/api/workflows/'+records.at(-1)!.id+'/runs')).json() as Run[];
     expect(runs[0]?.status).toBe('succeeded');
-  } finally {await f.close();}
+  } finally {await f.close();await server.close();}
 });
 test('Copium exposes local knowledge and reversible source connections',async({page,request})=>{
-  await page.goto('/');
+  const server=await productionServer();
+  try {
+  await page.goto(server.origin);
   await page.getByRole('button',{name:'Templates',exact:true}).click();
   await useTemplate(page,'Copium Detector — Artificial Conscience');
   const guide=page.locator('.document-editor.visible').getByRole('region',{name:'Workflow guide'});
@@ -74,8 +79,9 @@ test('Copium exposes local knowledge and reversible source connections',async({p
   await guide.getByText('How to use this workflow').click();
   await expect(guide).toContainText('Final assessment');
   await guide.getByRole('button',{name:'Locate on canvas'}).last().click();
-  const records=await (await request.get('/api/workflows')).json() as WorkflowRecord[];
+  const records=await (await request.get(server.origin+'/api/workflows')).json() as WorkflowRecord[];
   expect(records.at(-1)?.definition.description?.title).toBe('Copium Detector');
+  } finally {await server.close();}
 });
 test('MultiChat stacks in the dock and preserves top-aligned columns in the conversation',async({page,request})=>{
   test.setTimeout(60000);

@@ -35,6 +35,7 @@ test('contextual panel follows selection and shares edits with the canvas',async
   await expect(dock.locator('.operator-heading')).toContainText('Task');
   const inline=node(page,'input').getByRole('textbox',{name:'Task Text'});
   await inline.fill('Edited on canvas');
+  await dock.locator('summary').filter({hasText:/^Text\b/}).click();
   const field=dock.getByRole('textbox',{name:'Task Text'});
   await expect(field).toHaveValue('Edited on canvas');
   await field.fill('Edited in panel');

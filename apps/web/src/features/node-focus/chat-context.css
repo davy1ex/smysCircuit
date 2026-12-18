@@ -62,3 +62,15 @@
 @media (max-height:700px) {
   .chat-context-panel {gap:8px;padding-top:8px;padding-bottom:8px}
 }
+.chat-transfer {display:grid;gap:12px;min-width:0}
+.chat-transfer label {display:grid;gap:6px}
+.chat-transfer label:has(input[type=checkbox]) {display:flex;align-items:center;gap:8px}
+.chat-transfer textarea {width:100%;resize:vertical;box-sizing:border-box}
+.chat-transfer-list {max-height:38vh;overflow:auto;display:grid;gap:10px}
+.chat-transfer footer {display:flex;justify-content:flex-end;gap:8px}
+.chat-lineage {display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 12px}
+.surface-dialog:has(.chat-transfer) {height:auto;max-height:85vh;resize:both}
+.chat-transfer {display:flex;flex-direction:column;min-height:0;overflow:auto}
+.chat-transfer-list {min-height:80px;flex:0 1 auto}
+.chat-transfer footer {position:sticky;bottom:0;background:var(--panel);padding:8px 0;z-index:1}
+.chat-transfer textarea {flex:none}

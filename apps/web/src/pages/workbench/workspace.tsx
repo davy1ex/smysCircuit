@@ -24,7 +24,7 @@ export type EditorProps={
   onStatus:(id:string,state:SaveState)=>void; clipboard:GraphClipboard; editorRef:(handle:EditorHandle|null)=>void;
   monitor:boolean;onMonitor:(id:string,value:boolean)=>void;
   dock:DockPreference;onDock:(id:string,patch:Partial<DockPreference>)=>void;
-  onChats:()=>void;chatRequest:number;onChatClosed:(id:string)=>void;
+  onChats:()=>void;onOpenChat:(id:string)=>void;chatRequest:number;onChatClosed:(id:string)=>void;
 };
 const storageKey='thinking-circuits.workspace.v1';
 import type {DockPreference} from '../../features/operator-workspace/index.tsx';
@@ -246,7 +246,7 @@ export function Workspace() {
       return <div key={id} className={'document-editor '+(active===id?'visible':'hidden')} inert={active!==id} aria-hidden={active!==id ? true : undefined}>
         <ReactFlowProvider><Bench initial={r} active={active===id} activeRun={activeRun} probing={probing} monitor={monitors[id]===true} onMonitor={setMonitor} dock={{...defaultDock,...docks[id]}} onDock={setDock}
           onSaved={saved} onOpen={opened} onNew={openNew} onWorkflows={openWorkflows} onTemplates={openTemplates} workflowLibrary={library} templatesOpen={templates} onRunStarted={started} onRunFinished={finished}
-          onChats={()=>setChatLibrary(true)} chatRequest={chatViews[id] ?? 0} onChatClosed={closeChat}
+          onChats={()=>setChatLibrary(true)} onOpenChat={id=>void openChat(id)} chatRequest={chatViews[id] ?? 0} onChatClosed={closeChat}
           tabBar={active===id?tabBar:null} onStatus={statusChanged} clipboard={clipboard} editorRef={handle=>{if(handle) editors.current.set(id,handle);else editors.current.delete(id);}}/>
         </ReactFlowProvider>
       </div>;

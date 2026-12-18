@@ -3,7 +3,7 @@ import type {Attempt,ConversationEvent,ConversationState,Run,Workflow} from '@ci
 
 export type ParticipantCell={participant:ConversationState['participants'][number];event?:ConversationEvent;attempt?:Attempt;status:string};
 export type ConversationRound={turn:number;events:ConversationEvent[];cells:ParticipantCell[]};
-export function conversationProjection(graph:Workflow,run:Run|undefined,viewer:string) {
+export function conversationProjection(graph:Workflow,run:Run|undefined,viewer:string,override?:{state:ConversationState;privateState:boolean}) {
   const ancestors=new Set([viewer]);
   for(let changed=true;changed;) {
     changed=false;
@@ -20,6 +20,7 @@ export function conversationProjection(graph:Workflow,run:Run|undefined,viewer:s
       state=parsed.data;privateState=v.metadata?.sensitivity==='private';
     }
   }
+  if(override) {state=override.state;privateState=override.privateState;}
   const participants=state?.participants.filter(p=>p.kind==='model') ?? [];
   const nodeFor=(id:string)=>{
     const projection=graph.nodes.find(n=>ancestors.has(n.id) && n.type==='core.conversation-project' && n.config.participant===id);

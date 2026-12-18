@@ -246,7 +246,7 @@ Chat Workspace is a separate product direction. The owner prioritizes context co
 | CW.5 | Search personal conversations and authorized knowledge | Proposed |
 | CW.6 | Week of real-work evaluation | Proposed |
 
-See [Chat Workspace specification](CHAT_WORKSPACE_SPEC.md), [CW.1 review](CW_1_REVIEW.md) and [CW.1.1 review](CW_1_1_REVIEW.md). CW.2–6 require separate approval.
+See [Chat Workspace specification](CHAT_WORKSPACE_SPEC.md), [CW.1 review](CW_1_REVIEW.md) and [CW.1.1 review](CW_1_1_REVIEW.md). CW.2 is implemented for owner review. See [CW.2 review](CW_2_REVIEW.md). CW.3–6 require separate approval.
 
 ### C007.3–5 and C008.1 dependencies
 

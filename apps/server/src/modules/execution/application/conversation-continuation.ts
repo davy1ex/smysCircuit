@@ -10,7 +10,7 @@ export function prepareConversationContinuation(workflow:WorkflowRecord,scope:Ru
       throw new SafeError('SCOPE','Chat turns require the conventional chat and no pins',422);
     if(scope.includedPartialAttempt && !scope.continueConversationFrom)
       throw new SafeError('SCOPE','A stopped chat is required to include a partial response',422);
-    if(scope.editConversationEvent && (!scope.continueConversationFrom || scope.retryConversation || scope.includedPartialAttempt))
+    if(scope.editConversationEvent && ((!scope.continueConversationFrom && !scope.chatTurn) || scope.retryConversation || scope.includedPartialAttempt))
       throw new SafeError('SCOPE','Editing requires a previous chat without retry or partial inclusion',422);
     if(scope.continueConversationFrom || scope.retryConversation) {
       if(scope.mode!=='workflow' || scope.nodeId || scope.runId || !scope.continueConversationFrom ||
@@ -22,12 +22,14 @@ export function prepareConversationContinuation(workflow:WorkflowRecord,scope:Ru
       if(source.workflowId!==workflow.id || ['queued','running','waiting_for_human'].includes(source.status) ||
         !base || !isConventionalChat(base))
         throw new SafeError('SCOPE','Select a completed session of this chat',422);
-      const states=source.attempts.filter(a=>a.status==='succeeded' && ['receive','append-assistant','viewer'].includes(a.nodeId))
-        .flatMap(a=>Object.values(a.outputs ?? {})).filter(v=>v.metadata?.sensitivity!=='private')
+      const values=source.attempts.filter(a=>a.status==='succeeded' && ['receive','append-assistant','viewer'].includes(a.nodeId))
+        .flatMap(a=>Object.values(a.outputs ?? {}));
+      const privateState=snapshot.workflow.definition.nodes.find(n=>n.id==='initial')?.config.sensitivity==='private' || values.some(v=>v.metadata?.sensitivity==='private' && conversationStateSchema.safeParse(v.value).success);
+      const states=values
         .map(v=>conversationStateSchema.safeParse(v.value)).filter(v=>v.success).map(v=>v.data);
       let state=states.reduce<ConversationState|undefined>((best,s)=>
         !best || s.events.length>=best.events.length ? s : best,undefined);
-      if(!state && scope.chatTurn && source.status==='cancelled') {
+      if(!state && scope.chatTurn && ['cancelled','failed','interrupted'].includes(source.status)) {
         try {
           const initial=base.nodes.find(n=>n.id==='initial');
           const parsed=conversationStateSchema.safeParse(JSON.parse(String(initial?.config.value ?? '{}')));
@@ -63,7 +65,7 @@ export function prepareConversationContinuation(workflow:WorkflowRecord,scope:Ru
         }
         const excluded=new Set((scope.excludedConversationEvents ?? state.events.filter(e=>e.contextExcluded).map(e=>e.id)).filter(id=>id!==retriedId));
         if(canKeepPartial && partial?.id && scope.includedPartialAttempt!==partial.id) excluded.add('partial-'+partial.id);
-        if([...excluded].some(id=>!state.events.some(e=>e.id===id))) throw new SafeError('INPUT','Unknown conversation message',422);
+        if([...excluded].some(id=>!id.startsWith('return-') && !state.events.some(e=>e.id===id))) throw new SafeError('INPUT','Unknown conversation message',422);
         for(const event of state.events) {
           if(excluded.has(event.id)) event.contextExcluded=true;
           else delete event.contextExcluded;
@@ -71,7 +73,7 @@ export function prepareConversationContinuation(workflow:WorkflowRecord,scope:Ru
       }
       state.ended=false;
       workflow=structuredClone(workflow);
-      workflow.definition.nodes.find(n=>n.id==='initial')!.config={value:JSON.stringify(state)};
+      workflow.definition.nodes.find(n=>n.id==='initial')!.config={value:JSON.stringify(state),...(privateState?{sensitivity:'private'}:{})};
     }
   if(scope.chatTurn && scope.chatKnowledge?.length)
     workflow={...workflow,definition:withChatKnowledge(workflow.definition,scope.chatKnowledge)};

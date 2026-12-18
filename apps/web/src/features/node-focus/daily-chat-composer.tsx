@@ -1,7 +1,7 @@
 import {useEffect,useState,useRef} from 'react';
 import {createPortal} from 'react-dom';
 import {contextCapacity} from '@circuits/contracts';
-import type {Context,HumanProfile,LocalTextFile,Provider,Run,Workflow} from '@circuits/contracts';
+import type {ChatMaterial,Context,HumanProfile,LocalTextFile,Provider,Run,Workflow} from '@circuits/contracts';
 import {useHumanDrafts} from '../../entities/human-interaction/index.tsx';
 import {conversationProjection} from '../../entities/conversation/index.tsx';
 import type {ConversationEdit} from '../../entities/conversation/index.tsx';
@@ -14,10 +14,10 @@ import type {useChatPreferences} from './chat-context-controls.tsx';
 import {ChatContextMeter,compactTokens} from './chat-context-panel.tsx';
 import './chat-context.css';
 
-export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,context,contextHost,initialContextOpen,editing,cancelEdit,selectProvider,disabled,send,end,stop}:{
+export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,context,contextHost,initialContextOpen,material,editing,cancelEdit,selectProvider,disabled,send,end,stop}:{
   chatKey:string;graph:Workflow;run?:Run;runs:Run[];providers:Provider[];bindings:Record<string,string>;
   contextHost:HTMLElement|null;initialContextOpen:boolean;
-  editing?:ConversationEdit;cancelEdit:()=>void;
+  material?:ChatMaterial;editing?:ConversationEdit;cancelEdit:()=>void;
   selectProvider:(id?:string)=>Promise<void>;
   context:ReturnType<typeof useChatPreferences>;disabled:boolean;send:(text:string,retry?:boolean,editId?:string)=>Promise<void>;end?:()=>Promise<void>;stop?:()=>void}) {
   const drafts=useHumanDrafts(),settings=useSettings();
@@ -47,7 +47,7 @@ export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,con
     }).catch(e=>{if(active) {setResourceError(message(e));setReady(false);}});
     return ()=>{active=false;};
   },[inspect,selectionKey,selected.length]);
-  const projection=conversationProjection(graph,run,'viewer'),last=projection.state?.events.at(-1);
+  const projection=conversationProjection(graph,run,'viewer',material && (!run || material.pendingIds.length)?material:undefined),last=projection.state?.events.at(-1);
   const editIndex=editing?projection.state?.events.findIndex(e=>e.id===editing.id):undefined;
   const previewState=editing && projection.state && editIndex!==undefined && editIndex>=0
     ? {...projection.state,events:projection.state.events.slice(0,editIndex)} : projection.state;

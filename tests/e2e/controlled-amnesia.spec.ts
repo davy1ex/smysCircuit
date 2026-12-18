@@ -12,6 +12,7 @@ test('Controlled Amnesia isolates context and supports prompt reuse and portabil
     await page.goto('/');
     await page.getByRole('button',{name:'Providers',exact:true}).click();
     const settings=page.getByRole('dialog',{name:'Provider settings'});
+    await settings.getByRole('button',{name:/New profile/}).click();
     await settings.getByLabel('Alias',{exact:true}).fill('amnesia-fixture');
     await settings.getByLabel('Endpoint base URL').fill(f.endpoint);
     await settings.getByLabel('Model ID').fill('fixture-model');
@@ -104,6 +105,7 @@ test('assemble two isolated branches from a blank circuit using the component li
     await page.goto('/');
     await page.getByRole('button',{name:'Providers',exact:true}).click();
     const settings=page.getByRole('dialog',{name:'Provider settings'});
+    await settings.getByRole('button',{name:/New profile/}).click();
     await settings.getByLabel('Alias',{exact:true}).fill('assembly-fixture');
     await settings.getByLabel('Endpoint base URL').fill(f.endpoint);
     await settings.getByLabel('Model ID').fill('assembly-model');

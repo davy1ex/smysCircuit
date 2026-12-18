@@ -882,3 +882,9 @@ The context panel now uses a flexible desktop column and a narrow-screen drawer.
 ## Reasoning visibility after Stop
 
 The current chat view retains received provider reasoning after Stop, including before response text arrives. An expanded section stays open. Reasoning remains transient and is excluded from subsequent requests and persisted history. The isolated checkpoint passed `npm run check` (157 tests), `npm run build` (existing chunk-size warning), and two focused production browser tests with a local fixture. No external inference was used.
+
+## CW.2 — Chat Branching & Context Transfer
+
+Implemented for owner acceptance. See [CW.2 review](CW_2_REVIEW.md) for usage, local captures, fixture request evidence and manual acceptance. No external inference, push or release was performed.
+
+Node 24.24.0 clean checkpoint verification passed offline `npm ci --offline --no-audit --no-fund`, `npm run check` (158 tests), and `npm run build` (existing Vite chunk-size warning). The full production browser suite recorded 136 passed, 2 failed and 1 opt-in capture skipped. The failures were a reused provider profile and a collapsed inspector field in test setup. After correcting those tests, `npm run test:e2e -- tests/e2e/right-panel.spec.ts tests/e2e/execution-visualization.spec.ts --workers=1` passed all 3 tests against the production build. The full suite was not rerun after these test-only corrections.

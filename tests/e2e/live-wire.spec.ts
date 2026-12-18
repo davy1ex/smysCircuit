@@ -12,6 +12,7 @@ test('production canvas configures, runs and inspects a real fixture stream',asy
     await expect(page.locator('.document-editor.visible .react-flow__edge')).toHaveCount(2);
     await page.getByRole('button',{name:'Providers',exact:true}).click();
     const dialog=page.getByRole('dialog',{name:'Provider settings'});
+    await dialog.getByRole('button',{name:/New profile/}).click();
     await dialog.getByLabel('Alias',{exact:true}).fill('demo-model');
     await dialog.getByLabel('Endpoint base URL').fill(f.endpoint);
     await dialog.getByLabel('Model ID').fill('fixture-model');
@@ -106,6 +107,7 @@ test('stop aborts a visible partial stream without committing the viewer',async(
     await page.goto('/');
     await page.getByRole('button',{name:'Providers',exact:true}).click();
     const dialog=page.getByRole('dialog',{name:'Provider settings'});
+    await dialog.getByRole('button',{name:/New profile/}).click();
     await dialog.getByLabel('Alias',{exact:true}).fill('slow-model');
     await dialog.getByLabel('Endpoint base URL').fill(f.endpoint);
     await dialog.getByLabel('Model ID').fill('slow-fixture');
@@ -136,6 +138,7 @@ test('Run uses the latest edit during a delayed autosave and on repeated keyboar
     await page.goto('/');
     await page.getByRole('button',{name:'Providers',exact:true}).click();
     const dialog=page.getByRole('dialog',{name:'Provider settings'});
+    await dialog.getByRole('button',{name:/New profile/}).click();
     await dialog.getByLabel('Alias',{exact:true}).fill('repeat-model');
     await dialog.getByLabel('Endpoint base URL').fill(f.endpoint);
     await dialog.getByLabel('Model ID').fill('repeat-fixture');
