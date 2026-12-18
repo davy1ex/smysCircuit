@@ -79,6 +79,7 @@ export type OperatorControl =
 export { explicitMessagesSchema as messagesSchema } from './data.ts';
 import { explicitMessagesSchema as messagesSchema } from './data.ts';
 export type ExplicitMessage = z.infer<typeof messagesSchema>[number];
+export type ComponentPreset = {id:string;name:string;type:string;version:string;config:Record<string,unknown>;revision:number};
 export type PromptPreset = { id:string; name:string; content:string; revision:number; builtin:boolean };
 export const scopeSchema = z.object({
   mode:z.enum(['workflow','node','upstream','replay']), nodeId:id.optional(),
@@ -91,6 +92,7 @@ export type Manifest = {
   inputs: Port[]; outputs: Port[]; defaults: Record<string, unknown>; fields: Field[];
   resourceSource?:'profile'|'file'|'profile-snapshot'; profileApproval?:true; profileWrite?:true; loopState?:true; inputPolicy?:'one-active'; renderer?: 'markdown'|'conversation'; promptField?:string; orderedInputs?:boolean; capabilities: ('llm')[]; behavior: 'pure' | 'inference' | 'sink' | 'human'; configSchema: Record<string, unknown>;
   operator?:OperatorControl[]; parameterPorts?:ParameterPort[];
+  presetFields?:string[];
   documentation?:ComponentDocumentation; presentation?:{accent?:ComponentAccent};
 };
 export const runtimeLimitsSchema = z.object({

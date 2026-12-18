@@ -52,6 +52,10 @@ export class ComponentRegistry implements RegistryPort {
       if (ports.some(p=>this.types.get(p.type)?.connectionKind!=='value')) throw new ComponentError('Only value connections are supported');
       if (new Set(ports.map(p => p.id)).size !== ports.length) throw new ComponentError('Duplicate port');
     }
+    const presetFields=def.manifest.presetFields ?? [];
+    if(new Set(presetFields).size!==presetFields.length || presetFields.some(key=>
+      !def.manifest.fields.some(f=>f.key===key && ['text','mode','number','boolean','sampling','inference'].includes(f.kind))))
+      throw new ComponentError('Invalid preset field');
     const parameters=def.manifest.parameterPorts ?? [];
     if(new Set(parameters.map(p=>p.id)).size!==parameters.length || parameters.some(p=>
       def.manifest.inputs.some(i=>i.id===p.id) || !this.types.get(p.type) ||
