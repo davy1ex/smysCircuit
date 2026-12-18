@@ -51,7 +51,10 @@ export const textComponent: ComponentDefinition = {
   async execute(ctx) { return { text: { type: 'text', value: ctx.config.text } }; }
 };
 export const llmComponent: ComponentDefinition = {
-  manifest: { ...base, typeId: 'core.llm', presetFields:['systemPrompt','sampling','options'], label: 'LLM Inference', category: 'Models',
+  manifest: { ...base, presentation:{fields:{
+    profileAlias:{level:'essential',order:0},systemPrompt:{level:'essential',order:1},
+    sampling:{level:'advanced',group:'Sampling',order:2},options:{level:'advanced',group:'Generation and reasoning',order:3}
+  }}, typeId: 'core.llm', presetFields:['systemPrompt','sampling','options'], label: 'LLM Inference', category: 'Models',
     documentation:componentDoc(['model','inference','llm'],['Connect Text Input to input and select a provider.'],['Requires a configured trusted provider.'],['Sends connected inputs to the selected provider.']), description: 'Generates a response using a configured provider and explicitly connected inputs.', behavior: 'inference', capabilities: ['llm'],
     inputs: [{ id: 'input', type: 'text', required: true, description:'User input for the model request.' },{id:'system',type:'text',description:'Overrides the inline system instructions.',fallback:'Inline system instructions'},{id:'context',type:'context',multiple:true,description:'Ordered documents included in the request.'},{id:'memory',type:'messages',description:'Explicit messages included before the user input.'},{id:'model',type:'model-ref',description:'Overrides the locally selected provider.',fallback:'Inline provider selection'},{id:'sampling',type:SAMPLING_CONFIG,description:'Sampling parameters for the request.',fallback:'Local settings and provider defaults'},{id:'options',type:INFERENCE_OPTIONS,description:'Output and reasoning options.',fallback:'Local settings and provider defaults'}], outputs: [{ id: 'response', type: 'text', description:'Committed model response.' }],
     defaults: { modelMode: 'inline', profileAlias: '', systemMode: 'inline', systemPrompt: '' },

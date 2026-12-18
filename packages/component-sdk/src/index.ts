@@ -56,6 +56,13 @@ export class ComponentRegistry implements RegistryPort {
     if(new Set(presetFields).size!==presetFields.length || presetFields.some(key=>
       !def.manifest.fields.some(f=>f.key===key && ['text','mode','number','boolean','sampling','inference'].includes(f.kind))))
       throw new ComponentError('Invalid preset field');
+    for(const [field,presentation] of Object.entries(def.manifest.presentation?.fields ?? {})) {
+      if(!def.manifest.fields.some(f=>f.key===field) || !['essential','advanced'].includes(presentation.level) ||
+        (presentation.when && !def.manifest.fields.some(f=>f.key===presentation.when?.field)) ||
+        (presentation.order!==undefined && !Number.isFinite(presentation.order)) ||
+        (presentation.required!==undefined && typeof presentation.required!=='boolean'))
+        throw new ComponentError('Invalid field presentation');
+    }
     const parameters=def.manifest.parameterPorts ?? [];
     if(new Set(parameters.map(p=>p.id)).size!==parameters.length || parameters.some(p=>
       def.manifest.inputs.some(i=>i.id===p.id) || !this.types.get(p.type) ||

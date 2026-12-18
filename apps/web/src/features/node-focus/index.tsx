@@ -3,6 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import type {FocusTarget} from '../../shared/focus-target.ts';
 import type {CircuitNode,HumanAction,Interaction,Manifest,Provider,Run,RunScope,Workflow} from '@circuits/contracts';
 import {SurfaceDialog} from '../../shared/text-editor/index.tsx';
+import {PresentedFields,ProviderLimits} from '../../shared/config-editors/presentation.tsx';
 import {ConfigField} from '../../shared/config-editors/field.tsx';
 import {Markdown,downloadText} from '../../entities/markdown/index.tsx';
 import {HumanInteraction,isConversationComposerSpec} from '../../entities/human-interaction/index.tsx';
@@ -163,7 +164,8 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
           const edge=connected(id);
           return edge && <p className="connected-source" key={id}>{id} · connected to {graph.nodes.find(n=>n.id===edge.source)?.label ?? edge.source} · local value is fallback</p>;
         })}
-        {manifest.fields.map(f=>{
+        <PresentedFields node={node} manifest={manifest} provider={connected('model')?undefined:providers.find(p=>p.id===bindings[String(node.config.profileAlias ?? '')])} connected={Object.fromEntries(
+          graph.edges.filter(e=>e.enabled && e.target===node.id).map(e=>[e.targetPort,e.source]))} render={f=>{
           const edge=connected(f.overriddenBy);
           if(edge && f.kind!=='sampling' && f.kind!=='inference') return <p className="connected-source" key={f.key}>{f.label} · connected to {graph.nodes.find(n=>n.id===edge.source)?.label ?? edge.source}</p>;
           if(f.kind==='text' && f.multiline && !readOnly) return <label className="focus-text-field" key={f.key}>{f.label}
@@ -173,7 +175,8 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
             parameterConnections={Object.fromEntries((manifest.parameterPorts ?? []).filter(p=>p.field===f.key && connected(p.id)).map(p=>{
               const e=connected(p.id)!;return [p.key,graph.nodes.find(n=>n.id===e.source)?.label ?? e.source];
             }))} providers={providers} bindings={bindings} update={update} selectProvider={selectProvider} readOnly={readOnly}/>;
-        })}
+        }}/>
+        {isModel && <ProviderLimits provider={providers.find(p=>p.id===bindings[String(node.config.profileAlias ?? '')])} connected={!!connected('model')}/>}
         {viewed && attempt && <details key={viewed.id} onToggle={e=>{if(e.currentTarget.open && snapshot?.runId!==viewed.id) void loadSnapshot();}}>
           <summary>Configuration recorded for this run</summary>{error && <p role="alert">{error}</p>}
           {snapshot?.runId===viewed.id && <pre>{JSON.stringify(snapshot.config,null,2)}</pre>}</details>}

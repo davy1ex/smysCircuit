@@ -93,7 +93,8 @@ export type Manifest = {
   resourceSource?:'profile'|'file'|'profile-snapshot'; profileApproval?:true; profileWrite?:true; loopState?:true; inputPolicy?:'one-active'; renderer?: 'markdown'|'conversation'; promptField?:string; orderedInputs?:boolean; capabilities: ('llm')[]; behavior: 'pure' | 'inference' | 'sink' | 'human'; configSchema: Record<string, unknown>;
   operator?:OperatorControl[]; parameterPorts?:ParameterPort[];
   presetFields?:string[];
-  documentation?:ComponentDocumentation; presentation?:{accent?:ComponentAccent};
+  documentation?:ComponentDocumentation; presentation?:{accent?:ComponentAccent;
+    fields?:Record<string,{level:'essential'|'advanced';group?:string;order?:number;hint?:string;required?:boolean;when?:{field:string;equals:string|number|boolean}}>};
 };
 export const runtimeLimitsSchema = z.object({
   requestDeadlineSeconds:z.number().int().min(1).max(3600).default(60),
