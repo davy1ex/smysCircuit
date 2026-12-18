@@ -34,6 +34,7 @@ function readPreferences():Preferences|undefined {
 }
 const blank=(name:string):Workflow=>({formatVersion:1,name,nodes:[],edges:[],bindings:[],viewport:{x:0,y:0,zoom:1}});
 const examples=[
+  ['flip-flop-detector','Flip-Flop Detector — Переобувометр'],
   ['chat-reconstructed','Chat Reconstructed — Conventional AI Messenger'],
   ['multichat','MultiChat — Independent Perspectives'],
   ['intellectual-conference','Intellectual Conference — Programmable Group Discussion'],

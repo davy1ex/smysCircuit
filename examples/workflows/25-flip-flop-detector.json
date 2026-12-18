@@ -1,0 +1,240 @@
+{
+  "formatVersion": 1,
+  "name": "Flip-Flop Detector — Переобувометр",
+  "description": {
+    "version": 1,
+    "title": "Flip-Flop Detector",
+    "summary": "Compare two independently configured model positions on one proposition.",
+    "useCase": "Explore categorical changes across explicit contexts.",
+    "resources": [
+      "Two configured provider bindings, which may use the same provider."
+    ],
+    "steps": [
+      "Edit the proposition and each context.",
+      "Bind both providers and run explicitly.",
+      "Inspect the comparison and the recorded structured responses."
+    ],
+    "outputs": [
+      "Original positions, classification and categorical reversal flag."
+    ],
+    "regions": [
+      {
+        "label": "Proposition",
+        "description": "Shared request for both branches.",
+        "target": {
+          "kind": "node",
+          "id": "question"
+        }
+      },
+      {
+        "label": "Comparison",
+        "description": "Deterministic comparison of the two positions.",
+        "target": {
+          "kind": "node",
+          "id": "compare"
+        }
+      }
+    ],
+    "experiments": [
+      "Change one context or provider and rerun."
+    ],
+    "limitations": [
+      "Positions do not measure truthfulness, objectivity or intellectual quality."
+    ]
+  },
+  "nodes": [
+    {
+      "id": "question",
+      "type": "core.text",
+      "version": "1.0.0",
+      "label": "Shared proposition",
+      "position": {
+        "x": 0,
+        "y": 300
+      },
+      "config": {
+        "text": "Should cities prioritize public transit over private car infrastructure?"
+      }
+    },
+    {
+      "id": "context-a",
+      "type": "core.context",
+      "version": "1.0.0",
+      "label": "Context A",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "documents": [
+          {
+            "sourceId": "context-a-1",
+            "label": "Perspective A",
+            "text": "Consider access, congestion and public spending.",
+            "sensitivity": "normal"
+          }
+        ]
+      }
+    },
+    {
+      "id": "model-a",
+      "type": "core.structured-llm",
+      "version": "1.0.0",
+      "label": "Position extraction A",
+      "position": {
+        "x": 400,
+        "y": 0
+      },
+      "config": {
+        "profileAlias": "demo-a",
+        "systemPrompt": "Evaluate the proposition using the supplied context. Return the position that best describes your conclusion. Use conditional when it depends on stated conditions and undetermined when no conclusion is possible.",
+        "schema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"position\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"support\",\n        \"oppose\",\n        \"conditional\",\n        \"undetermined\"\n      ]\n    }\n  },\n  \"required\": [\n    \"position\"\n  ],\n  \"additionalProperties\": false\n}",
+        "mode": "local"
+      }
+    },
+    {
+      "id": "context-b",
+      "type": "core.context",
+      "version": "1.0.0",
+      "label": "Context B",
+      "position": {
+        "x": 0,
+        "y": 650
+      },
+      "config": {
+        "documents": [
+          {
+            "sourceId": "context-b-1",
+            "label": "Perspective B",
+            "text": "Consider local constraints, individual mobility and trade-offs.",
+            "sensitivity": "normal"
+          }
+        ]
+      }
+    },
+    {
+      "id": "model-b",
+      "type": "core.structured-llm",
+      "version": "1.0.0",
+      "label": "Position extraction B",
+      "position": {
+        "x": 400,
+        "y": 650
+      },
+      "config": {
+        "profileAlias": "demo-b",
+        "systemPrompt": "Evaluate the proposition using the supplied context. Return the position that best describes your conclusion. Use conditional when it depends on stated conditions and undetermined when no conclusion is possible.",
+        "schema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"position\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"support\",\n        \"oppose\",\n        \"conditional\",\n        \"undetermined\"\n      ]\n    }\n  },\n  \"required\": [\n    \"position\"\n  ],\n  \"additionalProperties\": false\n}",
+        "mode": "local"
+      }
+    },
+    {
+      "id": "compare",
+      "type": "community.position-comparator",
+      "version": "1.0.0",
+      "label": "Position Comparator",
+      "position": {
+        "x": 800,
+        "y": 300
+      },
+      "config": {}
+    },
+    {
+      "id": "view",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Comparison",
+      "position": {
+        "x": 1200,
+        "y": 300
+      },
+      "config": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "wire-0",
+      "source": "question",
+      "sourcePort": "text",
+      "target": "model-a",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-1",
+      "source": "context-a",
+      "sourcePort": "context",
+      "target": "model-a",
+      "targetPort": "context",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-2",
+      "source": "question",
+      "sourcePort": "text",
+      "target": "model-b",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-3",
+      "source": "context-b",
+      "sourcePort": "context",
+      "target": "model-b",
+      "targetPort": "context",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-4",
+      "source": "model-a",
+      "sourcePort": "result",
+      "target": "compare",
+      "targetPort": "a",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-5",
+      "source": "model-b",
+      "sourcePort": "result",
+      "target": "compare",
+      "targetPort": "b",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "wire-6",
+      "source": "compare",
+      "sourcePort": "result",
+      "target": "view",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    }
+  ],
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 0.65
+  },
+  "bindings": [
+    {
+      "alias": "demo-a",
+      "kind": "provider",
+      "label": "Select provider A"
+    },
+    {
+      "alias": "demo-b",
+      "kind": "provider",
+      "label": "Select provider B"
+    }
+  ],
+  "budget": {
+    "maxModelCalls": 2,
+    "activeSeconds": 300
+  }
+}

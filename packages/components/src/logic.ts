@@ -27,7 +27,7 @@ function parseSchema(text:unknown):JsonShape {
   try {return jsonShapeSchema.parse(JSON.parse(String(text)));} catch {throw new ComponentError('Invalid supported JSON schema');}
 }
 export const structuredInference:ComponentDefinition={
-  manifest:{...base,typeId:'core.structured-llm',label:'Structured Inference',category:'Models',behavior:'inference',capabilities:['llm'],
+  manifest:{...base,typeId:'core.structured-llm',presetFields:['systemPrompt','schema','mode'],label:'Structured Inference',category:'Models',behavior:'inference',capabilities:['llm'],
     description:'Requests JSON and validates the response against a declared schema.',
     documentation:componentDoc(['json','schema','model','structured'],['Declare an object schema and connect a text request.'],['Invalid responses fail without retry. Native mode requires an OpenAI dialect provider.'],['Sends input to the selected provider.']),
     inputs:[port('input','text'),{...port('context','context',false),multiple:true}],outputs:[port('result',STRUCTURED)],
