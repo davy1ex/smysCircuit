@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### C006.1 Workflow Library
+
+- Added a workspace project grid with safe graph previews, search, favorites and project management.
+- Separated blank creation from Templates and made Knowledge example creation transactional.
+
 ### C004.2 Know Thyself
 
 - Added an adaptive, editable personal knowledge interview with explicit profile selection and provider binding.

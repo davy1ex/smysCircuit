@@ -6,7 +6,7 @@ This collection covers the implemented workbench examples. Open a template to cr
 
 1. Use Node 24. From the repository root run `npm ci`, `npm run build` and `npm start`. Open [SMYS Circuits](http://127.0.0.1:4317).
 2. Under **Providers**, choose an existing OpenAI-compatible profile or configure one with its base URL and exact model ID. For LM Studio, use the base URL and model identifier displayed by its local server. An example base URL is `http://localhost:1234/v1`. The adapter appends `/chat/completions`. Trust an external destination explicitly when configuring it. Keep credentials out of screenshots and exported text.
-3. Choose **New** and the named example, or open **Workflows** and choose it under Examples or Diagnostics. Opening creates a new workflow and starts no inference. Select the profile on **LLM Inference** in Hello Intelligence, or on **Shared model** in the other examples. An unbound model is shown as missing configuration. The portable alias is a local reference, not a provider or credential.
+3. Choose **Templates** and select the named example or diagnostic. Opening creates a new workflow and starts no inference. Select the profile on **LLM Inference** in Hello Intelligence, or on **Shared model** in the other examples. An unbound model is shown as missing configuration. The portable alias is a local reference, not a provider or credential.
 4. Review the inputs and call count, then choose **Run** when ready to authorize inference. A configured trusted provider receives the connected inputs. Private external transfers require separate authorization. Opening, editing, exporting and importing do not call the model. The provider connection test is a separate live request.
 5. Edit node controls on the canvas. Select a node and open the inspector for resolved inputs, output and the logical request. Select a wire and toggle it with T where appropriate. Use Fit View or zoom to inspect larger graphs. Runs use the latest editor state and autosave preserves revisions.
 
@@ -54,7 +54,7 @@ The application guarantees the connections, input boundaries and lifecycle descr
 
 [Portable definition](../examples/workflows/15-late-friend-amnesia.json)
 
-Open **New → Controlled Amnesia — Late Friend**, choose **Fit View**, and select a configured provider on **Shared model**. The Russian scenario describes a friend arriving 40 minutes late and the waiting person leaving. The four identical inference components share the facts, instructions and model. Two receive opposing opinions and the speaker's identity through separate context wires. **Facts and identity** receives the speaker's identity alone. **Facts only** receives neither.
+Open **Templates → Controlled Amnesia — Late Friend**, choose **Fit View**, and select a configured provider on **Shared model**. The Russian scenario describes a friend arriving 40 minutes late and the waiting person leaving. The four identical inference components share the facts, instructions and model. Two receive opposing opinions and the speaker's identity through separate context wires. **Facts and identity** receives the speaker's identity alone. **Facts only** receives neither.
 
 Run to make four sequential calls. Inspect each result and its Raw request. Select and disable the two context wires from **Right opinion context** and **Wrong opinion context** to the corresponding inference nodes. Run again to compare the facts-only requests with the identity-only request. Disable **Identity context** as well to remove the speaker's identity. Re-enable the wires to restore the initial configuration. The Operator Dock exposes the facts, opinions, identity and results for editing and reading.
 
@@ -155,7 +155,7 @@ The production-browser screenshots use deterministic local fixture responses and
 
 ## Intellectual Department
 
-Choose **New → Intellectual Department example**. Select a configured local provider on Shared model. The five colored sections show input, prompt engineering, independent expertise, quality control and the director. The fictional task separates circumstances from interpretation and preference. Run only after authorizing the provider. Inspect Raw on Independent Analyst and Independent Reviewer to confirm the opinion is absent. Disable the opinion context wire into Advocate and run again to compare requests.
+Choose **Templates → Intellectual Department example**. Select a configured local provider on Shared model. The five colored sections show input, prompt engineering, independent expertise, quality control and the director. The fictional task separates circumstances from interpretation and preference. Run only after authorizing the provider. Inspect Raw on Independent Analyst and Independent Reviewer to confirm the opinion is absent. Disable the opinion context wire into Advocate and run again to compare requests.
 
 The example has six sequential inference calls and an explicit 1,800-second active-time budget. Check **Workflow actions → Execution budgets** before running an older saved copy. Provider deadlines remain independently enforced.
 
@@ -212,7 +212,7 @@ Brain Gym v3 and Adaptive Interview use compact visual regions. Their computatio
 
 ## C004.1 Personal Knowledge
 
-Open these examples from **New**. Each opening explicitly creates fresh fictional resources in Knowledge and an independent workflow. Select a configured provider on **Shared model** before running. The files in [examples/knowledge](../examples/knowledge) are fictional fixtures. Importing portable workflow JSON elsewhere requires selecting local resources in the source nodes.
+Open these examples from **Templates**. Each opening explicitly creates fresh fictional resources in Knowledge and an independent workflow. Select a configured provider on **Shared model** before running. The files in [examples/knowledge](../examples/knowledge) are fictional fixtures. Importing portable workflow JSON elsewhere requires selecting local resources in the source nodes.
 
 - [Personal Context Laboratory](../examples/workflows/16-personal-context-laboratory.json) compares identical task, system and model inputs with and without two selected sections. Open **Inspect selected context** or the inference's Raw inspector to see the resolved documents and actual request. Disable the context wire into Personalized analysis and rerun. The request loses those documents.
 - [Digital Conscience](../examples/workflows/17-digital-conscience.json) compares a laptop decision with and without selected principles and goals. Disable the context wire and compare again. The example makes no assumption about the correct purchase decision.
@@ -225,10 +225,10 @@ Use [fixture request evidence](images/knowledge/fixture-requests.json) for the d
 
 ## C004.2 Know Thyself
 
-The [portable workflow](../examples/workflows/19-know-thyself.json) is available under New. Select a local profile and provider before running. The [guide](KNOW_THYSELF.md) includes recording steps and links to deterministic evidence.
+The [portable workflow](../examples/workflows/19-know-thyself.json) is available under Templates. Select a local profile and provider before running. The [guide](KNOW_THYSELF.md) includes recording steps and links to deterministic evidence.
 ## C004.4 — Copium Detector
 
-Open **New → Copium Detector — Artificial Conscience**. The Russian recording example runs three independent audits and synthesizes their reports. Select a provider and bind the profile sections before running. Import the [fictional Russian profile](../examples/knowledge/copium-recording-ru.json) through Knowledge for the recording.
+Open **Templates → Copium Detector — Artificial Conscience**. The Russian recording example runs three independent audits and synthesizes their reports. Select a provider and bind the profile sections before running. Import the [fictional Russian profile](../examples/knowledge/copium-recording-ru.json) through Knowledge for the recording.
 
 Disable the wire from Principles to Selected personal criteria and run again. Goals and Constraints remain connected. Inspect the Value Auditor request to verify the removed section is absent. See the [Russian recording guide](COPIUM_RECORDING_RU.md), [portable workflow](../examples/workflows/20-copium-detector.json) and [fixture trace](images/copium-detector/fixture-trace.json). Live model quality requires owner review.
 
@@ -238,7 +238,7 @@ See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targete
 
 ### C005.1 conversation templates
 
-All four examples are available under **New → Examples**. Choose an existing provider in the opening dialog or open unbound. Each opening creates an independent editable workflow. The portable files are [Chat](../examples/workflows/21-chat-reconstructed.json), [MultiChat](../examples/workflows/22-multichat.json), [Conference](../examples/workflows/23-intellectual-conference.json) and [Useless Messenger](../examples/workflows/24-useless-messenger.json).
+All four examples are available under **Templates**. Select a provider after opening the example. Each opening creates an independent editable workflow. The portable files are [Chat](../examples/workflows/21-chat-reconstructed.json), [MultiChat](../examples/workflows/22-multichat.json), [Conference](../examples/workflows/23-intellectual-conference.json) and [Useless Messenger](../examples/workflows/24-useless-messenger.json).
 
 Follow the [local model walkthrough and recording sequence](PROGRAMMABLE_CONVERSATIONS.md#local-model-walkthrough). The templates require no fixture resources or JSON editing.
 
@@ -270,4 +270,8 @@ Hello Intelligence, Chat Reconstructed, MultiChat, Intellectual Conference, Brai
 
 ## C005.2 — Flip-Flop Detector
 
-Open **New → Flip-Flop Detector**, edit the proposition and independent contexts, bind both providers, and press Run. Inspect the comparison in Operate or on the canvas. The [portable workflow](../examples/workflows/25-flip-flop-detector.json) uses two structured inference calls followed by the deterministic comparator. See [Component Workshop](COMPONENT_WORKSHOP.md) for interpretation and limitations. The [browser evidence](images/c0052/) uses local fixtures. Recreate it with `CAPTURE_C0052=1 npm run test:e2e -- tests/e2e/component-workshop.spec.ts` after building.
+Open **Templates → Flip-Flop Detector**, edit the proposition and independent contexts, bind both providers, and press Run. Inspect the comparison in Operate or on the canvas. The [portable workflow](../examples/workflows/25-flip-flop-detector.json) uses two structured inference calls followed by the deterministic comparator. See [Component Workshop](COMPONENT_WORKSHOP.md) for interpretation and limitations. The [browser evidence](images/c0052/) uses local fixtures. Recreate it with `CAPTURE_C0052=1 npm run test:e2e -- tests/e2e/component-workshop.spec.ts` after building.
+
+## C006.1 — Workflow Library
+
+Open **Workflows** to search saved projects by name or description, filter favorites, and reopen an existing tab by project ID. Use the card star or menu to manage a project. **New** opens a blank circuit and **Templates** opens the existing example catalog. See the [C006.1 review](C006_1_REVIEW.md) for the manual acceptance path and evidence.

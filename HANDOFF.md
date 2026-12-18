@@ -557,3 +557,9 @@ Final verification passed 132 deterministic tests and 107 production browser tes
 ## C005.3.2 — owner review
 
 Build with Node 24 using `npm ci && npm run build && npm start`. Follow the [right panel review](docs/C005_3_2_REVIEW.md) and its manual acceptance procedure. Select canvas objects to inspect them, or open Operator for a prepared workflow. Owner acceptance remains pending. C006.1 remains outside this slice.
+
+---
+
+# C006.1 Workflow Library handoff
+
+Open Workflows to find and manage saved circuits. New creates an empty canvas and Templates opens the existing examples. See the [review](docs/C006_1_REVIEW.md) for storage, verification, screenshots and manual acceptance. Launch with Node 24 using `npm run build && npm start`. Owner acceptance remains pending. C006.2 has not started.

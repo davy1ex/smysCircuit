@@ -378,7 +378,7 @@ Use Node 24, `npm ci && npm run build && npm start`, and an isolated `CIRCUITS_D
 
 1. Launch with a fresh workspace. Explain the task and result shown in Hello Intelligence.
 2. Open Configure providers. Enter the endpoint and exact model ID, review any remote trust request and save.
-3. Open New. Search and filter examples, then open Hello Intelligence.
+3. Open Templates. Search and filter examples, then open Hello Intelligence.
 4. Bind the provider, edit Your question, run and read the result.
 5. Expand How to use this workflow. Locate the task and inspect the result.
 6. Change the question and confirm autosave. Run again only with authorization.
@@ -391,3 +391,7 @@ Record where the participant hesitates, needs help or cannot complete a step. An
 ## C005.3.2 — Right Panel UX
 
 Follow the [manual acceptance procedure](C005_3_2_REVIEW.md#manual-acceptance). Verify selection switching from both Operate and Inspect, clicking an inline editor, deselection, resizing, closing, connection actions, shared edits, Node Focus and pending human drafts. Owner acceptance remains pending.
+
+## C006.1 — Workflow Library
+
+Follow the [C006.1 review](C006_1_REVIEW.md#manual-acceptance) to check project recognition, tab reuse, independent copies, favorites, deletion and restart. Automated checks cover local fixture execution, migration, rollback and preview privacy. Owner acceptance remains pending.

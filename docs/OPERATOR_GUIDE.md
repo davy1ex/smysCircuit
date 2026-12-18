@@ -141,10 +141,10 @@ MultiChat keeps responses aligned by round. Toggle recipient chips or choose All
 
 ## Use a described workflow
 
-Choose **New** or **Workflows** to browse examples. Read the purpose and requirements before opening one. The Operator Dock opens beside the canvas for described examples.
+Choose **Templates** to browse examples. Read the purpose and requirements before opening one. Open **Operator** beside the canvas to see the workflow guide. Use **Workflows** to find saved projects.
 
 1. Select a configured provider in the dock. Use **Configure providers** to add one. Configure any local knowledge sources shown in the dock.
-2. Edit the exposed inputs and wait for the local readiness check. Choose **Run workflow** when ready. Opening a template and checking readiness make no model calls.
+2. Edit the exposed inputs and wait for the local readiness check. Choose **Run** in the top bar when ready. Opening a template and checking readiness make no model calls.
 3. Respond to any **Action required** request. Read the final result in Operate or open Results to inspect intermediate components. Use **Locate active component** during execution.
 4. Open **How to use this workflow** for steps, limitations and links to actual nodes and groups. Locate a destination on the canvas or inspect its configuration. The canvas remains editable in Graph presentation.
 
@@ -154,7 +154,7 @@ Readiness checks use the saved local graph and resources. A ready workflow can s
 
 ## First circuit
 
-Open **New**, then choose **Hello Intelligence**. Search and filter the examples by purpose. Expand **Inputs and results** for requirements and expected output. In the Operator Dock, configure and select a provider, edit **Your question**, then run when ready. Each run sends data to the selected provider. Read the result in Operate or expand **How to use this workflow** to inspect the actual graph.
+Open **Templates**, then choose **Hello Intelligence**. Search and filter the examples by purpose. Expand **Inputs and results** for requirements and expected output. Open **Operator** to use the dock, configure and select a provider, edit **Your question**, then run when ready. Each run sends data to the selected provider. Read the result in Operate or expand **How to use this workflow** to inspect the actual graph.
 
 For a blank circuit, use **Browse nodes** to add Text Input, LLM Inference and Markdown Viewer. Connect the text output to the model input and the model response to the viewer. Select a provider before running. Save reusable configuration from Node actions and find the copy in Nodes. See [Component Workshop](COMPONENT_WORKSHOP.md) for limits.
 

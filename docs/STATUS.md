@@ -785,3 +785,14 @@ See the [review report](C005_3_1_PLAN.md) for screenshots, acceptance coverage, 
 - Production captures cover selection changes, inline editing, panel sizing and closing, Node Focus, connection actions, failure evidence and human drafts using local fixtures.
 
 Independent owner acceptance remains pending. C006.1 is outside this slice.
+
+## C006.1 — Workflow Library and Project Management
+
+**IMPLEMENTED / OWNER ACCEPTANCE PENDING.** See the [review](C006_1_REVIEW.md) for the user path, matched captures, measurements and manual acceptance.
+
+- Node 24.24.0 and `npm ci --offline` succeeded in an isolated checkout. npm warned about esbuild and fsevents install scripts.
+- `npm run check` passed 136 tests. `npm run build` passed with the existing Vite large-chunk warning.
+- The production browser run passed 110 tests. One opt-in recording capture was skipped. Tests used local fixtures and isolated databases.
+- The 100-project list response decreased from 223,164 to 64,207 bytes in the measured fixture. Timing results and limitations are in the review.
+
+The implementation checkpoint is `3310c09`. C006.2 has not started.
