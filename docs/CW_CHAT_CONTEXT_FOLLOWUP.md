@@ -31,3 +31,9 @@ The isolated checkpoint passed an offline clean install, 157 deterministic tests
 The panel occupies a flexible column beside the conversation on wide screens. Below 1000 CSS pixels it opens as a right-hand drawer. Long model names and request details stay within the panel width. Expanded content can scroll vertically when the window is short, with the close control kept visible.
 
 Run `CAPTURE_CHAT_RESPONSIVE=1 npm run test:e2e -- tests/e2e/chat-context-responsive.spec.ts --workers=1` after building to check desktop and narrow viewport layouts with a long model name.
+
+## Reasoning when stopping
+
+When Stop is pressed, the current chat view keeps the reasoning already received from the provider, including when no response text has arrived. An open Reasoning section stays open. The stopped response remains excluded from the next request unless its response text is explicitly included. Reasoning stays transient and is never included in the request or saved in run history. Starting another turn or reloading can remove the transient display.
+
+Run `npm run test:e2e -- tests/e2e/chat-stop-reasoning.spec.ts --workers=1` after building to check stopping during reasoning and during response streaming, continuation and restart with a local fixture.

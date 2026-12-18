@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {api} from '../../shared/api.ts';
 import type {Attempt,ConversationEvent,LiveReasoning,Run,Workflow} from '@circuits/contracts';
 import {baseChatSnapshot,isConventionalChat} from '@circuits/contracts';
@@ -12,6 +12,7 @@ export function ConversationView({graph,run,viewer,locate,liveReasoning,excluded
   const [snapshot,setSnapshot]=useState<{runId:string;graph:Workflow}>();
   const [snapshotError,setSnapshotError]=useState<string>();
   const [expanded,setExpanded]=useState<{text:string;name:string}>();
+  const reasoningExpanded=useRef(new Set<string>());
   useEffect(()=>{
     if(!run?.id) return;
     let cancelled=false;
@@ -28,7 +29,9 @@ export function ConversationView({graph,run,viewer,locate,liveReasoning,excluded
   const name=(id:string)=>state?.participants.find(p=>p.id===id)?.name ?? id;
   const color=(id:string)=>participantColor(Math.max(0,participants.findIndex(p=>p.id===id)));
   const reasoningFor=(attemptId?:string)=>liveReasoning && liveReasoning.runId===run?.id && liveReasoning.attemptId===attemptId ? liveReasoning.text : undefined;
-  const reasoningSection=(text:string|undefined)=>text && <details className="conversation-reasoning">
+  const reasoningSection=(text:string|undefined,id?:string,stopped=false)=>text && <details className="conversation-reasoning"
+    open={stopped && id ? reasoningExpanded.current.has(id) : undefined}
+    onToggle={e=>{if(id) {if(e.currentTarget.open) reasoningExpanded.current.add(id);else reasoningExpanded.current.delete(id);}}}>
     <summary>Reasoning</summary><Markdown text={text}/></details>;
   function actions(text:string,sender:string,nodeId?:string,contextId?:string,isExcluded=false,edit?:ConversationEdit) {
     return <details className="conversation-actions" onClick={e=>{
@@ -52,12 +55,12 @@ export function ConversationView({graph,run,viewer,locate,liveReasoning,excluded
         {(!human || onToggleContext) && actions(e.content,name(e.sender),e.source.nodeId,e.id,isExcluded,edit)}</header>
       {isExcluded && <small className="context-excluded">Excluded from context</small>}
       <div className="conversation-reading"><Markdown text={e.content}/></div>
-      {!human && reasoningSection(reasoningFor(e.source.invocationId))}
+      {!human && reasoningSection(reasoningFor(e.source.invocationId),e.source.invocationId)}
     </article>;
   }
   function streamCard(a:Attempt) {
     const privateInput=Object.values(a.inputs).flat().some(v=>v.metadata?.sensitivity==='private');
-    const body=<>{reasoningSection(reasoningFor(a.id))}
+    const body=<>{reasoningSection(reasoningFor(a.id),a.id)}
       {a.partial!==undefined ? <><strong>Streaming · uncommitted</strong><Markdown text={a.partial}/></> : <strong>Generating</strong>}</>;
     return <article className="conversation-message streaming">
       {privateInput?<details><summary>Private stream · reveal</summary>{body}</details>:body}
@@ -66,8 +69,8 @@ export function ConversationView({graph,run,viewer,locate,liveReasoning,excluded
   const live=attempts.filter(a=>a.status==='running' && (a.partial!==undefined || !!a.request || !!reasoningFor(a.id)));
   const base=baseChatSnapshot(topology,run?.scope?.chatKnowledge);
   const liveTurn=(a:Attempt)=>base && isConventionalChat(base) ? state?.events.at(-1)?.turn ?? a.iteration ?? 1 : a.iteration ?? 1;
-  const stoppedPartial=onPartialContext && ['cancelled','interrupted'].includes(run?.status ?? '')
-    ? run?.attempts.findLast(a=>a.nodeId==='model-assistant' && !!a.partial && !!a.id) : undefined;
+  const stoppedAttempt=onPartialContext && ['cancelled','interrupted'].includes(run?.status ?? '')
+    ? run?.attempts.findLast(a=>a.nodeId==='model-assistant' && !!a.id && (!!a.partial || !!reasoningFor(a.id))) : undefined;
   const liveFor=(turn:number)=>live.filter(a=>liveTurn(a)===turn).map(a=>{
     const edge=topology.edges.find(e=>e.enabled && e.target===a.nodeId && e.targetPort==='input');
     const participant=topology.nodes.find(n=>n.id===edge?.source && ancestors.has(n.id))?.config.participant;
@@ -127,13 +130,15 @@ export function ConversationView({graph,run,viewer,locate,liveReasoning,excluded
           ((isConventionalChat(topology) && !live.length) || (live.length>0 && live.every(a=>a.partial===undefined)))
           ? 'Waiting for response' : status}</p>
     {privateState ? <details><summary>Private conversation · reveal</summary>{sessionInfo}{content}</details> : <>{sessionInfo}{content}</>}
-    {stoppedPartial?.id && <article className="conversation-message from-model">
-      <header><strong>Assistant</strong><small>Stopped · {partialIncluded===stoppedPartial.id?'Included':'Excluded from context'}</small>
-        <button onClick={()=>onPartialContext?.(partialIncluded===stoppedPartial.id?undefined:stoppedPartial.id)}>
-          {partialIncluded===stoppedPartial.id?'Exclude from context':'Include in context'}</button></header>
-      {Object.values(stoppedPartial.inputs).flat().some(v=>v.metadata?.sensitivity==='private')
-        ? <details><summary>Private partial response · reveal</summary><Markdown text={stoppedPartial.partial ?? ''}/></details>
-        : <Markdown text={stoppedPartial.partial ?? ''}/>}
+    {stoppedAttempt?.id && <article className="conversation-message from-model">
+      <header><strong>Assistant</strong><small>Stopped{stoppedAttempt.partial && (partialIncluded===stoppedAttempt.id?' · Included':' · Excluded from context')}</small>
+        {stoppedAttempt.partial && <button onClick={()=>onPartialContext?.(partialIncluded===stoppedAttempt.id?undefined:stoppedAttempt.id)}>
+          {partialIncluded===stoppedAttempt.id?'Exclude from context':'Include in context'}</button>}</header>
+      {Object.values(stoppedAttempt.inputs).flat().some(v=>v.metadata?.sensitivity==='private')
+        ? <details><summary>Private partial response · reveal</summary>{reasoningSection(reasoningFor(stoppedAttempt.id),stoppedAttempt.id,true)}
+          {stoppedAttempt.partial && <Markdown text={stoppedAttempt.partial}/>}</details>
+        : <>{reasoningSection(reasoningFor(stoppedAttempt.id),stoppedAttempt.id,true)}
+          {stoppedAttempt.partial && <Markdown text={stoppedAttempt.partial}/>}</>}
     </article>}
     {run && <details className="conversation-evidence"><summary>Session details</summary>
       <p>{run.status.replaceAll('_',' ')} · {run.calls} model calls</p>

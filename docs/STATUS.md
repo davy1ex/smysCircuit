@@ -878,3 +878,7 @@ Implemented for owner review. Node 24.24.0 `npm run check` passed 159 working-tr
 ## Responsive chat context panel
 
 The context panel now uses a flexible desktop column and a narrow-screen drawer. Long model names and request previews fit the panel width. Expanded content may scroll vertically in short windows. The isolated checkpoint passed `npm run check` (157 tests), `npm run build` (existing chunk-size warning), and three focused production browser tests. The responsive test covered six viewport sizes with a long model name. No external inference was used.
+
+## Reasoning visibility after Stop
+
+The current chat view retains received provider reasoning after Stop, including before response text arrives. An expanded section stays open. Reasoning remains transient and is excluded from subsequent requests and persisted history. The isolated checkpoint passed `npm run check` (157 tests), `npm run build` (existing chunk-size warning), and two focused production browser tests with a local fixture. No external inference was used.
