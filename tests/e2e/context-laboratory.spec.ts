@@ -57,7 +57,7 @@ test('Context Laboratory edits documents, orders sources, isolates and exports',
     await card('With context').locator('.node-header').click();
     await openActions(page);
     await page.getByRole('button',{name:'Inspect',exact:true}).first().click();
-    await page.locator('.document-editor.visible .inspector').getByRole('button',{name:'Raw',exact:true}).click();
+    await page.locator('.document-editor.visible .context-inspector').getByRole('button',{name:'Raw',exact:true}).click();
     await expect(page.locator('.document-editor.visible .inspector-content')).toContainText('Weather station');
     await card('Combined context').locator('.node-header').click();
     await openActions(page);

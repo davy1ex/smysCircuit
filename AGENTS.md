@@ -139,3 +139,7 @@ Use [the product roadmap](docs/ROADMAP.md) and [deferred backlog](docs/BACKLOG.m
 ## C005.2 Component Workshop
 
 Use the existing registry and generic presentation for reviewed source extensions. Presets copy only explicitly selected manifest-allowed configuration fields. Exclude provider bindings, knowledge selections and runtime evidence. See [Component Workshop](docs/COMPONENT_WORKSHOP.md). Stop for owner acceptance before C006.
+
+## C005.3.1 workspace responsibilities
+
+Keep graph construction and direct expansion on the canvas, global execution in the Run bar, and selected properties in the shared right panel. Use Node Focus for detailed editing, Results for recorded output, History for earlier runs and Console for technical events. Preserve human drafts and manually selected results across navigation. Prefer declarative field presentation and progressive disclosure. See the workspace responsibility matrix in docs/ARCHITECTURE.md.

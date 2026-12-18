@@ -36,7 +36,7 @@ test('Controlled Amnesia isolates context and supports prompt reuse and portabil
     if(process.env.CAPTURE_C002) await page.screenshot({path:'docs/images/c002-inference.png'});
     await openActions(page);
     await page.getByRole('button',{name:'Inspect',exact:true}).click();
-    await page.locator('.document-editor.visible .inspector').getByRole('button',{name:'Raw',exact:true}).click();
+    await page.locator('.document-editor.visible .context-inspector').getByRole('button',{name:'Raw',exact:true}).click();
     await expect(page.locator('.document-editor.visible .inspector-content')).toContainText(opinion);
     const wire=page.locator('.document-editor.visible .react-flow__edge[data-id="toggle-me"] .wire-core');
     await clickWire(page,wire,'toggle-me');
@@ -56,7 +56,7 @@ test('Controlled Amnesia isolates context and supports prompt reuse and portabil
     await expect(page.locator('.document-editor.visible').getByLabel('Run history')).not.toHaveValue(previous);
     await expect.poll(()=>f.requests.length).toBe(3);
     await expect(page.locator('.document-editor.visible .run-state')).toContainText('succeeded');
-    await page.locator('.document-editor.visible .inspector').getByRole('button',{name:'Raw',exact:true}).click();
+    await page.locator('.document-editor.visible .context-inspector').getByRole('button',{name:'Raw',exact:true}).click();
     expect(JSON.stringify(f.requests[2]!.body)).not.toContain(opinion);
     await expect(page.locator('.document-editor.visible .inspector-content')).not.toContainText(opinion);
     expect(JSON.stringify(f.requests[2]!.body)).not.toContain(opinion);

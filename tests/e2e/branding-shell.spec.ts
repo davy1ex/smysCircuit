@@ -101,7 +101,7 @@ test('desktop shell, overflow, contextual actions and presentation preserve the 
     await editor.getByRole('button',{name:'Close operator dock'}).click();
     await editor.getByRole('button',{name:'Toggle node inspector'}).click();
     await editor.getByRole('button',{name:'Toggle execution console'}).click();
-    await expect(editor.locator('.inspector')).toBeVisible();
+    await expect(editor.locator('.context-inspector')).toBeVisible();
     await expect(editor.getByRole('region',{name:'Execution console'})).toBeVisible();
     expect((await editor.locator('.react-flow').boundingBox())?.height).toBeGreaterThan(100);
     await editor.getByRole('button',{name:'Toggle execution console'}).click();

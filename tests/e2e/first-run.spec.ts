@@ -60,7 +60,7 @@ test('first user discovers, configures and runs the introductory workflow',async
     await capture(page,'result');
     await guide.getByText('How to use this workflow').click();
     await guide.getByRole('button',{name:'Inspect',exact:true}).first().click();
-    await expect(dock.getByRole('tab',{name:'Node'})).toHaveAttribute('aria-selected','true');
+    await expect(dock.getByRole('tab',{name:'Inspect'})).toHaveAttribute('aria-selected','true');
     expect(f.requests).toHaveLength(1);
   } finally {await f.close();}
 });

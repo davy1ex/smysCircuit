@@ -110,3 +110,9 @@ The SDK's `ComponentDefinition` couples a manifest, authoritative Zod configurat
 Optional `presetFields` explicitly lists eligible declared configuration fields. The SDK permits text, mode, number, Boolean, sampling and inference fields. Authors must exclude secrets, resource references and transient state. Text is copied only after operator selection. The server validates the merged configuration against the component schema and persists only selected fields. Presets carry the exact component version. Missing versions remain unavailable for insertion.
 
 The Node Library consumes the catalog and renders generic controls and previews. Imported definitions remain data. Unknown component versions are retained in drafts, shown as unresolved and rejected during planning with their identity. See [Component Workshop](COMPONENT_WORKSHOP.md).
+
+## C005.3.1 presentation metadata
+
+An optional `presentation.fields` map is keyed by declared configuration field. Each entry has a `level` of `essential` or `advanced` and may include `group`, numeric `order`, `hint`, `required` and `when: {field, equals}`. Conditions compare an existing local configuration field with a literal value. Required is a presentation marker and the configuration schema remains responsible for validation.
+
+Advanced fields are grouped into disclosures. Without metadata, ordinary fields remain visible and sampling and inference fields are grouped as advanced. The registry validates field references and ordering. Presentation never changes execution, wiring or provider precedence. Avoid placing private text or secrets in summaries.

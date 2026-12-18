@@ -33,7 +33,7 @@ test('Temperature Bench edits typed inputs, inspects requests and compares histo
       await card(page,'number-1').locator('.node-header strong').click();
       await page.getByRole('button',{name:'Toggle operator dock'}).click();
       const dock=page.getByRole('complementary',{name:'Operator dock'});
-      await dock.getByRole('tab',{name:'Node'}).click();
+      await dock.getByRole('tab',{name:'Inspect'}).click();
       await dock.getByRole('button',{name:'Locate on canvas'}).click();
       await page.waitForTimeout(600);
       await page.screenshot({path:'docs/images/c0039-number.png'});
@@ -59,6 +59,7 @@ test('Temperature Bench edits typed inputs, inspects requests and compares histo
     await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
     await card(page,'llm-1').locator('.node-header strong').dblclick();
     dialog=page.getByRole('dialog',{name:/Node Focus/});
+    await dialog.locator('summary').filter({hasText:'Generation and reasoning'}).click();
     await dialog.getByText('Inference options',{exact:true}).first().waitFor();
     await shot(page,'inference');
     await page.keyboard.press('Escape');

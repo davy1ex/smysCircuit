@@ -155,3 +155,23 @@ Know Thyself composes the existing executor with a profile snapshot, draft trans
 ## C005.1 programmable conversations
 
 See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targeted architecture audit](CONVERSATION_ARCHITECTURE.md) for the contracts, usage, limits and acceptance procedure.
+
+## C005.3.1 workspace responsibilities
+
+All surfaces consume the same editor graph, selected run and recorded attempts. The right panel hosts operation, results and contextual inspection. Inspection never creates an execution or changes graph semantics.
+
+| Surface | Owns | Elsewhere | Navigation |
+|---|---|---|---|
+| Canvas | Graph construction, ports, inline edits and direct expansion | Long reading and complete evidence | Select to inspect, expand directly to Node Focus |
+| Run bar | Global Run, Stop and runtime status | Component configuration | Start or stop the existing run |
+| Contextual Inspector | Selected object, compact status and essential settings | Full output reading and raw evidence by default | Inspect from the canvas or guide; choose a detail tab |
+| Node Focus | Detailed editing, recorded inputs, output and historical configuration | Graph construction | Open directly from a component or inspector |
+| Operator | Author-exposed inputs, required human actions and final results | Unexposed inference settings and raw data | Operate tab in the shared right panel |
+| Conversation View | Extended conversation and shared composer | General graph editing | Expand a conversation component |
+| Results | Run and component result selection | Editing configuration | Results tab, then Focus or evidence |
+| History | Previous executions | Current graph configuration | Select a run to inspect its recorded state |
+| Console | Technical runtime events | Ordinary workflow inputs | Open Console and locate an event's component |
+
+Selection updates inspection while Inspect is active. It does not switch an active Operate or Results view. Pending human actions remain directly accessible and share drafts with Focus and canvas. Following results remains opt-in. Closing the panel preserves its local width and mode. Workflow tabs retain independent panel preferences and run selection.
+
+Component presentation metadata controls disclosure only. The registry and configuration schemas remain authoritative. Connected values, provider defaults and recorded resolutions retain their existing precedence and evidence boundaries.

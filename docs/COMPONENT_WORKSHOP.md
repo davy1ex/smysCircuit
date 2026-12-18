@@ -38,3 +38,9 @@ Run the deterministic tests and production browser checks described in [Testing]
 | [08](images/c0052/08-inserted-preset.png) | Preset inserted as an independent node |
 
 The narrow-dock review confirmed clipping of the pending composer. The correction constrains the existing composer to the dock width. The regression test checks response panel overflow and the Send button boundary. The conversation execution and presentation lifecycle remain unchanged.
+
+## C005.3.1 presentation for component authors
+
+Keep the common editable fields essential. Group optional fields with `presentation.fields`, using short group names and a stable order. Use `when` for controls dependent on another local field, and describe requirements in the authoritative configuration schema. Set `required` to show a marker and `hint` for concise context. Existing components work with the generic defaults.
+
+Review the component in Inspect and Node Focus. Check connected overrides, collapsed summaries, keyboard disclosure and read-only views. Keep operator exposure separate from editor presentation. Use the existing manifest and registry, as described in the [component contract](COMPONENT_CONTRACT.md#c00531-presentation-metadata).

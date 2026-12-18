@@ -195,3 +195,7 @@ Added local reusable component presets, the registered Position Comparator and t
 ## C005.3
 
 Improved example discovery, provider setup guidance and the blank-circuit starting instructions. Added first-run browser checks and a usability walkthrough. Owner acceptance remains pending.
+
+## C005.3.1
+
+Consolidated the bottom Inspector into the existing right workspace panel. Added contextual selection, error-first inspection and declarative progressive disclosure for component settings. Node Focus shares the same presentation and retains recorded evidence.

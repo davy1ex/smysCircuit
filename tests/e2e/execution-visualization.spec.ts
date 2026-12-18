@@ -27,7 +27,7 @@ test('execution survives deselection, other selection, panels and editor changes
     await expect(active).toHaveCount(1);
     await expect(active.locator('.live-output')).toBeVisible();
     await page.locator('.document-editor.visible .node-header').nth(1).click();
-    await page.mouse.click(1100,420);
+    await page.locator('.document-editor.visible .react-flow__pane').click({position:{x:50,y:120}});
     await expect(active).toHaveCount(1);
     await expect.poll(()=>active.evaluate(el=>getComputedStyle(el,'::after').animationName)).toBe('execution-glow');
     await page.waitForTimeout(800);

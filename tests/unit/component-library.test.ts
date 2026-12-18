@@ -7,6 +7,7 @@ import {registerCommunityExample} from '../../packages/components/src/community-
 import {ComponentRegistry} from '@circuits/component-sdk';
 import {NUMBER,createDataTypeRegistry} from '@circuits/contracts';
 import {ComponentPreview,compatibleCandidates,matchesComponent,readLibraryPreference} from '../../apps/web/src/features/component-library/index.tsx';
+import {PresentedFields as PresentedFieldsForTest} from '../../apps/web/src/shared/config-editors/presentation.tsx';
 import {componentAccent,portClass,portHelp} from '../../apps/web/src/shared/component-presentation/index.ts';
 
 test('built-in manifests document purpose, usage, authorship, effects and ports',()=>{
@@ -65,4 +66,29 @@ test('knowledge sources are discoverable and expose compatible Context outputs',
     assert.match(html,/context/);
     assert.doesNotMatch(html,/<input|<textarea/);
   }
+});
+
+test('field presentation is declarative and rejects unknown references',()=>{
+  const base=createRegistry().catalog().find(m=>m.typeId==='core.llm')!;
+  const definition=createRegistry().get(base.typeId,base.version)!;
+  assert.equal(base.presentation?.fields?.sampling?.level,'advanced');
+  assert.equal(base.presentation?.fields?.profileAlias?.level,'essential');
+  const invalid:NonNullable<NonNullable<typeof base.presentation>["fields"]>[]=[
+    {missing:{level:'advanced' as const}},
+    {sampling:{level:'advanced' as const,when:{field:'missing',equals:true}}},
+    {sampling:{level:'advanced' as const,order:Infinity}}
+  ];
+  for(const fields of invalid) {
+    assert.throws(()=>new ComponentRegistry(createDataTypeRegistry()).register({
+      ...definition,manifest:{...base,presentation:{fields}}
+    }),/Invalid field presentation/);
+  }
+  const html=renderToStaticMarkup(createElement(
+    // Use the same generic presentation as the inspector and Node Focus.
+    PresentedFieldsForTest,{node:{id:'n',type:base.typeId,version:base.version,label:'Model',position:{x:0,y:0},config:base.defaults},
+      manifest:base,render:f=>createElement('span',null,f.label)}
+  ));
+  assert.match(html,/Sampling parameters/);
+  assert.match(html,/Provider defaults/);
+  assert.match(html,/<details/);
 });

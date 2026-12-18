@@ -73,7 +73,7 @@ test('Brain Gym legacy workflow runs beside the canvas through human response an
     await expect(op.getByRole('region',{name:'Human interaction'}).getByText('Solve 3x + 5 = 20. Explain your reasoning.',{exact:true})).toBeVisible();
     await op.getByRole('textbox',{name:'Your answer'}).fill('Subtract 5 and divide by 3. x = 5.');
     await screenshot(page,'human');
-    await op.getByRole('tab',{name:'Node'}).click();
+    await op.getByRole('tab',{name:'Inspect'}).click();
     await select(page,'topic');
     await expect(op.getByRole('heading',{name:'Action required'})).toBeVisible();
     await expect(op.getByRole('button',{name:'Go to waiting node'})).toBeVisible();
@@ -125,7 +125,7 @@ test('dock dimensions, visibility, selection and explicit exposure persist indep
   await page.mouse.move(box.x+box.width/2,box.y+40);
   await page.mouse.down();await page.mouse.move(box.x-50,box.y+40,{steps:5});await page.mouse.up();
   const width=await separator.getAttribute('aria-valuenow');
-  await dock(page).getByRole('tab',{name:'Node'}).click();
+  await dock(page).getByRole('tab',{name:'Inspect'}).click();
   await select(page,'llm');
   await expect(dock(page).getByRole('textbox',{name:'System instructions'})).toBeVisible();
   await dock(page).getByRole('tab',{name:'Operate'}).click();
@@ -153,9 +153,10 @@ test('dock dimensions, visibility, selection and explicit exposure persist indep
   await expect(visible(page).locator('.react-flow')).toBeVisible();
   await visible(page).getByRole('button',{name:'Inspect Task',exact:true}).click();
   await visible(page).getByRole('button',{name:'Settings',exact:true}).click();
+  await visible(page).locator('.context-inspector').getByText('Operator controls',{exact:true}).click();
   await visible(page).getByRole('textbox',{name:'text display label'}).fill('Operator question');
   await expect(visible(page).getByRole('button',{name:'Saved',exact:true})).toBeVisible();
-  await toggle(page).click();
+  await dock(page).getByRole('tab',{name:'Operate'}).click();
   await expect(dock(page).getByRole('textbox',{name:'Operator question'})).toBeVisible();
 });
 test('human approval and edited approval remain available in the dock',async({page,request})=>{
@@ -170,7 +171,7 @@ test('human approval and edited approval remain available in the dock',async({pa
     const op=dock(page);
     await expect(op.getByRole('region',{name:'Human interaction'}).getByText('Discuss the application idea.',{exact:true})).toBeVisible();
     await op.getByRole('textbox',{name:'Edited task'}).fill('Discuss design options.');
-    await op.getByRole('tab',{name:'Node'}).click();
+    await op.getByRole('tab',{name:'Inspect'}).click();
     await select(page,'executor');
     await op.getByRole('button',{name:'Go to waiting node'}).click();
     await expect(op.getByRole('textbox',{name:'Edited task'})).toHaveValue('Discuss design options.');

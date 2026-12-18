@@ -61,8 +61,9 @@ test('browse committed and streaming results without changing the execution',asy
     await expect(dock.getByRole('region',{name:'Selected result'})).toContainText('A reasonable argument.');
     await expect(dock.getByLabel('Dock run history')).toHaveValue(runId);
     await editor.locator('.react-flow__node[data-id="analyst"] .node-header').click();
-    await expect(dock.getByRole('tab',{name:'Node'})).toHaveAttribute('aria-selected','true');
-    await expect(dock.getByRole('heading',{name:'Independent Analyst'})).toBeVisible();
+    await expect(results).toHaveAttribute('aria-selected','true');
+    await dock.getByRole('tab',{name:'Inspect'}).click();
+    await expect(dock.locator('.operator-heading')).toContainText('Independent Analyst');
     await expect(dock.getByText('Streaming · uncommitted').first()).toBeVisible();
     if(process.env.CAPTURE_DOCK_REFINEMENT) await page.screenshot({path:'docs/images/c0036-dock-node.png'});
     await results.click();

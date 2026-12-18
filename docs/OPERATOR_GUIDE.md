@@ -159,3 +159,11 @@ Readiness checks use the saved local graph and resources. A ready workflow can s
 Open **New**, then choose **Hello Intelligence**. Search and filter the examples by purpose. Expand **Inputs and results** for requirements and expected output. In the Operator Dock, configure and select a provider, edit **Your question**, then run when ready. Each run sends data to the selected provider. Read the result in Operate or expand **How to use this workflow** to inspect the actual graph.
 
 For a blank circuit, use **Browse nodes** to add Text Input, LLM Inference and Markdown Viewer. Connect the text output to the model input and the model response to the viewer. Select a provider before running. Save reusable configuration from Node actions and find the copy in Nodes. See [Component Workshop](COMPONENT_WORKSHOP.md) for limits.
+
+## Inspecting a component
+
+Select a component and choose **Inspector** at the bottom of the canvas, or use its **Inspect** action. The right panel opens **Inspect** with the selection's settings. Expand Sampling or Generation and reasoning for optional values. Connections shows upstream sources. Use **Open Node Focus** for detailed editing and recorded inputs and outputs.
+
+Use **Operate** for the workflow's exposed inputs and human actions. **Results** selects recorded component output and can follow the run. Selecting a canvas component while reading results keeps the Results view open. **Inspect error details** opens the recorded failure evidence. Locate a failed component before changing its settings, then run explicitly when ready. A skipped downstream component is not an independent failure.
+
+For a group, select its frame to focus or edit it. Shift-select components to create a group from the selection. Close the right panel with its close button and reopen it using Inspector or Operator.

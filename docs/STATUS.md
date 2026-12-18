@@ -759,3 +759,16 @@ The initial sandbox integration run could not listen on loopback and passed with
 The initial restricted check could not bind loopback listeners and passed with local listener permission. An early browser run assumed the shared workspace had no configured provider. The test now creates a fresh example before checking readiness. The final serial suite passed.
 
 The [usability report](C005_3_USABILITY.md) records developer observations, [before and after captures](images/c0053/), limitations and the Circuit Assistant recommendation. The [owner walkthrough](ACCEPTANCE.md#c0053--first-run-owner-walkthrough) remains pending. Automated checks and fixture walkthroughs do not establish human usability acceptance. Stop before C006.
+
+## C005.3.1 — owner acceptance pending
+
+Clean installation with Node 24 and `npm ci --offline` succeeded. npm reported unapproved install scripts for esbuild and fsevents. No external provider was used.
+
+- `npm run check` passed lint, typecheck and 132 unit, integration and architecture tests.
+- `npm run build` passed. Vite reported the existing large-chunk warning.
+- `npm run test:e2e -- --workers=1` passed 107 tests. One optional recording capture was skipped.
+- Local comparison captures cover 1280 × 800, 1440 × 900 and 1920 × 1080 with a 360 pixel panel. The capture script counted 14 rendered form controls before and 2 after with advanced groups closed. The count includes controls clipped by the panel.
+
+An earlier browser run exposed outdated navigation assumptions and missing profile runtime limits in the evidence view. The navigation tests now use the shared panel explicitly and the evidence view includes the recorded profile limits. The final full run passed.
+
+See the [review report](C005_3_1_PLAN.md) for screenshots, acceptance coverage, the HTTP 400 evidence limit and the manual review. Independent usability acceptance and live provider review remain pending. C006 has not started.

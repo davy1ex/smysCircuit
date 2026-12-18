@@ -50,7 +50,7 @@ test('first use discovers a template, configures it and reads its result',async(
     await expect(dock.getByText('A recorded answer.',{exact:true})).toBeVisible();
     await guide.getByText('How to use this workflow').click();
     await guide.getByRole('button',{name:'Inspect',exact:true}).first().click();
-    await expect(dock.getByRole('tab',{name:'Node'})).toHaveAttribute('aria-selected','true');
+    await expect(dock.getByRole('tab',{name:'Inspect'})).toHaveAttribute('aria-selected','true');
     const records=await (await request.get('/api/workflows')).json() as WorkflowRecord[];
     const runs=await (await request.get('/api/workflows/'+records.at(-1)!.id+'/runs')).json() as Run[];
     expect(runs[0]?.status).toBe('succeeded');
@@ -142,7 +142,7 @@ test('Copium can be configured, run and compared without editing the graph',asyn
     await expect(dock.locator('.markdown-viewer').getByText('Final assessment',{exact:true})).toBeVisible();
     await guide.getByText('How to use this workflow').click();
     await guide.locator('.guide-region').filter({has:page.getByText('Logic audit',{exact:true})}).getByRole('button',{name:'Inspect'}).click();
-    await expect(dock.getByRole('tab',{name:'Node'})).toHaveAttribute('aria-selected','true');
+    await expect(dock.getByRole('tab',{name:'Inspect'})).toHaveAttribute('aria-selected','true');
     await dock.getByRole('tab',{name:'Operate'}).click();
     const principles=guide.locator('.guide-setup').filter({hasText:'Принципы · выбери секцию'});
     await principles.getByRole('button',{name:/Disconnect to/}).click();

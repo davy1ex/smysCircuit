@@ -177,3 +177,11 @@ Nodes opens a floating library with Preview and List views. Previews reuse the c
 Knowledge uses the existing rail and a dismissible library panel. Search, compact resource cards and contextual menus keep browsing beside the canvas. Drag a document or individual profile section onto the canvas, or use its keyboard-accessible add action. Insertion creates a configured source with no automatic connection or execution.
 
 Profiles open in an expanded overview with optional section completion indicators. Section navigation leads to a spacious Markdown editor with preview, explicit save feedback and private-content reveal. Documents open in a readable Markdown surface with technical details collapsed. Private content stays concealed until the user reveals it. These surfaces share the existing theme and resource lifecycle.
+
+## C005.3.1 contextual workspace
+
+Use the existing right panel for Operate, Results and Inspect. Selecting a component updates Inspect only when it is active. The canvas retains direct expansion actions. Close the panel to recover canvas space. Use the resize separator with arrow keys or drag it to change width.
+
+Inspect shows the selected object's essential settings first. Advanced groups open on demand and summarize local or inherited values where known. Connected inputs identify their source. A failed component shows its recorded error before settings, with a direct route to diagnostics. Skipped components are identified separately. Provider HTTP errors show only the sanitized information available from the runtime.
+
+Node Focus retains detailed editing and recorded inputs and outputs. Human responses remain accessible while navigating and share their draft. See the [responsibility matrix](ARCHITECTURE.md#c00531-workspace-responsibilities) for surface boundaries.

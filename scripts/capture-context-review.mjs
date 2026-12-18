@@ -57,18 +57,20 @@ try {
     const select=async name=>{await editor().locator('.node-header strong').getByText(name,{exact:true}).click();};
     await open(configured.id);
     await shot('empty');
+    const overviewToggle=editor().getByRole('button',{name:'Toggle node inspector'});
+    await overviewToggle.click();await shot('overview');await overviewToggle.click();
     await select('LLM Inference');
     const toggle=editor().getByRole('button',{name:'Toggle node inspector'});
     if(label==='before') await toggle.click();
-    else if(!await editor().locator('.inspector-content').isVisible()) await toggle.click();
+    else if(!await editor().locator('.context-inspector').isVisible()) await toggle.click();
+    const controls=await editor().locator('.operator-content').locator('input:visible,select:visible,textarea:visible').count();
+    process.stdout.write(label+' '+width+' visible form controls in inspection panel: '+controls+'\n');
     await shot('llm');
     await editor().locator('.node-header').filter({hasText:'LLM Inference'}).dblclick();
     const focus=page.getByRole('dialog',{name:/Node Focus/});await focus.waitFor();
     await shot('focus');
-    const sampling=focus.getByText('Sampling parameters',{exact:true});
-    const details=focus.locator('details').filter({has:sampling});
-    if(await details.count()) await sampling.click();
-    else if(await sampling.count()) await sampling.first().scrollIntoViewIfNeeded();
+    if(label==='after') await focus.locator('summary').filter({hasText:'Sampling'}).first().click();
+    else await focus.getByText('Sampling parameters',{exact:true}).first().scrollIntoViewIfNeeded();
     await shot('advanced');
     await focus.getByRole('button',{name:'Close expanded view'}).click();
     await open(brain.id);
@@ -84,12 +86,15 @@ try {
     await open(community.id);
     await select('Position Comparator');
     if(label==='before') await editor().getByRole('button',{name:'Toggle node inspector'}).click();
-    else if(!await editor().locator('.inspector-content').isVisible()) await editor().getByRole('button',{name:'Toggle node inspector'}).click();
+    else if(!await editor().locator('.context-inspector').isVisible()) await editor().getByRole('button',{name:'Toggle node inspector'}).click();
     await shot('community');
     await open(bad.id);
     await editor().getByRole('button',{name:'Run workflow'}).click();
     await editor().getByText(/PROVIDER_RESPONSE|Provider returned HTTP 400|Execution failed/).first().waitFor();
     await shot('failure');
+    await editor().getByRole('button',{name:'Locate failure on canvas'}).click();
+    await editor().getByRole('button',{name:'Toggle node inspector'}).click();
+    await shot('failure-inspect');
 
     await context.close();
   }

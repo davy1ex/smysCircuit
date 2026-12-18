@@ -545,3 +545,11 @@ The contract, preset and reference checkpoints are `0a4b364`, `7a4a917` and `ed1
 ## C005.3 — owner review
 
 Launch with Node 24 using `npm ci && npm run build && npm start`. Follow the [nine-scenario walkthrough](docs/ACCEPTANCE.md#c0053--first-run-owner-walkthrough). The [usability report](docs/C005_3_USABILITY.md) records developer observations, screenshots, limitations and the Circuit Assistant recommendation. The browser checks use a loopback fixture. Live inference and independent first-time human acceptance remain pending. Stop before C006.
+
+## C005.3.1 — owner review
+
+Launch with Node 24 using `npm ci && npm run build && npm start`. Select a component and open Inspector. Expand Sampling, switch to another component, then open Node Focus. Run an authorized fixture or configured workflow and inspect a failure through Provider evidence. Check a human draft across panel tabs and workflow switches. Review the [workspace responsibility matrix](docs/ARCHITECTURE.md#c00531-workspace-responsibilities) and [comparison evidence](docs/C005_3_1_PLAN.md).
+
+Live inference requires separate owner authorization. C006 has not begun.
+
+Final verification passed 132 deterministic tests and 107 production browser tests. One optional capture was skipped. The [review report](docs/C005_3_1_PLAN.md) includes the five-minute owner checklist and matched screenshots. Live inference remains subject to owner authorization.
