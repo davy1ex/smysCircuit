@@ -110,3 +110,43 @@ test('core workflows execute on local fixtures with distinct comparison bindings
 
   } finally {await server.engine.stop();await server.app.close();await a.close();await b.close();rmSync(directory,{recursive:true,force:true});}
 });
+
+test('catalog has one active entry per scenario and keeps historical graphs addressable',async()=>{
+  const directory=mkdtempSync(join(tmpdir(),'smys-catalog-')),server=createApp({directory});
+  const counts=()=>['workflows','human_profiles','knowledge_files','runs','template_creations'].map(table=>(server.store.db.prepare('SELECT count(*) n FROM '+table).get() as {n:number}).n);
+  const headers={host:'127.0.0.1:0',origin:'http://127.0.0.1:0'};
+  try {
+    const saved=await server.app.inject({method:'POST',url:'/api/workflows',headers,payload:{graph:readTemplate('brain-gym-v2')}});
+    assert.equal(saved.statusCode,201);
+    const legacy=saved.json() as WorkflowRecord;
+    const initial=counts();
+    const response=await server.app.inject({method:'GET',url:'/api/template-catalog',headers:{host:'127.0.0.1:0',origin:'http://127.0.0.1:0'}});
+    assert.equal(response.statusCode,200);
+    const cards=response.json() as {id:string;category:string;useCase:{status:string;scenario:string;inputs:string[];limits:string[];replacement?:string}}[];
+    assert.equal(cards.length,Object.keys(files).length);
+    const active=cards.filter(c=>c.useCase.status!=='historical');
+    assert.equal(new Set(active.map(c=>c.useCase.scenario)).size,active.length);
+    const signatures=active.map(c=>{
+      const g=readTemplate(c.id);
+      return JSON.stringify([g.nodes.map(n=>[n.id,n.type,n.config]),g.edges,g.loops]);
+    });
+    assert.equal(new Set(signatures).size,active.length);
+    assert.deepEqual(new Set(active.map(c=>c.category)),new Set(['Core','Applications','Laboratory','Playground']));
+    assert.deepEqual(cards.filter(c=>c.category==='Core' && c.useCase.status!=='historical').map(c=>c.id).sort(),
+      ['hello-intelligence','chat-reconstructed','multichat','document-analysis','personal-assistant','draft-critique-rewrite','model-comparison'].sort());
+    for(const c of cards) {
+      assert.ok(c.useCase.inputs.length && c.useCase.limits.length,c.id);
+      if(c.useCase.replacement) assert.ok(active.some(a=>a.id===c.useCase.replacement),c.id);
+      const old=await server.app.inject({method:'GET',url:'/api/examples/'+c.id,headers:{host:'127.0.0.1:0',origin:'http://127.0.0.1:0'}});
+      assert.equal(old.statusCode,200,c.id);
+    }
+    const a=readTemplate('intellectual-conference'),b=readTemplate('useless-messenger');
+    assert.deepEqual(a.edges,b.edges);
+    assert.deepEqual(a.nodes.map(n=>[n.id,n.type,n.config]),b.nodes.map(n=>[n.id,n.type,n.config]));
+    assert.equal(cards.find(c=>c.id==='useless-messenger')?.useCase.status,'historical');
+    assert.deepEqual(counts(),initial);
+    const reloaded=await server.app.inject({method:'GET',url:'/api/workflows/'+legacy.id,headers});
+    assert.equal(reloaded.statusCode,200);
+    assert.deepEqual(reloaded.json(),legacy);
+  } finally {await server.app.close();rmSync(directory,{recursive:true,force:true});}
+});

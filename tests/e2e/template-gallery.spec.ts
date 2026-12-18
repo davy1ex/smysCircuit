@@ -45,7 +45,7 @@ for(const [width,height] of [[1280,800],[1920,1080]] as const) {
 for(const [id,kind] of [
   ['hello-intelligence','chat'],['chat-reconstructed','chat'],['multichat','columns'],
   ['document-analysis','document'],['personal-assistant','profile'],['draft-critique-rewrite','sequence'],
-  ['model-comparison','columns'],['brain-gym','exercise'],['copium-detector','checks']
+  ['model-comparison','columns'],['brain-gym-v3','exercise'],['copium-detector','checks']
 ]) {
   test('prepared visual preview '+id,async({page})=>{
     await page.goto('/');
@@ -58,3 +58,50 @@ for(const [id,kind] of [
     await expect(page.getByRole('dialog').locator('.graph-thumbnail')).toBeVisible();
   });
 }
+
+test('use cases and historical archive remain read-only until use',async({page,request})=>{
+  const counts=async()=>Promise.all(['/workflows','/knowledge/profiles','/knowledge/files'].map(async path=>
+    ((await (await request.get('/api'+path)).json()) as unknown[]).length));
+  const initial=await counts();
+  await page.goto('/');
+  await page.getByRole('button',{name:'Templates',exact:true}).click();
+  const gallery=page.getByRole('region',{name:'Template gallery'});
+  await expect(gallery.locator('[data-template-id="brain-gym-v3"]')).toBeVisible();
+  await expect(gallery.locator('[data-template-id="brain-gym-v2"]')).toHaveCount(0);
+  await gallery.getByRole('button',{name:'Browse archive'}).click();
+  await gallery.getByLabel('Search templates').fill('Brain Gym');
+  await expect(gallery.locator('.template-card')).toHaveCount(2);
+  await gallery.getByRole('button',{name:'Inspect Brain Gym v2'}).click();
+  let detail=page.getByRole('dialog',{name:'Brain Gym v2'});
+  await expect(detail.getByText('Expected result')).toBeVisible();
+  await detail.getByRole('button',{name:'Inspect current alternative'}).click();
+  detail=page.getByRole('dialog',{name:'Brain Gym',exact:true});
+  await expect(detail).toBeVisible();
+  await detail.getByRole('button',{name:'View graph'}).click();
+  await page.keyboard.press('Escape');
+  await gallery.getByRole('button',{name:'Back to templates'}).click();
+  await gallery.getByLabel('Search templates').fill('Chat Reconstructed');
+  await expect(gallery.locator('.template-card')).toHaveCount(1);
+  await expect(gallery.getByRole('button',{name:'Inspect Chat with Memory'})).toBeVisible();
+  expect(await counts()).toEqual(initial);
+});
+
+test('creation failure stays in the dialog and retry uses the same request',async({page,request})=>{
+  const before=await (await request.get('/api/workflows')).json() as unknown[];
+  const requests:string[]=[];
+  await page.route('**/api/workflow-templates/multichat/instantiate',async route=>{
+    requests.push(route.request().postDataJSON().requestId as string);
+    if(requests.length===1) await route.fulfill({status:500,json:{message:'Simulated creation failure'}});
+    else await route.continue();
+  });
+  await page.goto('/');
+  await page.getByRole('button',{name:'Templates',exact:true}).click();
+  await page.getByRole('button',{name:'Inspect MultiChat'}).click();
+  const dialog=page.getByRole('dialog',{name:'MultiChat'});
+  await dialog.getByRole('button',{name:'Use template'}).click();
+  await expect(dialog.getByRole('alert')).toHaveText('Simulated creation failure');
+  expect((await (await request.get('/api/workflows')).json()) as unknown[]).toHaveLength(before.length);
+  await dialog.getByRole('button',{name:'Use template'}).click();
+  await expect(dialog).toBeHidden();
+  expect(requests).toHaveLength(2);expect(requests[0]).toBe(requests[1]);
+});

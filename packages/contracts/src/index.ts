@@ -176,3 +176,5 @@ export function dependsOnLoop(graph:Workflow,id:string,seen=new Set<string>()):b
 export * from './conversation.ts';
 
 export * from './workflow-library.ts';
+
+export * from './template-catalog.ts';

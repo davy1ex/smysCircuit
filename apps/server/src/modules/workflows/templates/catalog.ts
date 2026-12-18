@@ -1,6 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-import type {Workflow,WorkflowPreview} from '@circuits/contracts';
+import type {Workflow,WorkflowPreview,TemplateCategory,TemplateUseCase} from '@circuits/contracts';
+import {templateUseCases} from './use-cases.ts';
 import type {RegistryPort} from '@circuits/component-sdk';
 import {projectPreview} from '../infrastructure/library.ts';
 
@@ -18,34 +19,9 @@ export const files:Record<string,string>={
   'document-analysis':'26-document-analysis','personal-assistant':'27-personal-assistant',
   'draft-critique-rewrite':'28-draft-critique-rewrite','model-comparison':'29-model-comparison'
 };
-export type TemplateCategory='Core'|'Laboratory'|'Applications'|'Playground';
 export type TemplateCard={id:string;name:string;category:TemplateCategory;description:string;exampleResult:string;
-  resources:string[];selection?:'profile'|'file';preview:WorkflowPreview};
-const core=['hello-intelligence','chat-reconstructed','multichat','document-analysis','personal-assistant','draft-critique-rewrite','model-comparison'];
-const laboratory=['chatgpt-disassembled','controlled-amnesia','late-friend-amnesia','context-laboratory','temperature-bench','flip-flop-detector','personal-context-laboratory'];
-const playground=['genesis-machine','internet-argument-machine','broken-telephone','useless-messenger'];
-const titles:Record<string,string>={'hello-intelligence':'Basic Inference','chat-reconstructed':'Chat with Memory','multichat':'MultiChat','brain-gym':'Brain Gym','brain-gym-v2':'Brain Gym v2','brain-gym-v3':'Brain Gym v3','copium-detector':'Copium Detector'};
-const descriptions:Record<string,string>={
- 'chatgpt-disassembled':'Inspect how instructions, context and messages form a model request.',
- 'controlled-amnesia':'Compare critics with and without an opinion in their context.',
- 'late-friend-amnesia':'Compare responses with facts, opinions and identity context.',
- 'internet-argument-machine':'Generate opposing arguments and evaluate their reasoning.',
- 'broken-telephone':'Follow a task through five sequential text relays.',
- 'human-interlock':'Review or edit a decoded task before the executor receives it.',
- 'context-laboratory':'Compare requests with and without explicit context.',
- 'intellectual-department':'Review independent arguments and synthesize an assessment.',
- 'temperature-bench':'Compare responses with different sampling settings.',
- 'brain-gym':'Practice an exercise and submit an answer for evaluation.',
- 'brain-gym-v2':'Practice with bounded feedback and numeric answer checks.',
- 'adaptive-interview':'Answer an interviewer who adapts the next question.',
- 'personal-context-laboratory':'Compare requests using selected local knowledge sources.',
- 'digital-conscience':'Evaluate a decision against selected personal criteria.',
- 'writing-style-context':'Explore writing with explicitly selected style context.',
- 'document-analysis':'Analyze a selected local document and summarize its key points.',
- 'personal-assistant':'Ask for help using an explicitly selected profile section.',
- 'draft-critique-rewrite':'Draft a text, critique it and rewrite it using the feedback.',
- 'model-comparison':'Send the same question to two independently bound models and compare their answers.'
-};
+  resources:string[];selection?:'profile'|'file';preview:WorkflowPreview;useCase:TemplateUseCase};
+const titles:Record<string,string>={'hello-intelligence':'Basic Inference','chat-reconstructed':'Chat with Memory','multichat':'MultiChat','brain-gym':'Brain Gym (original)','brain-gym-v2':'Brain Gym v2','brain-gym-v3':'Brain Gym','copium-detector':'Copium Detector'};
 const results:Record<string,string>={
  'chatgpt-disassembled':'Request · Explain a lunar eclipse.\nSystem · Answer concisely.\nResponse · The Earth passes between the Sun and Moon.',
  'controlled-amnesia':'Critic A · The proposal lacks evidence.\nCritic B · The proposal sounds convincing.\nContext · Only B received the opinion.',
@@ -83,12 +59,15 @@ export function readTemplate(id:string):Workflow {
 }
 export function templateCard(id:string,registry:RegistryPort):TemplateCard {
   const g=readTemplate(id),d=g.description;
-  const category:TemplateCategory=core.includes(id)?'Core':laboratory.includes(id)?'Laboratory':playground.includes(id)?'Playground':'Applications';
-  return {id,name:titles[id] ?? d?.title ?? g.name,category,description:descriptions[id] ?? d?.summary ?? 'Explore this editable circuit and its connected steps.',
+  const useCase=templateUseCases[id];
+  if(!useCase) throw new Error('Missing template use case: '+id);
+  const category=useCase.category;
+  return {id,name:titles[id] ?? d?.title ?? g.name,category,useCase,description:useCase.task,
     exampleResult:results[id] ?? (d?.outputs.join('\n') || 'Inspect the output viewer after an explicit run.'),
     resources:id==='document-analysis'?['Select a local text or Markdown document and configure a model binding.']:
       id==='personal-assistant'?['Select a local profile section and configure a model binding.']:
       id==='model-comparison'?['Configure model A and model B bindings independently.']:
+      id==='personal-context-laboratory'||id==='digital-conscience'||id==='writing-style-context'?['Using this example creates fictional local Knowledge resources. Configure a trusted model binding before running.']:
       d?.resources ?? ['Configure the required model bindings before running.'],
     ...(id==='personal-assistant'?{selection:'profile' as const}:id==='document-analysis'?{selection:'file' as const}:{}),
     preview:projectPreview(g,registry)};

@@ -67,6 +67,7 @@ export function Workspace() {
   const operation=useRef(false);
   const creationRequest=useRef<{signature:string;id:string}|undefined>(undefined);
   const [notice,setNotice]=useState('');
+  const [templateError,setTemplateError]=useState<{id:string;message:string}>();
   const [working,setWorking]=useState(false);
   const editors=useRef(new Map<string,EditorHandle>());
   const clipboard=useRef<GraphClipboard['current']>(undefined);
@@ -153,7 +154,7 @@ export function Workspace() {
   }
   async function create(example?:string,selection:TemplateSelection={}) {
     if(operation.current) return;
-    operation.current=true;setWorking(true);setNotice('');
+    operation.current=true;setWorking(true);setNotice('');setTemplateError(undefined);
     try {
       const signature=JSON.stringify([example,selection]);
       if(example && creationRequest.current?.signature!==signature) creationRequest.current={signature,id:crypto.randomUUID()};
@@ -161,10 +162,10 @@ export function Workspace() {
         ? await api<WorkflowRecord>('/workflow-templates/'+example+'/instantiate','POST',{...selection,requestId:creationRequest.current!.id})
         : await api<WorkflowRecord>('/workflows','POST',{graph:blank('Untitled circuit'),uniqueName:true});
       creationRequest.current=undefined;opened(r);
-    } catch(e) {setNotice(message(e));} finally {operation.current=false;setWorking(false);}
+    } catch(e) {if(example) setTemplateError({id:example,message:message(e)});else setNotice(message(e));} finally {operation.current=false;setWorking(false);}
   }
   const openNew=()=>{void create();};
-  const openTemplates=()=>{setLibrary(false);setTemplates(true);};
+  const openTemplates=()=>{setTemplateError(undefined);setLibrary(false);setTemplates(true);};
   const openWorkflows=()=>{setTemplates(false);setLibrary(true);};
   async function getCurrent(id:string) {
     return tabs.includes(id) ? await editors.current.get(id)?.flush() : await api<WorkflowRecord>('/workflows/'+id);
@@ -285,7 +286,7 @@ export function Workspace() {
       }}
       duplicate={id=>void duplicate(id)} remove={id=>void remove(id)} create={openNew}
       templates={openTemplates} close={()=>setLibrary(false)}/>
-    <TemplateGallery visible={templates} close={()=>setTemplates(false)} busy={working}
+    <TemplateGallery visible={templates} close={()=>setTemplates(false)} busy={working} creationError={templateError}
       use={(id,selection)=>void create(id,selection)}/>
     {notice && <div className="toast" role="status">{notice}<button onClick={()=>setNotice('')} aria-label="Dismiss workspace message">×</button></div>}
   </div>;

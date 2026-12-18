@@ -44,7 +44,18 @@ const legacyTemplateIds:Record<string,string>={
 export async function useTemplate(page:Page,label:string) {
   const clean=label.replace(/ example$/,'');
   const id=legacyTemplateIds[clean] ?? clean.toLowerCase().replace(/ /g,'-');
-  await page.locator('.template-card[data-template-id="'+id+'"]').getByRole('button').click();
+  const gallery=page.getByRole('region',{name:'Template gallery'});
+  const back=gallery.getByRole('button',{name:'Back to templates'});
+  if(await back.isVisible()) await back.click();
+  await gallery.getByLabel('Search templates').fill('');
+  await gallery.getByRole('button',{name:'All',exact:true}).click();
+  await gallery.locator('.template-card').first().waitFor();
+  const card=gallery.locator('.template-card[data-template-id="'+id+'"]');
+  if(!await card.count()) {
+    await gallery.getByRole('button',{name:'Browse archive'}).click();
+    await card.waitFor();
+  }
+  await card.getByRole('button').click();
   await page.getByRole('dialog',{name:/.+/}).getByRole('button',{name:'Use template'}).click();
   await page.getByRole('button',{name:'Use template'}).waitFor({state:'hidden'});
 }

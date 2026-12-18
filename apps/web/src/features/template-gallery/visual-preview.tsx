@@ -49,7 +49,7 @@ const recipes:Record<string,Recipe>={
   'writing-style-context':{kind:'document',document:'Style notes',lines:['Short sentences.','Clear headings.'],findings:[panel('Draft','The library opens Sunday.','source')]},
   'know-thyself':sequence(panel('Interview','Work habits?'),panel('Draft','Written plans'),panel('Review','Approve profile','check')),
   'intellectual-conference':columns(panel('Proposer','Test a pilot'),panel('Critic','Check staffing'),panel('Reviewer','Start small')),
-  'useless-messenger':{kind:'chat',turns:[{speaker:'A',text:'Any updates?',kind:'assistant'},{speaker:'B',text:'None yet.',kind:'assistant'},{speaker:'C',text:'I will relay that.',kind:'assistant'}]},
+  'useless-messenger':columns(panel('Proposer','Test a pilot'),panel('Critic','Check staffing'),panel('Reviewer','Start small')),
   'flip-flop-detector':checks('Positions differ',panel('Model A','Conditional'),panel('Model B','Oppose'))
 };
 const colors=['#48c7d7','#b39af8','#e5b567'];
