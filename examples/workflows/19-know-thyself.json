@@ -1,6 +1,94 @@
 {
   "formatVersion": 1,
   "name": "Know Thyself — Personal Knowledge Interview",
+  "description": {
+    "version": 1,
+    "title": "Know Thyself",
+    "summary": "Interview the operator and propose profile updates for review.",
+    "useCase": "Build a local profile through a guided interview.",
+    "resources": [
+      "An existing local profile and a configured, trusted model provider."
+    ],
+    "steps": [
+      "Select a profile in the source configuration and set objectives.",
+      "Run, answer questions and review proposed changes before applying."
+    ],
+    "outputs": [
+      "Approved changes to the selected profile."
+    ],
+    "regions": [
+      {
+        "label": "Profile",
+        "description": "Select the local profile and objectives.",
+        "target": {
+          "kind": "node",
+          "id": "profile"
+        }
+      },
+      {
+        "label": "Interview",
+        "description": "Respond to the interviewer.",
+        "target": {
+          "kind": "node",
+          "id": "human"
+        }
+      },
+      {
+        "label": "Review",
+        "description": "Review proposed changes before storage.",
+        "target": {
+          "kind": "node",
+          "id": "review"
+        }
+      },
+      {
+        "label": "Profile & objectives",
+        "description": "Select the profile and interview objectives.",
+        "target": {
+          "kind": "group",
+          "id": "region-source"
+        }
+      },
+      {
+        "label": "Human interaction",
+        "description": "Ask the operator for information and decisions.",
+        "target": {
+          "kind": "group",
+          "id": "region-interaction"
+        }
+      },
+      {
+        "label": "Continue or review",
+        "description": "Choose whether to continue or review.",
+        "target": {
+          "kind": "group",
+          "id": "region-routing"
+        }
+      },
+      {
+        "label": "Knowledge extraction",
+        "description": "Extract proposed knowledge from the interview.",
+        "target": {
+          "kind": "group",
+          "id": "region-analysis"
+        }
+      },
+      {
+        "label": "Profile review & storage",
+        "description": "Review changes and apply approved updates.",
+        "target": {
+          "kind": "group",
+          "id": "region-review"
+        }
+      }
+    ],
+    "experiments": [
+      "Compare an acquaintance interview with an update."
+    ],
+    "limitations": [
+      "Profile writes require explicit review and a matching revision."
+    ]
+  },
   "nodes": [
     {
       "id": "profile",
@@ -480,7 +568,8 @@
       "members": [
         "profile",
         "spec"
-      ]
+      ],
+      "description": "Select the profile and interview objectives."
     },
     {
       "id": "region-interaction",
@@ -501,7 +590,8 @@
         "feedback",
         "preview",
         "human"
-      ]
+      ],
+      "description": "Ask the operator for information and decisions."
     },
     {
       "id": "region-routing",
@@ -520,7 +610,8 @@
         "update",
         "finish",
         "route"
-      ]
+      ],
+      "description": "Choose whether to continue or review."
     },
     {
       "id": "region-analysis",
@@ -541,7 +632,8 @@
         "draft",
         "join",
         "done"
-      ]
+      ],
+      "description": "Extract proposed knowledge from the interview."
     },
     {
       "id": "region-review",
@@ -560,7 +652,8 @@
         "proposal",
         "review",
         "apply"
-      ]
+      ],
+      "description": "Review changes and apply approved updates."
     }
   ],
   "loops": [

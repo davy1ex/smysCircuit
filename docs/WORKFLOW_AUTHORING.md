@@ -165,3 +165,13 @@ See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targete
 Connect a conversation state to the registered Conversation Viewer. Choose timeline or participants in its settings. The participant layout uses recorded turn numbers and stable participant IDs. For per-participant live status, connect Conversation Projection's input directly to the inference node. The timeline suits shared discussions and single-participant messages.
 
 An Adaptive Interaction with conversation presentation, text and recipients fields, and send and optional end actions uses the compact composer. Supply recipient options that match the IDs accepted by Conversation Append. Other specifications retain the generic adaptive controls. Presentation cannot add intervention points or change delivery. See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) for the complete wiring and limits.
+
+## Describe a workflow
+
+Use **Workflow actions → Edit workflow description** to add optional guidance. The description travels in the portable JSON and appears in the Operator Dock. The example library shows its summary and requirements before creation. Keep all guidance safe to share.
+
+The optional `description` object has version 1. Its fields are `title`, `summary`, `useCase`, arrays of strings named `resources`, `steps`, `outputs`, `experiments` and `limitations`, and an array of `regions`. Each region has a `label`, `description` and `target` containing a `kind` of `node` or `group` and the existing graph ID. Removed destinations are shown as unavailable. Descriptions never change execution.
+
+Expose operator inputs and results through each node's **Inspector Settings** using its manifest-declared controls. Set labels and ordering for the operator's task. Expose a final viewer and the inputs the operator should change. Keep system instructions and private context out of default exposure. Human requests remain available during a wait. Provider bindings and local knowledge selections are configured in the workspace.
+
+See [Hello Intelligence](../examples/workflows/01-hello-intelligence.json) and [Copium Detector](../examples/workflows/20-copium-detector.json) for portable examples.

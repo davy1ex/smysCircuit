@@ -1,6 +1,94 @@
 {
   "formatVersion": 1,
   "name": "MultiChat — Independent Perspectives",
+  "description": {
+    "version": 1,
+    "title": "MultiChat",
+    "summary": "Ask independent participants for different perspectives.",
+    "useCase": "Compare addressed responses in chronological rounds.",
+    "resources": [
+      "A configured, trusted model provider."
+    ],
+    "steps": [
+      "Select a provider and run.",
+      "Address participants in the composer."
+    ],
+    "outputs": [
+      "Participant responses grouped by round."
+    ],
+    "regions": [
+      {
+        "label": "Human input",
+        "description": "Choose recipients and write a message.",
+        "target": {
+          "kind": "node",
+          "id": "human"
+        }
+      },
+      {
+        "label": "Conversation",
+        "description": "Read and expand responses.",
+        "target": {
+          "kind": "node",
+          "id": "viewer"
+        }
+      },
+      {
+        "label": "INITIAL STATE",
+        "description": "Initialize the conversation state.",
+        "target": {
+          "kind": "group",
+          "id": "setup"
+        }
+      },
+      {
+        "label": "HUMAN INPUT",
+        "description": "Receive the addressed message.",
+        "target": {
+          "kind": "group",
+          "id": "human-group"
+        }
+      },
+      {
+        "label": "ENGINEER",
+        "description": "Generate the engineer response from its routed history.",
+        "target": {
+          "kind": "group",
+          "id": "group-engineer"
+        }
+      },
+      {
+        "label": "CRITIC",
+        "description": "Generate the critic response from its routed history.",
+        "target": {
+          "kind": "group",
+          "id": "group-critic"
+        }
+      },
+      {
+        "label": "INVENTOR",
+        "description": "Generate the inventor response from its routed history.",
+        "target": {
+          "kind": "group",
+          "id": "group-inventor"
+        }
+      },
+      {
+        "label": "OUTPUT",
+        "description": "Present responses by round.",
+        "target": {
+          "kind": "group",
+          "id": "output"
+        }
+      }
+    ],
+    "experiments": [
+      "Address one participant, then address everyone."
+    ],
+    "limitations": [
+      "Participants receive only their routed history."
+    ]
+  },
   "nodes": [
     {
       "id": "initial",
@@ -521,7 +609,8 @@
       "members": [
         "initial",
         "spec"
-      ]
+      ],
+      "description": "Initialize the conversation state."
     },
     {
       "id": "human-group",
@@ -540,7 +629,8 @@
         "state",
         "human",
         "receive"
-      ]
+      ],
+      "description": "Receive the addressed message."
     },
     {
       "id": "group-engineer",
@@ -560,7 +650,8 @@
         "model-engineer",
         "append-engineer",
         "merge-engineer"
-      ]
+      ],
+      "description": "Generate the engineer response from its routed history."
     },
     {
       "id": "group-critic",
@@ -580,7 +671,8 @@
         "model-critic",
         "append-critic",
         "merge-critic"
-      ]
+      ],
+      "description": "Generate the critic response from its routed history."
     },
     {
       "id": "group-inventor",
@@ -600,7 +692,8 @@
         "model-inventor",
         "append-inventor",
         "merge-inventor"
-      ]
+      ],
+      "description": "Generate the inventor response from its routed history."
     },
     {
       "id": "output",
@@ -617,7 +710,8 @@
       "opacity": 0.08,
       "members": [
         "viewer"
-      ]
+      ],
+      "description": "Present responses by round."
     }
   ],
   "loops": [

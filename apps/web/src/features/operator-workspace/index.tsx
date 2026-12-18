@@ -10,6 +10,7 @@ import {DocumentsEditor,MessagesEditor} from '../../shared/config-editors/index.
 
 export type DockPreference={open:boolean;width:number;maximized:boolean;mode:'operate'|'results'|'node';followRun?:boolean;resultNodeId?:string};
 type Props={
+  guide?:React.ReactNode;
   openFocus:(id:string)=>void;
   readOnly?:boolean; graph:Workflow; catalog:Manifest[]; run?:Run; runs:Run[]; pending?:Interaction; stale:boolean; historical:boolean;
   selected?:string; dock:DockPreference; change:(patch:Partial<DockPreference>)=>void;
@@ -51,7 +52,7 @@ function Output({attempt,state,label}:{attempt?:Attempt;state:string;label:strin
   </>;
 }
 
-export function OperatorDock({openFocus,readOnly,graph,catalog,run,runs,pending,stale,historical,selected,dock,change,update,respond,locate,evidence,
+export function OperatorDock({guide,openFocus,readOnly,graph,catalog,run,runs,pending,stale,historical,selected,dock,change,update,respond,locate,evidence,
   selectRun,start,stop,canRun,canStop,probing,providers,bindings,selectProvider}:Props) {
   const tabPrefix=useId();
   const [filter,setFilter]=useState<'all'|'inference'>('all');
@@ -105,7 +106,8 @@ export function OperatorDock({openFocus,readOnly,graph,catalog,run,runs,pending,
     if(control.kind!=='result') return null;
     const a=attempts.find(x=>x.nodeId===node.id && x.component?.type===node.type && x.component?.version===node.version);
     const v=a?.status==='succeeded' ? (control.direction==='output'?a.outputs?.[control.port]:a.inputs[control.port]?.[0]) : undefined;
-    const body=v?.type==='text' && typeof v.value==='string' && v.metadata?.sensitivity!=='private' ?
+    const body=v?.type==='text' && typeof v.value==='string' ?
+      v.metadata?.sensitivity==='private' ? <details><summary>Private result · reveal</summary><MarkdownViewer text={v.value} label={label} state={state}/></details> :
       <MarkdownViewer text={v.value} label={label} state={state}/> : <p className="result-state">No committed result</p>;
     return <section className="operator-section" key={node.id+control.id}>
       {entry.collapsed ? <details><summary>{label}</summary>{body}</details> : <><h2>{label}</h2>{body}</>}</section>;
@@ -152,10 +154,13 @@ export function OperatorDock({openFocus,readOnly,graph,catalog,run,runs,pending,
     <div className="operator-scroll" role="tabpanel" id={tabPrefix+'-panel-'+dock.mode} aria-labelledby={tabPrefix+'-tab-'+dock.mode} key={dock.mode}>
       <div className="operator-content">
       {dock.mode==='operate' && <>
-        <div className="operator-row"><p className="operator-status" role="status">{run ? run.status.replaceAll('_',' ')+' · '+run.calls+' model calls' : 'Ready to run'}</p>
+        <div className="operator-row"><p className="operator-status" role="status">{run ? run.status.replaceAll('_',' ')+' · '+run.calls+' model calls' : 'Not run yet'}</p>
           <div className="operator-row"><button className="primary" disabled={!canRun} onClick={start}>Run workflow</button>
             <button disabled={!canStop} onClick={stop}>Stop</button></div></div>
         {probing && <p className="result-state">Provider probe in progress.</p>}
+        {active && <div className="operator-row"><span>{labelFor(active,graph)} · {statusLabel(active)}</span>
+          <button onClick={()=>locate(active.nodeId)}>Locate active component</button></div>}
+        {guide}
         {failure && <section className="operator-failure" role="alert">
           <h2>Execution failed</h2><strong>{labelFor(failure,graph)}</strong><p>{failure.error ?? run?.error ?? 'Component failed'}</p>
           <button onClick={()=>locate(failure.nodeId)}>Locate failure on canvas</button>

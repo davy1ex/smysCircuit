@@ -1,6 +1,78 @@
 {
   "formatVersion": 1,
   "name": "Chat Reconstructed — Conventional AI Messenger",
+  "description": {
+    "version": 1,
+    "title": "Chat Reconstructed",
+    "summary": "Hold a bounded conversation with one assistant.",
+    "useCase": "Use a workflow-defined messenger.",
+    "resources": [
+      "A configured, trusted model provider."
+    ],
+    "steps": [
+      "Select a provider and run.",
+      "Send a message when the composer appears."
+    ],
+    "outputs": [
+      "A recorded conversation."
+    ],
+    "regions": [
+      {
+        "label": "Human input",
+        "description": "Send messages through the interaction.",
+        "target": {
+          "kind": "node",
+          "id": "human"
+        }
+      },
+      {
+        "label": "Conversation",
+        "description": "Open the recorded conversation.",
+        "target": {
+          "kind": "node",
+          "id": "viewer"
+        }
+      },
+      {
+        "label": "INITIAL STATE",
+        "description": "Initialize the conversation state.",
+        "target": {
+          "kind": "group",
+          "id": "setup"
+        }
+      },
+      {
+        "label": "HUMAN INPUT",
+        "description": "Receive the operator message.",
+        "target": {
+          "kind": "group",
+          "id": "human-group"
+        }
+      },
+      {
+        "label": "ASSISTANT",
+        "description": "Project the assistant history and commit its response.",
+        "target": {
+          "kind": "group",
+          "id": "group-assistant"
+        }
+      },
+      {
+        "label": "OUTPUT",
+        "description": "Present the recorded conversation.",
+        "target": {
+          "kind": "group",
+          "id": "output"
+        }
+      }
+    ],
+    "experiments": [
+      "End the session and inspect its history."
+    ],
+    "limitations": [
+      "Only explicitly routed history reaches the assistant."
+    ]
+  },
   "nodes": [
     {
       "id": "initial",
@@ -283,7 +355,8 @@
       "members": [
         "initial",
         "spec"
-      ]
+      ],
+      "description": "Initialize the conversation state."
     },
     {
       "id": "human-group",
@@ -302,7 +375,8 @@
         "state",
         "human",
         "receive"
-      ]
+      ],
+      "description": "Receive the operator message."
     },
     {
       "id": "group-assistant",
@@ -322,7 +396,8 @@
         "model-assistant",
         "append-assistant",
         "merge-assistant"
-      ]
+      ],
+      "description": "Project the assistant history and commit its response."
     },
     {
       "id": "output",
@@ -339,7 +414,8 @@
       "opacity": 0.08,
       "members": [
         "viewer"
-      ]
+      ],
+      "description": "Present the recorded conversation."
     }
   ],
   "loops": [

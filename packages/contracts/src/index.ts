@@ -41,8 +41,20 @@ export const budgetSchema=z.object({
   maxModelCalls:z.number().int().min(1).max(20),activeSeconds:z.number().int().min(1).max(3600)
 }).strict();
 export const DEFAULT_BUDGET={maxModelCalls:20,activeSeconds:300};
+const guidanceText=z.string().trim().min(1).max(1000);
+export const workflowDescriptionSchema=z.object({
+  version:z.literal(1),title:id,summary:guidanceText,useCase:guidanceText,
+  resources:z.array(guidanceText).max(20),steps:z.array(guidanceText).max(20),
+  outputs:z.array(guidanceText).max(20),
+  regions:z.array(z.object({label:id,description:guidanceText,target:z.discriminatedUnion('kind',[
+    z.object({kind:z.literal('node'),id}).strict(),z.object({kind:z.literal('group'),id}).strict()
+  ])}).strict()).max(100),
+  experiments:z.array(guidanceText).max(20),limitations:z.array(guidanceText).max(20)
+}).strict();
+export type WorkflowDescription=z.infer<typeof workflowDescriptionSchema>;
 export const workflowSchema = z.object({
   formatVersion: z.literal(1), name: id, nodes: z.array(nodeSchema).max(100),
+  description:workflowDescriptionSchema.optional(),
   edges: z.array(edgeSchema).max(250), groups:z.array(groupSchema).max(100).optional(),
   loops:z.array(loopSchema).max(20).optional(),budget:budgetSchema.optional(),
   viewport: positionSchema.extend({ zoom: z.number().min(0.1).max(3) }),

@@ -79,6 +79,10 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     'brain-gym':'07-brain-gym', 'context-laboratory':'08-context-laboratory', 'intellectual-department':'09-intellectual-department', 'genesis-machine':'10-genesis-machine', 'temperature-bench':'11-temperature-bench', 'brain-gym-v2':'12-brain-gym-v2', 'brain-gym-v3':'13-brain-gym-v3', 'adaptive-interview':'14-adaptive-interview', 'late-friend-amnesia':'15-late-friend-amnesia',
     'personal-context-laboratory':'16-personal-context-laboratory','digital-conscience':'17-digital-conscience','writing-style-context':'18-writing-style-context','know-thyself':'19-know-thyself','copium-detector':'20-copium-detector','chat-reconstructed':'21-chat-reconstructed','multichat':'22-multichat','intellectual-conference':'23-intellectual-conference','useless-messenger':'24-useless-messenger'
   } as const;
+  app.get('/api/example-catalog', async () => Object.entries(examples).map(([id,file])=>{
+    const graph=JSON.parse(readFileSync(resolve('examples/workflows/'+file+'.json'),'utf8')) as import('@circuits/contracts').Workflow;
+    return {id,name:graph.name,description:graph.description};
+  }));
   app.get('/api/examples/:id', async req => {
     const {id}=z.object({id:z.enum(['hello-intelligence','chatgpt-disassembled','controlled-amnesia','internet-argument-machine','broken-telephone','human-interlock','brain-gym','context-laboratory','intellectual-department','genesis-machine','temperature-bench','brain-gym-v2','brain-gym-v3','adaptive-interview','late-friend-amnesia','personal-context-laboratory','digital-conscience','writing-style-context','know-thyself','copium-detector','chat-reconstructed','multichat','intellectual-conference','useless-messenger'])}).parse(req.params);
     return JSON.parse(readFileSync(resolve('examples/workflows/'+examples[id]+'.json'),'utf8'));
@@ -296,6 +300,18 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   app.post('/api/workflows/:id/plan', async req => {
     const {revision,scope}=z.object({revision:z.number().int().positive().optional(),scope:scopeSchema.optional()}).strict().parse(req.body ?? {});
     return engine.plan(expectedWorkflow(params.parse(req.params).id,revision),scope);
+  });
+  // Planning resolves local resources and validates the graph without contacting providers.
+  app.post('/api/workflows/:id/readiness', async req => {
+    const {revision}=z.object({revision:z.number().int().positive()}).strict().parse(req.body);
+    const current=expectedWorkflow(params.parse(req.params).id,revision);
+    try {
+      const plan=engine.plan(current);
+      return {ready:true,calls:plan.calls};
+    } catch(error) {
+      if(error instanceof SafeError) return {ready:false,code:error.code,message:error.message};
+      throw error;
+    }
   });
   app.post('/api/workflows/:id/runs', async (req,reply) => {
     if (probing) throw new SafeError('BUSY','Provider probe is active',409);

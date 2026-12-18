@@ -131,3 +131,7 @@ Use the existing registry, bounded loop and durable human interaction. Profile w
 ## C005.1 programmable conversations
 
 See [Programmable Conversations](docs/PROGRAMMABLE_CONVERSATIONS.md) and the [targeted architecture audit](docs/CONVERSATION_ARCHITECTURE.md) for the contracts, usage, limits and acceptance procedure.
+
+## Canonical roadmap
+
+Use [the product roadmap](docs/ROADMAP.md) and [deferred backlog](docs/BACKLOG.md) for scope governance. New ideas enter the backlog. C005.1.2 stops before C005.2.

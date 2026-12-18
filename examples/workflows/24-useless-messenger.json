@@ -686,5 +686,28 @@
       "kind": "provider",
       "label": "Select a local provider"
     }
-  ]
+  ],
+  "description": {
+    "version": 1,
+    "title": "The Useless Messenger",
+    "summary": "Observe a bounded conversation between AI participants.",
+    "useCase": "Explore AI-to-AI conversation with explicit history routing.",
+    "resources": [
+      "A configured, trusted model provider."
+    ],
+    "steps": [
+      "Select a provider and run.",
+      "Read the conversation and inspect the participant histories."
+    ],
+    "outputs": [
+      "A recorded conversation."
+    ],
+    "regions": [],
+    "experiments": [
+      "Change the round limit and compare the next session."
+    ],
+    "limitations": [
+      "The session uses a finite round and call budget."
+    ]
+  }
 }

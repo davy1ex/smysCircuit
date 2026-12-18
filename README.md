@@ -62,7 +62,7 @@ The editor exposes typed ports, node controls, execution evidence and durable hu
 
 ## Project status
 
-Developer Preview under active development. Visual editing, explicit inference settings, personal knowledge, human interaction, conditional routing, bounded loops and programmable conversations are implemented. Conversation UX polish is implemented for review. Component Workshop and additional instrumentation are planned. See the [roadmap](docs/PUBLIC_ROADMAP.md) and [status](docs/STATUS.md) for scope and evidence.
+Developer Preview under active development. Visual editing, explicit inference settings, personal knowledge, human interaction, conditional routing, bounded loops and programmable conversations are implemented. Guided workflow discovery and configuration are implemented for review in C005.1.2. Component Workshop and additional instrumentation are planned. See the [roadmap](docs/ROADMAP.md) and [status](docs/STATUS.md) for scope and evidence.
 
 ## Contributing
 

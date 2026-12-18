@@ -140,3 +140,16 @@ See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targete
 Use **Conversation** to open the workflow's viewer beside the usual workspace navigation. **Back to graph** returns to the circuit. Choose a recorded session from the Session list. Use the response menu to expand, copy or locate its source on the canvas. Open Session details for the technical status and call count. Private content requires explicit disclosure.
 
 MultiChat keeps responses aligned by round. Toggle recipient chips or choose All before sending. The single-participant messenger selects its recipient automatically. Enter sends and Shift+Enter adds a line. Session actions contains End session when available. Stop run cancels active work. Drafts survive switching between the graph and conversation while the workflow remains open. Scroll up to read older messages and use Jump to latest to resume following.
+
+## Use a described workflow
+
+Choose **New** or **Workflows** to browse examples. Read the purpose and requirements before opening one. The Operator Dock opens beside the canvas for described examples.
+
+1. Select a configured provider in the dock. Use **Configure providers** to add one. Configure any local knowledge sources shown in the dock.
+2. Edit the exposed inputs and wait for the local readiness check. Choose **Run workflow** when ready. Opening a template and checking readiness make no model calls.
+3. Respond to any **Action required** request. Read the final result in Operate or open Results to inspect intermediate components. Use **Locate active component** during execution.
+4. Open **How to use this workflow** for steps, limitations and links to actual nodes and groups. Locate a destination on the canvas or inspect its configuration. The canvas remains editable in Graph presentation.
+
+Copium Detector compares the decision with facts and selected profile sections. The logic, bias and values audits feed the final assessment. To compare without personal principles, disconnect the principles source in the guide, run again and compare the recorded results. Reconnect it to restore the original wiring. Changing a connection edits the workflow and autosaves. Private external transfers still require separate authorization.
+
+Readiness checks use the saved local graph and resources. A ready workflow can still fail at the provider or during execution. Inspect failure diagnostics and the actual request through Results or Node Focus.

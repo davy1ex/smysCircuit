@@ -1,6 +1,86 @@
 {
   "formatVersion": 1,
   "name": "Intellectual Conference — Programmable Group Discussion",
+  "description": {
+    "version": 1,
+    "title": "Intellectual Conference",
+    "summary": "Run a bounded discussion between a proposer, critic and reviewer.",
+    "useCase": "Examine a topic from several roles.",
+    "resources": [
+      "A configured, trusted model provider."
+    ],
+    "steps": [
+      "Enter the discussion topic and choose a provider.",
+      "Run and respond to the topic request."
+    ],
+    "outputs": [
+      "A discussion record by round."
+    ],
+    "regions": [
+      {
+        "label": "Topic",
+        "description": "Set the discussion topic.",
+        "target": {
+          "kind": "node",
+          "id": "topic"
+        }
+      },
+      {
+        "label": "Discussion",
+        "description": "Read the discussion record.",
+        "target": {
+          "kind": "node",
+          "id": "viewer"
+        }
+      },
+      {
+        "label": "INITIAL STATE",
+        "description": "Initialize the discussion state.",
+        "target": {
+          "kind": "group",
+          "id": "setup"
+        }
+      },
+      {
+        "label": "PROPOSER",
+        "description": "Receive the discussion topic.",
+        "target": {
+          "kind": "group",
+          "id": "group-proposer"
+        }
+      },
+      {
+        "label": "CRITIC",
+        "description": "Develop a proposal.",
+        "target": {
+          "kind": "group",
+          "id": "group-critic"
+        }
+      },
+      {
+        "label": "REVIEWER",
+        "description": "Critique the proposal.",
+        "target": {
+          "kind": "group",
+          "id": "group-reviewer"
+        }
+      },
+      {
+        "label": "OUTPUT",
+        "description": "Review the discussion.",
+        "target": {
+          "kind": "group",
+          "id": "output"
+        }
+      }
+    ],
+    "experiments": [
+      "Change the maximum rounds on the canvas."
+    ],
+    "limitations": [
+      "The configured round limit bounds the discussion."
+    ]
+  },
   "nodes": [
     {
       "id": "initial",
@@ -26,7 +106,14 @@
       },
       "config": {
         "text": "Should a working software project be rewritten using a new architecture?"
-      }
+      },
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Discussion topic",
+          "order": 1
+        }
+      ]
     },
     {
       "id": "human",
@@ -558,7 +645,8 @@
         "state",
         "rounds",
         "limit"
-      ]
+      ],
+      "description": "Initialize the discussion state."
     },
     {
       "id": "group-proposer",
@@ -578,7 +666,8 @@
         "model-proposer",
         "append-proposer",
         "merge-proposer"
-      ]
+      ],
+      "description": "Receive the discussion topic."
     },
     {
       "id": "group-critic",
@@ -598,7 +687,8 @@
         "model-critic",
         "append-critic",
         "merge-critic"
-      ]
+      ],
+      "description": "Develop a proposal."
     },
     {
       "id": "group-reviewer",
@@ -618,7 +708,8 @@
         "model-reviewer",
         "append-reviewer",
         "merge-reviewer"
-      ]
+      ],
+      "description": "Critique the proposal."
     },
     {
       "id": "output",
@@ -635,7 +726,8 @@
       "opacity": 0.08,
       "members": [
         "viewer"
-      ]
+      ],
+      "description": "Review the discussion."
     }
   ],
   "loops": [

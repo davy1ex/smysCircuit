@@ -1,6 +1,46 @@
 {
   "formatVersion": 1,
   "name": "Hello Intelligence",
+  "description": {
+    "version": 1,
+    "title": "Hello Intelligence",
+    "summary": "Send a task to one model and read its response.",
+    "useCase": "Try a first explicit inference.",
+    "resources": [
+      "A configured, trusted model provider."
+    ],
+    "steps": [
+      "Enter a task and select a provider.",
+      "Run and open the Markdown result."
+    ],
+    "outputs": [
+      "One model response."
+    ],
+    "regions": [
+      {
+        "label": "Task",
+        "description": "Edit the task sent to the model.",
+        "target": {
+          "kind": "node",
+          "id": "input"
+        }
+      },
+      {
+        "label": "Result",
+        "description": "Read the committed response.",
+        "target": {
+          "kind": "node",
+          "id": "viewer"
+        }
+      }
+    ],
+    "experiments": [
+      "Change the task and compare the next response."
+    ],
+    "limitations": [
+      "Model output can be inaccurate."
+    ]
+  },
   "nodes": [
     {
       "id": "input",
@@ -54,7 +94,14 @@
         "x": 650,
         "y": 0
       },
-      "config": {}
+      "config": {},
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Markdown Viewer",
+          "order": 20
+        }
+      ]
     }
   ],
   "edges": [

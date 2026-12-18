@@ -1,3 +1,99 @@
+# SMYS Circuits product roadmap
+
+This is the canonical roadmap. Milestones describe direction and acceptance, with no committed dates. Each implementation slice requires owner approval. Historical commitments are retained below.
+
+## P001 — Public Repository
+
+**Status** Published as Developer Preview. Licensing, asset rights and security verification remain open.
+
+- Objective and outcome — make the repository available for inspection and contribution.
+- Scope — publication hygiene, licensing and third-party notices, asset rights and security review.
+- Non-goals — a stable public release.
+- Dependencies — owner review of rights and repository security settings.
+- Acceptance — record licensing, asset and security verification in [Publication security](PUBLICATION_SECURITY.md).
+
+## C005.1.2 — Usability & Discoverability
+
+**Status** Implemented for owner review.
+
+- Objective and outcome — operate existing workflows without learning the internal graph first.
+- Scope — workflow guidance, template discovery, local readiness, conversation layout and graph navigation.
+- Non-goals — new inference, global modes, autonomous assistance or executable subgraphs.
+- Dependencies — existing registry, Operator Dock, planner and human interaction.
+- Acceptance — isolated first-run walkthroughs, desktop layout checks, regression tests and owner review. See [Usability audit](C005_1_2_USABILITY.md).
+
+## C005.2 — Component Workshop
+
+**Status** Planned, separate approval required.
+
+- Objective and outcome — authors can create, validate and document reviewed components.
+- Scope — extensible contracts, authoring, validation, documentation and contribution guidance.
+- Non-goals — automatic installation of untrusted code or unrestricted execution.
+- Dependencies — existing registry and component security review.
+- Acceptance — a reviewed contribution passes contract, documentation and discovery checks.
+
+## C006 — Public Release
+
+**Status** Planned.
+
+- Objective and outcome — a stable release with accessible public examples and onboarding.
+- Scope — stability, release readiness, examples, onboarding and community outreach.
+- Non-goals — automatic release or publication.
+- Dependencies — P001 verification and owner acceptance of preceding slices.
+- Acceptance — reproducible installation, regression evidence, reviewed examples and owner release approval.
+
+## C007 — Inference Laboratory
+
+**Status** Planned.
+
+- Objective and outcome — compare measured inference behavior and budgets.
+- Scope — token measurement, context usage, budgets, provider telemetry, cost, latency, quality evaluation and controlled model and harness experiments.
+- Non-goals — unbounded runs or fabricated metrics.
+- Dependencies — provider-specific measurement support and explicit budgets.
+- Acceptance — reproducible experiments with observed metrics and missing measurements identified.
+
+## C008 — Research Circuits
+
+**Status** Planned.
+
+- Objective and outcome — produce evidence-based, personalized research and news writing.
+- Scope — web search, source extraction, multilingual research and fact-checking.
+- Non-goals — unreviewed external publication.
+- Dependencies — separately approved network capabilities and source provenance.
+- Acceptance — traceable sources, bounded retrieval and reviewable factual claims.
+
+## C009 — Agent Engineering
+
+**Status** Planned.
+
+- Objective and outcome — construct reviewed, bounded tool-enabled workflows.
+- Scope — tool-enabled inference, MCP, Skills, LSP, controlled Python, Node.js and Docker, filesystem permissions, reusable subworkflows and Circuit Assistant.
+- Non-goals — unrestricted access or autonomous application of graph changes.
+- Dependencies — capability threat models, permissions and reviewed component contracts.
+- Acceptance — bounded execution, explicit permissions and reviewable proposals with human approval.
+
+Circuit Assistant has three future responsibilities. Explain Circuit describes real graph connections. Diagnose Circuit uses sanitized validation and execution evidence. Circuit Architect proposes reviewable changes using registered contracts, typed ports, serialization and graph validation. Provider configuration must be explicit. Private knowledge and execution data must never be automatically sent to external models.
+
+## C010 — Automation
+
+**Status** Planned.
+
+- Objective and outcome — run approved workflows on bounded schedules or triggers.
+- Scope — triggers, schedules, recurring execution, Telegram and external integrations.
+- Non-goals — unbounded unattended execution.
+- Dependencies — authorization, side-effect controls and durable execution limits.
+- Acceptance — observable runs, bounded recurrence and explicit integration authorization.
+
+## Dependencies and ordering
+
+C005.2 precedes release hardening of community components. C007 instrumentation can inform later experiments but requires separate provider contracts. C008 network access and C009 execution permissions require separate security designs. C010 depends on authorized side effects and durable budgets. Any proposed reordering requires owner review.
+
+## Deferred capabilities
+
+See the separate [backlog](BACKLOG.md). Historical slice commitments and decisions follow.
+
+---
+
 # Current product sequence
 
 C004.4 is implemented for owner review. C003.11 and C004.3 remain deferred.

@@ -79,7 +79,7 @@ export function ConversationView({graph,run,viewer,locate}:{graph:Workflow;run?:
         {round.cells.map(({participant:p,event,attempt,status})=><section className="conversation-panel" key={p.id} data-participant={p.id}
           style={{'--participant-color':color(p.id)} as React.CSSProperties}>
           {status==='Not addressed' ? <p className="conversation-unaddressed">{p.name} · Not addressed</p> : <>
-            <header><h4>{p.name}</h4>{event && actions(event.content,p.name,event.source.nodeId)}</header>
+            <header><h4>{p.name}</h4>{event && <><button className="conversation-expand" onClick={()=>setExpanded({text:event.content,name:p.name})}>Expand</button>{actions(event.content,p.name,event.source.nodeId)}</>}</header>
             <p className="conversation-status">{status}</p>
             {event && <div className="conversation-reading"><Markdown text={event.content}/></div>}
             {attempt?.status==='running' && attempt.partial!==undefined && streamCard(attempt)}

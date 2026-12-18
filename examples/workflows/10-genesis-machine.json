@@ -1,6 +1,94 @@
 {
   "formatVersion": 1,
   "name": "Genesis Machine — The Future of Intelligence",
+  "description": {
+    "version": 1,
+    "title": "Genesis Machine",
+    "summary": "Develop and review invention proposals for a research question.",
+    "useCase": "Explore a problem through generation, critique and synthesis.",
+    "resources": [
+      "A configured, trusted model provider."
+    ],
+    "steps": [
+      "Enter a question, constraints and context.",
+      "Run and read the committed invention report."
+    ],
+    "outputs": [
+      "An invention report after eight sequential model calls."
+    ],
+    "regions": [
+      {
+        "label": "Problem",
+        "description": "Set the research question.",
+        "target": {
+          "kind": "node",
+          "id": "question"
+        }
+      },
+      {
+        "label": "Evaluation",
+        "description": "Inspect feasibility and logic reviews.",
+        "target": {
+          "kind": "node",
+          "id": "logic"
+        }
+      },
+      {
+        "label": "Report",
+        "description": "Read the committed synthesis.",
+        "target": {
+          "kind": "node",
+          "id": "report"
+        }
+      },
+      {
+        "label": "Problem Definition",
+        "description": "Define the research question, constraints and context.",
+        "target": {
+          "kind": "group",
+          "id": "problem-frame"
+        }
+      },
+      {
+        "label": "Idea Generation",
+        "description": "Generate independent invention proposals.",
+        "target": {
+          "kind": "group",
+          "id": "ideas-frame"
+        }
+      },
+      {
+        "label": "Critical Evaluation",
+        "description": "Review proposals for feasibility, logic and human agency.",
+        "target": {
+          "kind": "group",
+          "id": "review-frame"
+        }
+      },
+      {
+        "label": "Refinement",
+        "description": "Refine proposals using the reviews.",
+        "target": {
+          "kind": "group",
+          "id": "refine-frame"
+        }
+      },
+      {
+        "label": "Synthesis",
+        "description": "Synthesize the committed report.",
+        "target": {
+          "kind": "group",
+          "id": "synthesis-frame"
+        }
+      }
+    ],
+    "experiments": [
+      "Change the constraints and compare reports."
+    ],
+    "limitations": [
+      "Eight sequential calls may take time. Proposals require independent verification."
+    ]
+  },
   "nodes": [
     {
       "id": "question",
@@ -42,7 +130,13 @@
       "config": {
         "text": "Improve human capabilities and preserve meaningful control. Distinguish assistance from automation. Propose specific, testable ideas, explain trade-offs, and avoid unsupported claims."
       },
-      "operator": []
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Design constraints",
+          "order": 1
+        }
+      ]
     },
     {
       "id": "context",
@@ -60,7 +154,13 @@
       "config": {
         "text": "Consider learning, scientific reasoning, creative work and decision-making. Treat the human as the owner of goals, evidence and final judgments. No external research is available."
       },
-      "operator": []
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Research context",
+          "order": 2
+        }
+      ]
     },
     {
       "id": "model",
@@ -747,7 +847,8 @@
         "context",
         "model",
         "problem"
-      ]
+      ],
+      "description": "Define the research question, constraints and context."
     },
     {
       "id": "ideas-frame",
@@ -766,7 +867,8 @@
         "inventor",
         "engineer",
         "radical"
-      ]
+      ],
+      "description": "Generate independent invention proposals."
     },
     {
       "id": "review-frame",
@@ -787,7 +889,8 @@
         "feasibility",
         "logic",
         "agency"
-      ]
+      ],
+      "description": "Review proposals for feasibility, logic and human agency."
     },
     {
       "id": "refine-frame",
@@ -806,7 +909,8 @@
         "criticism",
         "criticism-context",
         "refine"
-      ]
+      ],
+      "description": "Refine proposals using the reviews."
     },
     {
       "id": "synthesis-frame",
@@ -826,7 +930,8 @@
         "evidence-context",
         "synthesis",
         "report"
-      ]
+      ],
+      "description": "Synthesize the committed report."
     }
   ],
   "budget": {

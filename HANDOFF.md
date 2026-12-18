@@ -531,3 +531,7 @@ Final verification passed 123 deterministic tests and 93 production browser test
 Conversation rounds, the shared composer and workspace navigation use existing recorded events, attempts and human actions. Review the [conversation guide](docs/PROGRAMMABLE_CONVERSATIONS.md), [recording procedure](docs/WORKFLOW_DEMOS.md#c00511-conversation-recording) and [manual acceptance](docs/ACCEPTANCE.md#c00511-conversation-ux-polish). Launch with `npm ci`, `npm run build` and `npm start`, then open the local workspace. Use an authorized LM Studio provider for live review. Split view remains deferred. C005.2 has not started.
 
 The review checkpoints are `f5b19d2` for round presentation and `1b4b752` for the composer and navigation. The final checkpoint adds regression evidence, recording captures and documentation. Use the Session selector to review earlier runs, then locate a response on the canvas. Live LM Studio review requires owner authorization.
+
+## C005.1.2 — Owner review
+
+Review the guided examples and conversation layouts using [the acceptance procedure](docs/ACCEPTANCE.md#c00512--usability-and-discoverability). Scope and evidence are in [the usability report](docs/C005_1_2_USABILITY.md). C005.2 requires separate approval.

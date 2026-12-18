@@ -1,8 +1,7 @@
-import {SurfaceDialog} from '../../shared/text-editor/index.tsx';
 import {KnowledgeLibrary} from '../../features/knowledge/index.tsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
-import type { ActiveRun, Provider, Run, Workflow, WorkflowRecord } from '@circuits/contracts';
+import type { ActiveRun, Provider, Run, Workflow, WorkflowDescription, WorkflowRecord } from '@circuits/contracts';
 import type { GraphClipboard } from '../../features/graph-clipboard/index.ts';
 import { api, message } from '../../shared/api.ts';
 import { Icon } from '../../shared/icons.tsx';
@@ -55,7 +54,38 @@ const examples=[
   ['digital-conscience','Digital Conscience'],['writing-style-context','Writing Style Context'],['know-thyself','Know Thyself'],['copium-detector','Copium Detector — Artificial Conscience']
 ] as const;
 const diagnostic=['context-laboratory','Context Laboratory'] as const;
-const conversationTemplates=new Set(['chat-reconstructed','multichat','intellectual-conference','useless-messenger']);
+const featured=['hello-intelligence','chat-reconstructed','multichat','intellectual-conference','brain-gym-v3','know-thyself','copium-detector','genesis-machine'];
+const summaries:Record<string,string>={
+  'chatgpt-disassembled':'Inspect how explicit instructions, context and messages form a model request.',
+  'controlled-amnesia':'Compare two critics with and without an opinion in their context.',
+  'late-friend-amnesia':'Compare four responses with different facts, opinions and identity context.',
+  'internet-argument-machine':'Generate opposing arguments and evaluate their reasoning.',
+  'broken-telephone':'Follow a task through five sequential text relays.',
+  'human-interlock':'Review or edit a decoded task before the executor receives it.',
+  'brain-gym':'Practice an exercise and submit an answer for evaluation.',
+  'brain-gym-v2':'Practice with a bounded feedback loop and numeric answer checks.',
+  'adaptive-interview':'Answer an interviewer who adapts the next question.',
+  'temperature-bench':'Compare responses with explicitly configured sampling settings.',
+  'intellectual-department':'Inspect a six-call sequence of ideas, reviews and synthesis.',
+  'personal-context-laboratory':'Compare requests using selected local knowledge sources.',
+  'digital-conscience':'Evaluate a decision against selected personal criteria.',
+  'writing-style-context':'Explore writing with explicitly selected style context.',
+  'useless-messenger':'Observe a bounded conversation between AI participants.'
+};
+
+function ExampleList({catalog,choose,working,newDialog=false}:{catalog:Record<string,WorkflowDescription|undefined>;choose:(id:string)=>void;working:boolean;newDialog?:boolean}) {
+  return <div className="example-cards"><strong>Examples</strong>
+    {[...examples].sort(([a],[b])=>(featured.includes(a)?featured.indexOf(a):99)-(featured.includes(b)?featured.indexOf(b):99)).map(([key,label])=>{
+      const d=catalog[key];
+      return <div className="example-card" key={key}>
+        <button aria-label={label+(newDialog?' example':'')} disabled={working} onClick={()=>choose(key)}>{d?.title ?? label}</button>
+        {(d?.summary || summaries[key]) && <p>{d?.summary ?? summaries[key]}</p>}
+        {d && <small>{d.resources.join(' ')}</small>}
+      </div>;
+    })}
+    <small>Knowledge examples create fresh fictional local resources.</small>
+  </div>;
+}
 
 export function Workspace() {
   const [records,setRecords]=useState<WorkflowRecord[]>([]);
@@ -95,18 +125,21 @@ export function Workspace() {
   const [tabMenu,setTabMenu]=useState(false);
   const [emptyDialog,setEmptyDialog]=useState<'providers'|'prompts'|'knowledge'>();
   const [providers,setProviders]=useState<Provider[]>([]);
-  const [conversationTemplate,setConversationTemplate]=useState<string>();
-  const [templateProvider,setTemplateProvider]=useState('');
+  const [exampleDescriptions,setExampleDescriptions]=useState<Record<string,WorkflowDescription|undefined>>({});
   const loadProviders=useCallback(async()=>setProviders(await api<Provider[]>('/providers')),[]);
   const runGeneration=useRef(0);
 
   useEffect(()=>{
     let alive=true;
+    void api<{id:string;description?:WorkflowDescription}[]>('/example-catalog').then(items=>{
+      if(alive) setExampleDescriptions(Object.fromEntries(items.map(i=>[i.id,i.description])));
+    }).catch(()=>{/* Example names remain available. */});
     void api<WorkflowRecord[]>('/workflows').then(rs=>{
       if(!alive) return;
       const pref=readPreferences(), valid=new Set(rs.map(r=>r.id));
       const open=pref ? pref.tabs.filter(id=>valid.has(id)) : rs[0] ? [rs[0].id] : [];
       setRecords(rs);setTabs(open);setActive(pref?.active && open.includes(pref.active) ? pref.active : open[0]);setReady(true);
+      if(!pref && rs[0]?.definition.description) setDock(rs[0].id,{open:true,mode:'operate'});
     }).catch(e=>{if(alive) setNotice(message(e));});
     return ()=>{alive=false;};
   },[]);
@@ -155,25 +188,18 @@ export function Workspace() {
     } catch(e) {setNotice(message(e));} finally {setWorking(false);}
   }
   function chooseExample(example:string) {
-    if(!conversationTemplates.has(example)) {void create(example);return;}
-    setNewDialog(false);setLibrary(false);setTemplateProvider('');setConversationTemplate(example);
-    void loadProviders().catch(e=>setNotice(message(e)));
+    void create(example);
   }
-  async function create(example?:string,providerId?:string) {
+  async function create(example?:string) {
     if(working) return;
     setWorking(true);setNotice('');
     try {
       const knowledgeDemo=example && ['personal-context-laboratory','digital-conscience','writing-style-context'].includes(example);
       const graph=knowledgeDemo ? await api<Workflow>('/knowledge/examples/'+example,'POST',{}) :
         example ? await api<Workflow>('/examples/'+example) : blank(name.trim() || 'Untitled circuit');
-      let r=await api<WorkflowRecord>('/workflows','POST',{graph});
-      if(providerId) {
-        try {
-          await api('/workflows/'+r.id+'/provider-bindings/demo-model','PUT',{providerId});
-          r=await api<WorkflowRecord>('/workflows/'+r.id);
-        } catch(e) {setNotice('Circuit created. Provider binding failed: '+message(e));}
-      }
-      opened(r);setNewDialog(false);setConversationTemplate(undefined);
+      const r=await api<WorkflowRecord>('/workflows','POST',{graph});
+      if(example && graph.description) setDock(r.id,{open:true,mode:'operate'});
+      opened(r);setNewDialog(false);
     } catch(e) {setNotice(message(e));} finally {setWorking(false);}
   }
   async function getCurrent(id:string) {
@@ -293,25 +319,12 @@ export function Workspace() {
             <button disabled={working || activeRun?.workflowId===r.id} onClick={()=>void remove(r.id)}>Delete</button></>}
       </div>)}</div>
       <button onClick={openNew}><Icon name="plus" size={14}/> New circuit</button>
-      <div className="example-list"><strong>Examples</strong><small>Knowledge examples create fresh fictional local resources.</small>{examples.map(([key,label])=><button key={key} disabled={working} onClick={()=>chooseExample(key)}>{label}</button>)}</div>
+      <ExampleList catalog={exampleDescriptions} choose={chooseExample} working={working}/>
       <div className="example-list"><strong>Diagnostics</strong><button disabled={working} onClick={()=>void create(diagnostic[0])}>{diagnostic[1]}</button></div>
     </div>}
-    {conversationTemplate && <SurfaceDialog title="Open conversation template" onClose={()=>setConversationTemplate(undefined)}>
-      <p>{examples.find(([key])=>key===conversationTemplate)?.[1]}</p>
-      <label className="field-stack">Local provider
-        <select aria-label="Conversation provider" value={templateProvider} onChange={e=>setTemplateProvider(e.target.value)}>
-          <option value="">Select a configured provider</option>
-          {providers.map(p=><option key={p.id} value={p.id}>{p.alias} · {p.model}</option>)}
-        </select>
-      </label>
-      <p>The selected provider is bound to the template. Each participant remains independently configurable. Opening the circuit makes no model calls.</p>
-      <footer><button onClick={()=>setConversationTemplate(undefined)}>Cancel</button>
-        <button disabled={working} onClick={()=>void create(conversationTemplate)}>Open unbound</button>
-        <button className="primary" disabled={working || !templateProvider} onClick={()=>void create(conversationTemplate,templateProvider)}>Open circuit</button></footer>
-    </SurfaceDialog>}
     {newDialog && <div className="modal-backdrop"><section className="dialog" role="dialog" aria-label="New circuit"><h2>New circuit</h2>
       <label>Name<input value={name} onChange={e=>setName(e.target.value)} maxLength={200}/></label>
-      <div className="example-list"><strong>Examples</strong><small>Knowledge examples create fresh fictional local resources.</small>{examples.map(([key,label])=><button key={key} disabled={working} onClick={()=>chooseExample(key)}>{label} example</button>)}</div>
+      <ExampleList catalog={exampleDescriptions} choose={chooseExample} working={working} newDialog/>
       <div className="example-list"><strong>Diagnostics</strong><button disabled={working} onClick={()=>void create(diagnostic[0])}>{diagnostic[1]} example</button></div>
       <div className="actions"><button onClick={()=>setNewDialog(false)}>Cancel</button><button className="primary" disabled={working} onClick={()=>void create()}>Create</button></div>
     </section></div>}

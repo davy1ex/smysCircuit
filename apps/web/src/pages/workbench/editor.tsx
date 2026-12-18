@@ -9,6 +9,7 @@ import { compatibleTypes,manifestForNode,dependsOnLoop } from '@circuits/contrac
 import type { DataTypeDescriptor, Manifest, Provider, WorkflowRecord, Run, RunPlan, RunEvent, RunScope, HumanAction, Interaction } from '@circuits/contracts';
 import {HumanDraftProvider,HumanInteraction} from '../../entities/human-interaction/index.tsx';
 import {ExposureEditor,OperatorDock} from '../../features/operator-workspace/index.tsx';
+import {WorkflowGuide,DescriptionEditor} from '../../features/workflow-guide/index.tsx';
 import { CircuitCard, NodeControls, defaultNodeWidth, nodeDimensions } from '../../features/circuit-node/index.tsx';
 import type { CircuitFlowNode } from '../../features/circuit-node/index.tsx';
 import { FrameCard, createFrame, fitFrame, moveFrames, setMembers, groupSummary } from '../../features/group-frames/index.ts';
@@ -100,6 +101,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   const [groupEditor,setGroupEditor]=useState(false);
   const [loopEditor,setLoopEditor]=useState<{id?:string;selection:string[]}>();
   const [budgetEditor,setBudgetEditor]=useState(false);
+  const [descriptionEditor,setDescriptionEditor]=useState(false);
   const dragStart=useRef<import('@circuits/contracts').Workflow | undefined>(undefined);
   const selectingBox=useRef(false);
   const pasteCount=useRef(0);
@@ -619,7 +621,10 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
       const r=await api<Run>('/workflows/'+saved.id+'/runs','POST',{planHash:p.hash,approved:true,maxCalls:p.calls,mode:'configured',revision:saved.revision,
         ...(p.requiresPrivateTransfer?{privateTransferApproved:true}:{}),...(scope?{scope}:{})});
       setRun(r);onRunStarted(r);void loadRuns(saved.id);
-    } catch(e) {if(e instanceof ApiError && e.code==='WORKFLOW_STALE') markConflict(message(e));else setNotice(message(e));}
+    } catch(e) {
+      if(e instanceof ApiError && e.code==='WORKFLOW_STALE') markConflict(message(e));
+      else {setNotice(message(e));if(graph?.description) onDock(initial.id,{open:true,mode:'operate',maximized:false});}
+    }
     finally {launchLock.current=false;setBusy(false);resume();}
   }
   async function pinNode(nodeId:string,runId?:string) {
@@ -903,6 +908,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
               <div className="shell-menu" onClick={e=>{e.currentTarget.parentElement?.removeAttribute('open');}}>
                 <button onClick={()=>importFile.current?.click()}>Import</button>
                 <button onClick={()=>setExportDialog(true)}>Export</button>
+                <button onClick={()=>setDescriptionEditor(true)}>Edit workflow description</button>
                 <button onClick={()=>setBudgetEditor(true)}>Execution budgets</button>
                 <button onClick={()=>setClearOpen(true)}>Clear execution data…</button>
                 {!!graph.loops?.length && <label>Feedback scopes<select aria-label="Edit feedback scope" value="" onChange={e=>{
@@ -960,7 +966,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
           </div>
           <div className="execution-controls">
             <span className="execution-state run-state" role="status"><i className={'execution-light '+(shellStatus ?? '')}/>
-              {activeRun?.workflowId===initial.id?shellStatus?.replaceAll('_',' '):run ? run.status+' · '+run.calls+' calls' : 'Ready'}</span>
+              {activeRun?.workflowId===initial.id?shellStatus?.replaceAll('_',' '):run ? run.status+' · '+run.calls+' calls' : 'Not run yet'}</span>
             <button className="primary" title="Run workflow (Cmd/Ctrl+Enter)" onClick={()=>void start()}
               disabled={busy || !!activeRun || probing || (!!run && !terminal(run))}><Icon name="play" size={15}/> Run</button>
             <button className="stop" onClick={()=>void stop()} disabled={activeRun?.workflowId!==initial.id}><Icon name="stop" size={15}/> Stop</button>
@@ -985,7 +991,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
             <button onClick={()=>{onMonitor(initial.id,false);setBudgetEditor(true);}}>Open Graph and edit budget</button>}
         </div>}
         {monitor && <div className="monitor-status">
-          <span>{run?.status.replaceAll('_',' ') ?? 'Ready'}</span>
+          <span>{run?.status.replaceAll('_',' ') ?? 'Not run yet'}</span>
           <MonitorMetrics run={run} catalog={catalog} nodeCount={graph.nodes.length} activity={liveActivity}/>
           {liveNodeId && <button onClick={()=>navigateNode(liveNodeId)}>Locate active</button>}
           {liveNodeId && run?.groups?.filter(g=>g.members.includes(liveNodeId)).map(g=><button key={g.id} onClick={()=>focusGroup(g.id)}>{g.title}</button>)}
@@ -1155,7 +1161,14 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
           onPointerUp={e=>{dockResize.current=undefined;e.currentTarget.releasePointerCapture(e.pointerId);}}
           onPointerCancel={()=>{dockResize.current=undefined;}}
           onKeyDown={e=>{if(e.key==='ArrowLeft' || e.key==='ArrowRight') {e.preventDefault();onDock(initial.id,{width:clampDock(dock.width+(e.key==='ArrowLeft'?30:-30))});}}}/>}
-        <OperatorDock openFocus={openFocus} readOnly={monitor} graph={graph} catalog={catalog} run={run} runs={runs} pending={pending} selected={selected}
+        <OperatorDock guide={<WorkflowGuide graph={graph} record={record} saveState={saveState} catalog={catalog}
+          executing={!!run && !terminal(run)}
+          providers={providers} bindings={bindings} readOnly={monitor} update={update} selectProvider={selectProvider}
+          bind={(alias,providerId)=>editBindings(b=>({...b,[alias]:providerId}))} configureProviders={()=>setSettings(true)}
+          openKnowledge={()=>{setKnowledgeProfile(undefined);setKnowledgeOpen(true);}}
+          toggleWire={(edgeId,enabled)=>edit(g=>({...g,edges:g.edges.map(e=>e.id===edgeId?{...e,enabled}:e)}))}
+          locate={navigateNode} focusGroup={focusGroup} inspect={id=>{setSelected(id);setSelectedIds([id]);onDock(initial.id,{mode:'node'});}}/>}
+          openFocus={openFocus} readOnly={monitor} graph={graph} catalog={catalog} run={run} runs={runs} pending={pending} selected={selected}
           dock={dock} change={patch=>onDock(initial.id,patch)} stale={stale} historical={!!run && run.id!==runs[0]?.id}
           providers={providers} bindings={bindings} selectProvider={selectProvider}
           start={()=>void start()} stop={()=>void stop()} canRun={!busy && !activeRun && !probing && (!run || terminal(run))}
@@ -1226,6 +1239,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
         startWorkflow={()=>void start()} stopWorkflow={()=>void stop()} canStartWorkflow={!busy && !activeRun && !probing}
         canStopWorkflow={activeRun?.workflowId===initial.id}
         canRun={!busy && !activeRun && !probing && !dependsOnLoop(graph,n.id)} loopRestricted={dependsOnLoop(graph,n.id)}/> : null;})()}
+    {descriptionEditor && <DescriptionEditor graph={graph} onClose={()=>setDescriptionEditor(false)}
+      onSave={description=>{edit(g=>({...g,description}));setDescriptionEditor(false);}}/>}
     {transferPlan && <SurfaceDialog title="Authorize private context transfer" onClose={()=>decideTransfer(false)}>
       <p>This run may send private context to the following external destinations. Review the sources and destinations before authorizing.</p>
       <h3>Private sources</h3>

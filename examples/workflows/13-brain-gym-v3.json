@@ -1,6 +1,102 @@
 {
   "formatVersion": 1,
   "name": "Brain Gym v3 — Adaptive Tutor",
+  "description": {
+    "version": 1,
+    "title": "Brain Gym v3",
+    "summary": "Practice a topic with an adaptive tutor.",
+    "useCase": "Work through exercises and request help or a change of difficulty.",
+    "resources": [
+      "A configured, trusted model provider."
+    ],
+    "steps": [
+      "Enter a learning topic and run.",
+      "Respond to the tutor until you end the session."
+    ],
+    "outputs": [
+      "A session record with exercises and feedback."
+    ],
+    "regions": [
+      {
+        "label": "Learning topic",
+        "description": "Choose the subject to practice.",
+        "target": {
+          "kind": "node",
+          "id": "topic"
+        }
+      },
+      {
+        "label": "Interaction",
+        "description": "Answer or request help.",
+        "target": {
+          "kind": "node",
+          "id": "human"
+        }
+      },
+      {
+        "label": "Session record",
+        "description": "Read the committed summary.",
+        "target": {
+          "kind": "node",
+          "id": "viewer"
+        }
+      },
+      {
+        "label": "Exercise preparation",
+        "description": "Prepare the initial exercise and session state.",
+        "target": {
+          "kind": "group",
+          "id": "region-preparation"
+        }
+      },
+      {
+        "label": "Human interaction",
+        "description": "Present the task and accept the learner response.",
+        "target": {
+          "kind": "group",
+          "id": "region-interaction"
+        }
+      },
+      {
+        "label": "Intent interpretation",
+        "description": "Interpret free-text requests when needed.",
+        "target": {
+          "kind": "group",
+          "id": "region-interpretation"
+        }
+      },
+      {
+        "label": "Evaluation and assistance",
+        "description": "Evaluate answers and adapt the next exercise.",
+        "target": {
+          "kind": "group",
+          "id": "region-evaluation"
+        }
+      },
+      {
+        "label": "Session state update",
+        "description": "Carry the explicit session state across rounds.",
+        "target": {
+          "kind": "group",
+          "id": "region-session"
+        }
+      },
+      {
+        "label": "Termination and results",
+        "description": "End the session and present its record.",
+        "target": {
+          "kind": "group",
+          "id": "region-results"
+        }
+      }
+    ],
+    "experiments": [
+      "Request a different difficulty during practice."
+    ],
+    "limitations": [
+      "The session has a finite iteration and model-call budget."
+    ]
+  },
   "nodes": [
     {
       "id": "topic",
@@ -1290,7 +1386,8 @@
         "base",
         "generate",
         "initial"
-      ]
+      ],
+      "description": "Prepare the initial exercise and session state."
     },
     {
       "id": "region-interaction",
@@ -1317,7 +1414,8 @@
         "submission-route",
         "end-event-route",
         "end-details"
-      ]
+      ],
+      "description": "Present the task and accept the learner response."
     },
     {
       "id": "region-interpretation",
@@ -1343,7 +1441,8 @@
         "change-topic",
         "change-difficulty",
         "replace-needed"
-      ]
+      ],
+      "description": "Interpret free-text requests when needed."
     },
     {
       "id": "region-evaluation",
@@ -1373,7 +1472,8 @@
         "normal-result",
         "response",
         "patch"
-      ]
+      ],
+      "description": "Evaluate answers and adapt the next exercise."
     },
     {
       "id": "region-session",
@@ -1391,7 +1491,8 @@
       "members": [
         "update",
         "done"
-      ]
+      ],
+      "description": "Carry the explicit session state across rounds."
     },
     {
       "id": "region-results",
@@ -1409,7 +1510,8 @@
       "members": [
         "summary",
         "viewer"
-      ]
+      ],
+      "description": "End the session and present its record."
     }
   ],
   "loops": [

@@ -17,7 +17,7 @@ test('production canvas configures, runs and inspects a real fixture stream',asy
     await expect(dialog.getByText('Provider saved.')).toBeVisible();
     await dialog.getByRole('button',{name:'Close settings'}).click();
     await page.locator('.document-editor.visible').getByLabel('LLM Inference provider').selectOption({label:'demo-model · fixture-model'});
-    await page.getByRole('button',{name:'Run'}).click();
+    await page.getByRole('button',{name:'Run',exact:true}).click();
     await expect.poll(()=>f.requests.length).toBe(1);
     await expect(page.getByRole('dialog',{name:'Review execution'})).toHaveCount(0);
     await expect(page.locator('.document-editor.visible .run-state')).toContainText('succeeded');
@@ -114,14 +114,14 @@ test('stop aborts a visible partial stream without committing the viewer',async(
     await dialog.getByRole('button',{name:'Close settings'}).click();
     await page.locator('.document-editor.visible').getByLabel('LLM Inference provider').selectOption({label:'slow-model · slow-fixture'});
     await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
-    await page.getByRole('button',{name:'Run'}).click();
+    await page.getByRole('button',{name:'Run',exact:true}).click();
     await expect(page.locator('.document-editor.visible .partial-label').first()).toBeVisible();
     await expect(page.locator('.document-editor.visible .circuit-card.running')).toHaveCount(1);
     await page.getByRole('button',{name:'Toggle execution console'}).click();
     await page.screenshot({path:testInfo.outputPath('active-wire.png')});
     await page.emulateMedia({reducedMotion:'reduce'});
     await expect.poll(()=>page.locator('.document-editor.visible .circuit-card.running').evaluate(el=>getComputedStyle(el,'::after').animationName)).toBe('none');
-    await page.getByRole('button',{name:'Stop'}).click();
+    await page.locator('.execution-controls').getByRole('button',{name:'Stop',exact:true}).click();
     await expect(page.locator('.document-editor.visible .run-state')).toContainText('cancelled');
     await expect(page.locator('.document-editor.visible .circuit-card.running')).toHaveCount(0);
     await expect(page.getByText('No output yet')).toBeVisible();

@@ -183,3 +183,7 @@ Added revisioned local profiles, explicit text-file copies, selected Context sou
 ## C005.1.1 — Conversation UX polish
 
 Added recorded round layouts, participant identities, a compact conversation composer, session navigation and scroll following. Conversation views share the existing execution and human interaction lifecycle.
+
+## C005.1.2 — Usability and discoverability
+
+Add optional portable workflow guidance, local readiness and guided configuration in the Operator Dock. Improve example discovery and participant response layout. Consolidate roadmap and deferred commitments.

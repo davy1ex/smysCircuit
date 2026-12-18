@@ -1,4 +1,5 @@
 import {useEffect,useMemo,useState} from 'react';
+import {createPortal} from 'react-dom';
 import type {DragEvent} from 'react';
 import type {DataTypeDescriptor,Manifest,Port} from '@circuits/contracts';
 import {compatibleTypes} from '@circuits/contracts';
@@ -64,7 +65,7 @@ export function ComponentDetails({manifest:m,onClose}:{manifest:Manifest;onClose
   const [guideError,setGuideError]=useState('');
   const reference=d?.documentation;
   const loadGuide=reference && Object.hasOwn(bundledGuides,reference) ? bundledGuides[reference] : undefined;
-  return <div className="modal-backdrop"><section className="dialog component-details" role="dialog" aria-label={'Component details '+m.label}>
+  return createPortal(<div className="modal-backdrop"><section className="dialog component-details" role="dialog" aria-label={'Component details '+m.label}>
     <div className="side-heading"><h2>{m.label}</h2><button aria-label="Close component details" onClick={onClose}>×</button></div>
     <p>{m.description}</p><p className="muted">{m.category} · {m.typeId} · v{m.version}</p>
     <ComponentPreview manifest={m}/>
@@ -86,7 +87,7 @@ export function ComponentDetails({manifest:m,onClose}:{manifest:Manifest;onClose
       ? <a href={reference} target="_blank" rel="noreferrer">Open documentation</a> : <p className="muted">Documentation · {reference}</p>)}
     {guideError && <p role="status">{guideError}</p>}
     {guide!==undefined && <div className="component-guide"><Markdown text={guide}/></div>}
-  </section></div>;
+  </section></div>,document.body);
 }
 type LibraryProps={catalog:Manifest[];types:DataTypeDescriptor[];search:string;setSearch:(s:string)=>void;active:boolean;onClose:()=>void;
   onAdd:(m:Manifest)=>void;onGroup:()=>void};

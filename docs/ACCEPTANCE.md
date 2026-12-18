@@ -353,3 +353,11 @@ The [recording guide](WORKFLOW_DEMOS.md#c00511-conversation-recording) links fix
 - Routing and isolation are covered by the existing request-level integration checks and the new browser tests. Owner review of live model behavior remains separate.
 
 The screenshot index and fixture reproduction are in [Workflow demos](WORKFLOW_DEMOS.md#c00511-conversation-recording). Split presentation and physical trackpad review remain outside the automated evidence.
+
+## C005.1.2 — Usability and discoverability
+
+Use an isolated data directory with no providers or profiles. Follow the [walkthrough and evidence](C005_1_2_USABILITY.md). Open New and inspect the example summaries. Open Hello Intelligence, configure a trusted provider, edit the task and run. Inspect the result, then use the guide to inspect the task and return to the canvas.
+
+For Copium Detector, create or select local profile sections, configure the provider and inspect the three audits and final assessment. Disconnect and reconnect the principles source and compare recorded runs. For Brain Gym v3, respond to the tutor and end the session. For MultiChat, address participants and check stacked dock responses and expanded columns at 1280 × 800, 1440 × 900 and 1920 × 1080. Confirm private transfer approval remains explicit.
+
+Use a separately authorized provider for live acceptance. Automated tests use loopback fixtures and do not establish human usability or model quality.

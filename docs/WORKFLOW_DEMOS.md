@@ -263,3 +263,7 @@ For recording, show the graph and open Conversation. In Chat Reconstructed, send
 | [09](images/c00511/09-autonomous-completed.png) | Automatic completion |
 | [10](images/c00511/10-graph-navigation.png) | Locate on canvas |
 | [12](images/c00511/12-multichat-laptop.png) | Laptop layout |
+
+## Guided examples
+
+Hello Intelligence, Chat Reconstructed, MultiChat, Intellectual Conference, Brain Gym v3, Know Thyself, Copium Detector and Genesis Machine include portable descriptions. Open the Operator Dock to configure resources, read results and navigate to graph regions. See the [operator guide](OPERATOR_GUIDE.md) and [authoring guide](WORKFLOW_AUTHORING.md).

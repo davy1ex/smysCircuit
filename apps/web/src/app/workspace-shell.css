@@ -242,3 +242,33 @@
 .conversation-expanded {flex:1;min-height:0;margin:0 auto}
 .conversation-view .markdown pre,.conversation-expanded .markdown pre {background:#202b33;border:1px solid var(--border);border-radius:7px;padding:12px}
 .conversation-view .markdown pre code,.conversation-expanded .markdown pre code {background:transparent;padding:0}
+
+/* Each participant keeps the height of their own response. */
+.conversation-panels {align-items:start}
+.conversation-panel > header {position:sticky;top:0;z-index:2;background:#141d22}
+.conversation-panel > header h4 {margin-right:auto}
+.conversation-expand {font-size:12px;padding:3px 7px}
+.operator-panel {container-type:inline-size}
+@container (max-width: 700px) {
+  .conversation-rounds {overflow:visible}
+  .conversation-rounds .conversation-round {min-width:0}
+  .conversation-panels {grid-template-columns:minmax(0,1fr)}
+  .conversation-panel {padding:10px}
+  .conversation-panel:has(.conversation-unaddressed) {display:block}
+}
+.example-cards {display:grid;gap:8px;min-height:0}
+.dialog .example-cards {max-height:42vh;overflow:auto;margin-top:12px}
+.workspace-popover .example-cards {max-height:40vh;overflow:auto}
+.example-card {border-bottom:1px solid var(--shell-line);padding:4px 0 8px;display:grid;gap:3px}
+.example-card button {justify-content:flex-start;text-align:left;width:100%;font-weight:600}
+.example-card p,.example-card small {margin:0 6px;font-size:12px;color:var(--shell-muted)}
+.workflow-guide,.guide-setup {display:grid;gap:8px;min-width:0}
+.workflow-guide {border-bottom:1px solid var(--shell-line);padding-bottom:14px}
+.workflow-guide h2,.workflow-guide h3,.workflow-guide p {margin:0}
+.workflow-guide h3 {font-size:14px}
+.guide-setup label {display:grid;gap:5px}
+.guide-readiness {color:var(--signal-cyan);font-size:13px;overflow-wrap:anywhere}
+.guide-details summary {cursor:pointer;color:var(--shell-muted)}
+.guide-details[open] > * {margin-top:8px}
+.guide-region {padding:6px 0;border-bottom:1px solid var(--shell-line)}
+.guide-region button {margin:4px 5px 0 0;font-size:12px}

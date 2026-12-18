@@ -1,5 +1,19 @@
 # Status
 
+## C005.1.2 — Usability and discoverability
+
+**IMPLEMENTED / OWNER ACCEPTANCE PENDING.** The existing Operator Dock guides configuration and inspection alongside the editable graph. See the [audit, walkthroughs and screenshots](C005_1_2_USABILITY.md), [canonical roadmap](ROADMAP.md) and [deferred backlog](BACKLOG.md). No live inference or provider probe was performed.
+
+| Command | Actual result |
+|---|---|
+| `npm ci --offline` | PASS, no vulnerabilities reported. npm warned about esbuild and fsevents install scripts. |
+| `npm run check` | PASS, lint, typecheck and 127 deterministic tests. |
+| `npm run build` | PASS, existing Vite chunk-size warning. |
+| `CAPTURE_C00512=1 npm run test:e2e -- tests/e2e/usability-discovery.spec.ts` | PASS, 4 production browser tests and desktop captures. |
+| `npm run test:e2e` | PASS, 99 production browser tests; 1 optional recording capture skipped. |
+
+The focused walkthroughs cover first use, local provider selection, Copium source configuration and comparison, and MultiChat layout. The initial browser regression exposed a waiting run left by a test, which now cancels its own run. An initial unprivileged integration run could not bind loopback ports. Human usability, physical trackpad behavior and live model quality remain unverified. C005.2 requires separate approval.
+
 ## P001.1 — Public repository cleanup
 
 The original project code is licensed under MIT. See [Publication security](PUBLICATION_SECURITY.md) for remaining privacy, artwork and GitHub settings checks. Earlier clean-checkout and browser verification results are retained in that report.

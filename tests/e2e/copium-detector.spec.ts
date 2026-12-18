@@ -72,8 +72,8 @@ test('Copium Detector binds local sections, runs, disconnects and compares recor
         `Nodes ${a.id} and ${b.id} overlap ${JSON.stringify([a,b])}`).toBeFalsy();
     }
     await shot(page,'01-graph');
-    await editor.getByRole('button',{name:'Toggle operator dock'}).click();
     const dock=editor.getByRole('complementary',{name:'Operator dock'});
+    await expect(dock).toBeVisible();
     await dock.getByRole('tab',{name:'Operate'}).click();
     for(const label of ['Моё решение','Факты и обстоятельства','Как я это объясняю'])
       await expect(dock.getByRole('textbox',{name:label,exact:true})).toBeVisible();

@@ -16,11 +16,9 @@ async function shot(page:Page,name:string) {
 async function openTemplate(page:Page,label:string,providerId:string) {
   await page.getByRole('button',{name:'New',exact:true}).click();
   await page.getByRole('dialog',{name:'New circuit'}).getByRole('button',{name:label+' example',exact:true}).click();
-  const setup=page.getByRole('dialog',{name:'Open conversation template'});
-  await setup.getByLabel('Conversation provider').selectOption(providerId);
-  await setup.getByRole('button',{name:'Open circuit',exact:true}).click();
-  await expect(setup).toHaveCount(0);
   const editor=page.locator('.document-editor.visible');
+  await expect(editor.getByRole('tab',{name:label,selected:true})).toBeVisible();
+  await editor.getByRole('region',{name:'Workflow guide'}).getByLabel('Bind provider demo-model').selectOption(providerId);
   await expect(editor.getByRole('button',{name:'Conversation',exact:true})).toBeVisible();
   return editor;
 }

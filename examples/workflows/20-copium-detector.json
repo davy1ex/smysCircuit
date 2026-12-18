@@ -1,6 +1,120 @@
 {
   "formatVersion": 1,
   "name": "Copium Detector — Artificial Conscience",
+  "description": {
+    "version": 1,
+    "title": "Copium Detector",
+    "summary": "Evaluate a decision against facts and selected personal principles.",
+    "useCase": "Inspect reasoning, possible self-deception and alignment with your values.",
+    "resources": [
+      "A configured, trusted model provider.",
+      "Select local profile sections for principles, goals and constraints, or disconnect those sources for a comparison."
+    ],
+    "steps": [
+      "Enter the decision, facts and your justification.",
+      "Select the knowledge sections and provider, then run.",
+      "Read the final assessment and inspect the independent audits."
+    ],
+    "outputs": [
+      "Logic, bias and principles audits followed by a final assessment."
+    ],
+    "regions": [
+      {
+        "label": "Decision",
+        "description": "Describe the decision being evaluated.",
+        "target": {
+          "kind": "node",
+          "id": "decision"
+        }
+      },
+      {
+        "label": "Personal principles",
+        "description": "Select a local profile section.",
+        "target": {
+          "kind": "node",
+          "id": "principles"
+        }
+      },
+      {
+        "label": "Logic audit",
+        "description": "Check the reasoning against the facts.",
+        "target": {
+          "kind": "node",
+          "id": "logic"
+        }
+      },
+      {
+        "label": "Bias audit",
+        "description": "Look for rationalization and self-deception.",
+        "target": {
+          "kind": "node",
+          "id": "bias"
+        }
+      },
+      {
+        "label": "Values audit",
+        "description": "Compare against selected principles.",
+        "target": {
+          "kind": "node",
+          "id": "values"
+        }
+      },
+      {
+        "label": "Final assessment",
+        "description": "Read the synthesis.",
+        "target": {
+          "kind": "node",
+          "id": "synthesis-view"
+        }
+      },
+      {
+        "label": "ИСХОДНЫЕ ДАННЫЕ",
+        "description": "Collect the decision, facts and justification.",
+        "target": {
+          "kind": "group",
+          "id": "inputs"
+        }
+      },
+      {
+        "label": "ЛОГИКА",
+        "description": "Audit the reasoning against the supplied facts.",
+        "target": {
+          "kind": "group",
+          "id": "logic-group"
+        }
+      },
+      {
+        "label": "САМООБМАН",
+        "description": "Look for rationalization and self-deception.",
+        "target": {
+          "kind": "group",
+          "id": "bias-group"
+        }
+      },
+      {
+        "label": "МОИ ПРИНЦИПЫ",
+        "description": "Compare the decision with selected personal principles.",
+        "target": {
+          "kind": "group",
+          "id": "values-group"
+        }
+      },
+      {
+        "label": "ИСКУССТВЕННАЯ СОВЕСТЬ",
+        "description": "Combine the independent audits into a final assessment.",
+        "target": {
+          "kind": "group",
+          "id": "final-group"
+        }
+      }
+    ],
+    "experiments": [
+      "Disconnect personal principles on the canvas and compare the next run."
+    ],
+    "limitations": [
+      "The assessment is model-generated and can be wrong. Private external transfers require approval."
+    ]
+  },
   "nodes": [
     {
       "id": "decision",
@@ -339,7 +453,14 @@
         "x": 3080,
         "y": 520
       },
-      "config": {}
+      "config": {},
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Отчёт · Искусственная совесть",
+          "order": 23
+        }
+      ]
     }
   ],
   "edges": [
@@ -607,7 +728,8 @@
         "justification",
         "task",
         "provider"
-      ]
+      ],
+      "description": "Collect the decision, facts and justification."
     },
     {
       "id": "logic-group",
@@ -626,7 +748,8 @@
         "logic-prompt",
         "logic",
         "logic-view"
-      ]
+      ],
+      "description": "Audit the reasoning against the supplied facts."
     },
     {
       "id": "bias-group",
@@ -645,7 +768,8 @@
         "bias-prompt",
         "bias",
         "bias-view"
-      ]
+      ],
+      "description": "Look for rationalization and self-deception."
     },
     {
       "id": "values-group",
@@ -668,7 +792,8 @@
         "goals",
         "constraints",
         "knowledge"
-      ]
+      ],
+      "description": "Compare the decision with selected personal principles."
     },
     {
       "id": "final-group",
@@ -688,7 +813,8 @@
         "synthesis-prompt",
         "synthesis",
         "synthesis-view"
-      ]
+      ],
+      "description": "Combine the independent audits into a final assessment."
     }
   ],
   "viewport": {
