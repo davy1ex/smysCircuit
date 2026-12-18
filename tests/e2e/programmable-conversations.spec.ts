@@ -1,9 +1,10 @@
+import {openOperator} from './helpers.ts';
 import {test,expect} from '@playwright/test';
 import type {Page,APIRequestContext,Locator} from '@playwright/test';
 import type {Provider,Run,WorkflowRecord} from '@circuits/contracts';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {fixture} from '../fixtures/provider.ts';
-import {clickWire,openActions} from './helpers.ts';
+import {clickWire} from './helpers.ts';
 
 const origin='http://127.0.0.1:4399';
 const folder='docs/images/c0051';
@@ -18,6 +19,7 @@ async function openTemplate(page:Page,label:string,providerId:string) {
   await page.getByRole('dialog',{name:'New circuit'}).getByRole('button',{name:label+' example',exact:true}).click();
   const editor=page.locator('.document-editor.visible');
   await expect(editor.getByRole('tab',{name:label,selected:true})).toBeVisible();
+  await openOperator(page);
   await editor.getByRole('region',{name:'Workflow guide'}).getByLabel('Bind provider demo-model').selectOption(providerId);
   await expect(editor.getByRole('button',{name:'Conversation',exact:true})).toBeVisible();
   return editor;
@@ -109,8 +111,7 @@ test('programmable conversation templates, real fixture streams and inspection',
     const memoryWire=editor.locator('.react-flow__edge[data-id="wire-7"] .wire-core');
     await clickWire(page,memoryWire,'wire-7');
     await expect(editor.locator('.react-flow__edge.selected')).toHaveAttribute('data-id','wire-7');
-    await openActions(page);
-    await page.getByRole('button',{name:'Disable wire'}).click();
+    await page.getByRole('complementary',{name:'Operator dock'}).getByRole('button',{name:'Disable wire'}).click();
     await expect(editor.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
     view=await conversation(editor,page);run=await start(view,request);
     await send(view,'DISCONNECTED_FIRST',['Assistant']);await waitFor(request,run.id,'waiting_for_human',2);

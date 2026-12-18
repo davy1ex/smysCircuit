@@ -1,5 +1,19 @@
 import type { Locator, Page } from '@playwright/test';
 type Scope=Locator|Page;
+export async function openOperator(page:Page) {
+  await page.getByRole('dialog',{name:/^(Templates|New circuit)$/}).waitFor({state:'hidden'});
+  const editor=page.locator('.document-editor.visible');
+  const dock=editor.getByRole('complementary',{name:'Operator dock'});
+  if(!await dock.isVisible()) await editor.getByRole('button',{name:'Operator dock',exact:true}).click();
+  await dock.getByRole('tab',{name:'Operate'}).click();
+}
+export async function openRecordedEvidence(page:Page) {
+  const editor=page.locator('.document-editor.visible');
+  await editor.getByRole('button',{name:'Recorded details'}).click();
+  const focus=page.getByRole('dialog',{name:/Node Focus/});
+  await focus.getByText('Provider request and execution evidence').click();
+  return focus;
+}
 export async function openActions(scope:Scope) {
   const history=scope.getByRole('button',{name:'Close history'});
   if(await history.isVisible()) await history.click();

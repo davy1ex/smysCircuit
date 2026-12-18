@@ -96,9 +96,11 @@ test('inactivity is visible in the dock, inspector and events',async({page,reque
     await expect(alert).toContainText('Failed · uncommitted');
     await expect(alert).toContainText('Downstream nodes were skipped.');
     await alert.getByRole('button',{name:'Provider evidence'}).click();
-    await expect(editor.locator('.inspector-content')).toContainText('STREAM_INACTIVITY');
-    await editor.getByRole('button',{name:'Execution',exact:true}).click();
-    await expect(editor.locator('.inspector-content')).toContainText('streamInactivitySeconds');
+    const evidence=page.getByRole('dialog',{name:/Node Focus/});
+    await evidence.getByText('Provider request and execution evidence').click();
+    await expect(evidence).toContainText('STREAM_INACTIVITY');
+    await expect(evidence).toContainText('streamInactivitySeconds');
+    await evidence.getByRole('button',{name:'Close expanded view'}).click();
     await page.getByRole('button',{name:'Toggle execution console'}).click();
     await expect(editor.getByRole('log',{name:'Execution events'})).toContainText('stream inactivity timeout');
     await page.getByRole('button',{name:'Raw execution events'}).click();

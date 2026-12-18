@@ -199,3 +199,9 @@ Improved example discovery, provider setup guidance and the blank-circuit starti
 ## C005.3.1
 
 Consolidated the bottom Inspector into the existing right workspace panel. Added contextual selection, error-first inspection and declarative progressive disclosure for component settings. Node Focus shares the same presentation and retains recorded evidence.
+
+## C005.3.2
+
+- Open compact contextual inspection from canvas selection and close it on deselection.
+- Show connection actions and shared selection actions in the right panel.
+- Move recorded evidence to Node Focus and keep global execution controls in the Run bar.

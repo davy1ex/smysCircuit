@@ -34,9 +34,8 @@ test('execution survives deselection, other selection, panels and editor changes
     expect(await revision()).toBe(initial);
     await page.locator('.document-editor.visible .node-header').first().click();
     await expect(active).toHaveCount(1);
-    await page.getByRole('button',{name:'Toggle node inspector'}).click();
     await page.getByRole('button',{name:'Toggle execution console'}).click();
-    await page.getByRole('button',{name:'Toggle node inspector'}).click();
+    await page.getByRole('button',{name:'Close operator dock'}).click();
     await page.getByRole('button',{name:'Toggle execution console'}).click();
     await page.getByRole('button',{name:'Zoom In'}).click();
     await expect(active).toHaveCount(1);

@@ -127,7 +127,7 @@ test('failure navigation and persistence recovery preserve local edits',async({p
     const focus=page.getByRole('dialog',{name:/Node Focus/});
     await focus.getByLabel('Generate first exercise System instructions').fill('Local change');
     await focus.getByRole('button',{name:'Close expanded view'}).click();
-    await expect(editor.getByRole('alert')).toContainText('Revision conflict');
+    await expect(editor.locator('.save-error')).toContainText('Revision conflict');
     page.once('dialog',d=>d.accept());await editor.getByRole('button',{name:'Keep local edits'}).click();
     await expect(editor.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
     const saved=await (await request.get('/api/workflows/'+w.id)).json() as WorkflowRecord;

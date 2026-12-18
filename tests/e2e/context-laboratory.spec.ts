@@ -1,4 +1,4 @@
-import {openActions,openWorkflowActions} from './helpers.ts';
+import {openActions,openWorkflowActions,openRecordedEvidence} from './helpers.ts';
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fixture } from '../fixtures/provider.ts';
@@ -57,8 +57,9 @@ test('Context Laboratory edits documents, orders sources, isolates and exports',
     await card('With context').locator('.node-header').click();
     await openActions(page);
     await page.getByRole('button',{name:'Inspect',exact:true}).first().click();
-    await page.locator('.document-editor.visible .context-inspector').getByRole('button',{name:'Raw',exact:true}).click();
-    await expect(page.locator('.document-editor.visible .inspector-content')).toContainText('Weather station');
+    const evidence=await openRecordedEvidence(page);
+    await expect(evidence).toContainText('Weather station');
+    await evidence.getByRole('button',{name:'Close expanded view'}).click();
     await card('Combined context').locator('.node-header').click();
     await openActions(page);
     await page.getByRole('button',{name:'Pin Output'}).click();
@@ -83,8 +84,7 @@ test('Context Laboratory edits documents, orders sources, isolates and exports',
     });
     await page.mouse.click(point.x,point.y);
     await expect(page.locator('.document-editor.visible .react-flow__edge.selected')).toHaveAttribute('data-id','toggle-context');
-    await openActions(page);
-    await page.getByRole('button',{name:'Disable wire'}).click();
+    await page.getByRole('complementary',{name:'Operator dock'}).getByRole('button',{name:'Disable wire'}).click();
     await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
     await card('With context').locator('.node-header').click();
     await openActions(page);

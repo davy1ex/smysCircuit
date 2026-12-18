@@ -10,14 +10,14 @@ import {DocumentsEditor,MessagesEditor} from '../../shared/config-editors/index.
 
 export type DockPreference={open:boolean;width:number;maximized:boolean;mode:'operate'|'results'|'node';followRun?:boolean;resultNodeId?:string};
 type Props={
-  guide?:React.ReactNode; contextInspector?:React.ReactNode; inspectionTitle?:string;
+  guide?:React.ReactNode; contextInspector?:React.ReactNode; inspectionTitle?:string;hasSelection:boolean;
   openFocus:(id:string)=>void;
   readOnly?:boolean; graph:Workflow; catalog:Manifest[]; run?:Run; runs:Run[]; pending?:Interaction; stale:boolean; historical:boolean;
   dock:DockPreference; change:(patch:Partial<DockPreference>)=>void;
   update:(id:string,config:Record<string,unknown>)=>void;
   respond:(interaction:Interaction,action:HumanAction)=>Promise<void>;
   locate:(id:string)=>void; evidence:(id:string)=>void;selectRun:(id:string)=>void;
-  start:()=>void;stop:()=>void;canRun:boolean;canStop:boolean;probing:boolean;
+  probing:boolean;
 };
 const readable=(v:unknown)=>typeof v==='string'?v:JSON.stringify(v,null,2) ?? '';
 const statusLabel=(a:Attempt)=>a.pinnedFrom?'Reused':a.status==='succeeded'?'Completed':
@@ -51,8 +51,8 @@ function Output({attempt,state,label}:{attempt?:Attempt;state:string;label:strin
   </>;
 }
 
-export function OperatorDock({guide,contextInspector,inspectionTitle,openFocus,readOnly,graph,catalog,run,runs,pending,stale,historical,dock,change,update,respond,locate,evidence,
-  selectRun,start,stop,canRun,canStop,probing}:Props) {
+export function OperatorDock({guide,contextInspector,inspectionTitle,hasSelection,openFocus,readOnly,graph,catalog,run,runs,pending,stale,historical,dock,change,update,respond,locate,evidence,
+  selectRun,probing}:Props) {
   const tabPrefix=useId();
   const [filter,setFilter]=useState<'all'|'inference'>('all');
   const manifestFor=(n:CircuitNode)=>catalog.find(m=>m.typeId===n.type && m.version===n.version);
@@ -110,32 +110,31 @@ export function OperatorDock({guide,contextInspector,inspectionTitle,openFocus,r
   }
   return <aside className="operator-dock" aria-label="Operator dock">
     <header className="operator-heading"><div><span className="eyebrow">{dock.mode==='node'?'Inspector':dock.mode==='results'?'Results':'Operator'}</span><strong>{dock.mode==='node'?(inspectionTitle ?? 'Workflow overview'):graph.name}</strong></div>
-      <div className="operator-row"><button onClick={()=>change({maximized:!dock.maximized})}>{dock.maximized?'Restore':'Maximize'}</button>
+      <div className="operator-row">{dock.mode!=='node' && <button onClick={()=>change({maximized:!dock.maximized})}>{dock.maximized?'Restore':'Maximize'}</button>}
         <button aria-label="Close operator dock" onClick={()=>change({open:false,maximized:false})}>×</button></div></header>
     <div className="operator-modes" role="tablist" aria-label="Operator dock tabs" onKeyDown={e=>{
-      const modes=['operate','results','node'] as const;
+      const modes:DockPreference['mode'][]=hasSelection?['operate','results','node']:['operate','results'];
       const i=modes.indexOf(dock.mode);
-      const next=e.key==='ArrowRight' ? (i+1)%3 : e.key==='ArrowLeft' ? (i+2)%3 : e.key==='Home' ? 0 : e.key==='End' ? 2 : -1;
+      const next=e.key==='ArrowRight' ? (i+1)%modes.length : e.key==='ArrowLeft' ? (i+modes.length-1)%modes.length : e.key==='Home' ? 0 : e.key==='End' ? modes.length-1 : -1;
       if(next<0) return;
       e.preventDefault();const mode=modes[next]!;change({mode});
       document.getElementById(tabPrefix+'-tab-'+mode)?.focus();
     }}>
       {(['operate','results','node'] as const).map(mode=><button key={mode} role="tab" id={tabPrefix+'-tab-'+mode}
+        disabled={mode==='node' && !hasSelection}
         tabIndex={dock.mode===mode?0:-1} aria-controls={tabPrefix+'-panel-'+mode} aria-selected={dock.mode===mode} onClick={()=>change({mode})}>
         {mode==='node'?'Inspect':mode[0]!.toUpperCase()+mode.slice(1)}</button>)}
     </div>
     {pending && <section key={pending.id} className="operator-pending"><h2>Action required</h2>
       <div className="operator-row"><span>{graph.nodes.find(n=>n.id===pending.nodeId)?.label ?? 'Saved execution snapshot'}</span>
         {graph.nodes.filter(n=>manifestFor(n)?.renderer==='conversation').map(n=><button key={n.id} onClick={()=>openFocus(n.id)}>Open conversation</button>)}
-        <button onClick={()=>{change({mode:'node'});locate(pending.nodeId);}}>Go to waiting node</button></div>
+        {graph.nodes.some(n=>n.id===pending.nodeId) && <button onClick={()=>{change({mode:'node'});locate(pending.nodeId);}}>Go to waiting node</button>}</div>
       <HumanInteraction history={attempts.filter(a=>a.nodeId===pending.nodeId && a.interaction?.id!==pending.id && !!a.interaction?.action)
         .flatMap(a=>a.interaction?[a.interaction]:[])} renderOriginal={text=><Markdown text={text}/>} key={pending.id} interaction={pending} onAction={a=>respond(pending,a)}/></section>}
     <div className="operator-scroll" role="tabpanel" id={tabPrefix+'-panel-'+dock.mode} aria-labelledby={tabPrefix+'-tab-'+dock.mode} key={dock.mode}>
       <div className="operator-content">
       {dock.mode==='operate' && <>
-        <div className="operator-row"><p className="operator-status" role="status">{run ? run.status.replaceAll('_',' ')+' · '+run.calls+' model calls' : 'Not run yet'}</p>
-          <div className="operator-row"><button className="primary" disabled={!canRun} onClick={start}>Run workflow</button>
-            <button disabled={!canStop} onClick={stop}>Stop</button></div></div>
+        <p className="operator-status" role="status">{run ? run.status.replaceAll('_',' ')+' · '+run.calls+' model calls' : 'Not run yet'}</p>
         {probing && <p className="result-state">Provider probe in progress.</p>}
         {active && <div className="operator-row"><span>{labelFor(active,graph)} · {statusLabel(active)}</span>
           <button onClick={()=>locate(active.nodeId)}>Locate active component</button></div>}
@@ -187,4 +186,3 @@ export function OperatorDock({guide,contextInspector,inspectionTitle,openFocus,r
 }
 
 export {ContextInspector} from './context-inspector.tsx';
-export type {InspectorTab} from './context-inspector.tsx';

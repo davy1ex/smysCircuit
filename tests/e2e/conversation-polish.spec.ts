@@ -1,3 +1,4 @@
+import {openOperator} from './helpers.ts';
 import {test,expect} from '@playwright/test';
 import type {Page,Locator,APIRequestContext} from '@playwright/test';
 import type {Provider,Run,WorkflowRecord} from '@circuits/contracts';
@@ -16,6 +17,7 @@ async function open(page:Page,label:string,provider:string) {
   await page.getByRole('dialog',{name:'New circuit'}).getByRole('button',{name:label+' example',exact:true}).click();
   const editor=page.locator('.document-editor.visible');
   await expect(editor.getByRole('tab',{name:label,selected:true})).toBeVisible();
+  await openOperator(page);
   await editor.getByRole('region',{name:'Workflow guide'}).getByLabel('Bind provider demo-model').selectOption(provider);
   await editor.getByRole('button',{name:'Conversation',exact:true}).click();
   const view=page.getByRole('dialog',{name:/Conversation Viewer · Conversation/});

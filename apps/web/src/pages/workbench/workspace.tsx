@@ -185,7 +185,6 @@ export function Workspace() {
       const pref=readPreferences(), valid=new Set(rs.map(r=>r.id));
       const open=pref ? pref.tabs.filter(id=>valid.has(id)) : rs[0] ? [rs[0].id] : [];
       setRecords(rs);setTabs(open);setActive(pref?.active && open.includes(pref.active) ? pref.active : open[0]);setReady(true);
-      if(!pref && rs[0]?.definition.description) setDock(rs[0].id,{open:true,mode:'operate'});
     }).catch(e=>{if(alive) setNotice(message(e));});
     return ()=>{alive=false;};
   },[]);
@@ -244,7 +243,6 @@ export function Workspace() {
       const graph=knowledgeDemo ? await api<Workflow>('/knowledge/examples/'+example,'POST',{}) :
         example ? await api<Workflow>('/examples/'+example) : blank(name.trim() || 'Untitled circuit');
       const r=await api<WorkflowRecord>('/workflows','POST',{graph});
-      if(example && graph.description) setDock(r.id,{open:true,mode:'operate'});
       opened(r);setNewDialog(false);
     } catch(e) {setNotice(message(e));} finally {setWorking(false);}
   }

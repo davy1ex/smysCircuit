@@ -39,7 +39,7 @@ test('browse committed and streaming results without changing the execution',asy
     const divider=editor.getByRole('separator',{name:'Resize operator dock'});
     for(let i=0;i<4;i++) await divider.press('ArrowLeft');
     await editor.getByRole('button',{name:'Fit View'}).click();await page.waitForTimeout(500);
-    await dock.getByRole('button',{name:'Run workflow'}).click();
+    await editor.getByRole('button',{name:'Run',exact:true}).click();
     await expect(dock.getByRole('status')).toContainText('running');
     if(process.env.CAPTURE_DOCK_REFINEMENT) await page.screenshot({path:'docs/images/c0036-dock-operate.png'});
     const results=dock.getByRole('tab',{name:'Results'});
@@ -61,8 +61,7 @@ test('browse committed and streaming results without changing the execution',asy
     await expect(dock.getByRole('region',{name:'Selected result'})).toContainText('A reasonable argument.');
     await expect(dock.getByLabel('Dock run history')).toHaveValue(runId);
     await editor.locator('.react-flow__node[data-id="analyst"] .node-header').click();
-    await expect(results).toHaveAttribute('aria-selected','true');
-    await dock.getByRole('tab',{name:'Inspect'}).click();
+    await expect(dock.getByRole('tab',{name:'Inspect'})).toHaveAttribute('aria-selected','true');
     await expect(dock.locator('.operator-heading')).toContainText('Independent Analyst');
     await expect(dock.getByText('Streaming · uncommitted').first()).toBeVisible();
     if(process.env.CAPTURE_DOCK_REFINEMENT) await page.screenshot({path:'docs/images/c0036-dock-node.png'});
@@ -101,13 +100,13 @@ test('historical results stay selected while a newer run waits for a human',asyn
     await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toHaveAttribute('data-workflow-id',w.id);
     await editor.getByRole('button',{name:'Toggle operator dock'}).click();
     const dock=editor.getByRole('complementary',{name:'Operator dock'});
-    await dock.getByRole('button',{name:'Run workflow'}).click();
+    await editor.getByRole('button',{name:'Run',exact:true}).click();
     await expect(dock.getByRole('heading',{name:'Action required'})).toBeVisible();
     await dock.getByRole('textbox',{name:'Your answer'}).fill('x = 1');
     await dock.getByRole('button',{name:'Submit answer'}).click();
     await expect(editor.locator('.run-state')).toContainText('succeeded');
     const first=(await (await request.get('/api/workflows/'+w.id+'/runs')).json() as Run[])[0]!;
-    await dock.getByRole('button',{name:'Run workflow'}).click();
+    await editor.getByRole('button',{name:'Run',exact:true}).click();
     await expect(dock.getByRole('heading',{name:'Action required'})).toBeVisible();
     await dock.getByRole('tab',{name:'Results'}).click();
     await dock.getByLabel('Dock run history').selectOption(first.id);

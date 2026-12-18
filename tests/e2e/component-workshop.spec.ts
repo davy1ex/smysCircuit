@@ -1,3 +1,4 @@
+import {openOperator} from './helpers.ts';
 import {test,expect} from '@playwright/test';
 import type {Page} from '@playwright/test';
 import type {Provider,Run,Workflow} from '@circuits/contracts';
@@ -80,6 +81,7 @@ test('component discovery, presets and detector use the ordinary workspace',asyn
     await expect(library.locator('.library-item').filter({hasText:'Logic Reviewer'})).toBeVisible();
     await page.getByRole('button',{name:'New',exact:true}).click();
     await page.getByRole('dialog',{name:'New circuit'}).getByRole('button',{name:/Flip-Flop Detector/}).click();
+    await openOperator(page);
     const guide=editor.getByRole('region',{name:'Workflow guide'});
     for(const alias of ['demo-a','demo-b']) await guide.getByLabel('Bind provider '+alias).selectOption(provider.id);
     await editor.getByRole('button',{name:'Run',exact:true}).click();
@@ -127,6 +129,7 @@ test('MultiChat comparison fits the narrow operator dock',async({page,request})=
     await page.getByRole('button',{name:'New',exact:true}).click();
     await page.getByRole('dialog',{name:'New circuit'}).getByRole('button',{name:/MultiChat.*example/}).click();
     const editor=page.locator('.document-editor.visible');
+    await openOperator(page);
     const binding=editor.getByLabel('Bind provider demo-model');
     await expect.poll(async()=>{
       if(await binding.inputValue()!==provider.id) await binding.selectOption(provider.id);

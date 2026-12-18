@@ -2,7 +2,7 @@ import {openActions,openWorkflowActions,openHistory} from './helpers.ts';
 import { test, expect } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fixture } from '../fixtures/provider.ts';
-import { clickWire } from './helpers.ts';
+import { clickWire,openRecordedEvidence } from './helpers.ts';
 
 test('Controlled Amnesia isolates context and supports prompt reuse and portability',async({page})=>{
   const f=await fixture('stream');
@@ -36,13 +36,13 @@ test('Controlled Amnesia isolates context and supports prompt reuse and portabil
     if(process.env.CAPTURE_C002) await page.screenshot({path:'docs/images/c002-inference.png'});
     await openActions(page);
     await page.getByRole('button',{name:'Inspect',exact:true}).click();
-    await page.locator('.document-editor.visible .context-inspector').getByRole('button',{name:'Raw',exact:true}).click();
-    await expect(page.locator('.document-editor.visible .inspector-content')).toContainText(opinion);
+    const evidence=await openRecordedEvidence(page);
+    await expect(evidence).toContainText(opinion);
+    await evidence.getByRole('button',{name:'Close expanded view'}).click();
     const wire=page.locator('.document-editor.visible .react-flow__edge[data-id="toggle-me"] .wire-core');
     await clickWire(page,wire,'toggle-me');
     await expect(page.locator('.document-editor.visible .react-flow__edge.selected')).toHaveAttribute('data-id','toggle-me');
-    await openActions(page);
-    await page.getByRole('button',{name:'Disable wire'}).click();
+    await page.getByRole('complementary',{name:'Operator dock'}).getByRole('button',{name:'Disable wire'}).click();
     await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
     const selected=await page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true}).getAttribute('data-workflow-id').then(v=>v!);
     const saved=await (await page.request.get('/api/workflows/'+selected)).json();
@@ -56,9 +56,10 @@ test('Controlled Amnesia isolates context and supports prompt reuse and portabil
     await expect(page.locator('.document-editor.visible').getByLabel('Run history')).not.toHaveValue(previous);
     await expect.poll(()=>f.requests.length).toBe(3);
     await expect(page.locator('.document-editor.visible .run-state')).toContainText('succeeded');
-    await page.locator('.document-editor.visible .context-inspector').getByRole('button',{name:'Raw',exact:true}).click();
+    const afterEvidence=await openRecordedEvidence(page);
     expect(JSON.stringify(f.requests[2]!.body)).not.toContain(opinion);
-    await expect(page.locator('.document-editor.visible .inspector-content')).not.toContainText(opinion);
+    await expect(afterEvidence).not.toContainText(opinion);
+    await afterEvidence.getByRole('button',{name:'Close expanded view'}).click();
     expect(JSON.stringify(f.requests[2]!.body)).not.toContain(opinion);
     if(process.env.CAPTURE_C002) writeFileSync('docs/images/c002-request-isolation.json',JSON.stringify({
       evidence:'Actual HTTP bodies received by the deterministic loopback fixture',

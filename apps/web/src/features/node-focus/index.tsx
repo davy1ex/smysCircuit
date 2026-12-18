@@ -24,6 +24,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
   const configPane=useRef<HTMLElement>(null);
   const outputPane=useRef<HTMLElement>(null);
   const humanPane=useRef<HTMLDivElement>(null);
+  const evidencePane=useRef<HTMLDetailsElement>(null);
   const [selectedRun,setSelectedRun]=useState(conversationSession ?? run?.id);
   const [follow,setFollow]=useState(false);
   const [selectedAttempt,setSelectedAttempt]=useState<string>();
@@ -52,6 +53,12 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
   const pendingHere=pending?.nodeId===node.id && (pending.runId===viewed?.id || initialTarget==='human') && (!selectedAttempt || pending.attemptId===selectedAttempt);
   useEffect(()=>{
     if(!initialTarget) return;
+    if(initialTarget==='evidence' && evidencePane.current) {
+      evidencePane.current.open=true;
+      evidencePane.current.querySelector('summary')?.focus({preventScroll:true});
+      evidencePane.current.scrollIntoView({block:'nearest'});
+      return;
+    }
     const pane=initialTarget==='human' ? humanPane.current ?? configPane.current :
       initialTarget==='output' ? outputPane.current : configPane.current ?? outputPane.current;
     if(!pane) return;
@@ -141,6 +148,14 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
     </div>
     <ResultNavigator runs={runs} nodeId={node.id} runId={viewed?.id} attemptId={attempt?.id} select={r=>{setFollow(false);setSelectedRun(r.run.id);setSelectedAttempt(r.attempt.id);setSnapshot(undefined);}}/>
     {pendingHere && pending && <div className="human-focus-session" ref={humanPane} tabIndex={-1}><HumanInteraction history={matching.flatMap(a=>a.interaction?.action && a.interaction.id!==pending.id?[a.interaction]:[])} key={pending.id} focused interaction={pending} onAction={a=>respond(pending,a)}/></div>}
+    {attempt && !pendingHere && <details className="focus-evidence" ref={evidencePane}>
+      <summary>Recorded inputs, request and diagnostics</summary>
+      <h3>Recorded inputs</h3><RecordedValues values={attempt.inputs}/>
+      <details><summary>Provider request and execution evidence</summary>
+        <pre>{JSON.stringify({request:attempt.request,generation:attempt.generation,requestRuntime:attempt.requestRuntime,profileRuntimeLimits:attempt.provider?.runtimeLimits,
+          status:attempt.status,error:attempt.error,diagnostic:attempt.diagnostic},null,2)}</pre>
+      </details>
+    </details>}
     {!pendingHere && <div className={'focus-layout '+(isModel?' model-focus':'')+(wide?' wide-output':'')}>
       {isModel && !wide && <section className="focus-pane"><h2>Recorded input</h2>
         {attempt ? <RecordedValues values={attempt.inputs}/> : <p>No recorded inputs.</p>}

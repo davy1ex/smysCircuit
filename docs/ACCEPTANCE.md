@@ -387,3 +387,7 @@ Use Node 24, `npm ci && npm run build && npm start`, and an isolated `CIRCUITS_D
 9. Open a fresh example without a provider binding or use an unavailable endpoint. Read the readiness or execution error, correct the configuration and review before retrying.
 
 Record where the participant hesitates, needs help or cannot complete a step. An independent first-time participant is still needed for usability acceptance. See [C005.3 findings](C005_3_USABILITY.md).
+
+## C005.3.2 — Right Panel UX
+
+Follow the [manual acceptance procedure](C005_3_2_REVIEW.md#manual-acceptance). Verify selection switching from both Operate and Inspect, clicking an inline editor, deselection, resizing, closing, connection actions, shared edits, Node Focus and pending human drafts. Owner acceptance remains pending.

@@ -17,19 +17,17 @@ The dock uses the same graph, run and human action handler as the editor. It doe
 
 ## Open and navigate
 
-1. Toggle **Operator dock** on the left workspace rail. Drag the divider to resize or focus it and use the left and right arrow keys.
-2. Use **Maximize** for long reading and **Restore** to return to the split view. The canvas remains visible. Close with the dock's × or the rail toggle.
-3. **Operate** contains exposed inputs, run controls and final outputs. Pending human actions remain visible on every tab.
-4. **Results** lists components in the selected execution. Select a row to read its output, or use the execution selector to browse history. Selection stays put as execution advances. Enable **Follow Run** to track the active component. The component filter can show model inference only.
-5. **Node** opens when you select a canvas component. It shows its recorded output and inputs, current workflow configuration and the actual provider request when available. Use **Locate on canvas** to move the viewport on request.
+Select a canvas node, group or wire to open Inspect. Click another object to update the panel. Click empty canvas to close Inspect. The × closes the panel while retaining selection.
 
-Width, visibility and mode are stored per workflow in browser storage. Canvas selection and viewport belong to the editor. Unsent human drafts survive selection and open-tab switching while the editor remains mounted. Reloading or closing the workflow tab discards drafts.
+Use **Operator** on the workspace rail or the top bar to open Operate for a prepared workflow. Results lets you select an execution and component. Enable **Follow Run** to track the active component. Pending human actions remain visible on every tab.
+
+Drag the divider to resize or focus it and use the arrow keys. Maximize and Restore are available in Operator and Results. Width and mode are stored per workflow in browser storage. Canvas selection and viewport belong to the editor. Unsent human drafts survive selection and open-tab switching while the editor remains mounted. Reloading or closing the workflow tab discards drafts.
 
 ## Read and edit
 
-Edit exposed text in Operate or select its source on the canvas. Expand opens a larger text editor. **Save text** updates the local configuration through autosave. For system prompts, select the System Prompt node or the LLM's system field in Node. A connected system port overrides the inline fallback. Prompt Library loads a copy of text into a supported field.
+Edit exposed text in Operate or select its source on the canvas. Expand opens a larger text editor. **Save text** updates the local configuration through autosave. For system prompts, select the System Prompt node or open the LLM’s System instructions disclosure in Inspect. A connected system port overrides the inline fallback. Prompt Library loads a copy of text into a supported field.
 
-During a run, streaming text is labeled **uncommitted**. A completed result is labeled committed. Expand a Markdown result to read tables, code or math and switch to source view. Copy and download are explicit actions. Historical and stale labels identify results from an earlier run or definition revision. Inspect the node's Inputs and Raw tabs for the actual recorded data. Opening a disclosure may reveal private context, so check the screen before sharing it.
+During a run, streaming text is labeled **uncommitted**. A completed result is labeled committed. Expand a Markdown result to read tables, code or math and switch to source view. Copy and download are explicit actions. Historical and stale labels identify results from an earlier run or definition revision. Open Node Focus and expand Recorded inputs, request and diagnostics for the actual recorded data. Opening a disclosure may reveal private context, so check the screen before sharing it.
 
 ## Human actions
 
@@ -167,3 +165,9 @@ Select a component and choose **Inspector** at the bottom of the canvas, or use 
 Use **Operate** for the workflow's exposed inputs and human actions. **Results** selects recorded component output and can follow the run. Selecting a canvas component while reading results keeps the Results view open. **Inspect error details** opens the recorded failure evidence. Locate a failed component before changing its settings, then run explicitly when ready. A skipped downstream component is not an independent failure.
 
 For a group, select its frame to focus or edit it. Shift-select components to create a group from the selection. Close the right panel with its close button and reopen it using Inspector or Operator.
+
+## C005.3.2 contextual right panel
+
+Select a node, group or wire to open its properties. Selecting another object updates Inspect immediately. Click empty canvas to close Inspect, or use × to close it while retaining the selection. Drag the divider or use its arrow keys to resize. Long fields and inference settings open on demand.
+
+Use **Open Node Focus** for detailed editing and recorded evidence. The **Operator** control opens the separate Operate view for author-exposed inputs and results. The top bar owns Run and Stop. See the [C005.3.2 review](C005_3_2_REVIEW.md) for the action changes and acceptance procedure.

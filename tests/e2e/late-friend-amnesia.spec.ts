@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {fixture} from '../fixtures/provider.ts';
-import {clickWire,openActions} from './helpers.ts';
+import {clickWire} from './helpers.ts';
 
 test('Late Friend demonstrates opposite opinions and disconnected context',async({page,request,baseURL})=>{
   const f=await fixture('stream');
@@ -27,8 +27,7 @@ test('Late Friend demonstrates opposite opinions and disconnected context',async
     await page.getByRole('button',{name:'Fit View'}).click();
     for(const id of ['right-context-wire','wrong-context-wire']) {
       await clickWire(page,editor.locator('.react-flow__edge[data-id="'+id+'"] .wire-core'),id);
-      await openActions(page);
-      await page.getByRole('button',{name:'Disable wire'}).click();
+      await page.getByRole('complementary',{name:'Operator dock'}).getByRole('button',{name:'Disable wire'}).click();
     }
     await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
     await page.getByRole('button',{name:'Run',exact:true}).click();

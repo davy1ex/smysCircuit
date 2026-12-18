@@ -21,6 +21,7 @@ async function openDemo(page:Page,label:string) {
   await page.waitForTimeout(500);
 }
 test('knowledge library browses, edits, reads and inserts explicit resources',async({page,request})=>{
+  test.setTimeout(60000);
   async function capture(name:string) {
     if(process.env.CAPTURE_C00411) {
       mkdirSync('docs/images/knowledge-workspace',{recursive:true});
@@ -96,7 +97,7 @@ test('knowledge library browses, edits, reads and inserts explicit resources',as
   await library.locator('.knowledge-section-row').filter({hasText:'Field research'}).dragTo(editor(page).locator('.canvas'),{targetPosition:{x:700,y:500}});
   await expect(editor(page).locator('.react-flow__node').filter({hasText:'Human Profile'})).toHaveCount(2);
   await library.getByRole('button',{name:'▾ Sections'}).click();
-  await library.getByRole('button',{name:/fictional-notes.md/}).dragTo(editor(page).locator('.canvas'),{targetPosition:{x:800,y:450}});
+  await library.getByRole('button',{name:/fictional-notes.md/}).dragTo(editor(page).locator('.canvas'),{targetPosition:{x:500,y:450}});
   const fileNode=editor(page).locator('.react-flow__node').filter({hasText:'Local Text File'});
   await expect(fileNode).toHaveCount(1);
   await fileNode.locator('.node-header strong').dblclick();

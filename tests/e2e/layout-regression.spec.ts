@@ -198,7 +198,7 @@ test('completed and stale content in constrained cards',async({page,request})=>{
     await editor.getByRole('textbox',{name:'Task Text'}).fill('Revised request after the recorded run.');
     await editor.locator('[data-id="llm"] summary').filter({hasText:'System instructions'}).click();
     if(await editor.locator('.operator-dock').isVisible()) await editor.getByRole('button',{name:'Toggle operator dock'}).click();
-    for(const name of ['Toggle node inspector','Toggle execution console']) {
+    for(const name of ['Toggle execution console']) {
       const toggle=editor.getByRole('button',{name});
       if(await toggle.getAttribute('aria-pressed')==='true') await toggle.click();
     }

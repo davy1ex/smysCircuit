@@ -1,3 +1,4 @@
+import {openOperator} from './helpers.ts';
 import {test,expect} from '@playwright/test';
 import type {Page,APIRequestContext} from '@playwright/test';
 import type {HumanProfile,Provider,WorkflowRecord,Run} from '@circuits/contracts';
@@ -20,6 +21,7 @@ test('first use discovers a template, configures it and reads its result',async(
     await page.goto('/');
     const editor=page.locator('.document-editor.visible');
     const guide=editor.getByRole('region',{name:'Workflow guide'});
+    await openOperator(page);
     await expect(guide).toBeVisible();
     const previous=await editor.locator('[role=tab][data-workflow-id][aria-selected=true]').getAttribute('data-workflow-id');
     await page.getByRole('button',{name:'New',exact:true}).click();
@@ -28,6 +30,7 @@ test('first use discovers a template, configures it and reads its result',async(
     await capture(page,'01-template-discovery');
     await dialog.getByRole('button',{name:'Hello Intelligence example'}).click();
     await expect.poll(()=>editor.locator('[role=tab][data-workflow-id][aria-selected=true]').getAttribute('data-workflow-id')).not.toBe(previous);
+    await openOperator(page);
     await expect(guide).toContainText('Configuration required');
     await guide.getByRole('button',{name:'Configure providers'}).click();
     const settings=page.getByRole('dialog',{name:'Provider settings'});
@@ -46,7 +49,7 @@ test('first use discovers a template, configures it and reads its result',async(
       await page.setViewportSize({width:width!,height:height!});
       await capture(page,'02-guided-'+width);
     }
-    await dock.getByRole('button',{name:'Run workflow'}).click();
+    await page.getByRole('button',{name:'Run',exact:true}).click();
     await expect(dock.getByText('A recorded answer.',{exact:true})).toBeVisible();
     await guide.getByText('How to use this workflow').click();
     await guide.getByRole('button',{name:'Inspect',exact:true}).first().click();
@@ -61,6 +64,7 @@ test('Copium exposes local knowledge and reversible source connections',async({p
   await page.getByRole('button',{name:'New',exact:true}).click();
   await page.getByRole('dialog',{name:'New circuit'}).getByRole('button',{name:/Copium Detector.*example/}).click();
   const guide=page.locator('.document-editor.visible').getByRole('region',{name:'Workflow guide'});
+  await openOperator(page);
   await expect(guide.getByRole('heading',{name:'Copium Detector',exact:true})).toBeVisible();
   await expect(guide).toContainText('Configuration required');
   await guide.getByRole('button',{name:/Disconnect to/}).first().click();
@@ -83,11 +87,12 @@ test('MultiChat stacks in the dock and preserves top-aligned columns in the conv
     await page.getByRole('dialog',{name:'New circuit'}).getByRole('button',{name:/MultiChat.*example/}).click();
     const editor=page.locator('.document-editor.visible');
     const dock=editor.getByRole('complementary',{name:'Operator dock'});
+    await openOperator(page);
     await expect(dock.getByRole('heading',{name:'MultiChat',exact:true})).toBeVisible();
     workflowId=await editor.locator('[role=tab][data-workflow-id][aria-selected=true]').getAttribute('data-workflow-id') ?? undefined;
     await dock.getByLabel('Bind provider demo-model').selectOption(provider.id);
     await expect(dock).toContainText('Ready to run');
-    await dock.getByRole('button',{name:'Run workflow'}).click();
+    await page.getByRole('button',{name:'Run',exact:true}).click();
     const human=dock.getByRole('region',{name:'Human interaction'});
     await human.getByRole('textbox',{name:'Message'}).fill('How should we improve a process?');
     await human.getByRole('button',{name:'Send',exact:true}).click();
@@ -130,14 +135,15 @@ test('Copium can be configured, run and compared without editing the graph',asyn
     await page.getByRole('dialog',{name:'New circuit'}).getByRole('button',{name:/Copium Detector.*example/}).click();
     const dock=page.locator('.document-editor.visible').getByRole('complementary',{name:'Operator dock'});
     const guide=dock.getByRole('region',{name:'Workflow guide'});
-    await expect(guide.getByRole('heading',{name:'Copium Detector',exact:true})).toBeVisible();
+    await openOperator(page);
+  await expect(guide.getByRole('heading',{name:'Copium Detector',exact:true})).toBeVisible();
     await guide.getByLabel('Bind provider demo-model').selectOption(provider.id);
     for(const [index,section] of profile.sections.entries()) {
       await guide.getByRole('combobox',{name:'Profile',exact:true}).nth(index).selectOption(profile.id);
       await guide.getByRole('combobox',{name:'Section',exact:true}).nth(index).selectOption(section.id);
     }
     await expect(guide).toContainText('Ready to run');
-    const run=dock.getByRole('button',{name:'Run workflow'});
+    const run=page.getByRole('button',{name:'Run',exact:true});
     await run.click();
     await expect(dock.locator('.markdown-viewer').getByText('Final assessment',{exact:true})).toBeVisible();
     await guide.getByText('How to use this workflow').click();

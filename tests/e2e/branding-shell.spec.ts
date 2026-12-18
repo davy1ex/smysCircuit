@@ -99,13 +99,13 @@ test('desktop shell, overflow, contextual actions and presentation preserve the 
     for(let i=0;i<10;i++) await resize.press('ArrowRight');
     await expect(editor.getByRole('button',{name:'Run',exact:true})).toBeVisible();
     await editor.getByRole('button',{name:'Close operator dock'}).click();
-    await editor.getByRole('button',{name:'Toggle node inspector'}).click();
+    await editor.locator('.node-header').first().click();
     await editor.getByRole('button',{name:'Toggle execution console'}).click();
     await expect(editor.locator('.context-inspector')).toBeVisible();
     await expect(editor.getByRole('region',{name:'Execution console'})).toBeVisible();
     expect((await editor.locator('.react-flow').boundingBox())?.height).toBeGreaterThan(100);
     await editor.getByRole('button',{name:'Toggle execution console'}).click();
-    await editor.getByRole('button',{name:'Toggle node inspector'}).click();
+    await editor.getByRole('button',{name:'Close operator dock'}).click();
   }
   await page.setViewportSize({width:1280,height:800});
   const node=editor.locator('.node-header').first();

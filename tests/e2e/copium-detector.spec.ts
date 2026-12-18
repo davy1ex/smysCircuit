@@ -1,9 +1,10 @@
+import {openOperator} from './helpers.ts';
 import {test,expect} from '@playwright/test';
 import type {Page} from '@playwright/test';
 import {mkdirSync,readFileSync} from 'node:fs';
 import type {HumanProfile,Provider} from '@circuits/contracts';
 import {fixture} from '../fixtures/provider.ts';
-import {clickWire,openActions} from './helpers.ts';
+import {clickWire} from './helpers.ts';
 
 const headers={origin:'http://127.0.0.1:4399'};
 async function shot(page:Page,name:string) {
@@ -72,6 +73,7 @@ test('Copium Detector binds local sections, runs, disconnects and compares recor
         `Nodes ${a.id} and ${b.id} overlap ${JSON.stringify([a,b])}`).toBeFalsy();
     }
     await shot(page,'01-graph');
+    await openOperator(page);
     const dock=editor.getByRole('complementary',{name:'Operator dock'});
     await expect(dock).toBeVisible();
     await dock.getByRole('tab',{name:'Operate'}).click();
@@ -108,8 +110,7 @@ test('Copium Detector binds local sections, runs, disconnects and compares recor
     await editor.getByRole('button',{name:'Fit View'}).click();
     const wire=editor.locator('.react-flow__edge[data-id="principles-connection"] .wire-core');
     await clickWire(page,wire,'principles-connection');
-    await openActions(page);
-    await page.getByRole('button',{name:'Disable wire'}).click();
+    await page.getByRole('complementary',{name:'Operator dock'}).getByRole('button',{name:'Disable wire'}).click();
     await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
     await shot(page,'06-principles-disconnected');
     await page.getByRole('button',{name:'Run',exact:true}).click();

@@ -772,3 +772,16 @@ Clean installation with Node 24 and `npm ci --offline` succeeded. npm reported u
 An earlier browser run exposed outdated navigation assumptions and missing profile runtime limits in the evidence view. The navigation tests now use the shared panel explicitly and the evidence view includes the recorded profile limits. The final full run passed.
 
 See the [review report](C005_3_1_PLAN.md) for screenshots, acceptance coverage, the HTTP 400 evidence limit and the manual review. Independent usability acceptance and live provider review remain pending. C006 has not started.
+
+## C005.3.2 — Right Panel UX
+
+**IMPLEMENTED / OWNER ACCEPTANCE PENDING.** See the [review](C005_3_2_REVIEW.md) for changed actions, production captures and manual acceptance.
+
+- `npm ci --offline` passed in an isolated checkout with Node 24. npm warned about esbuild and fsevents install scripts.
+- `npm run check` passed on the isolated C005.3.2 snapshot, including 132 unit, integration and architecture tests.
+- `npm run build` passed with the existing Vite large-chunk warning.
+- The serial production browser run reported 105 passed, 3 failed and 1 opt-in capture skipped. The failures exposed an ambiguous alert selector, a drag target covered by the panel and missing recorded provider limits in the evidence view.
+- After correction, the 10-test targeted production run passed 9 tests and timed out on the covered drag target. The target was moved into the visible canvas and the knowledge test then passed in a separate run. A second full serial run has not been performed.
+- Production captures cover selection changes, inline editing, panel sizing and closing, Node Focus, connection actions, failure evidence and human drafts using local fixtures.
+
+Independent owner acceptance remains pending. C006.1 is outside this slice.

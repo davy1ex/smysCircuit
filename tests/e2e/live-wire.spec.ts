@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import {openRecordedEvidence} from './helpers.ts';
 import { fixture } from '../fixtures/provider.ts';
 
 test('production canvas configures, runs and inspects a real fixture stream',async({page},testInfo)=>{
@@ -31,10 +32,10 @@ test('production canvas configures, runs and inspects a real fixture stream',asy
     await modelNode.locator('.status-disclosure summary').click();
     await modelNode.locator('.output-disclosure summary').click();
     await page.getByRole('button',{name:'Inspect LLM Inference'}).click();
-    await page.getByRole('button',{name:'Raw',exact:true}).click();
-    await expect(page.locator('.document-editor.visible .inspector-content')).toContainText('fixture-model');
-    await page.getByRole('button',{name:'Inputs',exact:true}).click();
-    await expect(page.locator('.document-editor.visible .inspector-content')).toContainText('Moon');
+    const evidence=await openRecordedEvidence(page);
+    await expect(evidence).toContainText('fixture-model');
+    await expect(evidence.locator('.focus-evidence')).toContainText('Moon');
+    await evidence.getByRole('button',{name:'Close expanded view'}).click();
     await page.reload();
     await expect(page.locator('.document-editor.visible .viewer-scroll')).toContainText('Exact text.');
     await expect(page.locator('.document-editor.visible').getByLabel('LLM Inference provider').locator('option:checked')).toHaveText('demo-model · fixture-model');

@@ -553,3 +553,7 @@ Launch with Node 24 using `npm ci && npm run build && npm start`. Select a compo
 Live inference requires separate owner authorization. C006 has not begun.
 
 Final verification passed 132 deterministic tests and 107 production browser tests. One optional capture was skipped. The [review report](docs/C005_3_1_PLAN.md) includes the five-minute owner checklist and matched screenshots. Live inference remains subject to owner authorization.
+
+## C005.3.2 — owner review
+
+Build with Node 24 using `npm ci && npm run build && npm start`. Follow the [right panel review](docs/C005_3_2_REVIEW.md) and its manual acceptance procedure. Select canvas objects to inspect them, or open Operator for a prepared workflow. Owner acceptance remains pending. C006.1 remains outside this slice.

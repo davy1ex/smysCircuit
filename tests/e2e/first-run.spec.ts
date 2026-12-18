@@ -1,3 +1,4 @@
+import {openOperator} from './helpers.ts';
 import {test,expect} from '@playwright/test';
 import type {Page} from '@playwright/test';
 import {mkdirSync} from 'node:fs';
@@ -22,6 +23,7 @@ test('first user discovers, configures and runs the introductory workflow',async
     await page.goto('/');
     const editor=page.locator('.document-editor.visible');
     const guide=editor.getByRole('region',{name:'Workflow guide'});
+    await openOperator(page);
     await expect(guide).toBeVisible();
     await capture(page,'launch');
     const selected=()=>page.locator('[role=tab][data-workflow-id][aria-selected=true]').getAttribute('data-workflow-id');
@@ -40,6 +42,7 @@ test('first user discovers, configures and runs the introductory workflow',async
     await capture(page,'discovery');
     await dialog.getByRole('button',{name:'Hello Intelligence example'}).click();
     await expect.poll(selected).not.toBe(previous);
+    await openOperator(page);
     await expect(guide).toContainText('Configuration required');
     await guide.getByRole('button',{name:'Configure providers'}).click();
     const settings=page.getByRole('dialog',{name:'Provider settings'});
@@ -55,7 +58,7 @@ test('first user discovers, configures and runs the introductory workflow',async
     await expect(guide).toContainText('Ready to run');
     const dock=editor.getByRole('complementary',{name:'Operator dock'});
     await dock.getByRole('textbox',{name:'Your question'}).fill('Explain an eclipse.');
-    await dock.getByRole('button',{name:'Run workflow'}).click();
+    await page.getByRole('button',{name:'Run',exact:true}).click();
     await expect(dock.getByText('Local fixture answer.',{exact:false}).first()).toBeVisible();
     await capture(page,'result');
     await guide.getByText('How to use this workflow').click();

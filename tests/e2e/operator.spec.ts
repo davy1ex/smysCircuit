@@ -1,4 +1,4 @@
-import {openActions} from './helpers.ts';
+import {openActions,openRecordedEvidence} from './helpers.ts';
 import {test,expect} from '@playwright/test';
 import type {APIRequestContext,Page} from '@playwright/test';
 import type {Run,Workflow,WorkflowRecord} from '@circuits/contracts';
@@ -73,8 +73,8 @@ test('Brain Gym legacy workflow runs beside the canvas through human response an
     await expect(op.getByRole('region',{name:'Human interaction'}).getByText('Solve 3x + 5 = 20. Explain your reasoning.',{exact:true})).toBeVisible();
     await op.getByRole('textbox',{name:'Your answer'}).fill('Subtract 5 and divide by 3. x = 5.');
     await screenshot(page,'human');
-    await op.getByRole('tab',{name:'Inspect'}).click();
     await select(page,'topic');
+    await expect(op.getByRole('tab',{name:'Inspect'})).toHaveAttribute('aria-selected','true');
     await expect(op.getByRole('heading',{name:'Action required'})).toBeVisible();
     await expect(op.getByRole('button',{name:'Go to waiting node'})).toBeVisible();
     await expect(op.getByRole('textbox',{name:'Your answer'})).toHaveValue('Subtract 5 and divide by 3. x = 5.');
@@ -100,9 +100,10 @@ test('Brain Gym legacy workflow runs beside the canvas through human response an
     await select(page,'evaluate');
     await openActions(visible(page));
     await visible(page).getByRole('button',{name:'Inspect',exact:true}).click();
-    await visible(page).getByRole('button',{name:'Raw',exact:true}).click();
-    await expect(visible(page).locator('.inspector-content')).toContainText('Subtract 5 and divide by 3. x = 5.');
-    await expect(visible(page).locator('.inspector-content')).toContainText('"messages"');
+    const evidence=await openRecordedEvidence(page);
+    await expect(evidence).toContainText('Subtract 5 and divide by 3. x = 5.');
+    await expect(evidence).toContainText('"messages"');
+    await evidence.getByRole('button',{name:'Close expanded view'}).click();
     await expect(canvas).toBeVisible();
     expect(f.requests).toHaveLength(2);
     const saved=await (await request.get('/api/workflows/'+brain.id)).json() as WorkflowRecord;
@@ -125,8 +126,8 @@ test('dock dimensions, visibility, selection and explicit exposure persist indep
   await page.mouse.move(box.x+box.width/2,box.y+40);
   await page.mouse.down();await page.mouse.move(box.x-50,box.y+40,{steps:5});await page.mouse.up();
   const width=await separator.getAttribute('aria-valuenow');
-  await dock(page).getByRole('tab',{name:'Inspect'}).click();
   await select(page,'llm');
+  await dock(page).getByText('System instructions',{exact:false}).first().click();
   await expect(dock(page).getByRole('textbox',{name:'System instructions'})).toBeVisible();
   await dock(page).getByRole('tab',{name:'Operate'}).click();
   await visible(page).locator('[role=tab][data-workflow-id='+JSON.stringify(second.id)+']').click();
@@ -152,7 +153,6 @@ test('dock dimensions, visibility, selection and explicit exposure persist indep
   await dock(page).getByRole('button',{name:'Close operator dock'}).click();
   await expect(visible(page).locator('.react-flow')).toBeVisible();
   await visible(page).getByRole('button',{name:'Inspect Task',exact:true}).click();
-  await visible(page).getByRole('button',{name:'Settings',exact:true}).click();
   await visible(page).locator('.context-inspector').getByText('Operator controls',{exact:true}).click();
   await visible(page).getByRole('textbox',{name:'text display label'}).fill('Operator question');
   await expect(visible(page).getByRole('button',{name:'Saved',exact:true})).toBeVisible();
@@ -171,8 +171,8 @@ test('human approval and edited approval remain available in the dock',async({pa
     const op=dock(page);
     await expect(op.getByRole('region',{name:'Human interaction'}).getByText('Discuss the application idea.',{exact:true})).toBeVisible();
     await op.getByRole('textbox',{name:'Edited task'}).fill('Discuss design options.');
-    await op.getByRole('tab',{name:'Inspect'}).click();
     await select(page,'executor');
+    await expect(op.getByRole('tab',{name:'Inspect'})).toHaveAttribute('aria-selected','true');
     await op.getByRole('button',{name:'Go to waiting node'}).click();
     await expect(op.getByRole('textbox',{name:'Edited task'})).toHaveValue('Discuss design options.');
     await op.getByRole('button',{name:'Approve edited'}).click();
@@ -199,8 +199,10 @@ test('failure shows the failed node and uncommitted output without retry',async(
     await expect(alert.getByText('Downstream nodes were skipped.')).toBeVisible();
     expect(failed.attempts.find(a=>a.nodeId==='llm')?.outputs).toBeUndefined();
     await alert.getByRole('button',{name:'Provider evidence'}).click();
-    await expect(visible(page).getByRole('button',{name:'Raw',exact:true})).toHaveClass('active');
-    await expect(visible(page).locator('.inspector-content')).toContainText('STREAM');
+    const evidence=page.getByRole('dialog',{name:/Node Focus/});
+    await evidence.getByText('Provider request and execution evidence').click();
+    await expect(evidence).toContainText('STREAM');
+    await evidence.getByRole('button',{name:'Close expanded view'}).click();
     expect(f.requests).toHaveLength(1);
   } finally {await f.close();}
 });
