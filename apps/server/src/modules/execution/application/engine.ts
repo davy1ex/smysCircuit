@@ -1,5 +1,5 @@
 import type {KnowledgeResolver,ResolvedKnowledge} from '../../knowledge/domain/port.ts';
-import {resolveGeneration,manifestForNode} from '@circuits/contracts';
+import {resolveGeneration,manifestForNode,effectiveBudget,defaultSampling} from '@circuits/contracts';
 import { createHash, randomUUID } from 'node:crypto';
 import type { ArtifactValue, Attempt, Provider, Run, RunPlan, Authorization, WorkflowRecord, Workflow, RunScope, CircuitNode, Interaction } from '@circuits/contracts';
 import {ComponentError} from '@circuits/component-sdk';
@@ -27,7 +27,7 @@ function remoteEndpoint(endpoint:string) {
 }
 const now = () => new Date().toISOString();
 type Continuation = {order:CircuitNode[]; reused:[string,Attempt][]; replay?:Record<string,ArtifactValue[]>; fingerprints:Record<string,string>; index:number};
-type Snapshot = { knowledge?:Record<string,ResolvedKnowledge>; workflow: WorkflowRecord; providers: Provider[]; bindings: Record<string,Provider>; plan: RunPlan; authorization: Authorization };
+type Snapshot = { settings?:Record<string,import('@circuits/contracts').SettingValue>; knowledge?:Record<string,ResolvedKnowledge>; workflow: WorkflowRecord; providers: Provider[]; bindings: Record<string,Provider>; plan: RunPlan; authorization: Authorization };
 function hasHumanBoundary(graph:Workflow,registry:RegistryPort,id:string,seen=new Set<string>()):boolean {
   if(seen.has(id)) return false;
   seen.add(id);
@@ -37,7 +37,7 @@ function hasHumanBoundary(graph:Workflow,registry:RegistryPort,id:string,seen=ne
 }
 export class Engine {
   private active?: { id: string; controller: AbortController; waiting?:string };
-  constructor(private repo: RunRepository, private registry: RegistryPort, private providers: ProviderGateway, private knowledge?:KnowledgeResolver) {
+  constructor(private repo: RunRepository, private registry: RegistryPort, private providers: ProviderGateway, private knowledge?:KnowledgeResolver, private readSettings:()=>Record<string,import('@circuits/contracts').SettingValue>=()=>({})) {
     for (const run of this.repo.unfinished()) {
       if (run.status==='waiting_for_human') {
         const interaction=run.attempts.find(a=>a.status==='waiting_for_human')?.interaction;
@@ -82,6 +82,7 @@ export class Engine {
     this.repo.setPin(workflow.id,nodeId,runId);
   }
   private prepare(workflow:WorkflowRecord, scope:RunScope = {mode:'workflow'}) {
+    const settings=this.readSettings();
     const {graph,order:all} = validateGraph(workflow.definition,this.registry,false);
     if(all.some(n=>this.registry.get(n.type,n.version)?.manifest.loopState && !graph.loops?.some(l=>l.stateNode===n.id)))
       throw new SafeError('LOOP','Loop State must belong to a bounded loop',422);
@@ -217,7 +218,7 @@ export class Engine {
       }
     }
     if (calls>20 && !graph.loops?.length) throw new SafeError('LIMIT','Maximum 20 model calls per run',422);
-    calls=Math.min(calls,(graph.budget ?? DEFAULT_BUDGET).maxModelCalls);
+    calls=Math.min(calls,(graph.budget ?? effectiveBudget(settings)).maxModelCalls);
     const privateNodes=new Set<string>();
     for (const [id,a] of reused) if(Object.values(a.outputs ?? {}).some(privateValue)) privateNodes.add(id);
     const privateLabels=new Map<string,Set<string>>();
@@ -256,9 +257,9 @@ export class Engine {
     const destinations=[...profiles.values()].sort((a,b)=>a.id.localeCompare(b.id));
     const reuseIdentity=[...reused].map(([id,a])=>[id,a.outputs]);
     const knowledge=Object.values(resolvedKnowledge).map(r=>r.reference);
-    const hash=digest({workflow,scope,destinations,bindings,calls,sources,derived,requiresPrivateTransfer,reuseIdentity,replay,fingerprints,resolvedKnowledge});
+    const hash=digest({workflow,scope,destinations,bindings,calls,sources,derived,requiresPrivateTransfer,reuseIdentity,replay,fingerprints,resolvedKnowledge,budget:graph.budget ?? effectiveBudget(settings),sampling:defaultSampling(settings)});
     const plan:RunPlan={hash,calls,destinations,sources,derived,...(knowledge.length?{knowledge}:{}),...(requiresPrivateTransfer?{requiresPrivateTransfer:true,privateSources:[...transferLabels]}:{})};
-    return {plan,order,bindings,reused,replay,fingerprints};
+    return {plan,order,bindings,reused,replay,fingerprints,settings};
   }
   plan(workflow:WorkflowRecord,scope?:RunScope):RunPlan { return this.prepare(workflow,scope).plan; }
   start(workflow: WorkflowRecord, auth: Authorization): Run {
@@ -292,7 +293,7 @@ export class Engine {
         knowledge[n.id]=this.knowledge.resolve(kind,n.config);
       }
     }
-    const snapshot: Snapshot = { knowledge, workflow:structuredClone(workflow), providers: plan.destinations, bindings, plan, authorization:auth };
+    const snapshot: Snapshot = { settings:prepared.settings, knowledge, workflow:structuredClone(workflow), providers: plan.destinations, bindings, plan, authorization:auth };
     this.repo.transaction(() => {
       this.repo.insert(run,snapshot);
       this.repo.event(run.id,'run.queued',undefined,{});
@@ -405,7 +406,7 @@ export class Engine {
         run.status='running'; this.repo.save(run);
         this.repo.event(runId,'run.resumed',i.nodeId,{interactionId:i.id});
       });
-      const prepared={...continuation,reused:new Map(continuation.reused),replay:continuation.replay,plan:snap.plan,bindings:snap.bindings};
+      const prepared={...continuation,reused:new Map(continuation.reused),replay:continuation.replay,plan:snap.plan,bindings:snap.bindings,settings:snap.settings ?? {}};
       this.launch(run,snap,active.controller,prepared,continuation.index+1);
       return run;
     } catch(e) {
@@ -458,7 +459,7 @@ export class Engine {
       else if(a.loopId) outputs.delete(a.nodeId);
     }
     const began=Date.now();
-    const budget=graph.budget ?? DEFAULT_BUDGET;
+    const budget=graph.budget ?? (snap.settings ? effectiveBudget(snap.settings) : DEFAULT_BUDGET);
     const remaining=budget.activeSeconds*1000-(run.activeMs ?? 0);
     const timeout=setTimeout(()=>controller.abort(new SafeError('LIMIT','Active execution duration exhausted')),Math.max(0,remaining));
     let accounted=false;
@@ -566,7 +567,7 @@ export class Engine {
             throw new SafeError('CONSENT','Private data transfer requires separate authorization',403);
           try {
             attempt.generation=resolveGeneration({dialect:profile.dialect ?? 'generic',reasoningModel:profile.reasoningModel,
-              legacyMax:profile.runtimeLimits.maxOutputTokens,profile:profile.generationDefaults,
+              legacyMax:profile.runtimeLimits.maxOutputTokens,defaults:defaultSampling(snap.settings ?? {}),profile:profile.generationDefaults,
               local:req.localGeneration,connected:req.connectedGeneration});
           } catch(e) {throw new SafeError('GENERATION',e instanceof Error?e.message:'Invalid generation settings',422);}
           attempt.provider=profile;

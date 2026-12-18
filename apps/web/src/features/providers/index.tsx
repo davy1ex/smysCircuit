@@ -12,7 +12,7 @@ function destination(value:string) {
   } catch {return undefined;}
 }
 
-export function ProvidersDialog({ providers, onClose, onChange }: { providers:Provider[]; onClose:()=>void; onChange:()=>Promise<void> }) {
+export function ProvidersDialog({ providers, onClose, onChange,embedded=false }: { providers:Provider[]; onClose:()=>void; onChange:()=>Promise<void>; embedded?:boolean }) {
   const [selected,setSelected] = useState<Provider | null>(null);
   const [alias,setAlias] = useState('');
   const [endpoint,setEndpoint] = useState('');
@@ -64,8 +64,8 @@ export function ProvidersDialog({ providers, onClose, onChange }: { providers:Pr
       setNotice('Connection verified with one request.');
     } catch (e) { setNotice(message(e)); } finally { setBusy(false); setConfirmProbe(false); }
   }
-  return <div className="modal-backdrop" onMouseDown={onClose}><section className="dialog provider-dialog" role="dialog" aria-modal="true" aria-label="Provider settings" onMouseDown={e=>e.stopPropagation()}>
-    <header className="dialog-head"><div><span className="eyebrow">LOCAL CONFIGURATION</span><h2>Models &amp; Providers</h2></div><button onClick={onClose} aria-label="Close settings">×</button></header>
+  const content = <>
+    {!embedded && <header className="dialog-head"><div><span className="eyebrow">LOCAL CONFIGURATION</span><h2>Models &amp; Providers</h2></div><button onClick={onClose} aria-label="Close settings">×</button></header>}
     <div className="provider-body"><aside><button className={!selected ? 'active' : ''} onClick={()=>select(null)}>＋ New profile</button>
       {providers.map(p=><button key={p.id} className={selected?.id === p.id ? 'active' : ''} onClick={()=>select(p)}>{p.alias}<small>{p.model}</small></button>)}</aside>
       {selected?.managed ? <div className="managed-profile"><strong>Environment profile</strong>
@@ -112,5 +112,6 @@ export function ProvidersDialog({ providers, onClose, onChange }: { providers:Pr
         {notice && <p role="status">{notice}</p>}
       </form>}
     </div>
-  </section></div>;
+  </>;
+  return embedded ? content : <div className="modal-backdrop" onMouseDown={onClose}><section className="dialog provider-dialog" role="dialog" aria-modal="true" aria-label="Provider settings" onMouseDown={e=>e.stopPropagation()}>{content}</section></div>;
 }

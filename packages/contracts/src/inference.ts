@@ -41,7 +41,7 @@ export function providerCapabilities(dialect:Dialect,reasoningModel=false) {
   ]};
 }
 export function resolveGeneration(input:{
-  dialect:Dialect; reasoningModel?:boolean; legacyMax?:number; profile?:Generation; local?:Generation; connected?:Generation
+  dialect:Dialect; reasoningModel?:boolean; legacyMax?:number; defaults?:Generation; profile?:Generation; local?:Generation; connected?:Generation
 }):GenerationResolution {
   const caps=providerCapabilities(input.dialect,input.reasoningModel);
   const effective:Generation={sampling:{},options:{}};
@@ -57,6 +57,16 @@ export function resolveGeneration(input:{
       }
     }
   }
+  const warnings=[...caps.warnings];
+  if(input.defaults) {
+    const compatible:Generation={sampling:{},options:{}};
+    const defaults=generationSchema.parse(input.defaults);
+    for(const group of ['sampling','options'] as const) for(const [key,value] of Object.entries(defaults[group] ?? {})) {
+      if(caps.fields[key as GenerationKey]) Object.assign(compatible[group]!,{[key]:value});
+      else warnings.push('Application default '+key+' is unsupported by this profile and was omitted.');
+    }
+    apply(compatible,'application default');
+  }
   apply(input.legacyMax===undefined?undefined:{options:{maxOutputTokens:input.legacyMax}},'profile output limit');
   apply(input.profile,'provider profile');apply(input.local,'local');apply(input.connected,'connected');
   if(input.legacyMax!==undefined && effective.options?.maxOutputTokens!==undefined &&
@@ -70,5 +80,5 @@ export function resolveGeneration(input:{
     sampling:{...input.local?.sampling,...input.connected?.sampling},
     options:{...input.local?.options,...input.connected?.options}
   };
-  return {requested,effective,sources,apiFields,warnings:caps.warnings};
+  return {requested,effective,sources,apiFields,warnings};
 }

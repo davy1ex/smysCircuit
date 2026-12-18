@@ -1,7 +1,8 @@
 import {useState} from 'react';
 import type {Node,NodeProps} from '@xyflow/react';
-import {BOOLEAN,STRUCTURED,DEFAULT_BUDGET} from '@circuits/contracts';
+import {BOOLEAN,STRUCTURED,effectiveBudget} from '@circuits/contracts';
 import type {LoopScope,Manifest,Workflow} from '@circuits/contracts';
+import {useSettings} from '../../shared/settings-state/index.ts';
 import {SurfaceDialog} from '../../shared/text-editor/index.tsx';
 
 export type LoopFlowNode=Node<{loop:LoopScope;feedbackPath?:string;progress?:{iteration:number;reason?:string};edit:()=>void;focus:()=>void;readOnly:boolean},'loop'>;
@@ -48,16 +49,18 @@ export function LoopEditor({graph,catalog,existing,selection,save,remove,close}:
       }}>Save scope</button></footer>
   </SurfaceDialog>;
 }
-export function BudgetEditor({graph,save,close}:{graph:Workflow;save:(budget:NonNullable<Workflow['budget']>)=>void;close:()=>void}) {
-  const [budget,setBudget]=useState(graph.budget ?? DEFAULT_BUDGET);
+export function BudgetEditor({graph,save,close}:{graph:Workflow;save:(budget:Workflow['budget'])=>void;close:()=>void}) {
+  const settings=useSettings();
+  const [budget,setBudget]=useState(graph.budget ?? effectiveBudget(settings.record.overrides));
   const valid=Number.isInteger(budget.maxModelCalls) && budget.maxModelCalls>=1 && budget.maxModelCalls<=20 &&
     Number.isInteger(budget.activeSeconds) && budget.activeSeconds>=1 && budget.activeSeconds<=3600;
   return <SurfaceDialog title="Execution budgets" onClose={close}>
+    <p>Source · {graph.budget ? 'Workflow override' : 'Application defaults'}</p>
     <label className="field-stack">Maximum model calls<input type="number" min={1} max={20} value={budget.maxModelCalls}
       onChange={e=>setBudget({...budget,maxModelCalls:Number(e.target.value)})}/></label>
     <label className="field-stack">Active seconds<input type="number" min={1} max={3600} value={budget.activeSeconds}
       onChange={e=>setBudget({...budget,activeSeconds:Number(e.target.value)})}/></label>
     <p>Active seconds cover the entire workflow across all model calls. Human waiting is excluded. Provider deadlines remain in force.</p>
-    <footer><button onClick={close}>Cancel</button><button disabled={!valid} onClick={()=>{save(budget);close();}}>Save budget</button></footer>
+    <footer>{graph.budget && <button onClick={()=>{save(undefined);close();}}>Use application defaults</button>}<button onClick={close}>Cancel</button><button disabled={!valid} onClick={()=>{save(budget);close();}}>Save budget</button></footer>
   </SurfaceDialog>;
 }

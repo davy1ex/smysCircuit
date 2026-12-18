@@ -8,5 +8,6 @@ export function comfortablyVisible(rect:CanvasRect,view:CanvasViewport,width:num
   return left>=margin && top>=margin && right<=width-margin && bottom<=height-margin;
 }
 export function navigationDuration() {
+  if(typeof document!=='undefined' && document.documentElement.dataset.animations==='false') return 0;
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 280;
 }

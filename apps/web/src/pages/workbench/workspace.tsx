@@ -1,7 +1,7 @@
 import {KnowledgeLibrary} from '../../features/knowledge/index.tsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
-import type { ActiveRun, Provider, Run, Workflow, WorkflowCard, WorkflowRecord } from '@circuits/contracts';
+import type { ActiveRun, Run, Workflow, WorkflowCard, WorkflowRecord } from '@circuits/contracts';
 import type { GraphClipboard } from '../../features/graph-clipboard/index.ts';
 import { api, message } from '../../shared/api.ts';
 import { Icon } from '../../shared/icons.tsx';
@@ -11,7 +11,7 @@ import type {TemplateSelection} from '../../features/template-gallery/index.tsx'
 import {WorkflowLibraryView} from '../../features/workflow-library/index.tsx';
 import type { SaveState } from '../../features/workflow-persistence/index.ts';
 import {WorkspaceRail} from '../../features/workspace-shell/index.tsx';
-import {ProvidersDialog} from '../../features/providers/index.tsx';
+import {useSettings} from '../../shared/settings-state/index.ts';
 import {PromptLibraryDialog} from '../../features/prompt-library/index.tsx';
 
 export type EditorHandle={flush:()=>Promise<WorkflowRecord|undefined>;rename:(name:string)=>Promise<WorkflowRecord|undefined>};
@@ -38,6 +38,7 @@ function readPreferences():Preferences|undefined {
 const blank=(name:string):Workflow=>({formatVersion:1,name,nodes:[],edges:[],bindings:[],viewport:{x:0,y:0,zoom:1}});
 
 export function Workspace() {
+  const settings=useSettings();
   const [records,setRecords]=useState<WorkflowRecord[]>([]);
   const [tabs,setTabs]=useState<string[]>([]);
   const [active,setActive]=useState<string>();
@@ -75,9 +76,7 @@ export function Workspace() {
   const [strip,setStrip]=useState<HTMLDivElement|null>(null);
   const [overflow,setOverflow]=useState(false);
   const [tabMenu,setTabMenu]=useState(false);
-  const [emptyDialog,setEmptyDialog]=useState<'providers'|'prompts'|'knowledge'>();
-  const [providers,setProviders]=useState<Provider[]>([]);
-  const loadProviders=useCallback(async()=>setProviders(await api<Provider[]>('/providers')),[]);
+  const [emptyDialog,setEmptyDialog]=useState<'prompts'|'knowledge'>();
   const runGeneration=useRef(0);
 
   useEffect(()=>{
@@ -247,9 +246,10 @@ export function Workspace() {
           {label:'Nodes',icon:'cube',accessible:'Components',disabled:true,action:()=>{}},
           {label:'Prompts',icon:'book',action:()=>setEmptyDialog('prompts')},
           {label:'Knowledge',icon:'layers',active:emptyDialog==='knowledge',action:()=>setEmptyDialog(old=>old==='knowledge'?undefined:'knowledge')},
-          {label:'Models',icon:'model',accessible:'Providers',action:()=>{void loadProviders().then(()=>setEmptyDialog('providers')).catch(e=>setNotice(message(e)));}},
+          {label:'Models',icon:'model',accessible:'Providers',action:()=>settings.open('models')},
           {label:'History',icon:'history',disabled:true,action:()=>{}},
-          {label:'Operator',icon:'panel',accessible:'Toggle operator dock',disabled:true,action:()=>{}}
+          {label:'Operator',icon:'panel',accessible:'Toggle operator dock',disabled:true,action:()=>{}},
+          {label:'Settings',icon:'settings',action:()=>settings.open()}
         ]}/>
         <div className="empty-workspace"><p>No workflows open.</p><button onClick={openWorkflows}>Open workflow library</button><button onClick={openNew}>New circuit</button></div>
       </div>
@@ -257,8 +257,6 @@ export function Workspace() {
     {emptyDialog==='knowledge' && <KnowledgeLibrary onClose={()=>setEmptyDialog(undefined)}
       onOpenWorkflow={w=>{setEmptyDialog(undefined);void openExisting(w.id);}}/>}
     {emptyDialog==='prompts' && <PromptLibraryDialog onClose={()=>setEmptyDialog(undefined)}/>}
-    {emptyDialog==='providers' && <ProvidersDialog providers={providers} onClose={()=>setEmptyDialog(undefined)}
-      onChange={async()=>{await loadProviders();}}/>}
     <WorkflowLibraryView visible={library} cards={cards} loading={libraryLoading} error={libraryError}
       tabs={tabs} busy={working} retry={()=>void reloadLibrary()} open={id=>void openExisting(id)}
       favorite={(id,value)=>{void api<WorkflowCard>('/workflow-library/'+id,'PATCH',{favorite:value}).then(updateCard).catch(e=>setNotice(message(e)));}}

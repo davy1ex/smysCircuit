@@ -96,6 +96,12 @@ export class Store {
           CREATE TABLE template_creations (request_id TEXT PRIMARY KEY,workflow_id TEXT NOT NULL REFERENCES workflows(id) ON DELETE CASCADE,fingerprint TEXT NOT NULL);
           INSERT INTO migrations VALUES (11);`));
       }
+      if (!this.db.prepare('SELECT version FROM migrations WHERE version=12').get()) {
+        this.transaction(()=>this.db.exec(`
+          CREATE TABLE application_settings (id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL, overrides TEXT NOT NULL);
+          INSERT INTO application_settings VALUES (1,0,'{}');
+          INSERT INTO migrations VALUES (12);`));
+      }
       if (!this.db.prepare('SELECT version FROM migrations WHERE version=7').get()) {
         this.transaction(()=>this.db.exec(`
           ALTER TABLE providers ADD COLUMN generation_profile TEXT;

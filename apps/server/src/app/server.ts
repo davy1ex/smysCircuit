@@ -21,6 +21,7 @@ import {WorkflowLibrary} from '../modules/workflows/infrastructure/library.ts';
 import {files,readTemplate,templateCard} from '../modules/workflows/templates/catalog.ts';
 import {createHash} from 'node:crypto';
 import {ComponentPresets} from '../modules/component-presets/library.ts';
+import {SettingsLibrary} from '../modules/settings/library.ts';
 import { PromptLibrary } from '../modules/prompts/infrastructure/library.ts';
 
 export function createApp(options: { directory: string; devOrigin?: string; webRoot?: string; registry?: RegistryPort; providerTimeoutMs?:number; providerClock?:RuntimeClock }) {
@@ -31,7 +32,8 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   const runRepository = new SqliteRunRepository(store);
   const knowledge = new KnowledgeLibrary(store);
   const library = new WorkflowLibrary(store,registry);
-  const engine = new Engine(runRepository,registry,providers,knowledge);
+  const settings=new SettingsLibrary(store);
+  const engine = new Engine(runRepository,registry,providers,knowledge,()=>settings.read().overrides);
   const prompts = new PromptLibrary(store);
   const componentPresets=new ComponentPresets(store,registry);
   const app = Fastify({ logger: false, bodyLimit: 1048576 });
@@ -71,6 +73,10 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     const status = safe?.status ?? (statusCode && statusCode < 500 ? statusCode : err instanceof z.ZodError ? 422 : 500);
     reply.code(status).send({ code:safe?.code ?? 'INVALID', message:safe?.message ?? (status < 500 ? 'Invalid request' : 'Operation failed safely'), requestId:req.id });
   });
+  app.get('/api/settings',async()=>settings.read());
+  app.put('/api/settings',async req=>settings.update(req.body));
+  app.get('/api/settings/export',async()=>settings.export());
+  app.get('/api/settings/storage',async()=>({engine:'SQLite',local:true,version:1}));
   app.get('/api/health', async () => ({ status:'ok', busy:engine.busy || probing }));
   app.get('/api/execution/active', async () => {
     const row=store.db.prepare("SELECT id,workflow_id,status FROM runs WHERE status IN ('queued','running','waiting_for_human') ORDER BY rowid DESC LIMIT 1").get() as {id:string;workflow_id:string;status:string}|undefined;

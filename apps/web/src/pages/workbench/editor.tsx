@@ -19,7 +19,8 @@ import type { EditorProps } from './workspace.tsx';
 import { copyFragment, parseFragment, pasteFragment } from '../../features/graph-clipboard/index.ts';
 import { useWorkflowPersistence } from '../../features/workflow-persistence/index.ts';
 import { PromptLibraryDialog } from '../../features/prompt-library/index.tsx';
-import { ProvidersDialog } from '../../features/providers/index.tsx';
+import {useSettings} from '../../shared/settings-state/index.ts';
+import {settingsRegistry} from '@circuits/contracts';
 import { api, ApiError, message } from '../../shared/api.ts';
 import { MonitorMetrics } from '../../features/monitor/index.tsx';
 import { ExecutionConsole } from '../../features/execution-console/index.tsx';
@@ -53,6 +54,7 @@ function reuseAttempts(previous:Run|undefined,next:Run):Run {
 const id = () => crypto.randomUUID();
 
 export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflows,onTemplates,workflowLibrary,templatesOpen,onRunStarted,onRunFinished,onStatus,tabBar,clipboard,editorRef,dock,onDock,monitor,onMonitor}:EditorProps) {
+  const preferences=useSettings();
   const flow = useReactFlow();
   const zoom = useStore(s=>s.transform[2]);
   const nodesInitialized=useNodesInitialized();
@@ -62,7 +64,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   const [fullscreen,setFullscreen]=useState(false);
   const [monitorFeed,setMonitorFeed]=useState(false);
   const [canvasFollow,setCanvasFollow]=useState(false);
-  const [overviewMap,setOverviewMap]=useState(false);
+  const [localOverview,setOverviewMap]=useState<boolean>();
+  const overviewMap=localOverview ?? Boolean(settingsRegistry.resolve(preferences.record.overrides,'canvas.overview').value);
   const [focusedGroup,setFocusedGroup]=useState<string>();
   const [navigationOpen,setNavigationOpen]=useState(false);
   const [hasPrevious,setHasPrevious]=useState(false);
@@ -111,7 +114,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   const [edgeSelected,setEdgeSelected] = useState<string>();
   const [library,setLibrary] = useState(false);
   const [search,setSearch] = useState('');
-  const [settings,setSettings] = useState(false);
+  const settings=preferences.category!==undefined;
+  const setSettings=(open:boolean)=>{if(open) preferences.open('models',graph?.budget);else preferences.close();};
   const [knowledgeOpen,setKnowledgeOpen]=useState(false);
   const [knowledgeProfile,setKnowledgeProfile]=useState<string>();
   const [transferPlan,setTransferPlan]=useState<RunPlan>();
@@ -231,6 +235,11 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
     });
     return ()=>editorRef(null);
   },[editorRef,flush,edit]);
+  useEffect(()=>{
+    const refresh=()=>void loadProviders().catch(e=>setNotice(message(e)));
+    window.addEventListener('smys-providers-changed',refresh);
+    return ()=>window.removeEventListener('smys-providers-changed',refresh);
+  },[loadProviders]);
   useEffect(()=>{
     if(active) void loadProviders().catch(e=>setNotice(message(e)));
   },[active,loadProviders]);
@@ -793,6 +802,10 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   const failedAttempt=run?.attempts.find(a=>a.status==='failed');
   const activeKey=liveNodeId ? liveNodeId+':'+(execution?.attempts?.[liveNodeId] ?? '') : undefined;
   useEffect(()=>{
+    if(liveRun) setCanvasFollow(Boolean(settingsRegistry.resolve(preferences.record.overrides,'canvas.follow').value));
+  // Apply the global preference at the start of each observed run.
+  },[liveRun,run?.id]);
+  useEffect(()=>{
     if(!liveRun) {setCanvasFollow(false);lastFollow.current=undefined;return;}
     if(!canvasFollow || !liveNodeId || lastFollow.current===activeKey) return;
     lastFollow.current=activeKey;
@@ -882,7 +895,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
           {label:'Knowledge',icon:'layers',active:knowledgeOpen,action:()=>{setLibrary(false);setKnowledgeProfile(undefined);setKnowledgeOpen(v=>!v);}},
           {label:'Models',icon:'model',accessible:'Providers',action:()=>setSettings(true)},
           {label:'History',icon:'history',active:historyOpen,action:()=>setHistoryOpen(v=>!v)},
-          {label:'Operator',icon:'panel',accessible:'Toggle operator dock',active:dock.open,pending:!!pending,action:()=>onDock(initial.id,{open:!dock.open,maximized:false})}
+          {label:'Operator',icon:'panel',accessible:'Toggle operator dock',active:dock.open,pending:!!pending,action:()=>onDock(initial.id,{open:!dock.open,maximized:false})},
+          {label:'Settings',icon:'settings',active:settings,action:()=>preferences.open('general',graph.budget)}
         ]}/>
       {presetNode && <SaveComponentPreset {...presetNode} onClose={()=>setPresetNode(undefined)} onSaved={()=>{setPresetRevision(v=>v+1);setLibrary(true);setNotice('Component preset saved.');}}/>}
       {library && !monitor && <ComponentLibrary catalog={catalog} types={types} search={search} setSearch={setSearch} active={active}
@@ -1178,7 +1192,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
             return {...g,loops:g.loops?.filter(l=>l.id!==loopId),nodes:g.nodes.filter(n=>n.id!==state),
               edges:g.edges.filter(e=>e.source!==state && e.target!==state)};
           })}/>}
-        {budgetEditor && <BudgetEditor graph={graph} close={()=>setBudgetEditor(false)} save={budget=>edit(g=>({...g,budget}))}/>}
+        {budgetEditor && <BudgetEditor graph={graph} close={()=>setBudgetEditor(false)} save={budget=>edit(g=>{const next={...g};if(budget) next.budget=budget;else delete next.budget;return next;})}/>}
         {!monitor && groupEditor && selectedFrame && <div className="frame-settings">
                 <label>Title<input maxLength={200} value={selectedFrame.title} onChange={e=>updateFrame(selectedFrame.id,{title:e.target.value || 'Group Frame'})}/></label>
                 <label>Description<textarea maxLength={2000} value={selectedFrame.description ?? ''} onChange={e=>updateFrame(selectedFrame.id,{description:e.target.value})}/></label>
@@ -1304,7 +1318,6 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
     </SurfaceDialog>}
     {promptDialog && <PromptLibraryDialog initial={promptDialog.nodeId ? String(graph.nodes.find(n=>n.id===promptDialog.nodeId)?.config.text ?? '') : undefined}
       onClose={()=>setPromptDialog(undefined)} onLoad={promptDialog.nodeId ? text=>{update(promptDialog.nodeId!,{text});setPromptDialog(undefined);} : undefined}/>}
-    {settings && <ProvidersDialog providers={providers} onClose={()=>setSettings(false)} onChange={loadProviders} />}
     {(saveState==='failed' || saveState==='conflict') && <div className="save-error" role="alert">
       <strong>{saveState==='conflict' ? 'Revision conflict' : 'Save failed'}</strong> · {saveError}
       {saveState==='conflict' ? <>
