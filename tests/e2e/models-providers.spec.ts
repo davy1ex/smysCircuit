@@ -4,7 +4,7 @@ import type {AddressInfo} from 'node:net';
 import {mkdirSync} from 'node:fs';
 import {openWorkflowGuide,useTemplate} from './helpers/library.ts';
 
-test('connect models, recover, use default and override a node',async({page})=>{
+test('connect models, recover, use default and override a node',async({page,request,baseURL})=>{
   test.setTimeout(60000);
   let status=401;
   const calls:string[]=[];
@@ -52,14 +52,14 @@ test('connect models, recover, use default and override a node',async({page})=>{
     await settings.getByRole('button',{name:'Save profile'}).click();
     await expect(settings.getByRole('status')).toHaveText('Provider saved.');
     await settings.getByRole('button',{name:'Set as default'}).click();
-    await expect(settings.getByRole('button',{name:'Default provider'})).toBeDisabled();
+    await expect(settings.getByRole('button',{name:'Clear default'})).toBeVisible();
     if(process.env.CAPTURE_C0064) {
-      mkdirSync('docs/images/c0064',{recursive:true});
+      mkdirSync('.data/c0064',{recursive:true});
       await settings.getByRole('button',{name:/LM Studio local-one/}).click();
       await page.locator('.settings-content').evaluate(el=>{el.scrollTop=0;});
       for(const [width,height] of [[1280,800],[1920,1080]]) {
         await page.setViewportSize({width:width!,height:height!});
-        await page.screenshot({path:'docs/images/c0064/models-'+width+'.png'});
+        await page.screenshot({path:'.data/c0064/models-'+width+'.png'});
       }
       await page.setViewportSize({width:1280,height:800});
     }
@@ -86,5 +86,10 @@ test('connect models, recover, use default and override a node',async({page})=>{
     await page.reload();
     await page.getByRole('button',{name:'Providers',exact:true}).click();
     await expect(page.getByRole('dialog',{name:'Provider settings'}).getByRole('button',{name:/LM Studio local-one · Default/})).toBeVisible();
-  } finally {server.closeAllConnections();await new Promise<void>(r=>server.close(()=>r()));}
+  } finally {
+    const profiles=await (await request.get('/api/providers')).json() as {id:string;alias:string;revision:number;isDefault:boolean}[];
+    const preferred=profiles.find(p=>p.alias==='LM Studio' && p.isDefault);
+    if(preferred) await request.delete('/api/providers/'+preferred.id+'/default',{headers:{origin:baseURL!},data:{revision:preferred.revision}});
+    server.closeAllConnections();await new Promise<void>(r=>server.close(()=>r()));
+  }
 });

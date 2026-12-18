@@ -354,6 +354,13 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     if(providers.row(id).revision!==revision) throw new SafeError('STALE','Provider changed',409);
     return providers.setDefault(id);
   });
+  app.delete('/api/providers/:id/default', async req => {
+    writable();
+    const {revision}=z.object({revision:z.number().int().positive()}).strict().parse(req.body);
+    const id=params.parse(req.params).id;
+    if(providers.row(id).revision!==revision) throw new SafeError('STALE','Provider changed',409);
+    return providers.clearDefault(id);
+  });
   app.post('/api/providers/:id/models', async req => {
     writable();
     const {revision}=z.object({revision:z.number().int().positive()}).strict().parse(req.body);

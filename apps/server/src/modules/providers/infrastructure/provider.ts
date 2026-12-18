@@ -115,6 +115,11 @@ export class Providers implements ProviderGateway {
     this.store.db.prepare('INSERT INTO default_provider VALUES (1,?) ON CONFLICT(id) DO UPDATE SET provider_id=excluded.provider_id').run(id);
     return this.dto(this.row(profile.id));
   }
+  clearDefault(id:string) {
+    const row=this.row(id);
+    this.store.db.prepare('DELETE FROM default_provider WHERE id=1 AND provider_id=?').run(id);
+    return this.dto(row);
+  }
   bound(workflowId:string, alias:string, allowDefault=false): Provider {
     const preferred=this.store.db.prepare('SELECT provider_id FROM default_provider WHERE id=1').get() as {provider_id:string}|undefined;
     const id=this.bindings(workflowId)[alias] ?? (allowDefault?preferred?.provider_id:undefined);

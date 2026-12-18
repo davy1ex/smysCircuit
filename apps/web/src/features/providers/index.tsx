@@ -82,8 +82,8 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
     if(!selected) return;
     setBusy(true);
     try {
-      const p=await api<Provider>('/providers/'+selected.id+'/default','PUT',{revision:selected.revision});
-      await onChange();select(p);setNotice('Default provider selected.');
+      const p=await api<Provider>('/providers/'+selected.id+'/default',selected.isDefault?'DELETE':'PUT',{revision:selected.revision});
+      await onChange();select(p);setNotice(selected.isDefault?'Default provider cleared.':'Default provider selected.');
     } catch(e) {showError(e);} finally {setBusy(false);}
   }
   function select(p: Provider | null) {
@@ -133,7 +133,7 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
           <button disabled={busy || !trust} onClick={()=>void trustManaged()}>Trust destination</button></div>}
         <div className="provider-tools">
           <button disabled={busy || !selected.trusted} onClick={()=>void discover()}>Discover models</button>
-          <button disabled={busy || !selected.trusted || selected.isDefault} onClick={()=>void makeDefault()}>{selected.isDefault?'Default provider':'Set as default'}</button>
+          <button disabled={busy || (!selected.trusted && !selected.isDefault)} onClick={()=>void makeDefault()}>{selected.isDefault?'Clear default':'Set as default'}</button>
         </div>
         {models && <p>{models.length?models.join(', '):'No models available from /models.'}</p>}
         <button disabled={busy || !selected.trusted || !saved} onClick={()=>setConfirmProbe(true)}>Test connection</button>
@@ -157,7 +157,7 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
         <div className="provider-tools">
           <button type="button" disabled={busy || !target || (needsTrust && !trust)} onClick={()=>void discover()}>Discover models</button>
           {selected && <>
-          <button type="button" disabled={busy || !saved || !selected.trusted || selected.isDefault} onClick={()=>void makeDefault()}>{selected.isDefault?'Default provider':'Set as default'}</button>
+          <button type="button" disabled={busy || !saved || (!selected.trusted && !selected.isDefault)} onClick={()=>void makeDefault()}>{selected.isDefault?'Clear default':'Set as default'}</button>
           {!saved && <small>Save changes to set the default or test the connection.</small>}</>}
         </div>
         <p className="provider-capabilities">Chat Completions · {stream?'Streaming enabled':'Non-streaming'} · {dialect}. {dialect==='generic'?'Basic sampling compatibility is assumed.':'Parameter mappings follow the selected dialect.'} Model capabilities are unverified. See Advanced for supported parameters.</p>
