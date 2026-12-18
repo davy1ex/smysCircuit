@@ -54,7 +54,14 @@
       },
       "config": {
         "text": "Should cities prioritize public transit over private car infrastructure?"
-      }
+      },
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Proposition",
+          "order": 0
+        }
+      ]
     },
     {
       "id": "context-a",
@@ -148,7 +155,14 @@
         "x": 1200,
         "y": 300
       },
-      "config": {}
+      "config": {},
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Comparison",
+          "order": 0
+        }
+      ]
     }
   ],
   "edges": [

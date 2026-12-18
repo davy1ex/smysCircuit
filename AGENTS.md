@@ -135,3 +135,7 @@ See [Programmable Conversations](docs/PROGRAMMABLE_CONVERSATIONS.md) and the [ta
 ## Canonical roadmap
 
 Use [the product roadmap](docs/ROADMAP.md) and [deferred backlog](docs/BACKLOG.md) for scope governance. New ideas enter the backlog. C005.1.2 stops before C005.2.
+
+## C005.2 Component Workshop
+
+Use the existing registry and generic presentation for reviewed source extensions. Presets copy only explicitly selected manifest-allowed configuration fields. Exclude provider bindings, knowledge selections and runtime evidence. See [Component Workshop](docs/COMPONENT_WORKSHOP.md). Stop for owner acceptance before C006.

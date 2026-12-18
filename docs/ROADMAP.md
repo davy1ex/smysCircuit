@@ -24,7 +24,7 @@ This is the canonical roadmap. Milestones describe direction and acceptance, wit
 
 ## C005.2 — Component Workshop
 
-**Status** Planned, separate approval required.
+**Status** Implemented for owner review. See [Component Workshop](COMPONENT_WORKSHOP.md).
 
 - Objective and outcome — authors can create, validate and document reviewed components.
 - Scope — extensible contracts, authoring, validation, documentation and contribution guidance.

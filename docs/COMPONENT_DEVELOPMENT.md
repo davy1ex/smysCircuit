@@ -178,3 +178,30 @@ Compose profile acquisition with Profile Interview Source, Update Knowledge Draf
 ## C005.1 programmable conversations
 
 See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targeted architecture audit](CONVERSATION_ARCHITECTURE.md) for the contracts, usage, limits and acceptance procedure.
+
+## C005.2 deterministic extension walkthrough
+
+1. Choose a stable namespace and version. Put reviewed source in `packages/components/src/` or a reviewed source package imported by the composition root. The [Position Comparator](../packages/components/src/position-comparator.ts) is the complete reference.
+2. Define a `ComponentDefinition` using the SDK. Declare name, category, description, typed ports, required inputs, defaults, fields, JSON schema metadata, behavior and capabilities. Supply author, tags, examples, limitations and effects. Register new data types first only when existing types cannot express the value.
+3. Validate configuration with a strict Zod schema. The handler reads explicit inputs, checks their types and values, and returns typed artifacts. Throw a useful `ComponentError` on malformed input. Never contact external services from a pure component.
+4. Add the definition to `createRegistry` in [the composition root](../packages/components/src/index.ts). The catalog automatically supplies Node Library previews, search, ports and generic fields. Add a custom widget only through reviewed contract and frontend changes.
+5. Test all valid and invalid inputs, config and output types. Validate a graph and execute through the registry. Check discovery, insertion, roundtrip and error presentation in the production browser.
+6. Keep existing versions compatible. Introduce a new version for incompatible contracts and provide explicit migrations when needed. Declare capabilities and effects honestly. New services or side effects require separate security and authorization design.
+7. Submit reviewed source, tests, documentation and an executable portable example where applicable. Follow [Contributing](../CONTRIBUTING.md). The operator registers trusted code manually.
+
+Position Comparator changed its source file, the registry import/export and registration in `packages/components/src/index.ts`, its unit and integration tests, the portable example and its catalog entries in the server and workspace. No scheduler or generic renderer change was required. The browser test is in `tests/e2e/component-workshop.spec.ts`.
+
+For reusable configuration, declare `presetFields` only for safe fields. Exclude provider aliases, knowledge and runtime state. Explicitly selected text may contain private content. See [Component Workshop](COMPONENT_WORKSHOP.md).
+
+### Position Comparator change inventory
+
+- `packages/components/src/position-comparator.ts` defines the component and handler.
+- `packages/components/src/index.ts` exports and registers it.
+- `apps/server/src/app/server.ts` exposes the demonstration in the example catalog.
+- `apps/web/src/pages/workbench/workspace.tsx` lists the example in New.
+- `examples/workflows/25-flip-flop-detector.json` contains the portable circuit.
+- `tests/unit/position-comparator.test.ts` covers all position pairs and malformed inputs.
+- `tests/integration/component-workshop.test.ts` verifies registry execution and unavailable versions.
+- `tests/e2e/component-workshop.spec.ts` checks discovery and ordinary workspace execution.
+
+The catalog and example entries make the demonstration available by name. A component alone needs its definition and registration, with tests and documentation. No execution-engine or generic node-renderer changes were needed for the comparator.

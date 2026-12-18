@@ -41,8 +41,10 @@ Use fictional data and symbolic provider bindings in portable JSON. Review all l
 
 Follow the [component contract](docs/COMPONENT_CONTRACT.md) and [development guide](docs/COMPONENT_DEVELOPMENT.md). Register reviewed source at the composition root. Include manifest metadata, config validation, typed ports, capability declarations, usage and deterministic tests. Add an executable example and manual acceptance steps when applicable.
 
-Source extensions run with local OS permissions. Workflow imports cannot install code. Component Workshop is planned and arbitrary plugin installation is unavailable.
+Source extensions run with local OS permissions. Workflow imports cannot install code. Component Workshop supports reviewed source and local presets. Arbitrary plugin installation is unavailable.
 
 ## Pull requests
 
 Keep changes focused. Explain behavior and security implications, include test results and update affected documentation. Review third-party redistribution terms. Original project code is distributed under the [MIT License](LICENSE). Review [third-party notices](THIRD_PARTY_NOTICES.md) for other materials. Report security issues privately as described in [Security](SECURITY.md).
+
+For the complete source registration walkthrough and working reference, see [Component Workshop](docs/COMPONENT_WORKSHOP.md) and [Component development](docs/COMPONENT_DEVELOPMENT.md). Presets are local configuration copies. Review explicitly selected text for private data.

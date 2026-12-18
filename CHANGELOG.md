@@ -187,3 +187,7 @@ Added recorded round layouts, participant identities, a compact conversation com
 ## C005.1.2 — Usability and discoverability
 
 Add optional portable workflow guidance, local readiness and guided configuration in the Operator Dock. Improve example discovery and participant response layout. Consolidate roadmap and deferred commitments.
+
+## C005.2 — Component Workshop
+
+Added local reusable component presets, the registered Position Comparator and the portable Flip-Flop Detector workflow. Improved unresolved component guidance and corrected narrow MultiChat composer clipping. See [Component Workshop](docs/COMPONENT_WORKSHOP.md).

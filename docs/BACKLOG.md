@@ -16,3 +16,5 @@ These commitments remain open and require separate owner approval.
 | Bounded Run Series | Separate approval and demonstrated need |
 
 The historical roadmap retains earlier commitments. No deferred capability is declared complete by this backlog.
+
+C005.2 implements reviewed source registration and local component presets. Dynamic plugin installation, executable subgraphs, tools, MCP, Skills, web research and inference instrumentation remain deferred. Future milestone scope follows the canonical roadmap.

@@ -267,3 +267,7 @@ For recording, show the graph and open Conversation. In Chat Reconstructed, send
 ## Guided examples
 
 Hello Intelligence, Chat Reconstructed, MultiChat, Intellectual Conference, Brain Gym v3, Know Thyself, Copium Detector and Genesis Machine include portable descriptions. Open the Operator Dock to configure resources, read results and navigate to graph regions. See the [operator guide](OPERATOR_GUIDE.md) and [authoring guide](WORKFLOW_AUTHORING.md).
+
+## C005.2 — Flip-Flop Detector
+
+Open **New → Flip-Flop Detector**, edit the proposition and independent contexts, bind both providers, and press Run. Inspect the comparison in Operate or on the canvas. The [portable workflow](../examples/workflows/25-flip-flop-detector.json) uses two structured inference calls followed by the deterministic comparator. See [Component Workshop](COMPONENT_WORKSHOP.md) for interpretation and limitations. The [browser evidence](images/c0052/) uses local fixtures. Recreate it with `CAPTURE_C0052=1 npm run test:e2e -- tests/e2e/component-workshop.spec.ts` after building.

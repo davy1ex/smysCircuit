@@ -361,3 +361,13 @@ Use an isolated data directory with no providers or profiles. Follow the [walkth
 For Copium Detector, create or select local profile sections, configure the provider and inspect the three audits and final assessment. Disconnect and reconnect the principles source and compare recorded runs. For Brain Gym v3, respond to the tutor and end the session. For MultiChat, address participants and check stacked dock responses and expanded columns at 1280 × 800, 1440 × 900 and 1920 × 1080. Confirm private transfer approval remains explicit.
 
 Use a separately authorized provider for live acceptance. Automated tests use loopback fixtures and do not establish human usability or model quality.
+
+## C005.2 — Component Workshop
+
+1. Search Nodes for Position Comparator. Inspect its ports and insert it.
+2. Configure an LLM, select it and save a named preset from Node actions. Select only intended fields.
+3. Insert the preset in another circuit. Change the instance, rename and delete the preset, and verify the instance remains unchanged. Restart and check persistence before deletion.
+4. Open Flip-Flop Detector, edit both contexts and the proposition, and inspect its explicit wires. With separately authorized inference, bind providers and run. Inspect positions and classification. Conditional results never count as categorical reversals.
+5. Import a workflow with an unavailable component. Confirm the unresolved node and actionable planning error. Verify no inference starts.
+
+The [fixture browser captures](images/c0052/) and [guide](COMPONENT_WORKSHOP.md) support review. Live model quality and physical trackpad behavior require owner acceptance.

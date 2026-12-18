@@ -26,3 +26,7 @@
 - [Roadmap](ROADMAP.md), [status](STATUS.md) and [technical debt](TECHNICAL_DEBT.md)
 - [Contributing](../CONTRIBUTING.md)
 - [Public roadmap](PUBLIC_ROADMAP.md) and [application screenshots](PUBLIC_SCREENSHOTS.md)
+
+## Component Workshop
+
+[Component Workshop](COMPONENT_WORKSHOP.md) covers local presets, the reference extension and review steps.

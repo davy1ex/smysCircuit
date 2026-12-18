@@ -272,3 +272,9 @@
 .guide-details[open] > * {margin-top:8px}
 .guide-region {padding:6px 0;border-bottom:1px solid var(--shell-line)}
 .guide-region button {margin:4px 5px 0 0;font-size:12px}
+
+/* Keep the pending conversation composer within a narrow operator dock. */
+.operator-pending .conversation-composer {width:100%;min-width:0;grid-template-columns:minmax(0,1fr);box-sizing:border-box}
+.operator-pending .composer-input {min-width:0}
+.operator-pending .composer-input textarea {width:0;min-width:0;flex:1 1 0}
+.operator-pending .composer-input button {flex:none}

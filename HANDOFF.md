@@ -535,3 +535,9 @@ The review checkpoints are `f5b19d2` for round presentation and `1b4b752` for th
 ## C005.1.2 — Owner review
 
 Review the guided examples and conversation layouts using [the acceptance procedure](docs/ACCEPTANCE.md#c00512--usability-and-discoverability). Scope and evidence are in [the usability report](docs/C005_1_2_USABILITY.md). C005.2 requires separate approval.
+
+## C005.2 — owner review
+
+Launch with Node 24 using `npm ci && npm run build && npm start`. Open **Nodes** to discover Position Comparator. Select an LLM node and use **Node actions → Save as preset**. Search and insert the preset from Nodes. Open **New → Flip-Flop Detector** to review its two explicit contexts and provider bindings. Follow the [manual acceptance checklist](docs/ACCEPTANCE.md#c0052--component-workshop) and [workshop guide](docs/COMPONENT_WORKSHOP.md). The [captures](docs/images/c0052/) use deterministic local fixtures. Live inference requires separate owner authorization. Stop before C006.
+
+The contract, preset and reference checkpoints are `0a4b364`, `7a4a917` and `ed12256`. Final verification passed 131 deterministic tests and 102 production browser tests, with one optional capture skipped. The narrow MultiChat composer correction is covered by a browser boundary check. See [status](docs/STATUS.md) for the initial test isolation failure and recovery.

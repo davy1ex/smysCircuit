@@ -1,5 +1,19 @@
 # Status
 
+## C005.2 — Component Workshop
+
+**IMPLEMENTED / OWNER ACCEPTANCE PENDING.** See [Component Workshop](COMPONENT_WORKSHOP.md) and [manual acceptance](ACCEPTANCE.md#c0052--component-workshop). No live inference or provider probe was performed.
+
+| Gate | Actual result |
+|---|---|
+| `npm ci --offline` | PASS, 327 packages and zero reported vulnerabilities. npm warned about esbuild and fsevents install scripts. |
+| `npm run check` | PASS, lint, typecheck and 131 deterministic tests. |
+| `npm run build` | PASS, existing Vite chunk-size warning. |
+| `CAPTURE_C0052=1 npm run test:e2e -- tests/e2e/component-workshop.spec.ts --workers=1` | PASS, 3 tests and eight visually inspected captures. |
+| `npm run test:e2e -- --workers=1` | PASS, 102 passed and 1 opt-in branding capture skipped. |
+
+The initial isolated test left a human-waiting run active and modified the initial workflow. The test now creates its own circuit and cancels its own run. Earlier full-suite attempts were interrupted after shared-state failures. The narrow MultiChat dock showed a clipped composer. Its width is now constrained and the browser test checks the Send button boundary.
+
 ## C005.1.2 — Usability and discoverability
 
 **IMPLEMENTED / OWNER ACCEPTANCE PENDING.** The existing Operator Dock guides configuration and inspection alongside the editable graph. See the [audit, walkthroughs and screenshots](C005_1_2_USABILITY.md), [canonical roadmap](ROADMAP.md) and [deferred backlog](BACKLOG.md). No live inference or provider probe was performed.

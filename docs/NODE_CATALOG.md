@@ -105,3 +105,7 @@ Profile Interview Source selects a revision-bound local profile. Update Knowledg
 ## C005.1 programmable conversations
 
 See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targeted architecture audit](CONVERSATION_ARCHITECTURE.md) for the contracts, usage, limits and acceptance procedure.
+
+## C005.2
+
+`community.position-comparator@1.0.0` accepts two structured position objects and produces original positions, classification, a Boolean reversal flag and readable text. It performs no inference. See [Component Workshop](COMPONENT_WORKSHOP.md).

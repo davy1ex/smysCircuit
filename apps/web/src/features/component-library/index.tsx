@@ -76,6 +76,10 @@ export function ComponentDetails({manifest:m,onClose}:{manifest:Manifest;onClose
       {[...m[direction],...(direction==='inputs'?m.parameterPorts ?? []:[])].map(p=><p key={p.id}>
         {portHelp(p,direction==='inputs'?'input':'output',!!m.parameterPorts?.some(x=>x.id===p.id)).split('\n').join(' · ')}</p>)}
     </div>)}
+    <h3>Configuration</h3>
+    {m.fields.length ? m.fields.map(f=><p key={f.key}>{f.label} · {f.kind}
+      {f.overriddenBy && <> · connected override {f.overriddenBy}</>}
+      {m.presetFields?.includes(f.key) && <> · available for presets</>}</p>) : <p>No configurable fields.</p>}
     <h3>Usage</h3>{d?.examples.length ? d.examples.map(x=><p key={x}>{x}</p>):<p>Examples not supplied.</p>}
     <h3>Limitations and effects</h3>
     <p>Side effects · {d?.sideEffects.join(' · ') || (d?.author==='Unspecified'?'Not documented':'None declared')}</p>
@@ -102,7 +106,7 @@ export function SaveComponentPreset({manifest,config,onClose,onSaved}:{manifest:
   return createPortal(<div className="modal-backdrop"><section className="dialog" role="dialog" aria-label="Save component preset">
     <h2>Save component preset</h2><p>{manifest.label} · Select configuration fields to copy. Review text for private information before saving.</p>
     <label>Name<input value={name} maxLength={100} onChange={e=>setName(e.target.value)}/></label>
-    {(manifest.presetFields ?? []).map(key=><label key={key}><input type="checkbox" checked={fields.includes(key)}
+    {(manifest.presetFields ?? []).filter(key=>Object.hasOwn(config,key)).map(key=><label className="check" key={key}><input type="checkbox" checked={fields.includes(key)}
       onChange={e=>setFields(old=>e.target.checked?[...old,key]:old.filter(k=>k!==key))}/>{manifest.fields.find(f=>f.key===key)?.label ?? key}</label>)}
     <p>Unselected fields use component defaults. Provider and knowledge bindings are excluded.</p>
     {error && <p role="alert">{error}</p>}
@@ -188,7 +192,7 @@ export function ComponentLibrary({catalog,types,search,setSearch,active,onClose,
       </button>
       {(!!search || !pref.collapsed.includes(category)) && filtered.filter(m=>m.category===category).map(item)}
     </section>)}
-    {!filtered.length && <p className="library-description">No matching components.</p>}
+    {!filtered.length && !visiblePresets.length && <p className="library-description">No matching components.</p>}
     {'group frame'.includes(search.toLowerCase()) && <button className="library-group" onClick={onGroup}>＋ Group Frame</button>}
     {details && <ComponentDetails manifest={details} onClose={()=>setDetails(undefined)}/>}
   </aside>;

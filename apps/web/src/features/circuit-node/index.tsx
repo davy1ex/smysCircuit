@@ -140,7 +140,7 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
                 manifest.behavior==='human' ? status.replaceAll('_',' ') : manifest.description}
           </div>}
           {(stale || earlier || pinned) && <div className="card-notice">{earlier?'Earlier run · outside this scope':stale?'Earlier workflow revision':'Reused · '+(attempt?.pinnedFrom?.runId.slice(0,8) ?? 'pin')}</div>}
-          {manifest.category==='Unresolved' && <p className="status-error">Unsupported {node.type} @ {node.version}</p>}
+          {manifest.category==='Unresolved' && <p className="status-error">Unsupported {node.type} @ {node.version}. Register the reviewed component and restart, or remove this node.</p>}
           {attempt?.error && <p className="status-error">{attempt.error}</p>}
           {!showResult && partial!==undefined && status==='running' && <div className="monitor-text"><small>Streaming · uncommitted</small><pre>{partial}</pre></div>}
           {textSource && textField && (data.readOnly ?

@@ -102,3 +102,11 @@ The reviewed manifest markers `profileApproval` and `profileWrite` identify the 
 ## C005.1 programmable conversations
 
 See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targeted architecture audit](CONVERSATION_ARCHITECTURE.md) for the contracts, usage, limits and acceptance procedure.
+
+## C005.2 extension and preset contract
+
+The SDK's `ComponentDefinition` couples a manifest, authoritative Zod configuration schema and execution handler. Manifest identity and version select the implementation. Ports reference registered exact wire types. Defaults must validate. Capabilities and behavior govern available services. The registry checks identity, ports, control references and preset field eligibility.
+
+Optional `presetFields` explicitly lists eligible declared configuration fields. The SDK permits text, mode, number, Boolean, sampling and inference fields. Authors must exclude secrets, resource references and transient state. Text is copied only after operator selection. The server validates the merged configuration against the component schema and persists only selected fields. Presets carry the exact component version. Missing versions remain unavailable for insertion.
+
+The Node Library consumes the catalog and renders generic controls and previews. Imported definitions remain data. Unknown component versions are retained in drafts, shown as unresolved and rejected during planning with their identity. See [Component Workshop](COMPONENT_WORKSHOP.md).
