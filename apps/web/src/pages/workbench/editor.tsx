@@ -8,7 +8,8 @@ import type { Connection, Edge, NodeChange, EdgeChange, NodeTypes } from '@xyflo
 import { compatibleTypes,manifestForNode,dependsOnLoop } from '@circuits/contracts';
 import type { ComponentPreset, DataTypeDescriptor, Manifest, Provider, WorkflowRecord, Run, RunPlan, RunEvent, RunScope, HumanAction, Interaction } from '@circuits/contracts';
 import {HumanDraftProvider,HumanInteraction} from '../../entities/human-interaction/index.tsx';
-import {ExposureEditor,OperatorDock} from '../../features/operator-workspace/index.tsx';
+import {OperatorDock,ContextInspector} from '../../features/operator-workspace/index.tsx';
+import type {InspectorTab} from '../../features/operator-workspace/index.tsx';
 import {WorkflowGuide,DescriptionEditor} from '../../features/workflow-guide/index.tsx';
 import { CircuitCard, NodeControls, defaultNodeWidth, nodeDimensions } from '../../features/circuit-node/index.tsx';
 import type { CircuitFlowNode } from '../../features/circuit-node/index.tsx';
@@ -110,8 +111,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   const pasteEvents=useRef(0);
   const [edgeSelected,setEdgeSelected] = useState<string>();
   const [library,setLibrary] = useState(false);
-  const [inspector,setInspector] = useState(false);
-  const [tab,setTab] = useState('Inputs');
+  const [tab,setTab] = useState<InspectorTab>('Settings');
   const [search,setSearch] = useState('');
   const [settings,setSettings] = useState(false);
   const [knowledgeOpen,setKnowledgeOpen]=useState(false);
@@ -283,8 +283,10 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   const update = useCallback((nodeId:string,config:Record<string,unknown>)=>{
     edit(g=>({...g,nodes:g.nodes.map(n=>n.id===nodeId ? {...n,config:{...n.config,...config}}:n)}));
   },[edit]);
-  const inspect = useCallback((nodeId:string)=>{setSelected(nodeId);setSelectedIds([nodeId]);setEdgeSelected(undefined);if(monitor) onDock(initial.id,{open:true,mode:'node',maximized:false}); else setInspector(true);
-    if(dock.open && !monitor) onDock(initial.id,{mode:'node'});},[dock.open,onDock,initial.id,monitor]);
+  const inspect = useCallback((nodeId:string)=>{
+    setSelected(nodeId);setSelectedIds([nodeId]);setSelectedGroups([]);setEdgeSelected(undefined);setTab('Settings');
+    onDock(initial.id,{open:true,mode:'node',maximized:false});
+  },[onDock,initial.id]);
   const exposeParameters=useCallback((nodeId:string,ids:string[])=>{
     const current=graphRef.current;
     const node=current?.nodes.find(n=>n.id===nodeId);
@@ -682,7 +684,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
     } else if(selected && window.confirm(selectedIds.length>1 ? 'Delete selected nodes and their wires?' : 'Delete selected node and its wires?')) {
       const ids=new Set(selectedIds.length ? selectedIds : [selected]);
       edit(g=>({...g,nodes:g.nodes.filter(n=>!ids.has(n.id)),edges:g.edges.filter(e=>!ids.has(e.source) && !ids.has(e.target)),
-        groups:g.groups?.map(f=>({...f,members:f.members.filter(id=>!ids.has(id))})),loops:g.loops?.filter(l=>!l.members.some(id=>ids.has(id)))}));setSelected(undefined);setSelectedIds([]);setInspector(false);
+        groups:g.groups?.map(f=>({...f,members:f.members.filter(id=>!ids.has(id))})),loops:g.loops?.filter(l=>!l.members.some(id=>ids.has(id)))}));setSelected(undefined);setSelectedIds([]);
     }
   }
   function groupSelection() {
@@ -910,13 +912,13 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
           }
           const next=e.shiftKey ? selectedIds.includes(nodeId) ? selectedIds.filter(id=>id!==nodeId) : [...selectedIds,nodeId] : [nodeId];
           setSelectedIds(next);setSelected(next.at(-1));setEdgeSelected(undefined);if(!e.shiftKey) setSelectedGroups([]);
-          if(dock.open && next.length===1) onDock(initial.id,{mode:'node'});
+
         }}>
         <div className="canvas-top-controls">
           <div className="canvas-options">
             <label><span className="sr-only">Canvas presentation</span><select aria-label="Canvas presentation" value={monitor?'monitor':'graph'} onChange={e=>{
               if(monitor && document.fullscreenElement===benchRef.current) void document.exitFullscreen().catch(()=>{});
-              onMonitor(initial.id,e.target.value==='monitor');setPalette(undefined);setLibrary(false);setInspector(false);setConsoleOpen(false);
+              onMonitor(initial.id,e.target.value==='monitor');setPalette(undefined);setLibrary(false);setConsoleOpen(false);
               setGroupEditor(false);setPendingPort(undefined);setPromptDialog(undefined);setExportDialog(false);setSettings(false);setDiscovery(undefined);
             }}><option value="graph">Graph</option><option value="monitor">Monitor Mode</option></select></label>
             <button title={fullscreen?'Exit fullscreen':'Fullscreen'} aria-label={fullscreen?'Exit fullscreen':'Fullscreen'} onClick={()=>void toggleFullscreen()}><Icon name="expand" size={16}/></button>
@@ -1080,8 +1082,6 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
                 : [n.id];
               setSelectedIds(next);setSelected(next.at(-1));
               if(!(e.shiftKey || e.metaKey || e.ctrlKey)) setSelectedGroups([]);
-              if(next.length===1 && (dock.open || (!monitor && run?.attempts.some(a=>a.nodeId===n.id && (a.outputs || a.partial!==undefined || a.status==='succeeded')))))
-                onDock(initial.id,{open:true,mode:'node',maximized:false});
               setEdgeSelected(undefined);
             }} onEdgeClick={(_,e)=>{setEdgeSelected(e.id);setSelected(undefined);setSelectedIds([]);setSelectedGroups([]);}}
             onNodeDoubleClick={(_,n)=>{if(n.type==='frame' && !monitor) setGroupEditor(true);}}
@@ -1169,7 +1169,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
           {focusedGroup && <button onClick={fitComplete}>Exit group focus</button>}
         </div>}
         <div className="canvas-bottom">
-          {!monitor && <><button aria-pressed={inspector} title="Toggle node inspector" aria-label="Toggle node inspector" onClick={()=>setInspector(!inspector)}><Icon name="inspect" size={16}/> Inspector</button>
+          {!monitor && <><button aria-pressed={dock.open && dock.mode==='node'} title="Toggle node inspector" aria-label="Toggle node inspector" onClick={()=>onDock(initial.id,dock.open && dock.mode==='node'?{open:false,maximized:false}:{open:true,mode:'node',maximized:false})}><Icon name="inspect" size={16}/> Inspector</button>
             <button aria-pressed={consoleOpen} title="Toggle execution console" aria-label="Toggle execution console" onClick={()=>setConsoleOpen(!consoleOpen)}><Icon name="terminal" size={16}/> Console</button></>}
           <button className="canvas-save" data-state={saveState} title={saveError || 'Save workflow (Cmd/Ctrl+S)'} aria-live="polite" onClick={()=>void flush(true)}>
             {saveState==='saving' || saveState==='pending'?'Saving':saveState==='failed' || saveState==='conflict'?'Save failed':'Saved'}</button>
@@ -1195,18 +1195,32 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
           bind={(alias,providerId)=>editBindings(b=>({...b,[alias]:providerId}))} configureProviders={()=>setSettings(true)}
           openKnowledge={()=>{setKnowledgeProfile(undefined);setKnowledgeOpen(true);}}
           toggleWire={(edgeId,enabled)=>edit(g=>({...g,edges:g.edges.map(e=>e.id===edgeId?{...e,enabled}:e)}))}
-          locate={navigateNode} focusGroup={focusGroup} inspect={id=>{setSelected(id);setSelectedIds([id]);onDock(initial.id,{mode:'node'});}}/>}
-          openFocus={openFocus} readOnly={monitor} graph={graph} catalog={catalog} run={run} runs={runs} pending={pending} selected={selected}
+          locate={navigateNode} focusGroup={focusGroup} inspect={inspect}/>}
+          inspectionTitle={selectedIds.length+selectedGroups.length>1 ? (selectedIds.length+selectedGroups.length)+' objects selected' :
+            selectedNode?.label ?? selectedFrame?.title ?? graph.name}
+          contextInspector={<ContextInspector key={selectedIds.join(',')+'/'+selectedGroups.join(',')+'/'+(run?.id ?? '')} graph={graph} catalog={catalog} ids={selectedIds} groups={selectedGroups} run={run}
+            stale={stale} historical={!!run && run.id!==runs[0]?.id} providers={providers} bindings={bindings} readOnly={monitor}
+            update={update} selectProvider={selectProvider} openFocus={openFocus} locate={navigateNode} focusGroup={focusGroup}
+            editGroup={()=>selectedIds.length>1 ? groupSelection() : setGroupEditor(true)}
+            expose={node=>edit(g=>({...g,nodes:g.nodes.map(n=>n.id===node.id?{...n,operator:node.operator}:n)}))}
+            operate={()=>onDock(initial.id,{mode:'operate'})} tab={tab} setTab={setTab}
+            circuit={<div><button onClick={()=>void preview()}>Preview circuit</button>
+              {plan && <>{(contentDirty || planRevision!==record.revision) && <p>Preview is out of date.</p>}<p>Maximum {plan.calls} model calls</p>
+                {plan.destinations.map(p=><div key={p.id}>{p.model} · {p.endpoint}</div>)}
+                {plan.knowledge?.map((k,i)=><p key={i}>{k.label} · r{k.revision} · {k.sensitivity}</p>)}
+                {plan.derived && <p>Model output may be forwarded to another model.</p>}
+                {plan.sources.map(s=><details key={s.nodeId}><summary>{s.nodeId}</summary><pre>{s.text}</pre></details>)}</>}
+            </div>}/>}
+          openFocus={openFocus} readOnly={monitor} graph={graph} catalog={catalog} run={run} runs={runs} pending={pending}
           dock={dock} change={patch=>onDock(initial.id,patch)} stale={stale} historical={!!run && run.id!==runs[0]?.id}
-          providers={providers} bindings={bindings} selectProvider={selectProvider}
           start={()=>void start()} stop={()=>void stop()} canRun={!busy && !activeRun && !probing && (!run || terminal(run))}
           canStop={activeRun?.workflowId===initial.id} probing={probing}
           selectRun={id=>{const r=runs.find(r=>r.id===id);if(r) setRun(r);}}
           update={update} respond={respond} locate={focusEventNode}
-          evidence={nodeId=>{focusEventNode(nodeId);if(monitor) onDock(initial.id,{open:true,mode:'node',maximized:false}); else {setInspector(true);setTab('Raw');}}}/>
+          evidence={nodeId=>{focusEventNode(nodeId);setTab('Raw');onDock(initial.id,{open:true,mode:'node',maximized:false});}}/>
       </div>}
     </div>
-    {!monitor && (inspector || consoleOpen) && <div ref={dockRef} className={'dock '+(consoleOpen?'console-open':'')} style={consoleOpen?{height:consoleHeight}:undefined}>
+    {!monitor && consoleOpen && <div ref={dockRef} className={'dock '+(consoleOpen?'console-open':'')} style={consoleOpen?{height:consoleHeight}:undefined}>
       {consoleOpen && <div className="dock-resize" role="separator" aria-label="Resize execution console" aria-orientation="horizontal"
         aria-valuemin={130} aria-valuemax={Math.round(window.innerHeight*0.65)} aria-valuenow={Math.round(consoleHeight)} tabIndex={0}
         onPointerDown={e=>{resizeStart.current={y:e.clientY,height:dockRef.current?.getBoundingClientRect().height ?? consoleHeight};e.currentTarget.setPointerCapture(e.pointerId);}}
@@ -1214,32 +1228,6 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
         onPointerUp={e=>{resizeStart.current=undefined;e.currentTarget.releasePointerCapture(e.pointerId);}}
         onPointerCancel={()=>{resizeStart.current=undefined;}}
         onKeyDown={e=>{if(e.key==='ArrowUp' || e.key==='ArrowDown') {e.preventDefault();setConsoleHeight(h=>clampConsole(h+(e.key==='ArrowUp'?30:-30)));}}}/>}
-      {inspector && <section className="inspector"><div className="dock-heading"><strong>{selectedNode?.label ?? 'Node inspector'}{selected && pins[selected] ? ' · Pinned '+pins[selected].slice(0,8) : ''}</strong><span>{stale?'STALE SNAPSHOT':''}</span></div>
-        <div className="tabs">{['Settings','Inputs','Execution','Outputs','Raw','Circuit'].map(t=><button key={t} className={tab===t?'active':''} onClick={()=>setTab(t)}>{t}</button>)}</div>
-        <div className="inspector-content">{tab==='Circuit' ? <div>
-          <button onClick={()=>void preview()}>Preview circuit</button>
-          {plan && <>{(contentDirty || planRevision!==record.revision) && <p>Preview is out of date.</p>}<p>Maximum {plan.calls} model calls</p>{plan.destinations.map(p=><div key={p.id}>{p.model} · {p.endpoint}</div>)}
-            {plan.knowledge?.map((k,i)=><p key={i}>{k.label} · r{k.revision} · {k.sensitivity}</p>)}
-            {plan.derived && <p>Model output may be forwarded to another model.</p>}
-            {plan.sources.map(s=><details key={s.nodeId}><summary>{s.nodeId}</summary><pre>{s.text}</pre></details>)}</>}
-        </div> : !selectedNode ? <div>
-          <p>{graph.nodes.length} nodes · {graph.edges.length} wires{stale ? ' · Previous results stale' : ''}</p>
-          <p>Select a node to inspect its recorded data.</p>
-        </div> :
-          tab==='Settings' ? <><h3>Operator controls</h3><ExposureEditor node={selectedNode} manifest={manifest(selectedNode.type,selectedNode.version)}
-            onChange={node=>edit(g=>({...g,nodes:g.nodes.map(n=>n.id===node.id ? {...n,operator:node.operator} : n)}))}/>
-          <pre>{JSON.stringify({config:selectedNode.config,inputs:manifest(selectedNode.type,selectedNode.version)?.inputs.map(p=>({
-            port:p.id,mode:graph.edges.some(e=>e.enabled && e.target===selected && e.targetPort===p.id)?'Connected':'Unconnected'
-          })),fields:manifest(selectedNode.type,selectedNode.version)?.fields.filter(f=>f.overriddenBy).map(f=>({
-            field:f.key,mode:graph.edges.some(e=>e.enabled && e.target===selected && e.targetPort===f.overriddenBy)?'Connected':'Inline fallback'
-          }))},null,2)}</pre></> :
-          tab==='Inputs' ? <pre>{attempt ? JSON.stringify({sources:Object.fromEntries(Object.entries(attempt.inputs).map(([port,values])=>[port,values.map(v=>v.source ?? 'Local value')])),values:attempt.inputs,pinnedFrom:attempt.pinnedFrom},null,2) : 'No recorded inputs.'}</pre> :
-          tab==='Outputs' ? <pre>{attempt?.outputs ? JSON.stringify(attempt.outputs,null,2) : 'No committed output.'}</pre> :
-          tab==='Raw' ? (attempt && Object.values(attempt.inputs).flat().some(v=>v.metadata?.sensitivity==='private') ?
-            <details><summary>Private execution evidence · reveal</summary><pre>{JSON.stringify({generation:attempt.generation,request:attempt.request,requestRuntime:attempt.requestRuntime,status:attempt.status,error:attempt.error,diagnostic:attempt.diagnostic},null,2)}</pre></details> :
-            <pre>{attempt ? JSON.stringify({generation:attempt.generation,request:attempt.request ?? 'No provider request recorded.',requestRuntime:attempt.requestRuntime,status:attempt.status,error:attempt.error,diagnostic:attempt.diagnostic},null,2) : 'No recorded execution.'}</pre>) :
-          <pre>{attempt ? JSON.stringify({status:attempt.status,provider:attempt.provider && {alias:attempt.provider.alias,model:attempt.provider.model,endpoint:attempt.provider.endpoint,runtimeLimits:attempt.provider.runtimeLimits},requestRuntime:attempt.requestRuntime,startedAt:attempt.startedAt,firstContentAt:attempt.firstContentAt,endedAt:attempt.endedAt,durationMs:attempt.startedAt && attempt.endedAt ? Date.parse(attempt.endedAt)-Date.parse(attempt.startedAt) : undefined,usage:attempt.usage ?? 'Unknown',partial:attempt.partial,pinnedFrom:attempt.pinnedFrom,error:attempt.error,diagnostic:attempt.diagnostic},null,2) : 'No recorded execution.'}</pre>}</div>
-      </section>}
       {consoleOpen && <ExecutionConsole events={events} run={run}
         names={Object.fromEntries(graph.nodes.map(n=>[n.id,n.label]))} onFocus={focusEventNode}/>}
     </div>}

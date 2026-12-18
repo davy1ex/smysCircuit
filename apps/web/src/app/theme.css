@@ -689,3 +689,23 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 var(--mono) }
 .surface-dialog[aria-label="Know Thyself · Start interview"] {top:50%;bottom:auto;transform:translateY(-50%)}
 .operator-pending:has(.profile-review) {max-height:72%;flex:0 1 auto}
 .operator-pending .profile-review .profile-review-content,.human-focused.profile-review .profile-review-content {flex:1 1 auto}
+
+.context-inspector { display:flex; flex-direction:column; gap:12px; min-width:0; }
+.context-inspector h2,.context-inspector p { margin:0; }
+.context-inspector h2 { font-size:17px; overflow-wrap:anywhere; }
+.context-title small,.advanced-fields summary small { color:var(--muted,#a1b2bc); }
+.inspector-actions,.context-tabs { display:flex; flex-wrap:wrap; gap:5px; }
+.context-tabs button { font-size:12px; padding:5px 8px; }
+.context-tabs button[aria-pressed=true] { color:var(--signal-cyan); border-color:#38616b; }
+.context-failure { border-left:3px solid #ef7373; padding:8px 10px; background:#392329; display:flex; flex-wrap:wrap; gap:8px; }
+.context-failure p { flex-basis:100%; overflow-wrap:anywhere; }
+.presented-fields { display:flex; flex-direction:column; gap:10px; }
+.advanced-fields { border-top:1px solid var(--border); padding-top:8px; }
+.advanced-fields summary { cursor:pointer; font-weight:600; }
+.advanced-fields summary small { display:block; font-weight:400; margin:3px 0 0 16px; }
+.presented-field { min-width:0; }
+.advanced-fields .presented-field { margin-top:10px; }
+.context-inspector pre { white-space:pre-wrap; overflow-wrap:anywhere; }
+.context-inspector { color:var(--text); font-size:14px; overflow:visible; flex:none; }
+.operator-heading > div:first-child { flex:1; min-width:0; }
+.operator-heading > .operator-row { flex:none; flex-wrap:nowrap; }

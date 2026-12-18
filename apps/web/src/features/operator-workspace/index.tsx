@@ -1,6 +1,6 @@
 import {ConversationView} from '../../entities/conversation/index.tsx';
 import {useEffect,useId,useState} from 'react';
-import type {ArtifactValue,Attempt,CircuitNode,HumanAction,Interaction,Manifest,Provider,Run,Workflow} from '@circuits/contracts';
+import type {ArtifactValue,Attempt,CircuitNode,HumanAction,Interaction,Manifest,Run,Workflow} from '@circuits/contracts';
 import {HumanInteraction} from '../../entities/human-interaction/index.tsx';
 import {Markdown,MarkdownViewer} from '../../entities/markdown/index.tsx';
 import {TextAreaField} from '../../shared/text-editor/index.tsx';
@@ -10,12 +10,11 @@ import {DocumentsEditor,MessagesEditor} from '../../shared/config-editors/index.
 
 export type DockPreference={open:boolean;width:number;maximized:boolean;mode:'operate'|'results'|'node';followRun?:boolean;resultNodeId?:string};
 type Props={
-  guide?:React.ReactNode;
+  guide?:React.ReactNode; contextInspector?:React.ReactNode; inspectionTitle?:string;
   openFocus:(id:string)=>void;
   readOnly?:boolean; graph:Workflow; catalog:Manifest[]; run?:Run; runs:Run[]; pending?:Interaction; stale:boolean; historical:boolean;
-  selected?:string; dock:DockPreference; change:(patch:Partial<DockPreference>)=>void;
+  dock:DockPreference; change:(patch:Partial<DockPreference>)=>void;
   update:(id:string,config:Record<string,unknown>)=>void;
-  providers:Provider[];bindings:Record<string,string>;selectProvider:(id:string,field:string,providerId:string)=>void;
   respond:(interaction:Interaction,action:HumanAction)=>Promise<void>;
   locate:(id:string)=>void; evidence:(id:string)=>void;selectRun:(id:string)=>void;
   start:()=>void;stop:()=>void;canRun:boolean;canStop:boolean;probing:boolean;
@@ -52,8 +51,8 @@ function Output({attempt,state,label}:{attempt?:Attempt;state:string;label:strin
   </>;
 }
 
-export function OperatorDock({guide,openFocus,readOnly,graph,catalog,run,runs,pending,stale,historical,selected,dock,change,update,respond,locate,evidence,
-  selectRun,start,stop,canRun,canStop,probing,providers,bindings,selectProvider}:Props) {
+export function OperatorDock({guide,contextInspector,inspectionTitle,openFocus,readOnly,graph,catalog,run,runs,pending,stale,historical,dock,change,update,respond,locate,evidence,
+  selectRun,start,stop,canRun,canStop,probing}:Props) {
   const tabPrefix=useId();
   const [filter,setFilter]=useState<'all'|'inference'>('all');
   const manifestFor=(n:CircuitNode)=>catalog.find(m=>m.typeId===n.type && m.version===n.version);
@@ -79,9 +78,6 @@ export function OperatorDock({guide,openFocus,readOnly,graph,catalog,run,runs,pe
     if(run && chosen && !dock.followRun && !attempts.some(a=>a.nodeId===dock.resultNodeId))
       change({resultNodeId:chosen.nodeId});
   },[run?.id,chosen?.nodeId,dock.resultNodeId,dock.followRun,change,attempts]);
-  const focus=graph.nodes.find(n=>n.id===selected);
-  const focusManifest=focus && manifestFor(focus);
-  const focusAttempt=focus && attempts.filter(a=>a.nodeId===focus.id && a.component?.type===focus.type && a.component?.version===focus.version).at(-1);
   const state=resultState(historical,stale);
   function input(entry:typeof entries[number]) {
     const {node,manifest,control,label}=entry;
@@ -95,7 +91,7 @@ export function OperatorDock({guide,openFocus,readOnly,graph,catalog,run,runs,pe
       control.editor==='messages' ? <MessagesEditor value={node.config[control.field]} onChange={value=>update(node.id,{[control.field]:value})}/> :
       <TextAreaField label={label} maxLength={field?.maxLength} value={String(node.config[control.field] ?? '')}
         onChange={value=>update(node.id,{[control.field]:value})} rows={5}/>;
-    const sensitive=control.editor==='documents' || control.editor==='messages' || field?.overriddenBy==='system' || node.type==='core.prompt';
+    const sensitive=control.editor==='documents' || control.editor==='messages' || field?.overriddenBy==='system';
     return <section className="operator-section" key={node.id+control.id}><h2>{label}</h2>
       {readOnly ? <p>{sensitive ? "Editing available in Editor Mode" : String(node.config[control.field] ?? "")}</p> : sensitive ? <details><summary>Show {field?.label ?? label}</summary>{editor}</details> : editor}</section>;
   }
@@ -112,25 +108,8 @@ export function OperatorDock({guide,openFocus,readOnly,graph,catalog,run,runs,pe
     return <section className="operator-section" key={node.id+control.id}>
       {entry.collapsed ? <details><summary>{label}</summary>{body}</details> : <><h2>{label}</h2>{body}</>}</section>;
   }
-  function configField(n:CircuitNode,m:Manifest,f:Manifest['fields'][number]) {
-    if(f.overriddenBy && graph.edges.some(e=>e.enabled && e.target===n.id && e.targetPort===f.overriddenBy))
-      return <p key={f.key} className="result-state">{f.label} · connected on canvas</p>;
-    if(f.kind==='sampling' || f.kind==='inference') return <GenerationEditor key={f.key} kind={f.kind} value={n.config[f.key]} onChange={v=>update(n.id,{[f.key]:v})}/>;
-    if(f.kind==='number' || f.kind==='boolean') return <TypedField key={f.key} node={n} field={f} value={n.config[f.key]} change={v=>update(n.id,{[f.key]:v})}/>;
-    if(f.kind==='provider') return <label key={f.key}>{f.label}
-      <select aria-label={f.label} value={bindings[String(n.config[f.key] ?? '')] ?? ''} onChange={e=>selectProvider(n.id,f.key,e.target.value)}>
-        <option value="">Select provider</option>{providers.map(p=><option key={p.id} value={p.id}>{p.alias} · {p.model}</option>)}</select></label>;
-    if(f.kind==='documents') return <DocumentsEditor key={f.key} value={n.config[f.key]} onChange={v=>update(n.id,{[f.key]:v})}/>;
-    if(f.kind==='json') return <MessagesEditor key={f.key} value={n.config[f.key]} onChange={v=>update(n.id,{[f.key]:v})}/>;
-    if(f.kind==='mode' || f.kind==='sensitivity') return <label key={f.key}>{f.label}
-      <select value={String(n.config[f.key] ?? '')} onChange={e=>update(n.id,{[f.key]:e.target.value})}>
-        {(f.options ?? ['normal','private']).map(v=><option key={v}>{v}</option>)}</select></label>;
-    const connected=f.overriddenBy && graph.edges.some(e=>e.enabled && e.target===n.id && e.targetPort===f.overriddenBy);
-    return <div key={f.key}>{connected ? <p>{f.label} · connected</p> :
-      <TextAreaField label={f.label} maxLength={f.maxLength} value={String(n.config[f.key] ?? '')} onChange={v=>update(n.id,{[f.key]:v})}/>}</div>;
-  }
   return <aside className="operator-dock" aria-label="Operator dock">
-    <header className="operator-heading"><div><span className="eyebrow">Operator dock</span><strong>{graph.name}</strong></div>
+    <header className="operator-heading"><div><span className="eyebrow">{dock.mode==='node'?'Inspector':dock.mode==='results'?'Results':'Operator'}</span><strong>{dock.mode==='node'?(inspectionTitle ?? 'Workflow overview'):graph.name}</strong></div>
       <div className="operator-row"><button onClick={()=>change({maximized:!dock.maximized})}>{dock.maximized?'Restore':'Maximize'}</button>
         <button aria-label="Close operator dock" onClick={()=>change({open:false,maximized:false})}>×</button></div></header>
     <div className="operator-modes" role="tablist" aria-label="Operator dock tabs" onKeyDown={e=>{
@@ -143,7 +122,7 @@ export function OperatorDock({guide,openFocus,readOnly,graph,catalog,run,runs,pe
     }}>
       {(['operate','results','node'] as const).map(mode=><button key={mode} role="tab" id={tabPrefix+'-tab-'+mode}
         tabIndex={dock.mode===mode?0:-1} aria-controls={tabPrefix+'-panel-'+mode} aria-selected={dock.mode===mode} onClick={()=>change({mode})}>
-        {mode[0]!.toUpperCase()+mode.slice(1)}</button>)}
+        {mode==='node'?'Inspect':mode[0]!.toUpperCase()+mode.slice(1)}</button>)}
     </div>
     {pending && <section key={pending.id} className="operator-pending"><h2>Action required</h2>
       <div className="operator-row"><span>{graph.nodes.find(n=>n.id===pending.nodeId)?.label ?? 'Saved execution snapshot'}</span>
@@ -160,7 +139,6 @@ export function OperatorDock({guide,openFocus,readOnly,graph,catalog,run,runs,pe
         {probing && <p className="result-state">Provider probe in progress.</p>}
         {active && <div className="operator-row"><span>{labelFor(active,graph)} · {statusLabel(active)}</span>
           <button onClick={()=>locate(active.nodeId)}>Locate active component</button></div>}
-        {guide}
         {failure && <section className="operator-failure" role="alert">
           <h2>Execution failed</h2><strong>{labelFor(failure,graph)}</strong><p>{failure.error ?? run?.error ?? 'Component failed'}</p>
           <button onClick={()=>locate(failure.nodeId)}>Locate failure on canvas</button>
@@ -169,6 +147,7 @@ export function OperatorDock({guide,openFocus,readOnly,graph,catalog,run,runs,pe
           <button onClick={()=>evidence(failure.nodeId)}>Provider evidence</button>
           {attempts.some(a=>a.status==='skipped') && <p>Downstream nodes were skipped.</p>}
         </section>}
+        {guide}
         {entries.filter(e=>e.control.kind==='input').map(input)}
         {finals.map(finalResult)}
         {!entries.length && <p>No operator controls exposed. Configure them in Inspector Settings.</p>}
@@ -200,45 +179,12 @@ export function OperatorDock({guide,openFocus,readOnly,graph,catalog,run,runs,pe
         </>}
         {!run && <p>Run the workflow to browse component results.</p>}
       </>}
-      {dock.mode==='node' && (focus && focusManifest ? <>
-        <div className="operator-row"><h2>{focus.label}</h2><button onClick={()=>openFocus(focus.id)}>Open Node Focus</button><button onClick={()=>locate(focus.id)}>Locate on canvas</button></div>
-        <section className="operator-section"><h2>Output</h2><Output attempt={focusAttempt} state={state} label={focus.label}/></section>
-        <section className="operator-section"><h2>Configuration · current workflow</h2>
-          {readOnly ? <p>Configuration is read-only in Monitor Mode.</p> : focusManifest.fields.map(f=>configField(focus,focusManifest,f))}
-          {!focusManifest.fields.length && <p>No editable fields.</p>}</section>
-        <section className="operator-section"><h2>Recorded inputs</h2>
-          {focusAttempt ? <Values values={focusAttempt.inputs} state={state} label={focus.label+' input'}/> : <p>No recorded inputs.</p>}</section>
-        {focusAttempt?.diagnostic && <details><summary>Failure diagnostics</summary><pre>{readable(focusAttempt.diagnostic)}</pre></details>}
-        {focusAttempt?.request && <details><summary>Actual provider request</summary><pre>{readable(focusAttempt.request)}</pre></details>}
-        {focusAttempt && <button onClick={()=>evidence(focus.id)}>Inspect execution evidence</button>}
-      </> : <p>Select a component on the canvas to inspect its configuration and output.</p>)}
+      {dock.mode==='node' && contextInspector}
+
       </div>
     </div>
   </aside>;
 }
 
-export function ExposureEditor({node,manifest,onChange}:{node:CircuitNode;manifest?:Manifest;onChange:(node:CircuitNode)=>void}) {
-  const controls=manifest?.operator ?? [];
-  function change(id:string,patch:{label?:string;order?:number;collapsed?:boolean}|null) {
-    const entries=node.operator ?? [];
-    const current=entries.find(e=>e.controlId===id);
-    const next=patch===null ? entries.filter(e=>e.controlId!==id) : current
-      ? entries.map(e=>e.controlId===id ? {...e,...patch} : e)
-      : [...entries,{controlId:id,label:node.label,order:entries.length*10,...patch}];
-    onChange({...node,operator:next});
-  }
-  if(!controls.length) return <p>No operator controls declared.</p>;
-  return <div className="exposure-editor">{controls.map(c=>{
-    const entry=node.operator?.find(e=>e.controlId===c.id);
-    return <div key={c.id}>{c.kind==='human' ? <p>Human interaction · always available when waiting</p> :
-      <label><input type="checkbox" checked={!!entry}
-      onChange={e=>change(c.id,e.target.checked?{}:null)}/> {c.id} · {c.kind}</label>}
-      {entry && <><label>Display label<input aria-label={c.id+' display label'} value={entry.label} maxLength={200}
-        onChange={e=>{if(e.target.value) change(c.id,{label:e.target.value});}}/></label>
-        <label>Order<input aria-label={c.id+' order'} type="number" min={0} max={9999} value={entry.order}
-          onChange={e=>{const n=Number(e.target.value);if(Number.isInteger(n) && n>=0 && n<=9999) change(c.id,{order:n});}}/></label>
-        {c.kind==='result' && <label><input type="checkbox" checked={!!entry.collapsed}
-          onChange={e=>change(c.id,{collapsed:e.target.checked})}/> Initially collapsed</label>}</>}
-    </div>;
-  })}</div>;
-}
+export {ContextInspector} from './context-inspector.tsx';
+export type {InspectorTab} from './context-inspector.tsx';
