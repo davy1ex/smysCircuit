@@ -10,3 +10,5 @@ Node 24.24.0 verification
 - npm run check passed with 148 tests after enabling local loopback listeners.
 - npm run build passed with the existing large-chunk warning.
 - The initial browser test failed on a hidden editor selector. The selector was corrected and the browser rerun was started.
+
+The corrected production browser test passed (1 test, 3 seconds). Local capture is .data/c007/results.png.
