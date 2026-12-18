@@ -5,14 +5,14 @@ import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { z } from 'zod';
 import type { Provider, ProviderInput, ExplicitMessage, Context, RuntimeLimits, FailureDiagnostic, GenerationResolution, JsonShape, RequestRuntimeEvidence } from '@circuits/contracts';
-import { providerInputSchema, buildChatPayload, runtimeLimitsSchema, dialectSchema, generationSchema, resolveGeneration, nativeSchemaSupported } from '@circuits/contracts';
+import { providerInputSchema, buildChatPayload, runtimeLimitsSchema, dialectSchema, generationSchema, resolveGeneration, nativeSchemaSupported, modelPriceSchema } from '@circuits/contracts';
 import { abortable, CallLimits, resolveRequestRuntime } from './runtime-limits.ts';
 import type { RuntimeClock } from './runtime-limits.ts';
 import type { ProviderGateway } from '../application/port.ts';
 import type { Store } from '../../../shared/store.ts';
 import { SafeError } from '../../../shared/errors.ts';
 
-type Row = { id: string; alias: string; endpoint: string; model: string; stream: number; revision: number; secret: string | null; runtime_limits:string|null; generation_profile:string|null };
+type Row = { id: string; alias: string; endpoint: string; model: string; stream: number; revision: number; secret: string | null; runtime_limits:string|null; generation_profile:string|null; model_price:string|null };
 function limitsFor(row:Row):RuntimeLimits {
   return runtimeLimitsSchema.parse(row.runtime_limits ? JSON.parse(row.runtime_limits) : {});
 }
@@ -46,7 +46,7 @@ function generationFor(row:Row) {
     row.generation_profile ? JSON.parse(row.generation_profile) : {dialect:'generic'});
 }
 function dto(row: Row, trusted: boolean, envKey?:string): Provider {
-  return { id: row.id, alias: row.alias, endpoint: row.endpoint, model: row.model, stream: !!row.stream, ...generationFor(row), runtimeLimits:limitsFor(row), revision: row.revision, trusted, hasKey: !!row.secret || (row.id==='environment' && !!envKey), ...(row.id==='environment' ? {managed:true} : {}) };
+  return { id: row.id, alias: row.alias, endpoint: row.endpoint, model: row.model, stream: !!row.stream, ...generationFor(row), ...(row.model_price ? {price:modelPriceSchema.parse(JSON.parse(row.model_price))} : {}), runtimeLimits:limitsFor(row), revision: row.revision, trusted, hasKey: !!row.secret || (row.id==='environment' && !!envKey), ...(row.id==='environment' ? {managed:true} : {}) };
 }
 export class Providers implements ProviderGateway {
   private envEnabled=false;
@@ -207,6 +207,8 @@ export class Providers implements ProviderGateway {
     this.store.transaction(()=>{
       this.store.db.prepare(`INSERT INTO providers (id,alias,endpoint,model,stream,revision,secret,runtime_limits) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET alias=excluded.alias, endpoint=excluded.endpoint, model=excluded.model, stream=excluded.stream, revision=excluded.revision, secret=excluded.secret, runtime_limits=excluded.runtime_limits`)
         .run(keyId,input.alias,endpoint,input.model,Number(input.stream),(old?.revision ?? 0)+1,secret,JSON.stringify(input.runtimeLimits ?? (old ? limitsFor(old) : runtimeLimitsSchema.parse({}))));
+      const price=input.price===undefined ? (old && old.model===input.model && old.endpoint===endpoint ? old.model_price : null) : input.price===null ? null : JSON.stringify(input.price);
+      this.store.db.prepare('UPDATE providers SET model_price=? WHERE id=?').run(price,keyId);
       this.store.db.prepare('UPDATE providers SET generation_profile=? WHERE id=?').run(JSON.stringify(generationProfile),keyId);
       if (old?.endpoint!==endpoint) this.store.db.prepare('DELETE FROM provider_trust WHERE provider_id=?').run(keyId);
       if (!isLoopbackEndpoint(endpoint) && input.trustEndpoint)
@@ -215,7 +217,7 @@ export class Providers implements ProviderGateway {
     return this.dto(this.row(keyId));
   }
   async infer(profile: Provider, system: string, input: string, signal: AbortSignal,
-    onDelta: (s: string) => void, onUsage: (u: Record<string,number>) => void, onSend: (payload: Record<string,unknown>, runtime:RequestRuntimeEvidence) => void, extra?:{context?:Context;memory?:ExplicitMessage[];generation?:GenerationResolution;structured?:{schema:JsonShape;mode:'local'|'native'}}): Promise<string> {
+    onDelta: (s: string) => void, onUsage: (u: Record<string,number>) => void, onSend: (payload: Record<string,unknown>, runtime:RequestRuntimeEvidence) => void, extra?:{context?:Context;memory?:ExplicitMessage[];generation?:GenerationResolution;structured?:{schema:JsonShape;mode:'local'|'native'};onModel?:(model:string)=>void}): Promise<string> {
     const row = this.row(profile.id);
     this.requireTrust(this.dto(row));
     if (row.revision !== profile.revision) throw new SafeError('STALE', 'Provider changed since approval', 409);
@@ -232,6 +234,7 @@ export class Providers implements ProviderGateway {
       throw new SafeError('STRUCTURED','Native schema requires an object root and all properties required',422);
     const instructions=structured?.mode==='local' ? '\nReturn only JSON matching this schema. Do not use Markdown fences.\n'+JSON.stringify(structured.schema) : '';
     const payload = buildChatPayload({model:row.model,stream:!!row.stream,system:system+instructions,input,context:extra?.context,memory:extra?.memory,apiFields:generation.apiFields});
+    if(row.stream && gp.dialect==='openai') Object.assign(payload,{stream_options:{include_usage:true}});
     if(structured?.mode==='native') Object.assign(payload,{response_format:{type:'json_schema',json_schema:{name:'circuit_result',strict:true,schema:structured.schema}}});
     const body = JSON.stringify(payload);
     if (Buffer.byteLength(body) > 262144) throw new SafeError('LIMIT', 'Request exceeds 256 KiB', 422);
@@ -283,8 +286,15 @@ export class Providers implements ProviderGateway {
         if (!u || typeof u !== 'object') return;
         const obj = u as Record<string,unknown>;
         const safe: Record<string,number> = {};
-        for (const k of ['prompt_tokens','completion_tokens','total_tokens']) if (typeof obj[k] === 'number' && Number.isFinite(obj[k]) && (obj[k] as number) >= 0) safe[k] = obj[k] as number;
+        const take=(key:string,value:unknown)=>{if(typeof value==='number' && Number.isSafeInteger(value) && value>=0) safe[key]=value;};
+        for (const k of ['prompt_tokens','completion_tokens','total_tokens']) take(k,obj[k]);
+        const details=(v:unknown)=>v && typeof v==='object' ? v as Record<string,unknown> : {};
+        take('cached_tokens',details(obj.prompt_tokens_details).cached_tokens ?? obj.cached_tokens);
+        take('reasoning_tokens',details(obj.completion_tokens_details).reasoning_tokens ?? obj.reasoning_tokens);
         if (Object.keys(safe).length) onUsage(safe);
+      };
+      const modelIdentity=(data:unknown)=>{
+        if(data && typeof data==='object' && 'model' in data && typeof data.model==='string' && data.model.length>0 && data.model.length<=200) extra?.onModel?.(data.model);
       };
       if (!row.stream) {
         const chunks: Buffer[] = [];
@@ -295,6 +305,7 @@ export class Providers implements ProviderGateway {
         }
         const parsed:unknown=JSON.parse(Buffer.concat(chunks).toString('utf8'));
         if (parsed && typeof parsed==='object' && 'error' in parsed) throw new SafeError('PROVIDER_RESPONSE','Provider reported a response error',502);
+        modelIdentity(parsed);
         const data = z.object({ choices: z.array(z.object({ message: z.object({ content: z.string() }), finish_reason: z.string() })).min(1), usage: z.unknown().optional() }).parse(parsed);
         if (data.choices[0]!.finish_reason !== 'stop') throw new SafeError('INVALID_RESPONSE', 'Provider did not finish normally', 502);
         add(data.choices[0]!.message.content); usage(data.usage);
@@ -309,6 +320,7 @@ export class Providers implements ProviderGateway {
           if (data === '[DONE]') { done = true; return; }
           const parsed:unknown=JSON.parse(data);
           if (parsed && typeof parsed==='object' && 'error' in parsed) throw new SafeError('PROVIDER_RESPONSE','Provider reported a stream error',502);
+          modelIdentity(parsed);
           const chunk = z.object({ choices: z.array(z.object({ delta: z.object({
             content: z.string().nullable().optional(), reasoning_content:z.string().nullable().optional(),
             reasoning:z.string().nullable().optional()

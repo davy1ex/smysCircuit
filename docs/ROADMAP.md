@@ -48,6 +48,10 @@ This is the canonical roadmap. Milestones describe direction and acceptance, wit
 
 The release review covers clean installation, production execution, migrations, privacy and first-run onboarding. See [release review](C006_5_RELEASE_REVIEW.md) and [manual acceptance](C006_5_ACCEPTANCE.md). Publication requires owner approval. C007 remains outside this checkpoint.
 
+## C007.1 — Inference Metrics
+
+**Status** Implemented for owner review. See [metrics](INFERENCE_METRICS.md) and [review](C007_1_REVIEW.md). C007.2–5 require separate approval.
+
 ## C007 — Inference Laboratory
 
 **Status** Planned.

@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import {modelPriceSchema} from './metrics.ts';
+export * from './metrics.ts';
 import {dialectSchema,generationSchema} from './inference.ts';
 import {profileReviewActionSchema,profileRefreshActionSchema} from './knowledge.ts';
 import {choiceActionSchema} from './adaptive.ts';
@@ -106,11 +108,11 @@ export type RequestRuntimeEvidence = {
   requestDeadlineMs:number; streamInactivityMs:number|null;
   maxResponseBytes:number; maxFrameBytes:number|null; maxOutputBytes:number;
 };
-export type Provider = { id: string; alias: string; endpoint: string; model: string; hasKey: boolean; revision: number; stream: boolean; trusted: boolean; runtimeLimits:RuntimeLimits; dialect?:import('./inference.ts').Dialect; reasoningModel?:boolean; generationDefaults?:import('./inference.ts').Generation; managed?: boolean; isDefault?: boolean };
+export type Provider = { id: string; alias: string; endpoint: string; model: string; hasKey: boolean; revision: number; stream: boolean; trusted: boolean; runtimeLimits:RuntimeLimits; dialect?:import('./inference.ts').Dialect; reasoningModel?:boolean; generationDefaults?:import('./inference.ts').Generation; managed?: boolean; isDefault?: boolean; price?:import('./metrics.ts').ModelPrice };
 export const providerInputSchema = z.object({
   alias: z.string().min(1).max(80).regex(/^[\p{L}\p{N} _.-]+$/u), endpoint: z.string().url().max(2048),
   model: z.string().min(1).max(200), stream: z.boolean(),
-  runtimeLimits:runtimeLimitsSchema.optional(), dialect:dialectSchema.optional(), reasoningModel:z.boolean().optional(), generationDefaults:generationSchema.optional(), key: z.string().min(1).max(4096).optional(), removeKey: z.boolean().optional(), trustEndpoint: z.boolean().optional()
+  price:modelPriceSchema.nullable().optional(), runtimeLimits:runtimeLimitsSchema.optional(), dialect:dialectSchema.optional(), reasoningModel:z.boolean().optional(), generationDefaults:generationSchema.optional(), key: z.string().min(1).max(4096).optional(), removeKey: z.boolean().optional(), trustEndpoint: z.boolean().optional()
 }).strict().refine(v => !(v.key && v.removeKey), 'Choose replacement or removal');
 export type ProviderInput = z.infer<typeof providerInputSchema>;
 export type ArtifactValue = { type: string; value: unknown; id?: string; source?: { nodeId: string; port: string; runId: string; attemptId?:string; loopId?:string; iteration?:number }; metadata?: { sensitivity:'normal'|'private'; derivedFrom:string[] } };
@@ -137,7 +139,7 @@ export type FailureDiagnostic = {
 };
 export type Attempt = {
   nodeId: string; id?:string; loopId?:string; iteration?:number; label?:string; status: NodeStatus; inputs: Record<string, ArtifactValue[]>;
-  rawResponse?:string; request?: Record<string, unknown>; generation?:import('./inference.ts').GenerationResolution; outputs?: Record<string, ArtifactValue>;
+  metrics?:import('./metrics.ts').InferenceMetrics; rawResponse?:string; request?: Record<string, unknown>; generation?:import('./inference.ts').GenerationResolution; outputs?: Record<string, ArtifactValue>;
   error?: string; diagnostic?: FailureDiagnostic; partial?: string; firstContentAt?: string; usage?: Record<string, number>; startedAt?: string; endedAt?: string;
   interaction?: Interaction; fingerprint?: string; pinnedFrom?: {runId:string; artifactId:string};
   component?: {type:string;version:string}; provider?: Provider; requestRuntime?:RequestRuntimeEvidence;

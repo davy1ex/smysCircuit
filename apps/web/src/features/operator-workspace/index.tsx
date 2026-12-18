@@ -1,3 +1,4 @@
+import {CallMetrics,WorkflowMetrics} from '../../entities/inference-metrics/index.tsx';
 import {ConversationView} from '../../entities/conversation/index.tsx';
 import {useEffect,useId,useState} from 'react';
 import type {ArtifactValue,Attempt,CircuitNode,HumanAction,Interaction,Manifest,Run,Workflow} from '@circuits/contracts';
@@ -160,6 +161,7 @@ export function OperatorDock({guide,contextInspector,inspectionTitle,hasSelectio
         {run && <>
           <div className="operator-row"><span className="operator-status">{historical?'Historical · ':''}{run.status.replaceAll('_',' ')} · {new Set(attempts.map(a=>a.nodeId)).size} components</span>
             <label className="dock-follow"><input type="checkbox" checked={!!dock.followRun} onChange={e=>change({followRun:e.target.checked,resultNodeId:chosen?.nodeId})}/> Follow Run</label></div>
+          <WorkflowMetrics run={run}/>
           <label className="dock-label">Components
             <select aria-label="Component filter" value={filter} onChange={e=>{
               const next=e.target.value as 'all'|'inference';setFilter(next);
@@ -171,7 +173,7 @@ export function OperatorDock({guide,contextInspector,inspectionTitle,hasSelectio
               <span>{labelFor(a,graph)}{a.iteration?' · Attempt '+a.iteration:''}</span><small className={'attempt-status '+a.status}>{statusLabel(a)}</small></button>)}
           </div>
           {chosen && <section className="operator-section" aria-label="Selected result">
-            <h2>{labelFor(chosen,graph)}</h2><Output attempt={chosen} state={state} label={labelFor(chosen,graph)}/>
+            <h2>{labelFor(chosen,graph)}</h2><CallMetrics attempt={chosen}/><Output attempt={chosen} state={state} label={labelFor(chosen,graph)}/>
             <button onClick={()=>locate(chosen.nodeId)}>Locate on canvas</button>
             <button onClick={()=>openFocus(chosen.nodeId)}>Open Node Focus</button>
             <button onClick={()=>evidence(chosen.nodeId)}>Inspect execution evidence</button></section>}

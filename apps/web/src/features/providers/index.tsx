@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import {samplingConfigSchema,inferenceOptionsSchema,providerCapabilities} from '@circuits/contracts';
+import {samplingConfigSchema,inferenceOptionsSchema,providerCapabilities,modelPriceSchema} from '@circuits/contracts';
 import type { Provider,Dialect,Generation } from '@circuits/contracts';
 import {GenerationEditor} from '../../shared/config-editors/generation.tsx';
 import { api, message, ApiError } from '../../shared/api.ts';
 
+const emptyPrice=()=>({input:'',output:'',currency:'',source:''});
 function destination(value:string) {
   try {
     const url=new URL(value);
@@ -25,6 +26,7 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
   const [tokens,setTokens]=useState('');
   const [dialect,setDialect]=useState<Dialect>('generic');
   const [reasoningModel,setReasoningModel]=useState(false);
+  const [price,setPrice]=useState(emptyPrice);
   const [generation,setGeneration]=useState<Generation>({});
   const [notice,setNotice] = useState('');
   const [trust,setTrust]=useState(false);
@@ -34,7 +36,7 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
   const [models,setModels]=useState<string[]|null>(null);
   const [diagnostic,setDiagnostic]=useState('');
   const [savedSignature,setSavedSignature]=useState('');
-  const signature=JSON.stringify([alias,endpoint,model,stream,dialect,reasoningModel,generation,deadline,inactivity,tokens,key,removeKey]);
+  const signature=JSON.stringify([alias,endpoint,model,stream,dialect,reasoningModel,generation,deadline,inactivity,tokens,key,removeKey,price]);
   const saved=!!selected && signature===savedSignature;
   function showError(e:unknown,operation:'profile'|'discovery'='profile') {
     const detail=message(e);
@@ -63,7 +65,7 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
     };
     const p=presets[value];if(!p) return;
     if(!selected) {setAlias(p.name);setModel('');setKey('');}
-    setEndpoint(p.url);setDialect(p.dialect);setTrust(false);setReasoningModel(false);
+    setPrice(emptyPrice());setEndpoint(p.url);setDialect(p.dialect);setTrust(false);setReasoningModel(false);
   }
   async function discover() {
     setBusy(true);setNotice('');setDiagnostic('');
@@ -88,7 +90,9 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
   }
   function select(p: Provider | null) {
     setModels(null);setDiagnostic('');setPreset(p?.dialect==='lm-studio'?'lm':p?.dialect==='openai'?'openai':p?'custom':'');
-    setSavedSignature(p ? JSON.stringify([p.alias,p.endpoint,p.model,p.stream,p.dialect ?? 'generic',p.reasoningModel ?? false,p.generationDefaults ?? {},String(p.runtimeLimits.requestDeadlineSeconds),String(p.runtimeLimits.streamInactivitySeconds),p.runtimeLimits.maxOutputTokens?.toString() ?? '','',false]) : '');
+    setSavedSignature(p ? JSON.stringify([p.alias,p.endpoint,p.model,p.stream,p.dialect ?? 'generic',p.reasoningModel ?? false,p.generationDefaults ?? {},String(p.runtimeLimits.requestDeadlineSeconds),String(p.runtimeLimits.streamInactivitySeconds),p.runtimeLimits.maxOutputTokens?.toString() ?? '','',false,
+      p.price?{input:String(p.price.inputPerMillion),output:String(p.price.outputPerMillion),currency:p.price.currency,source:p.price.source}:emptyPrice()]) : '');
+    setPrice(p?.price?{input:String(p.price.inputPerMillion),output:String(p.price.outputPerMillion),currency:p.price.currency,source:p.price.source}:emptyPrice());
     setSelected(p); setAlias(p?.alias ?? ''); setEndpoint(p?.endpoint ?? ''); setModel(p?.model ?? '');
     setStream(p?.stream ?? true); setKey(''); setRemoveKey(false); setNotice(''); setConfirmProbe(false);setTrust(false);
     setDeadline(String(p?.runtimeLimits.requestDeadlineSeconds ?? 60));
@@ -99,8 +103,10 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
   async function save(e: FormEvent) {
     e.preventDefault(); setBusy(true); setNotice('');
     try {
+      const configuredPrice=Object.values(price).some(Boolean)
+        ? modelPriceSchema.parse({inputPerMillion:price.input===''?NaN:Number(price.input),outputPerMillion:price.output===''?NaN:Number(price.output),currency:price.currency,source:price.source}) : null;
       const p = await api<Provider>(selected ? '/providers/' + selected.id : '/providers', selected ? 'PUT' : 'POST',
-        { alias, endpoint, model, stream, dialect,reasoningModel,generationDefaults:generation,runtimeLimits:{requestDeadlineSeconds:Number(deadline),streamInactivitySeconds:Number(inactivity),...(tokens?{maxOutputTokens:Number(tokens)}:{})}, ...(trust ? {trustEndpoint:true} : {}), ...(key ? {key} : {}), ...(removeKey ? {removeKey:true} : {}) });
+        { alias, endpoint, model, stream, price:configuredPrice, dialect,reasoningModel,generationDefaults:generation,runtimeLimits:{requestDeadlineSeconds:Number(deadline),streamInactivitySeconds:Number(inactivity),...(tokens?{maxOutputTokens:Number(tokens)}:{})}, ...(trust ? {trustEndpoint:true} : {}), ...(key ? {key} : {}), ...(removeKey ? {removeKey:true} : {}) });
       await onChange(); select(p); setNotice('Provider saved.');
     } catch (e) { showError(e); } finally { setBusy(false); }
   }
@@ -147,12 +153,12 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
           <option value="">Choose a preset</option><option value="lm">LM Studio</option><option value="openai">OpenAI</option><option value="custom">Custom OpenAI-compatible</option>
         </select></label>
         <label>Profile name<input aria-label="Alias" required value={alias} onChange={e=>setAlias(e.target.value)} placeholder="Local model" /></label></div>
-        <label>Endpoint base URL<input required type="url" value={endpoint} onChange={e=>{setEndpoint(e.target.value);setTrust(false);}} placeholder="http://127.0.0.1:1234/v1" /><small>For a typical LM Studio server use http://127.0.0.1:1234/v1.</small></label>
+        <label>Endpoint base URL<input required type="url" value={endpoint} onChange={e=>{setEndpoint(e.target.value);setPrice(emptyPrice());setTrust(false);}} placeholder="http://127.0.0.1:1234/v1" /><small>For a typical LM Studio server use http://127.0.0.1:1234/v1.</small></label>
         {needsTrust && <label className="check"><input type="checkbox" checked={trust} onChange={e=>setTrust(e.target.checked)}/> Trust {target?.endpoint} for model requests</label>}
-        <label>Model ID<input required value={model} onChange={e=>setModel(e.target.value)} placeholder="Exact provider model ID" /><small>Copy the model ID from your provider.</small></label>
+        <label>Model ID<input required value={model} onChange={e=>{setModel(e.target.value);setPrice(emptyPrice());}} placeholder="Exact provider model ID" /><small>Copy the model ID from your provider.</small></label>
         <label>Bearer key {selected?.hasKey && <small>Stored securely</small>}<input type="password" autoComplete="new-password" value={key} onChange={e=>{setKey(e.target.value); setRemoveKey(false);}} placeholder="Optional, write-only" /></label>
         {selected?.hasKey && <label className="check"><input type="checkbox" checked={removeKey} onChange={e=>{setRemoveKey(e.target.checked);setKey('');}} /> Remove stored key</label>}
-        {models && models.length>0 && <label>Discovered models<select value="" onChange={e=>{setModel(e.target.value);setNotice('Save the selected model to apply it.');}}>
+        {models && models.length>0 && <label>Discovered models<select value="" onChange={e=>{setModel(e.target.value);setPrice(emptyPrice());setNotice('Save the selected model to apply it.');}}>
           <option value="">Choose a model</option>{models.map(m=><option key={m} value={m}>{m}</option>)}</select></label>}
         <div className="provider-tools">
           <button type="button" disabled={busy || !target || (needsTrust && !trust)} onClick={()=>void discover()}>Discover models</button>
@@ -161,6 +167,13 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
           {!saved && <small>Save changes to set the default or test the connection.</small>}</>}
         </div>
         <p className="provider-capabilities">Chat Completions · {stream?'Streaming enabled':'Non-streaming'} · {dialect}. {dialect==='generic'?'Basic sampling compatibility is assumed.':'Parameter mappings follow the selected dialect.'} Model capabilities are unverified. See Advanced for supported parameters.</p>
+        <details className="generation-compatibility"><summary>Model pricing</summary>
+          <p>Optional tariff per million tokens. Leave all fields blank when unknown. Enter 0 explicitly for a free model.</p>
+          <label>Input price per million<input type="number" min="0" step="any" value={price.input} onChange={e=>setPrice(p=>({...p,input:e.target.value}))}/></label>
+          <label>Output price per million<input type="number" min="0" step="any" value={price.output} onChange={e=>setPrice(p=>({...p,output:e.target.value}))}/></label>
+          <label>Currency code<input maxLength={3} placeholder="USD" value={price.currency} onChange={e=>setPrice(p=>({...p,currency:e.target.value.toUpperCase()}))}/></label>
+          <label>Price source<input maxLength={200} placeholder="Provider price list or local estimate" value={price.source} onChange={e=>setPrice(p=>({...p,source:e.target.value}))}/></label>
+        </details>
         <details className="generation-compatibility"><summary>Advanced · API and runtime settings</summary>
           <label className="check"><input type="checkbox" checked={stream} onChange={e=>setStream(e.target.checked)} /> Stream responses</label>
         <details className="generation-compatibility"><summary>Generation compatibility</summary>

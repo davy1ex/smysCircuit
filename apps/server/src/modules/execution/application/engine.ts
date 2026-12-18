@@ -1,3 +1,4 @@
+import {normalizeUsage,measuredCost} from '@circuits/contracts';
 import type {KnowledgeResolver,ResolvedKnowledge} from '../../knowledge/domain/port.ts';
 import {resolveGeneration,manifestForNode,effectiveBudget,defaultSampling} from '@circuits/contracts';
 import { createHash, randomUUID } from 'node:crypto';
@@ -46,7 +47,7 @@ export class Engine {
         continue;
       }
       run.status = 'interrupted'; run.endedAt = now(); run.error = 'Server stopped before execution finished';
-      for (const a of run.attempts) if (a.status === 'running' || a.status === 'queued') { a.status = 'interrupted'; a.endedAt = now(); }
+      for (const a of run.attempts) if (a.status === 'running' || a.status === 'queued') { a.status = 'interrupted'; a.endedAt = now(); if(a.metrics) a.metrics.status='interrupted'; }
       this.repo.transaction(() => { this.repo.save(run); this.repo.event(run.id, 'run.terminal', undefined, { status: run.status }); });
     }
   }
@@ -572,6 +573,7 @@ export class Engine {
           } catch(e) {throw new SafeError('GENERATION',e instanceof Error?e.message:'Invalid generation settings',422);}
           attempt.provider=profile;
           this.repo.save(run);
+          let callStart:number|undefined;
           let buffered = '', last = Date.now(), eventCount = 0;
           let timer: ReturnType<typeof setTimeout> | undefined;
           const flush = () => {
@@ -585,6 +587,8 @@ export class Engine {
             const response=await this.providers.infer(profile,req.system,req.input,signal,
               s => {
                 if (attempt.status!=='running' || run.status!=='running') return;
+                if(profile.stream && attempt.metrics && callStart!==undefined && attempt.metrics.firstTokenMs===undefined)
+                  attempt.metrics.firstTokenMs=Math.max(0,performance.now()-callStart);
                 if (!attempt.firstContentAt) { attempt.firstContentAt=now(); this.repo.event(run.id,'response.first-content',n.id,{}); }
                 buffered += s;
                 if (eventCount < 4000) {
@@ -592,15 +596,39 @@ export class Engine {
                   else if (!timer) timer=setTimeout(flush,40);
                 }
               },
-              u => { if (attempt.status!=='running' || run.status!=='running') return; attempt.usage = u; this.repo.event(run.id,'usage.reported',n.id,{ usage:u }); },
+              u => { if (attempt.status!=='running' || run.status!=='running') return; attempt.usage = u;
+                if(attempt.metrics) {
+                  attempt.metrics.usage={...attempt.metrics.usage,...normalizeUsage(u)};
+                  attempt.metrics.usageSource='provider';
+                }
+                this.repo.event(run.id,'usage.reported',n.id,{ usage:u }); },
               (payload,runtime) => {
                 if (signal.aborted) throw new SafeError('CANCELLED','Cancelled');
+                callStart=performance.now();
+                attempt.metrics={providerId:profile.id,providerName:profile.alias,requestedModel:profile.model,
+                  status:'running',startedAt:now(),timingSource:'client',...(profile.price?{price:{...profile.price}}:{})};
                 run.calls++; attempt.request = payload; attempt.provider=profile; attempt.requestRuntime=runtime; this.repo.save(run);
                 this.repo.event(run.id,'request.sent',n.id,{ payload, runtimeLimits:profile.runtimeLimits,requestRuntime:runtime });
-              }, {context:req.context,memory:req.memory,generation:attempt.generation,structured:req.structured});
+              }, {context:req.context,memory:req.memory,generation:attempt.generation,structured:req.structured,onModel:model=>{if(attempt.metrics) attempt.metrics.reportedModel=model;}});
+            if(attempt.metrics) attempt.metrics.status='succeeded';
             if(req.structured) { attempt.rawResponse=response; this.repo.save(run); }
             return response;
-          } finally { flush(); }
+          } catch(e) {
+            if(attempt.metrics) attempt.metrics.status=e instanceof SafeError && e.code==='CANCELLED' ? 'cancelled' : 'failed';
+            throw e;
+          } finally {
+            if(attempt.metrics && callStart!==undefined) {
+              const m=attempt.metrics;
+              m.elapsedMs=Math.max(0,performance.now()-callStart);
+              // Client-observed throughput includes transport and buffering delays.
+              const generationMs=m.firstTokenMs===undefined ? m.elapsedMs : m.elapsedMs-m.firstTokenMs;
+              if(m.usage?.output!==undefined && generationMs>0) m.tokensPerSecond=m.usage.output*1000/generationMs;
+              m.cost=measuredCost(m.usage,m.price);
+              this.repo.event(run.id,'inference.measured',n.id,{metrics:m});
+              this.repo.save(run);
+            }
+            flush();
+          }
         }} : def.manifest.profileWrite ? {applyProfileChanges:(proposal:import('@circuits/contracts').ProfileProposal)=>{
           const input=attempt.inputs.approved?.[0],source=input?.source;
           if(!input?.id || !source || source.runId!==run.id || !source.attemptId || !this.knowledge)

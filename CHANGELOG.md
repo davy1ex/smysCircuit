@@ -1,5 +1,9 @@
 # Changelog
 
+## C007.1
+
+Added recorded inference metrics, optional model tariffs and Results summaries.
+
 ## Unreleased
 
 ### C006.2.2 Template Catalog

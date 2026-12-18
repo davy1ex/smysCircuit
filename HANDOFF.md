@@ -591,3 +591,7 @@ See [Models & Providers](docs/MODELS_PROVIDERS.md) and [C006.4 acceptance](docs/
 Use Node 24 and run `npm ci && npm run build && npm start`. Open Models, configure a provider and set a default, then create Basic Inference from Templates. See the [release review](docs/C006_5_RELEASE_REVIEW.md), [manual checklist](docs/C006_5_ACCEPTANCE.md) and [release notes](docs/C006_5_RELEASE_NOTES.md).
 
 Run `node scripts/verify-release-first-run.mjs` after building for the isolated fixture walkthrough. Live inference remains subject to owner approval. Stop at the release candidate for owner acceptance. No push, tag or GitHub Release is authorized.
+
+## C007.1 handoff
+
+Review [Inference Metrics](docs/INFERENCE_METRICS.md) and [C007.1 evidence](docs/C007_1_REVIEW.md). Run Node 24 checks and the fixture browser test. No external inference was authorized. Stop for owner acceptance before C007.2.
