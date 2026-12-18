@@ -8,6 +8,8 @@
 
 SMYS Circuits is a local visual workbench for building and running AI workflows. Connect model calls, text, knowledge and human decisions on a canvas. Inspect each node’s inputs and recorded results.
 
+![Intellectual Department in the circuit editor](https://raw.githubusercontent.com/davy1ex/smysCircuit/5ffde0bed397f534a7d9e837f580bb6db6640a4a/docs/images/shell/grouped.png)
+
 ## Your first five minutes
 
 With Node.js 24 and a running model server, clone and start the application.
