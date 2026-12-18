@@ -1,3 +1,4 @@
+import {useTemplate} from './helpers/library.ts';
 import {openWorkflowGuide as openOperator} from './helpers/library.ts';
 import {createNamedCircuit} from './helpers/library.ts';
 import {test,expect} from '@playwright/test';
@@ -78,7 +79,7 @@ test('component discovery, presets and detector use the ordinary workspace',asyn
     await library.getByLabel('Search components').fill('Logic Reviewer');
     await expect(library.locator('.library-item').filter({hasText:'Logic Reviewer'})).toBeVisible();
     await page.getByRole('button',{name:'Templates',exact:true}).click();
-    await page.getByRole('dialog',{name:'Templates'}).getByRole('button',{name:/Flip-Flop Detector/}).click();
+    await useTemplate(page,'Flip-Flop Detector — Переобувометр');
     await openOperator(page);
     const guide=editor.getByRole('region',{name:'Workflow guide'});
     for(const alias of ['demo-a','demo-b']) await guide.getByLabel('Bind provider '+alias).selectOption(provider.id);
@@ -125,7 +126,7 @@ test('MultiChat comparison fits the narrow operator dock',async({page,request})=
     const provider=await response.json() as Provider;
     await page.goto('/');
     await page.getByRole('button',{name:'Templates',exact:true}).click();
-    await page.getByRole('dialog',{name:'Templates'}).getByRole('button',{name:/MultiChat.*example/}).click();
+    await useTemplate(page,'MultiChat — Independent Perspectives');
     const editor=page.locator('.document-editor.visible');
     await openOperator(page);
     const binding=editor.getByLabel('Bind provider demo-model');

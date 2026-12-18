@@ -1,3 +1,4 @@
+import {useTemplate} from './helpers/library.ts';
 import {openWorkflowGuide as openOperator} from './helpers/library.ts';
 import {test,expect} from '@playwright/test';
 import type {Page,APIRequestContext,Locator} from '@playwright/test';
@@ -16,7 +17,7 @@ async function shot(page:Page,name:string) {
 }
 async function openTemplate(page:Page,label:string,providerId:string) {
   await page.getByRole('button',{name:'Templates',exact:true}).click();
-  await page.getByRole('dialog',{name:'Templates'}).getByRole('button',{name:label+' example',exact:true}).click();
+  await useTemplate(page,label);
   const editor=page.locator('.document-editor.visible');
   await expect(editor.getByRole('tab',{name:label,selected:true})).toBeVisible();
   await openOperator(page);

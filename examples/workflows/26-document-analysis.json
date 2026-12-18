@@ -1,0 +1,165 @@
+{
+  "formatVersion": 1,
+  "name": "Document Analysis",
+  "nodes": [
+    {
+      "id": "input",
+      "type": "core.text",
+      "version": "1.0.0",
+      "label": "Task",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "text": "Summarize the document and list its key points."
+      },
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Your question",
+          "order": 0
+        }
+      ]
+    },
+    {
+      "id": "file",
+      "type": "core.local-text-file",
+      "version": "1.0.0",
+      "label": "Selected document",
+      "position": {
+        "x": 0,
+        "y": 380
+      },
+      "config": {
+        "fileId": "",
+        "allowPrivate": false
+      }
+    },
+    {
+      "id": "context",
+      "type": "core.merge-context",
+      "version": "1.0.0",
+      "label": "Document context",
+      "position": {
+        "x": 320,
+        "y": 380
+      },
+      "config": {}
+    },
+    {
+      "id": "analyze",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "analyze",
+      "position": {
+        "x": 650,
+        "y": 0
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "demo-model",
+        "systemMode": "inline",
+        "systemPrompt": "Analyze the supplied document. Summarize key points and cite passages."
+      },
+      "operator": [
+        {
+          "controlId": "response",
+          "label": "analyze response",
+          "order": 10
+        }
+      ]
+    },
+    {
+      "id": "view",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Result",
+      "position": {
+        "x": 980,
+        "y": 0
+      },
+      "config": {},
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Result",
+          "order": 20
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "input-analyze-input",
+      "source": "input",
+      "sourcePort": "text",
+      "target": "analyze",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "file-context-items",
+      "source": "file",
+      "sourcePort": "context",
+      "target": "context",
+      "targetPort": "items",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "context-analyze-context",
+      "source": "context",
+      "sourcePort": "context",
+      "target": "analyze",
+      "targetPort": "context",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "analyze-view-text",
+      "source": "analyze",
+      "sourcePort": "response",
+      "target": "view",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    }
+  ],
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "bindings": [
+    {
+      "alias": "demo-model",
+      "kind": "provider",
+      "label": "Choose a configured model"
+    }
+  ],
+  "description": {
+    "version": 1,
+    "title": "Document Analysis",
+    "summary": "Analyze a selected local document and summarize its key points.",
+    "useCase": "Analyze a selected local document and summarize its key points.",
+    "resources": [
+      "Select a local text or Markdown file and bind a model."
+    ],
+    "steps": [
+      "Configure the required resources and model bindings.",
+      "Run explicitly and inspect the viewers."
+    ],
+    "outputs": [
+      "A summary with key points and cited passages."
+    ],
+    "regions": [],
+    "experiments": [
+      "Change the task and run again."
+    ],
+    "limitations": [
+      "Model output may be inaccurate."
+    ]
+  }
+}

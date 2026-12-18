@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 type Scope=Locator|Page;
 export async function openOperator(page:Page) {
-  await page.getByRole('dialog',{name:/^(Templates|New circuit)$/}).waitFor({state:'hidden'});
+  await page.getByRole('region',{name:'Template gallery'}).waitFor({state:'hidden'});
   const editor=page.locator('.document-editor.visible');
   const dock=editor.getByRole('complementary',{name:'Operator dock'});
   if(!await dock.isVisible()) await editor.getByRole('button',{name:'Operator dock',exact:true}).click();

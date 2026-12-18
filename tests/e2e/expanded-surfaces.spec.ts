@@ -1,3 +1,4 @@
+import {useTemplate} from './helpers/library.ts';
 import {openHistory} from './helpers.ts';
 import {test,expect} from '@playwright/test';
 import {fixture} from '../fixtures/provider.ts';
@@ -7,7 +8,7 @@ test('direct expansion and header shortcut edit the shared canvas state',async({
   await page.goto('/');
   await page.getByRole('button',{name:'Templates',exact:true}).click();
   const created=page.waitForResponse(r=>r.url().endsWith('/instantiate') && r.request().method()==='POST');
-  await page.getByRole('button',{name:'Hello Intelligence example'}).click();
+  await useTemplate(page,'Hello Intelligence');
   const workflow=await (await created).json() as {id:string};
   await expect(page.locator('.document-editor.visible [role=tab][data-workflow-id='+JSON.stringify(workflow.id)+']')).toHaveAttribute('aria-selected','true');
   const editor=page.locator('.document-editor.visible');

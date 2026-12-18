@@ -18,6 +18,8 @@ import { SqliteRunRepository } from '../modules/execution/infrastructure/sqlite.
 import { clearExecutionData, previewExecutionData } from '../modules/execution/infrastructure/clear-data.ts';
 import {KnowledgeLibrary} from '../modules/knowledge/infrastructure/library.ts';
 import {WorkflowLibrary} from '../modules/workflows/infrastructure/library.ts';
+import {files,readTemplate,templateCard} from '../modules/workflows/templates/catalog.ts';
+import {createHash} from 'node:crypto';
 import {ComponentPresets} from '../modules/component-presets/library.ts';
 import { PromptLibrary } from '../modules/prompts/infrastructure/library.ts';
 
@@ -83,20 +85,17 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   });
   app.get('/api/components', async () => registry.catalog());
   app.get('/api/data-types', async () => registry.types.catalog());
-  const examples={
-    'hello-intelligence':'01-hello-intelligence', 'chatgpt-disassembled':'02-chatgpt-disassembled',
-    'controlled-amnesia':'03-controlled-amnesia', 'internet-argument-machine':'04-internet-argument-machine',
-    'broken-telephone':'05-broken-telephone', 'human-interlock':'06-human-interlock',
-    'brain-gym':'07-brain-gym', 'context-laboratory':'08-context-laboratory', 'intellectual-department':'09-intellectual-department', 'genesis-machine':'10-genesis-machine', 'temperature-bench':'11-temperature-bench', 'brain-gym-v2':'12-brain-gym-v2', 'brain-gym-v3':'13-brain-gym-v3', 'adaptive-interview':'14-adaptive-interview', 'late-friend-amnesia':'15-late-friend-amnesia',
-    'personal-context-laboratory':'16-personal-context-laboratory','digital-conscience':'17-digital-conscience','writing-style-context':'18-writing-style-context','know-thyself':'19-know-thyself','copium-detector':'20-copium-detector','chat-reconstructed':'21-chat-reconstructed','multichat':'22-multichat','intellectual-conference':'23-intellectual-conference','useless-messenger':'24-useless-messenger','flip-flop-detector':'25-flip-flop-detector'
-  } as const;
-  app.get('/api/example-catalog', async () => Object.entries(examples).map(([id,file])=>{
-    const graph=JSON.parse(readFileSync(resolve('examples/workflows/'+file+'.json'),'utf8')) as import('@circuits/contracts').Workflow;
-    return {id,name:graph.name,description:graph.description};
+  const examples=files;
+  app.get('/api/example-catalog', async () => Object.keys(files).map(id=>({id,name:readTemplate(id).name,description:readTemplate(id).description})));
+  app.get('/api/template-resources',async()=>({
+    profiles:knowledge.profiles().map(p=>({id:p.id,name:p.name,sections:p.sections.map(s=>({id:s.id,name:s.name,sensitivity:s.sensitivity}))})),
+    files:knowledge.files().map(f=>({id:f.id,name:f.name,sensitivity:f.sensitivity}))
   }));
+  app.get('/api/template-catalog',async()=>Object.keys(files).map(id=>templateCard(id,registry)));
   app.get('/api/examples/:id', async req => {
-    const {id}=z.object({id:z.enum(['hello-intelligence','chatgpt-disassembled','controlled-amnesia','internet-argument-machine','broken-telephone','human-interlock','brain-gym','context-laboratory','intellectual-department','genesis-machine','temperature-bench','brain-gym-v2','brain-gym-v3','adaptive-interview','late-friend-amnesia','personal-context-laboratory','digital-conscience','writing-style-context','know-thyself','copium-detector','chat-reconstructed','multichat','intellectual-conference','useless-messenger','flip-flop-detector'])}).parse(req.params);
-    return JSON.parse(readFileSync(resolve('examples/workflows/'+examples[id]+'.json'),'utf8'));
+    const {id}=z.object({id:z.string()}).parse(req.params);
+    if(!Object.hasOwn(files,id)) throw new SafeError('NOT_FOUND','Example not found',404);
+    return readTemplate(id);
   });
   app.post('/api/knowledge/interview-template',async req=>{
     const {profileTargetSchema}=await import('@circuits/contracts');
@@ -134,11 +133,33 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   // Instantiate existing examples and their optional fictional resources as one transaction.
   app.post('/api/workflow-templates/:id/instantiate',async(req,reply)=>{
     const {id}=z.object({id:z.string()}).parse(req.params);
-    if(!Object.hasOwn(examples,id)) throw new SafeError('NOT_FOUND','Example not found',404);
-    const file=examples[id as keyof typeof examples];
-    const graph=JSON.parse(readFileSync(resolve('examples/workflows/'+file+'.json'),'utf8')) as import('@circuits/contracts').Workflow;
+    if(!Object.hasOwn(files,id)) throw new SafeError('NOT_FOUND','Example not found',404);
+    const input=z.object({requestId:z.string().uuid().optional(),profileId:z.string().min(1).optional(),
+      sectionId:z.string().min(1).optional(),fileId:z.string().min(1).optional(),allowPrivate:z.boolean().optional()}).strict().parse(req.body ?? {});
+    const fingerprint=createHash('sha256').update(JSON.stringify([id,input])).digest('hex');
     let newId='';
     store.transaction(()=>{
+      if(input.requestId) {
+        const receipt=store.db.prepare('SELECT workflow_id,fingerprint FROM template_creations WHERE request_id=?').get(input.requestId) as {workflow_id:string;fingerprint:string}|undefined;
+        if(receipt) {
+          if(receipt.fingerprint!==fingerprint) throw new SafeError('CONFLICT','Creation request changed',409);
+          newId=receipt.workflow_id;return;
+        }
+      }
+      const graph=readTemplate(id);
+      if(id==='personal-assistant') {
+        if(!input.profileId || !input.sectionId) throw new SafeError('SELECTION','Select a profile and section first',422);
+        const profile=knowledge.profile(input.profileId);
+        const section=profile.sections.find(s=>s.id===input.sectionId);
+        if(!section || (section.sensitivity==='private' && !input.allowPrivate)) throw new SafeError('SELECTION','Select and authorize the profile section',422);
+        graph.nodes.find(n=>n.type==='core.human-profile')!.config={profileId:profile.id,sectionId:section.id,allowPrivate:input.allowPrivate===true};
+      }
+      if(id==='document-analysis') {
+        if(!input.fileId) throw new SafeError('SELECTION','Select a local document first',422);
+        const file=knowledge.files().find(f=>f.id===input.fileId);
+        if(!file || (file.sensitivity==='private' && !input.allowPrivate)) throw new SafeError('SELECTION','Select and authorize the document',422);
+        graph.nodes.find(n=>n.type==='core.local-text-file')!.config={fileId:file.id,allowPrivate:input.allowPrivate===true};
+      }
       if(['personal-context-laboratory','digital-conscience','writing-style-context'].includes(id)) {
         const fixture=JSON.parse(readFileSync(resolve('examples/knowledge/fictional-profile.json'),'utf8'));
         const profile=knowledge.createProfile(fixture.profile.name,fixture.profile);
@@ -154,6 +175,7 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
       const {graph:definition}=validateGraph(graph,registry,false,true);
       newId=randomUUID();
       store.db.prepare('INSERT INTO workflows VALUES (?,?,?)').run(newId,1,JSON.stringify(definition));
+      if(input.requestId) store.db.prepare('INSERT INTO template_creations VALUES (?,?,?)').run(input.requestId,newId,fingerprint);
     });
     return reply.code(201).send(workflow(newId));
   });

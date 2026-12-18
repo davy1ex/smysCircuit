@@ -210,3 +210,7 @@ Consolidated the bottom Inspector into the existing right workspace panel. Added
 - Open compact contextual inspection from canvas selection and close it on deselection.
 - Show connection actions and shared selection actions in the right panel.
 - Move recorded evidence to Node Focus and keep global execution controls in the Run bar.
+
+## C006.2
+
+Added a workspace template gallery with fictional result previews, graph inspection, explicit resource selection and idempotent project creation. Added four Core workflow definitions and reused the existing inference, conversation and MultiChat examples.

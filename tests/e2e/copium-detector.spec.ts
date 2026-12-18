@@ -1,3 +1,4 @@
+import {useTemplate} from './helpers/library.ts';
 import {openWorkflowGuide as openOperator} from './helpers/library.ts';
 import {test,expect} from '@playwright/test';
 import type {Page} from '@playwright/test';
@@ -38,7 +39,7 @@ test('Copium Detector binds local sections, runs, disconnects and compares recor
     await page.setViewportSize({width:1920,height:1080});
     await page.goto('/');
     await page.getByRole('button',{name:'Templates',exact:true}).click();
-    await page.getByRole('button',{name:'Copium Detector — Artificial Conscience example',exact:true}).click();
+    await useTemplate(page,'Copium Detector — Artificial Conscience');
     const tab=page.getByRole('tab',{name:'Copium Detector — Artificial Conscience',selected:true});
     await expect(tab).toBeVisible();
     workflowId=await tab.getAttribute('data-workflow-id') ?? '';

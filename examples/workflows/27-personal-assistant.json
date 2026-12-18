@@ -1,0 +1,146 @@
+{
+  "formatVersion": 1,
+  "name": "Personal Assistant",
+  "nodes": [
+    {
+      "id": "input",
+      "type": "core.text",
+      "version": "1.0.0",
+      "label": "Task",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "text": "Help me plan my next working week."
+      },
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Your question",
+          "order": 0
+        }
+      ]
+    },
+    {
+      "id": "profile",
+      "type": "core.human-profile",
+      "version": "1.0.0",
+      "label": "Selected profile section",
+      "position": {
+        "x": 0,
+        "y": 380
+      },
+      "config": {
+        "profileId": "",
+        "sectionId": "",
+        "allowPrivate": false
+      }
+    },
+    {
+      "id": "assist",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "assist",
+      "position": {
+        "x": 650,
+        "y": 0
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "demo-model",
+        "systemMode": "inline",
+        "systemPrompt": "Assist the user using the explicitly selected profile section."
+      },
+      "operator": [
+        {
+          "controlId": "response",
+          "label": "assist response",
+          "order": 10
+        }
+      ]
+    },
+    {
+      "id": "view",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Result",
+      "position": {
+        "x": 980,
+        "y": 0
+      },
+      "config": {},
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Result",
+          "order": 20
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "input-assist-input",
+      "source": "input",
+      "sourcePort": "text",
+      "target": "assist",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "profile-assist-context",
+      "source": "profile",
+      "sourcePort": "context",
+      "target": "assist",
+      "targetPort": "context",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "assist-view-text",
+      "source": "assist",
+      "sourcePort": "response",
+      "target": "view",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    }
+  ],
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "bindings": [
+    {
+      "alias": "demo-model",
+      "kind": "provider",
+      "label": "Choose a configured model"
+    }
+  ],
+  "description": {
+    "version": 1,
+    "title": "Personal Assistant",
+    "summary": "Ask for help using an explicitly selected profile section.",
+    "useCase": "Ask for help using an explicitly selected profile section.",
+    "resources": [
+      "Select a local profile section and bind a model."
+    ],
+    "steps": [
+      "Configure the required resources and model bindings.",
+      "Run explicitly and inspect the viewers."
+    ],
+    "outputs": [
+      "An answer using the selected context."
+    ],
+    "regions": [],
+    "experiments": [
+      "Change the task and run again."
+    ],
+    "limitations": [
+      "Model output may be inaccurate."
+    ]
+  }
+}

@@ -1,3 +1,4 @@
+import {useTemplate} from './helpers/library.ts';
 import {test,expect} from '@playwright/test';
 import type {Workflow,WorkflowRecord} from '@circuits/contracts';
 import {fixture} from '../fixtures/provider.ts';
@@ -25,7 +26,7 @@ test('recording examples open independently with one local model selection and n
     for(const [id,name] of examples) {
       const template=await (await request.get('/api/examples/'+id)).json() as Workflow;
       await page.getByRole('button',{name:'Templates',exact:true}).click();
-      await page.getByRole('button',{name:name+' example',exact:true}).click();
+      await useTemplate(page,name);
       await expect(page.getByRole('dialog',{name:'Templates'})).toHaveCount(0);
       const selected=page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{name:new RegExp('^'+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?: \\(\\d+\\))?$'),selected:true});
       await expect(selected).toBeVisible();

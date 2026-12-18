@@ -1,6 +1,6 @@
 import {expect,type Page} from '@playwright/test';
 export async function openWorkflowGuide(page:Page) {
-  await page.getByRole('dialog',{name:'Templates'}).waitFor({state:'hidden'});
+  await page.getByRole('region',{name:'Template gallery'}).waitFor({state:'hidden'});
   const editor=page.locator('.document-editor.visible');
   const dock=editor.getByRole('complementary',{name:'Operator dock'});
   const toggle=editor.getByRole('button',{name:'Operator dock',exact:true});
@@ -28,4 +28,23 @@ export async function createNamedCircuit(page:Page,name:string) {
   await dialog.getByRole('button',{name:'Save details'}).click();
   await page.getByRole('button',{name:'Return to editor'}).click();
   await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{name,selected:true})).toBeVisible();
+}
+
+const legacyTemplateIds:Record<string,string>={
+  'Hello Intelligence':'hello-intelligence','Controlled Amnesia — Late Friend':'late-friend-amnesia',
+  'Copium Detector — Artificial Conscience':'copium-detector','Context Laboratory':'context-laboratory',
+  "I Didn't Ask You To":'human-interlock','Genesis Machine — The Future of Intelligence':'genesis-machine',
+  'Controlled Amnesia':'controlled-amnesia','Internet Argument Machine':'internet-argument-machine',
+  'Broken Telephone':'broken-telephone','MultiChat — Independent Perspectives':'multichat',
+  'Chat Reconstructed — Conventional AI Messenger':'chat-reconstructed',
+  'Intellectual Conference — Programmable Group Discussion':'intellectual-conference',
+  'The Useless Messenger — AI Talking to AI':'useless-messenger',
+  'Flip-Flop Detector — Переобувометр':'flip-flop-detector'
+};
+export async function useTemplate(page:Page,label:string) {
+  const clean=label.replace(/ example$/,'');
+  const id=legacyTemplateIds[clean] ?? clean.toLowerCase().replace(/ /g,'-');
+  await page.locator('.template-card[data-template-id="'+id+'"]').getByRole('button').click();
+  await page.getByRole('dialog',{name:/.+/}).getByRole('button',{name:'Use template'}).click();
+  await page.getByRole('button',{name:'Use template'}).waitFor({state:'hidden'});
 }

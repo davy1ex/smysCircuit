@@ -563,3 +563,7 @@ Build with Node 24 using `npm ci && npm run build && npm start`. Follow the [rig
 # C006.1 Workflow Library handoff
 
 Open Workflows to find and manage saved circuits. New creates an empty canvas and Templates opens the existing examples. See the [review](docs/C006_1_REVIEW.md) for storage, verification, screenshots and manual acceptance. Launch with Node 24 using `npm run build && npm start`. Owner acceptance remains pending. C006.2 has not started.
+
+## C006.2 review
+
+See [C006.2 review](docs/C006_2_REVIEW.md) for the gallery path, resource selection, screenshots and verification. Stop for owner acceptance before C006.3. No live inference or release is authorized.

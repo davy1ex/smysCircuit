@@ -275,3 +275,7 @@ Open **Templates → Flip-Flop Detector**, edit the proposition and independent 
 ## C006.1 — Workflow Library
 
 Open **Workflows** to search saved projects by name or description, filter favorites, and reopen an existing tab by project ID. Use the card star or menu to manage a project. **New** opens a blank circuit and **Templates** opens the existing example catalog. See the [C006.1 review](C006_1_REVIEW.md) for the manual acceptance path and evidence.
+
+## C006.2 Core templates
+
+Open Templates and filter Core. Basic Inference, Chat with Memory and MultiChat reuse the existing examples. Document Analysis and Personal Assistant require an explicit local resource selection. Draft → Critique → Rewrite uses three sequential calls. Model Comparison requires two independently bound providers. See [the gallery review](C006_2_REVIEW.md) for acceptance steps and limits.

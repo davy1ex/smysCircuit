@@ -1,3 +1,4 @@
+import {useTemplate} from './helpers/library.ts';
 import {test,expect} from '@playwright/test';
 import type {Page} from '@playwright/test';
 import {writeFileSync,mkdirSync} from 'node:fs';
@@ -15,7 +16,7 @@ async function shot(page:Page,name:string) {
 }
 async function openDemo(page:Page,label:string) {
   await page.getByRole('button',{name:'Templates',exact:true}).click();
-  await page.getByRole('button',{name:label+' example',exact:true}).click();
+  await useTemplate(page,label);
   await expect(page.getByRole('tab',{name:label,selected:true,exact:true})).toBeVisible();
   await editor(page).getByRole('button',{name:'Fit View'}).click();
   await page.waitForTimeout(500);

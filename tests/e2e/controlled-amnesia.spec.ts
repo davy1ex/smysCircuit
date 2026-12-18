@@ -1,3 +1,4 @@
+import {useTemplate} from './helpers/library.ts';
 import {createNamedCircuit} from './helpers/library.ts';
 import {openActions,openWorkflowActions,openHistory} from './helpers.ts';
 import { test, expect } from '@playwright/test';
@@ -18,7 +19,7 @@ test('Controlled Amnesia isolates context and supports prompt reuse and portabil
     await expect(settings.getByText('Provider saved.')).toBeVisible();
     await settings.getByRole('button',{name:'Close settings'}).click();
     await page.getByRole('button',{name:'Templates',exact:false}).first().click();
-    await page.getByRole('button',{name:'Controlled Amnesia example'}).click();
+    await useTemplate(page,'Controlled Amnesia');
     await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toHaveText('Controlled Amnesia');
     const card=(label:string)=>page.locator('.document-editor.visible .react-flow__node').filter({has:page.locator('.node-header strong',{hasText:label})});
     await card('Shared model').hover();

@@ -1,3 +1,4 @@
+import {useTemplate} from './helpers/library.ts';
 import {openActions,openWorkflowActions} from './helpers.ts';
 import { test, expect } from '@playwright/test';
 import type { Page, APIRequestContext } from '@playwright/test';
@@ -142,14 +143,14 @@ test('library lifecycle and independent example instantiation',async({page,reque
   await page.getByRole('button',{name:'Return to editor'}).click();
   for(const example of ['Controlled Amnesia','Internet Argument Machine','Broken Telephone']) {
     await page.getByRole('button',{name:'Templates',exact:true}).click();
-    await page.getByRole('button',{name:example+' example',exact:true}).click();
+    await useTemplate(page,example);
     const firstTab=page.getByRole('tab',{name:new RegExp('^'+example+'(?: \\(\\d+\\))?$'),selected:true});
     await expect(firstTab).toBeVisible();
     const id=await firstTab.getAttribute('data-workflow-id');
     const first=await (await request.get('/api/workflows/'+id)).json() as WorkflowRecord;
     await page.getByRole('button',{name:'Templates',exact:true}).click();
     const created=page.waitForResponse(r=>r.url().endsWith('/instantiate') && r.request().method()==='POST');
-    await page.getByRole('button',{name:example+' example',exact:true}).click();
+    await useTemplate(page,example);
     const createdRecord=await (await created).json() as WorkflowRecord;
     const secondTab=page.locator('[role=tab][data-workflow-id="'+createdRecord.id+'"][aria-selected=true]');
     await expect(secondTab).toBeVisible();

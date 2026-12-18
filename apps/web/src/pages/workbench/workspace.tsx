@@ -1,11 +1,13 @@
 import {KnowledgeLibrary} from '../../features/knowledge/index.tsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
-import type { ActiveRun, Provider, Run, Workflow, WorkflowCard, WorkflowDescription, WorkflowRecord } from '@circuits/contracts';
+import type { ActiveRun, Provider, Run, Workflow, WorkflowCard, WorkflowRecord } from '@circuits/contracts';
 import type { GraphClipboard } from '../../features/graph-clipboard/index.ts';
 import { api, message } from '../../shared/api.ts';
 import { Icon } from '../../shared/icons.tsx';
 import { Bench } from './editor.tsx';
+import {TemplateGallery} from '../../features/template-gallery/index.tsx';
+import type {TemplateSelection} from '../../features/template-gallery/index.tsx';
 import {WorkflowLibraryView} from '../../features/workflow-library/index.tsx';
 import type { SaveState } from '../../features/workflow-persistence/index.ts';
 import {WorkspaceRail} from '../../features/workspace-shell/index.tsx';
@@ -16,7 +18,7 @@ export type EditorHandle={flush:()=>Promise<WorkflowRecord|undefined>;rename:(na
 export type EditorProps={
   initial:WorkflowRecord; active:boolean; activeRun:ActiveRun|null; probing:boolean;
   onSaved:(r:WorkflowRecord)=>void; onOpen:(r:WorkflowRecord)=>void; onNew:()=>void;
-  onWorkflows:()=>void; onTemplates:()=>void; workflowLibrary:boolean;
+  onWorkflows:()=>void; onTemplates:()=>void; workflowLibrary:boolean; templatesOpen:boolean;
   onRunStarted:(r:Run)=>void; onRunFinished:(r:Run)=>void; tabBar:React.ReactNode;
   onStatus:(id:string,state:SaveState)=>void; clipboard:GraphClipboard; editorRef:(handle:EditorHandle|null)=>void;
   monitor:boolean;onMonitor:(id:string,value:boolean)=>void;
@@ -34,105 +36,6 @@ function readPreferences():Preferences|undefined {
   } catch { /* Storage may be unavailable. */ }
 }
 const blank=(name:string):Workflow=>({formatVersion:1,name,nodes:[],edges:[],bindings:[],viewport:{x:0,y:0,zoom:1}});
-const examples=[
-  ['flip-flop-detector','Flip-Flop Detector — Переобувометр'],
-  ['chat-reconstructed','Chat Reconstructed — Conventional AI Messenger'],
-  ['multichat','MultiChat — Independent Perspectives'],
-  ['intellectual-conference','Intellectual Conference — Programmable Group Discussion'],
-  ['useless-messenger','The Useless Messenger — AI Talking to AI'],
-  ['hello-intelligence','Hello Intelligence'],
-  ['chatgpt-disassembled','ChatGPT Disassembled'],
-  ['controlled-amnesia','Controlled Amnesia'],
-  ['late-friend-amnesia','Controlled Amnesia — Late Friend'],
-  ['internet-argument-machine','Internet Argument Machine'],
-  ['broken-telephone','Broken Telephone'],
-  ['human-interlock',"I Didn't Ask You To"],
-  ['brain-gym','Brain Gym'], ['brain-gym-v2','Brain Gym v2 — Adaptive Training'],
-  ['brain-gym-v3','Brain Gym v3 — Adaptive Tutor'], ['adaptive-interview','Adaptive Interview'],
-  ['temperature-bench','Temperature Bench'],
-  ['intellectual-department','Intellectual Department'],
-  ['genesis-machine','Genesis Machine — The Future of Intelligence'],
-  ['personal-context-laboratory','Personal Context Laboratory'],
-  ['digital-conscience','Digital Conscience'],['writing-style-context','Writing Style Context'],['know-thyself','Know Thyself'],['copium-detector','Copium Detector — Artificial Conscience']
-] as const;
-const diagnostic=['context-laboratory','Context Laboratory'] as const;
-const featured=['hello-intelligence','chat-reconstructed','multichat','intellectual-conference','brain-gym-v3','know-thyself','copium-detector','genesis-machine'];
-const summaries:Record<string,string>={
-  'chatgpt-disassembled':'Inspect how explicit instructions, context and messages form a model request.',
-  'controlled-amnesia':'Compare two critics with and without an opinion in their context.',
-  'late-friend-amnesia':'Compare four responses with different facts, opinions and identity context.',
-  'internet-argument-machine':'Generate opposing arguments and evaluate their reasoning.',
-  'broken-telephone':'Follow a task through five sequential text relays.',
-  'human-interlock':'Review or edit a decoded task before the executor receives it.',
-  'brain-gym':'Practice an exercise and submit an answer for evaluation.',
-  'brain-gym-v2':'Practice with a bounded feedback loop and numeric answer checks.',
-  'adaptive-interview':'Answer an interviewer who adapts the next question.',
-  'temperature-bench':'Compare responses with explicitly configured sampling settings.',
-  'intellectual-department':'Inspect a six-call sequence of ideas, reviews and synthesis.',
-  'personal-context-laboratory':'Compare requests using selected local knowledge sources.',
-  'digital-conscience':'Evaluate a decision against selected personal criteria.',
-  'writing-style-context':'Explore writing with explicitly selected style context.',
-  'useless-messenger':'Observe a bounded conversation between AI participants.'
-};
-
-type ExampleCategory='Practical'|'Learning'|'Playful';
-type ExampleInfo={category:ExampleCategory;complexity:'Introductory'|'Intermediate'|'Advanced';interaction:string};
-const exampleInfo:Record<string,ExampleInfo>={
-  'hello-intelligence':{category:'Practical',complexity:'Introductory',interaction:'No follow-up input'},
-  'chat-reconstructed':{category:'Practical',complexity:'Introductory',interaction:'Repeated messages'},
-  'multichat':{category:'Practical',complexity:'Intermediate',interaction:'Repeated messages'},
-  'intellectual-conference':{category:'Learning',complexity:'Advanced',interaction:'Repeated messages'},
-  'chatgpt-disassembled':{category:'Learning',complexity:'Introductory',interaction:'No follow-up input'},
-  'controlled-amnesia':{category:'Learning',complexity:'Intermediate',interaction:'No follow-up input'},
-  'late-friend-amnesia':{category:'Learning',complexity:'Advanced',interaction:'No follow-up input'},
-  'internet-argument-machine':{category:'Playful',complexity:'Intermediate',interaction:'No follow-up input'},
-  'broken-telephone':{category:'Playful',complexity:'Intermediate',interaction:'No follow-up input'},
-  'human-interlock':{category:'Learning',complexity:'Introductory',interaction:'Human review'},
-  'brain-gym':{category:'Practical',complexity:'Introductory',interaction:'Human answer'},
-  'brain-gym-v2':{category:'Practical',complexity:'Intermediate',interaction:'Repeated answers'},
-  'brain-gym-v3':{category:'Practical',complexity:'Intermediate',interaction:'Repeated answers'},
-  'adaptive-interview':{category:'Practical',complexity:'Intermediate',interaction:'Repeated answers'},
-  'temperature-bench':{category:'Learning',complexity:'Intermediate',interaction:'No follow-up input'},
-  'intellectual-department':{category:'Learning',complexity:'Advanced',interaction:'No follow-up input'},
-  'genesis-machine':{category:'Playful',complexity:'Advanced',interaction:'No follow-up input'},
-  'personal-context-laboratory':{category:'Learning',complexity:'Intermediate',interaction:'No follow-up input'},
-  'digital-conscience':{category:'Practical',complexity:'Intermediate',interaction:'No follow-up input'},
-  'writing-style-context':{category:'Practical',complexity:'Intermediate',interaction:'No follow-up input'},
-  'know-thyself':{category:'Practical',complexity:'Advanced',interaction:'Repeated answers and review'},
-  'copium-detector':{category:'Practical',complexity:'Advanced',interaction:'No follow-up input'},
-  'useless-messenger':{category:'Playful',complexity:'Intermediate',interaction:'No follow-up input'},
-  'flip-flop-detector':{category:'Learning',complexity:'Intermediate',interaction:'No follow-up input'}
-};
-function ExampleList({catalog,choose,working,newDialog=false}:{catalog:Record<string,WorkflowDescription|undefined>;choose:(id:string)=>void;working:boolean;newDialog?:boolean}) {
-  const [query,setQuery]=useState('');
-  const [category,setCategory]=useState('All');
-  const rank=(key:string)=>key==='hello-intelligence'?-1:featured.includes(key)?featured.indexOf(key):99;
-  const matches=[...examples].sort(([a],[b])=>rank(a)-rank(b)).filter(([key,label])=>
-    (category==='All' || exampleInfo[key]?.category===category) &&
-    (label+' '+(catalog[key]?.summary ?? summaries[key] ?? '')+' '+exampleInfo[key]?.category).toLowerCase().includes(query.toLowerCase().trim()));
-  return <div className="example-cards"><strong>Example workflows</strong>
-    <p className="example-intro">Start with Hello Intelligence for one task and one model response.</p>
-    <input aria-label="Search example workflows" placeholder="Search examples…" value={query} onChange={e=>setQuery(e.target.value)}/>
-    <label className="example-filter">Show<select aria-label="Example category" value={category} onChange={e=>setCategory(e.target.value)}>
-      {['All','Practical','Learning','Playful'].map(c=><option key={c}>{c}</option>)}
-    </select></label>
-    <div className="example-list-items">{matches.map(([key,label])=>{
-      const d=catalog[key],info=exampleInfo[key];
-      return <div className="example-card" key={key}>
-        <button aria-label={label+(newDialog?' example':'')} disabled={working} onClick={()=>choose(key)}>{d?.title ?? label}</button>
-        <small>{info?.category} · {info?.complexity} · {info?.interaction}</small>
-        {(d?.summary || summaries[key]) && <p>{d?.summary ?? summaries[key]}</p>}
-        {d && <details><summary>Inputs and results</summary>
-          <p>First steps · {d.steps.join(' ') || 'See workflow guide.'}</p>
-          <p>Inputs and resources · {d.resources.join(' ') || 'See workflow guide.'}</p>
-          <p>Result · {d.outputs.join(' ')}</p>
-        </details>}
-      </div>
-    })}
-    {!matches.length && <p role="status">No examples match. Try another search or choose All.</p>}</div>
-    <small>Knowledge examples create fresh fictional local resources.</small>
-  </div>;
-}
 
 export function Workspace() {
   const [records,setRecords]=useState<WorkflowRecord[]>([]);
@@ -162,6 +65,7 @@ export function Workspace() {
   const [libraryError,setLibraryError]=useState('');
   const [libraryLoading,setLibraryLoading]=useState(true);
   const operation=useRef(false);
+  const creationRequest=useRef<{signature:string;id:string}|undefined>(undefined);
   const [notice,setNotice]=useState('');
   const [working,setWorking]=useState(false);
   const editors=useRef(new Map<string,EditorHandle>());
@@ -172,15 +76,11 @@ export function Workspace() {
   const [tabMenu,setTabMenu]=useState(false);
   const [emptyDialog,setEmptyDialog]=useState<'providers'|'prompts'|'knowledge'>();
   const [providers,setProviders]=useState<Provider[]>([]);
-  const [exampleDescriptions,setExampleDescriptions]=useState<Record<string,WorkflowDescription|undefined>>({});
   const loadProviders=useCallback(async()=>setProviders(await api<Provider[]>('/providers')),[]);
   const runGeneration=useRef(0);
 
   useEffect(()=>{
     let alive=true;
-    void api<{id:string;description?:WorkflowDescription}[]>('/example-catalog').then(items=>{
-      if(alive) setExampleDescriptions(Object.fromEntries(items.map(i=>[i.id,i.description])));
-    }).catch(()=>{/* Example names remain available. */});
     void api<WorkflowCard[]>('/workflow-library').then(async cs=>{
       const pref=readPreferences(), valid=new Set(cs.map(r=>r.id));
       const open=pref ? pref.tabs.filter(id=>valid.has(id)) : cs[0] ? [cs[0].id] : [];
@@ -251,23 +151,26 @@ export function Workspace() {
       setTabs(remaining);if(active===id) setActive(remaining[Math.min(index,remaining.length-1)]);
     } catch(e) {setNotice(message(e));} finally {setWorking(false);}
   }
-  async function create(example?:string) {
+  async function create(example?:string,selection:TemplateSelection={}) {
     if(operation.current) return;
     operation.current=true;setWorking(true);setNotice('');
     try {
+      const signature=JSON.stringify([example,selection]);
+      if(example && creationRequest.current?.signature!==signature) creationRequest.current={signature,id:crypto.randomUUID()};
       const r=example
-        ? await api<WorkflowRecord>('/workflow-templates/'+example+'/instantiate','POST',{})
+        ? await api<WorkflowRecord>('/workflow-templates/'+example+'/instantiate','POST',{...selection,requestId:creationRequest.current!.id})
         : await api<WorkflowRecord>('/workflows','POST',{graph:blank('Untitled circuit'),uniqueName:true});
-      opened(r);
+      creationRequest.current=undefined;opened(r);
     } catch(e) {setNotice(message(e));} finally {operation.current=false;setWorking(false);}
   }
   const openNew=()=>{void create();};
-  const openTemplates=()=>{setTemplates(true);};
+  const openTemplates=()=>{setLibrary(false);setTemplates(true);};
+  const openWorkflows=()=>{setTemplates(false);setLibrary(true);};
   async function getCurrent(id:string) {
     return tabs.includes(id) ? await editors.current.get(id)?.flush() : await api<WorkflowRecord>('/workflows/'+id);
   }
   async function openExisting(id:string) {
-    if(tabs.includes(id)) {setActive(id);setLibrary(false);markOpened(id);return;}
+    if(tabs.includes(id)) {setActive(id);setLibrary(false);setTemplates(false);markOpened(id);return;}
     try {opened(await api<WorkflowRecord>('/workflows/'+id));} catch(e) {setNotice(message(e));}
   }
   async function duplicate(id:string) {
@@ -300,14 +203,14 @@ export function Workspace() {
         const r=records.find(x=>x.id===id);if(!r) return null;
         return <div key={id} className={'workspace-tab '+(active===id?'current':'')}>
           <button role="tab" aria-label={r.definition.name} aria-description={'Save status '+(statuses[id] ?? 'saved')}
-            data-workflow-id={id} aria-selected={active===id} tabIndex={active===id ? 0 : -1} onClick={()=>{setActive(id);setLibrary(false);markOpened(id);}}
+            data-workflow-id={id} aria-selected={active===id} tabIndex={active===id ? 0 : -1} onClick={()=>{setActive(id);setLibrary(false);setTemplates(false);markOpened(id);}}
             onKeyDown={e=>{
               if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return;
               e.preventDefault();
               const next=e.key==='Home' ? tabs[0] : e.key==='End' ? tabs.at(-1) :
                 tabs[(tabs.indexOf(id)+(e.key==='ArrowRight' ? 1 : -1)+tabs.length)%tabs.length];
               if(next) {
-                setActive(next);setLibrary(false);markOpened(next);
+                setActive(next);setLibrary(false);setTemplates(false);markOpened(next);
                 requestAnimationFrame(()=>shell.current?.querySelector<HTMLElement>('.document-editor.visible [data-workflow-id="'+CSS.escape(next)+'"][role=tab]')?.focus());
               }
             }}>
@@ -319,7 +222,7 @@ export function Workspace() {
       })}
     </div>
     {overflow && <div className="tab-overflow"><button aria-label="Open tab list" aria-expanded={tabMenu} onClick={()=>setTabMenu(v=>!v)}><Icon name="chevron" size={16}/></button>
-      {tabMenu && <div className="shell-menu">{tabs.map(id=><button key={id} onClick={()=>{setActive(id);setTabMenu(false);setLibrary(false);markOpened(id);}}>
+      {tabMenu && <div className="shell-menu">{tabs.map(id=><button key={id} onClick={()=>{setActive(id);setTabMenu(false);setLibrary(false);setTemplates(false);markOpened(id);}}>
         {activeRun?.workflowId===id && '● '}{records.find(r=>r.id===id)?.definition.name}</button>)}</div>}</div>}
     {activeRun && activeRun.workflowId!==active && <button className="background-run" onClick={()=>void openExisting(activeRun.workflowId)}>{activeRun.status==='waiting_for_human'?'● Waiting for human':'● Background run'}</button>}
     {probing && <span className="background-run">Provider probe active</span>}
@@ -330,7 +233,7 @@ export function Workspace() {
       const r=records.find(x=>x.id===id);if(!r) return null;
       return <div key={id} className={'document-editor '+(active===id?'visible':'hidden')} inert={active!==id} aria-hidden={active!==id ? true : undefined}>
         <ReactFlowProvider><Bench initial={r} active={active===id} activeRun={activeRun} probing={probing} monitor={monitors[id]===true} onMonitor={setMonitor} dock={{...defaultDock,...docks[id]}} onDock={setDock}
-          onSaved={saved} onOpen={opened} onNew={openNew} onWorkflows={()=>setLibrary(true)} onTemplates={openTemplates} workflowLibrary={library} onRunStarted={started} onRunFinished={finished}
+          onSaved={saved} onOpen={opened} onNew={openNew} onWorkflows={openWorkflows} onTemplates={openTemplates} workflowLibrary={library} templatesOpen={templates} onRunStarted={started} onRunFinished={finished}
           tabBar={active===id?tabBar:null} onStatus={statusChanged} clipboard={clipboard} editorRef={handle=>{if(handle) editors.current.set(id,handle);else editors.current.delete(id);}}/>
         </ReactFlowProvider>
       </div>;
@@ -338,8 +241,8 @@ export function Workspace() {
     {ready && !tabs.length && <div className="bench">
       {tabBar}<div className="empty-shell">
         <WorkspaceRail items={[
-          {label:'Workflows',icon:'folder',active:library,action:()=>setLibrary(true)},
-          {label:'Templates',icon:'book',action:openTemplates},
+          {label:'Workflows',icon:'folder',active:library,action:openWorkflows},
+          {label:'Templates',icon:'book',active:templates,action:openTemplates},
           {label:'Nodes',icon:'cube',accessible:'Components',disabled:true,action:()=>{}},
           {label:'Prompts',icon:'book',action:()=>setEmptyDialog('prompts')},
           {label:'Knowledge',icon:'layers',active:emptyDialog==='knowledge',action:()=>setEmptyDialog(old=>old==='knowledge'?undefined:'knowledge')},
@@ -347,7 +250,7 @@ export function Workspace() {
           {label:'History',icon:'history',disabled:true,action:()=>{}},
           {label:'Operator',icon:'panel',accessible:'Toggle operator dock',disabled:true,action:()=>{}}
         ]}/>
-        <div className="empty-workspace"><p>No workflows open.</p><button onClick={()=>setLibrary(true)}>Open workflow library</button><button onClick={openNew}>New circuit</button></div>
+        <div className="empty-workspace"><p>No workflows open.</p><button onClick={openWorkflows}>Open workflow library</button><button onClick={openNew}>New circuit</button></div>
       </div>
     </div>}
     {emptyDialog==='knowledge' && <KnowledgeLibrary onClose={()=>setEmptyDialog(undefined)}
@@ -382,12 +285,8 @@ export function Workspace() {
       }}
       duplicate={id=>void duplicate(id)} remove={id=>void remove(id)} create={openNew}
       templates={openTemplates} close={()=>setLibrary(false)}/>
-    {templates && <div className="modal-backdrop"><section className="dialog template-dialog" role="dialog" aria-label="Templates">
-      <h2>Templates</h2><p className="example-intro">Create an editable circuit from an example.</p>
-      <ExampleList catalog={exampleDescriptions} choose={id=>void create(id)} working={working} newDialog/>
-      <div className="example-list"><strong>Diagnostics</strong><button disabled={working} onClick={()=>void create(diagnostic[0])}>{diagnostic[1]} example</button></div>
-      <div className="actions"><button onClick={()=>setTemplates(false)}>Close</button></div>
-    </section></div>}
+    <TemplateGallery visible={templates} close={()=>setTemplates(false)} busy={working}
+      use={(id,selection)=>void create(id,selection)}/>
     {notice && <div className="toast" role="status">{notice}<button onClick={()=>setNotice('')} aria-label="Dismiss workspace message">×</button></div>}
   </div>;
 }

@@ -1,3 +1,4 @@
+import {useTemplate} from './helpers/library.ts';
 import {test,expect} from '@playwright/test';
 import {fixture} from '../fixtures/provider.ts';
 import {clickWire} from './helpers.ts';
@@ -11,7 +12,7 @@ test('Late Friend demonstrates opposite opinions and disconnected context',async
     expect(profile.ok()).toBeTruthy();
     await page.goto('/');
     await page.getByRole('button',{name:'Templates',exact:true}).click();
-    await page.getByRole('button',{name:'Controlled Amnesia — Late Friend example',exact:true}).click();
+    await useTemplate(page,'Controlled Amnesia — Late Friend');
     await expect(page.getByRole('tab',{name:'Controlled Amnesia — Late Friend',selected:true})).toBeVisible();
     const editor=page.locator('.document-editor.visible');
     const model=editor.locator('.react-flow__node').filter({has:page.locator('.node-header strong',{hasText:'Shared model'})});

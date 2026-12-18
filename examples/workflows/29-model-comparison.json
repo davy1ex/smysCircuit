@@ -1,0 +1,186 @@
+{
+  "formatVersion": 1,
+  "name": "Model Comparison",
+  "nodes": [
+    {
+      "id": "input",
+      "type": "core.text",
+      "version": "1.0.0",
+      "label": "Task",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "text": "How could a small town reduce food waste?"
+      },
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Your question",
+          "order": 0
+        }
+      ]
+    },
+    {
+      "id": "model-a",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "model-a",
+      "position": {
+        "x": 350,
+        "y": 0
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "demo-a",
+        "systemMode": "inline",
+        "systemPrompt": "Answer the question."
+      },
+      "operator": [
+        {
+          "controlId": "response",
+          "label": "model-a response",
+          "order": 10
+        }
+      ]
+    },
+    {
+      "id": "model-b",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "model-b",
+      "position": {
+        "x": 350,
+        "y": 380
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "demo-b",
+        "systemMode": "inline",
+        "systemPrompt": "Answer the question."
+      },
+      "operator": [
+        {
+          "controlId": "response",
+          "label": "model-b response",
+          "order": 10
+        }
+      ]
+    },
+    {
+      "id": "view-a",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Result",
+      "position": {
+        "x": 700,
+        "y": 0
+      },
+      "config": {},
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Result",
+          "order": 20
+        }
+      ]
+    },
+    {
+      "id": "view-b",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Result",
+      "position": {
+        "x": 700,
+        "y": 380
+      },
+      "config": {},
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Result",
+          "order": 20
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "input-model-a-input",
+      "source": "input",
+      "sourcePort": "text",
+      "target": "model-a",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "input-model-b-input",
+      "source": "input",
+      "sourcePort": "text",
+      "target": "model-b",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "model-a-view-a-text",
+      "source": "model-a",
+      "sourcePort": "response",
+      "target": "view-a",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "model-b-view-b-text",
+      "source": "model-b",
+      "sourcePort": "response",
+      "target": "view-b",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    }
+  ],
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "bindings": [
+    {
+      "alias": "demo-a",
+      "kind": "provider",
+      "label": "Select model A"
+    },
+    {
+      "alias": "demo-b",
+      "kind": "provider",
+      "label": "Select model B"
+    }
+  ],
+  "description": {
+    "version": 1,
+    "title": "Model Comparison",
+    "summary": "Send the same question to two independently bound models.",
+    "useCase": "Send the same question to two independently bound models.",
+    "resources": [
+      "Bind model A and model B separately."
+    ],
+    "steps": [
+      "Configure the required resources and model bindings.",
+      "Run explicitly and inspect the viewers."
+    ],
+    "outputs": [
+      "Two responses displayed side by side in the circuit."
+    ],
+    "regions": [],
+    "experiments": [
+      "Change the task and run again."
+    ],
+    "limitations": [
+      "Model output may be inaccurate."
+    ]
+  }
+}

@@ -395,3 +395,7 @@ Follow the [manual acceptance procedure](C005_3_2_REVIEW.md#manual-acceptance). 
 ## C006.1 — Workflow Library
 
 Follow the [C006.1 review](C006_1_REVIEW.md#manual-acceptance) to check project recognition, tab reuse, independent copies, favorites, deletion and restart. Automated checks cover local fixture execution, migration, rollback and preview privacy. Owner acceptance remains pending.
+
+## C006.2 — Template gallery
+
+Follow the [C006.2 review](C006_2_REVIEW.md) for manual acceptance at both viewport sizes. Verify browsing has no side effects, resource selection is explicit, and repeated intentional use produces separate projects without starting a run.

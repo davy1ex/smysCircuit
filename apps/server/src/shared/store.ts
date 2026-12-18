@@ -91,6 +91,11 @@ export class Store {
           END;
           INSERT INTO migrations VALUES (10);`));
       }
+      if (!this.db.prepare('SELECT version FROM migrations WHERE version=11').get()) {
+        this.transaction(()=>this.db.exec(`
+          CREATE TABLE template_creations (request_id TEXT PRIMARY KEY,workflow_id TEXT NOT NULL REFERENCES workflows(id) ON DELETE CASCADE,fingerprint TEXT NOT NULL);
+          INSERT INTO migrations VALUES (11);`));
+      }
       if (!this.db.prepare('SELECT version FROM migrations WHERE version=7').get()) {
         this.transaction(()=>this.db.exec(`
           ALTER TABLE providers ADD COLUMN generation_profile TEXT;

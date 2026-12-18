@@ -52,7 +52,7 @@ function reuseAttempts(previous:Run|undefined,next:Run):Run {
 }
 const id = () => crypto.randomUUID();
 
-export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflows,onTemplates,workflowLibrary,onRunStarted,onRunFinished,onStatus,tabBar,clipboard,editorRef,dock,onDock,monitor,onMonitor}:EditorProps) {
+export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflows,onTemplates,workflowLibrary,templatesOpen,onRunStarted,onRunFinished,onStatus,tabBar,clipboard,editorRef,dock,onDock,monitor,onMonitor}:EditorProps) {
   const flow = useReactFlow();
   const zoom = useStore(s=>s.transform[2]);
   const nodesInitialized=useNodesInitialized();
@@ -876,7 +876,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
       <div className="editor-workspace">
         <WorkspaceRail items={[
           {label:'Workflows',icon:'folder',active:workflowLibrary,action:onWorkflows},
-          {label:'Templates',icon:'book',action:onTemplates},
+          {label:'Templates',icon:'book',active:templatesOpen,action:onTemplates},
           {label:'Nodes',icon:'cube',accessible:'Components',active:library && !monitor,action:()=>{if(monitor) onMonitor(initial.id,false);setKnowledgeOpen(false);setLibrary(!library);}},
           {label:'Prompts',icon:'book',action:()=>setPromptDialog({})},
           {label:'Knowledge',icon:'layers',active:knowledgeOpen,action:()=>{setLibrary(false);setKnowledgeProfile(undefined);setKnowledgeOpen(v=>!v);}},

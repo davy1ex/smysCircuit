@@ -1,0 +1,215 @@
+{
+  "formatVersion": 1,
+  "name": "Draft → Critique → Rewrite",
+  "nodes": [
+    {
+      "id": "input",
+      "type": "core.text",
+      "version": "1.0.0",
+      "label": "Task",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "text": "Write a short proposal for a community reading room."
+      },
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Your question",
+          "order": 0
+        }
+      ]
+    },
+    {
+      "id": "draft",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "draft",
+      "position": {
+        "x": 320,
+        "y": 0
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "demo-model",
+        "systemMode": "inline",
+        "systemPrompt": "Write a first draft."
+      },
+      "operator": [
+        {
+          "controlId": "response",
+          "label": "draft response",
+          "order": 10
+        }
+      ]
+    },
+    {
+      "id": "critique",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "critique",
+      "position": {
+        "x": 650,
+        "y": 0
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "demo-model",
+        "systemMode": "inline",
+        "systemPrompt": "Critique the draft. Identify specific weaknesses and improvements."
+      },
+      "operator": [
+        {
+          "controlId": "response",
+          "label": "critique response",
+          "order": 10
+        }
+      ]
+    },
+    {
+      "id": "join",
+      "type": "core.join-text",
+      "version": "1.0.0",
+      "label": "Draft and critique",
+      "position": {
+        "x": 980,
+        "y": 380
+      },
+      "config": {}
+    },
+    {
+      "id": "rewrite",
+      "type": "core.llm",
+      "version": "1.0.0",
+      "label": "rewrite",
+      "position": {
+        "x": 1310,
+        "y": 0
+      },
+      "config": {
+        "modelMode": "inline",
+        "profileAlias": "demo-model",
+        "systemMode": "inline",
+        "systemPrompt": "Rewrite the draft using the critique. Return the improved text."
+      },
+      "operator": [
+        {
+          "controlId": "response",
+          "label": "rewrite response",
+          "order": 10
+        }
+      ]
+    },
+    {
+      "id": "view",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Result",
+      "position": {
+        "x": 1640,
+        "y": 0
+      },
+      "config": {},
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Result",
+          "order": 20
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "input-draft-input",
+      "source": "input",
+      "sourcePort": "text",
+      "target": "draft",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "draft-critique-input",
+      "source": "draft",
+      "sourcePort": "response",
+      "target": "critique",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "draft-join-items",
+      "source": "draft",
+      "sourcePort": "response",
+      "target": "join",
+      "targetPort": "items",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "critique-join-items",
+      "source": "critique",
+      "sourcePort": "response",
+      "target": "join",
+      "targetPort": "items",
+      "enabled": true,
+      "order": 1
+    },
+    {
+      "id": "join-rewrite-input",
+      "source": "join",
+      "sourcePort": "text",
+      "target": "rewrite",
+      "targetPort": "input",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "rewrite-view-text",
+      "source": "rewrite",
+      "sourcePort": "response",
+      "target": "view",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    }
+  ],
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "bindings": [
+    {
+      "alias": "demo-model",
+      "kind": "provider",
+      "label": "Choose a configured model"
+    }
+  ],
+  "description": {
+    "version": 1,
+    "title": "Draft → Critique → Rewrite",
+    "summary": "Draft a text, critique it and rewrite it using feedback.",
+    "useCase": "Draft a text, critique it and rewrite it using feedback.",
+    "resources": [
+      "Bind a model for the three sequential calls."
+    ],
+    "steps": [
+      "Configure the required resources and model bindings.",
+      "Run explicitly and inspect the viewers."
+    ],
+    "outputs": [
+      "A revised draft and intermediate responses."
+    ],
+    "regions": [],
+    "experiments": [
+      "Change the task and run again."
+    ],
+    "limitations": [
+      "Model output may be inaccurate."
+    ]
+  }
+}

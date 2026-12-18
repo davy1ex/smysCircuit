@@ -36,3 +36,7 @@ These items record first-run friction for owner triage during release preparatio
 | Future opportunity | Consider explanations of arbitrary graphs and reviewable proposals within Agent Engineering after measuring unmet needs. | Keep Circuit Assistant separately authorized. No new assistant, provider discovery or profile automation is included. |
 
 These are open review items. Automated functional checks do not establish independent first-time usability. No new release scope or acceptance is implied.
+
+### C006.2 template dependencies
+
+User-authored templates and a marketplace remain deferred. A future resource-creation shortcut in the template detail would need an explicit Knowledge editor integration. Current templates select existing local resources in the gallery and use existing provider settings. No additional execution capability is required for the seven Core scenarios.
