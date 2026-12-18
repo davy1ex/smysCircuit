@@ -106,9 +106,9 @@ export type RequestRuntimeEvidence = {
   requestDeadlineMs:number; streamInactivityMs:number|null;
   maxResponseBytes:number; maxFrameBytes:number|null; maxOutputBytes:number;
 };
-export type Provider = { id: string; alias: string; endpoint: string; model: string; hasKey: boolean; revision: number; stream: boolean; trusted: boolean; runtimeLimits:RuntimeLimits; dialect?:import('./inference.ts').Dialect; reasoningModel?:boolean; generationDefaults?:import('./inference.ts').Generation; managed?: boolean };
+export type Provider = { id: string; alias: string; endpoint: string; model: string; hasKey: boolean; revision: number; stream: boolean; trusted: boolean; runtimeLimits:RuntimeLimits; dialect?:import('./inference.ts').Dialect; reasoningModel?:boolean; generationDefaults?:import('./inference.ts').Generation; managed?: boolean; isDefault?: boolean };
 export const providerInputSchema = z.object({
-  alias: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/), endpoint: z.string().url().max(2048),
+  alias: z.string().min(1).max(80).regex(/^[\p{L}\p{N} _.-]+$/u), endpoint: z.string().url().max(2048),
   model: z.string().min(1).max(200), stream: z.boolean(),
   runtimeLimits:runtimeLimitsSchema.optional(), dialect:dialectSchema.optional(), reasoningModel:z.boolean().optional(), generationDefaults:generationSchema.optional(), key: z.string().min(1).max(4096).optional(), removeKey: z.boolean().optional(), trustEndpoint: z.boolean().optional()
 }).strict().refine(v => !(v.key && v.removeKey), 'Choose replacement or removal');

@@ -347,6 +347,23 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     });
     return result;
   });
+  app.put('/api/providers/:id/default', async req => {
+    writable();
+    const {revision}=z.object({revision:z.number().int().positive()}).strict().parse(req.body);
+    const id=params.parse(req.params).id;
+    if(providers.row(id).revision!==revision) throw new SafeError('STALE','Provider changed',409);
+    return providers.setDefault(id);
+  });
+  app.post('/api/providers/:id/models', async req => {
+    writable();
+    const {revision}=z.object({revision:z.number().int().positive()}).strict().parse(req.body);
+    return providers.discover(params.parse(req.params).id,revision);
+  });
+  app.post('/api/provider-model-discovery', async req => {
+    writable();
+    const {endpoint,key,trustEndpoint}=z.object({endpoint:z.string().url().max(2048),key:z.string().min(1).max(4096).optional(),trustEndpoint:z.boolean().optional()}).strict().parse(req.body);
+    return providers.discoverDraft(endpoint,key,trustEndpoint);
+  });
   app.post('/api/providers/:id/trust', async req => {
     writable();
     const {approved,revision,endpoint}=z.object({approved:z.literal(true),revision:z.number().int(),endpoint:z.string()}).strict().parse(req.body);
@@ -372,6 +389,7 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
       return { status:'ok', calls:1 };
     } catch (e) {
       store.db.prepare('UPDATE provider_probes SET status=? WHERE id=?').run('failed',probeId);
+      if(e instanceof SafeError) throw e;
       throw new SafeError('PROBE',safeMessage(e),502);
     } finally { probing = false; }
   });

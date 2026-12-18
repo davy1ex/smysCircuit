@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import {samplingConfigSchema,inferenceOptionsSchema,providerCapabilities} from '@circuits/contracts';
 import type { Provider,Dialect,Generation } from '@circuits/contracts';
 import {GenerationEditor} from '../../shared/config-editors/generation.tsx';
-import { api, message } from '../../shared/api.ts';
+import { api, message, ApiError } from '../../shared/api.ts';
 
 function destination(value:string) {
   try {
@@ -30,7 +30,65 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
   const [trust,setTrust]=useState(false);
   const [confirmProbe,setConfirmProbe] = useState(false);
   const [busy,setBusy] = useState(false);
+  const [preset,setPreset]=useState('');
+  const [models,setModels]=useState<string[]|null>(null);
+  const [diagnostic,setDiagnostic]=useState('');
+  const [savedSignature,setSavedSignature]=useState('');
+  const signature=JSON.stringify([alias,endpoint,model,stream,dialect,reasoningModel,generation,deadline,inactivity,tokens,key,removeKey]);
+  const saved=!!selected && signature===savedSignature;
+  function showError(e:unknown,operation:'profile'|'discovery'='profile') {
+    const detail=message(e);
+    const status=detail.match(/HTTP (\d+)/)?.[1];
+    const advice:Record<string,string>={
+      '400':operation==='discovery'?'Check the base URL and the server’s model listing API.':'Check the API dialect and generation parameters in Advanced.',
+      '401':'Check the API key and save the profile again.',
+      '404':'Check the base URL and model ID.',
+      '429':'Check the provider rate limit or quota and try again later.'
+    };
+    const code=e instanceof ApiError?e.code:'';
+    setNotice((status && advice[status]) || (code==='PROVIDER_CONNECTION'
+      ? 'Check that the server is running and the base URL is reachable.'
+      : code==='REQUEST_DEADLINE' || code==='STREAM_INACTIVITY' || /timed out/i.test(detail)
+        ? 'The server timed out. Check its availability or increase the deadline in Advanced.'
+        : code==='GENERATION' ? 'Review the API dialect and generation parameters in Advanced.'
+        : 'Check the profile settings and try again.'));
+    setDiagnostic((e instanceof ApiError ? e.code+' · ' : '')+detail);
+  }
+  function applyPreset(value:string) {
+    setPreset(value);setModels(null);setNotice('');setDiagnostic('');
+    const presets:Record<string,{name:string;url:string;dialect:Dialect}>={
+      lm:{name:'LM Studio',url:'http://127.0.0.1:1234/v1',dialect:'lm-studio'},
+      openai:{name:'OpenAI',url:'https://api.openai.com/v1',dialect:'openai'},
+      custom:{name:'Custom',url:'',dialect:'generic'}
+    };
+    const p=presets[value];if(!p) return;
+    if(!selected) {setAlias(p.name);setModel('');setKey('');}
+    setEndpoint(p.url);setDialect(p.dialect);setTrust(false);setReasoningModel(false);
+  }
+  async function discover() {
+    setBusy(true);setNotice('');setDiagnostic('');
+    try {
+      const useStored=selected && selected.endpoint===destination(endpoint)?.endpoint && !key && !removeKey;
+      const result=useStored
+        ? await api<{supported:boolean;models:string[]}>('/providers/'+selected.id+'/models','POST',{revision:selected.revision})
+        : await api<{supported:boolean;models:string[]}>('/provider-model-discovery','POST',{
+          endpoint,...(key?{key}:{}),...(trust || (selected?.trusted && selected.endpoint===destination(endpoint)?.endpoint)?{trustEndpoint:true}:{})
+        });
+      setModels(result.models);
+      setNotice(result.supported ? (result.models.length ? 'Models discovered. Select a model or enter its ID.' : 'No models returned. Enter a model ID manually.') : 'This endpoint does not expose /models. Enter a model ID manually.');
+    } catch(e) {showError(e,'discovery');} finally {setBusy(false);}
+  }
+  async function makeDefault() {
+    if(!selected) return;
+    setBusy(true);
+    try {
+      const p=await api<Provider>('/providers/'+selected.id+'/default','PUT',{revision:selected.revision});
+      await onChange();select(p);setNotice('Default provider selected.');
+    } catch(e) {showError(e);} finally {setBusy(false);}
+  }
   function select(p: Provider | null) {
+    setModels(null);setDiagnostic('');setPreset(p?.dialect==='lm-studio'?'lm':p?.dialect==='openai'?'openai':p?'custom':'');
+    setSavedSignature(p ? JSON.stringify([p.alias,p.endpoint,p.model,p.stream,p.dialect ?? 'generic',p.reasoningModel ?? false,p.generationDefaults ?? {},String(p.runtimeLimits.requestDeadlineSeconds),String(p.runtimeLimits.streamInactivitySeconds),p.runtimeLimits.maxOutputTokens?.toString() ?? '','',false]) : '');
     setSelected(p); setAlias(p?.alias ?? ''); setEndpoint(p?.endpoint ?? ''); setModel(p?.model ?? '');
     setStream(p?.stream ?? true); setKey(''); setRemoveKey(false); setNotice(''); setConfirmProbe(false);setTrust(false);
     setDeadline(String(p?.runtimeLimits.requestDeadlineSeconds ?? 60));
@@ -44,7 +102,7 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
       const p = await api<Provider>(selected ? '/providers/' + selected.id : '/providers', selected ? 'PUT' : 'POST',
         { alias, endpoint, model, stream, dialect,reasoningModel,generationDefaults:generation,runtimeLimits:{requestDeadlineSeconds:Number(deadline),streamInactivitySeconds:Number(inactivity),...(tokens?{maxOutputTokens:Number(tokens)}:{})}, ...(trust ? {trustEndpoint:true} : {}), ...(key ? {key} : {}), ...(removeKey ? {removeKey:true} : {}) });
       await onChange(); select(p); setNotice('Provider saved.');
-    } catch (e) { setNotice(message(e)); } finally { setBusy(false); }
+    } catch (e) { showError(e); } finally { setBusy(false); }
   }
   const target=destination(endpoint);
   const needsTrust=!!target && !target.local && !(selected?.trusted && selected.endpoint===target.endpoint);
@@ -58,34 +116,53 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
   }
   async function probe() {
     if (!selected) return;
-    setBusy(true);
+    setBusy(true);setDiagnostic('');
     try {
       await api('/providers/' + selected.id + '/probe','POST',{ approved:true, revision:selected.revision, endpoint:selected.endpoint, model:selected.model, maxCalls:1, sensitivity:'non-sensitive' });
       setNotice('Connection verified with one request.');
-    } catch (e) { setNotice(message(e)); } finally { setBusy(false); setConfirmProbe(false); }
+    } catch (e) { showError(e); } finally { setBusy(false); setConfirmProbe(false); }
   }
   const content = <>
     {!embedded && <header className="dialog-head"><div><span className="eyebrow">LOCAL CONFIGURATION</span><h2>Models &amp; Providers</h2></div><button onClick={onClose} aria-label="Close settings">×</button></header>}
     <div className="provider-body"><aside><button className={!selected ? 'active' : ''} onClick={()=>select(null)}>＋ New profile</button>
-      {providers.map(p=><button key={p.id} className={selected?.id === p.id ? 'active' : ''} onClick={()=>select(p)}>{p.alias}<small>{p.model}</small></button>)}</aside>
+      {providers.map(p=><button key={p.id} className={selected?.id === p.id ? 'active' : ''} onClick={()=>select(p)}>{p.alias}<small>{p.model}{p.isDefault?' · Default':''}</small></button>)}</aside>
       {selected?.managed ? <div className="managed-profile"><strong>Environment profile</strong>
         <p>{selected.endpoint} · {selected.model}</p><p>Managed through process environment variables.</p>
         <p>Request deadline {selected.runtimeLimits.requestDeadlineSeconds}s · Stream inactivity {selected.runtimeLimits.streamInactivitySeconds}s · Output limit {selected.runtimeLimits.maxOutputTokens ?? 'provider default'}</p>
         {!selected.trusted && <div className="consent"><label className="check"><input type="checkbox" checked={trust} onChange={e=>setTrust(e.target.checked)}/> Trust {selected.endpoint} for inference</label>
           <button disabled={busy || !trust} onClick={()=>void trustManaged()}>Trust destination</button></div>}
-        <button disabled={busy || !selected.trusted} onClick={()=>setConfirmProbe(true)}>Test connection</button>
+        <div className="provider-tools">
+          <button disabled={busy || !selected.trusted} onClick={()=>void discover()}>Discover models</button>
+          <button disabled={busy || !selected.trusted || selected.isDefault} onClick={()=>void makeDefault()}>{selected.isDefault?'Default provider':'Set as default'}</button>
+        </div>
+        {models && <p>{models.length?models.join(', '):'No models available from /models.'}</p>}
+        <button disabled={busy || !selected.trusted || !saved} onClick={()=>setConfirmProbe(true)}>Test connection</button>
         {confirmProbe && <div className="consent"><p>Authorize one non-sensitive request to {selected.endpoint} using {selected.model}?</p>
           <div className="actions"><button onClick={()=>setConfirmProbe(false)}>Cancel</button><button className="primary" disabled={busy} onClick={()=>void probe()}>Authorize test</button></div></div>}
         {notice && <p role="status">{notice}</p>}
       </div> : <form onSubmit={save}>
-        <p className="provider-help">For LM Studio, start the local server with a model loaded. Use its base URL and exact model ID below. Saving makes no model request.</p>
-        <label>Alias<input required value={alias} onChange={e=>setAlias(e.target.value)} placeholder="local-model" /></label>
+        <div className="provider-intro"><span className="eyebrow">MODEL CONNECTION</span><h3>{selected?'Connection profile':'Connect a model'}</h3>
+          <p>Choose a preset, enter your model ID, then save. For local servers, start the server and load a model first.</p></div>
+        <div className="provider-pair"><label>Connection preset<select value={preset} onChange={e=>applyPreset(e.target.value)}>
+          <option value="">Choose a preset</option><option value="lm">LM Studio</option><option value="openai">OpenAI</option><option value="custom">Custom OpenAI-compatible</option>
+        </select></label>
+        <label>Profile name<input aria-label="Alias" required value={alias} onChange={e=>setAlias(e.target.value)} placeholder="Local model" /></label></div>
         <label>Endpoint base URL<input required type="url" value={endpoint} onChange={e=>{setEndpoint(e.target.value);setTrust(false);}} placeholder="http://127.0.0.1:1234/v1" /><small>For a typical LM Studio server use http://127.0.0.1:1234/v1.</small></label>
-        {needsTrust && <label className="check"><input type="checkbox" checked={trust} onChange={e=>setTrust(e.target.checked)}/> Trust {target?.endpoint} for inference</label>}
+        {needsTrust && <label className="check"><input type="checkbox" checked={trust} onChange={e=>setTrust(e.target.checked)}/> Trust {target?.endpoint} for model requests</label>}
         <label>Model ID<input required value={model} onChange={e=>setModel(e.target.value)} placeholder="Exact provider model ID" /><small>Copy the model ID from your provider.</small></label>
         <label>Bearer key {selected?.hasKey && <small>Stored securely</small>}<input type="password" autoComplete="new-password" value={key} onChange={e=>{setKey(e.target.value); setRemoveKey(false);}} placeholder="Optional, write-only" /></label>
         {selected?.hasKey && <label className="check"><input type="checkbox" checked={removeKey} onChange={e=>{setRemoveKey(e.target.checked);setKey('');}} /> Remove stored key</label>}
-        <label className="check"><input type="checkbox" checked={stream} onChange={e=>setStream(e.target.checked)} /> Stream responses</label>
+        {models && models.length>0 && <label>Discovered models<select value="" onChange={e=>{setModel(e.target.value);setNotice('Save the selected model to apply it.');}}>
+          <option value="">Choose a model</option>{models.map(m=><option key={m} value={m}>{m}</option>)}</select></label>}
+        <div className="provider-tools">
+          <button type="button" disabled={busy || !target || (needsTrust && !trust)} onClick={()=>void discover()}>Discover models</button>
+          {selected && <>
+          <button type="button" disabled={busy || !saved || !selected.trusted || selected.isDefault} onClick={()=>void makeDefault()}>{selected.isDefault?'Default provider':'Set as default'}</button>
+          {!saved && <small>Save changes to set the default or test the connection.</small>}</>}
+        </div>
+        <p className="provider-capabilities">Chat Completions · {stream?'Streaming enabled':'Non-streaming'} · {dialect}. {dialect==='generic'?'Basic sampling compatibility is assumed.':'Parameter mappings follow the selected dialect.'} Model capabilities are unverified. See Advanced for supported parameters.</p>
+        <details className="generation-compatibility"><summary>Advanced · API and runtime settings</summary>
+          <label className="check"><input type="checkbox" checked={stream} onChange={e=>setStream(e.target.checked)} /> Stream responses</label>
         <details className="generation-compatibility"><summary>Generation compatibility</summary>
           <label>API dialect<select value={dialect} onChange={e=>setDialect(e.target.value as Dialect)}>
             <option value="generic">Generic compatible · assumed</option><option value="openai">OpenAI</option>
@@ -107,9 +184,11 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
           <small>The deadline covers the entire request, including streaming. Inactivity resets on generation progress. Local models can start at 300 seconds per request and 120 seconds of inactivity. Workflow active time is limited separately.</small>
           <small>Transport limits remain active. Streams allow 16 MiB total and 1 MiB per frame. Visible output is limited to 256 KiB.</small>
         </section>
-        <div className="actions"><button className="primary" disabled={busy || (needsTrust && !trust)}>Save profile</button>{selected && <button type="button" disabled={busy || !selected.trusted} onClick={()=>setConfirmProbe(true)}>Test connection</button>}</div>
+        </details>
+        <div className="actions"><button className="primary" disabled={busy || (needsTrust && !trust)}>Save profile</button>{selected && <button type="button" disabled={busy || !selected.trusted || !saved} onClick={()=>setConfirmProbe(true)}>Test connection</button>}</div>
         {confirmProbe && selected && <div className="consent"><strong>Authorize one request?</strong><p>{selected.endpoint} · {selected.model}</p><p>Input: “Reply with OK.” Non-sensitive. Maximum 1 call.</p><div className="actions"><button type="button" onClick={()=>setConfirmProbe(false)}>Cancel</button><button type="button" className="primary" disabled={busy} onClick={()=>void probe()}>Authorize test</button></div></div>}
         {notice && <p role="status">{notice}</p>}
+        {diagnostic && <details><summary>Technical diagnostics</summary><pre>{diagnostic}</pre></details>}
       </form>}
     </div>
   </>;

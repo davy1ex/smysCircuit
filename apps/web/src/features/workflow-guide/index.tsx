@@ -47,8 +47,8 @@ export function WorkflowGuide({graph,record,saveState,catalog,providers,bindings
   const result=saveState==='saved' && check?.revision===record?.revision ? check?.result : undefined;
   const missingProviders=providerFields.filter(({node,field})=>{
     const alias=String(node.config[field.key] ?? '');
-    const p=providers.find(p=>p.id===bindings[alias]);
-    return !alias || !graph.bindings.some(b=>b.kind==='provider' && b.alias===alias) || !p?.trusted;
+    const p=providers.find(p=>p.id===bindings[alias]) ?? providers.find(p=>p.isDefault);
+    return (!!alias && !graph.bindings.some(b=>b.kind==='provider' && b.alias===alias)) || !p?.trusted;
   });
   const unselected=resources.filter(({node,field})=>used.has(node.id) && (!node.config[field.key] ||
     (field.kind==='profile-source' && !node.config.sectionId)));
@@ -62,13 +62,13 @@ export function WorkflowGuide({graph,record,saveState,catalog,providers,bindings
     {!!providerFields.length && <section className="guide-setup"><h3>Model provider</h3>
       {!providers.length && <p>Add a model provider to run this workflow. For LM Studio, start its local server and enter the model ID shown there.</p>}
       {!readOnly && aliases.map(alias=><label key={alias}>{aliases.length===1?'Provider':'Provider · '+alias}
-        <select aria-label={'Bind provider '+alias} value={bindings[alias] ?? ''} onChange={e=>{if(e.target.value) bind(alias,e.target.value);}}>
+        <select aria-label={'Bind provider '+alias} value={bindings[alias] ?? providers.find(p=>p.isDefault)?.id ?? ''} onChange={e=>{if(e.target.value) bind(alias,e.target.value);}}>
           <option value="">Select configured provider</option>
           {providers.map(p=><option key={p.id} value={p.id} disabled={!p.trusted}>{p.alias} · {p.model}{!p.trusted?' · trust required':''}</option>)}
         </select></label>)}
       {!readOnly && providerFields.filter(x=>!x.node.config[x.field.key]).map(({node,field})=><label key={node.id}>{node.label}
         <select value="" onChange={e=>selectProvider(node.id,field.key,e.target.value)}>
-          <option value="">Select configured provider</option>{providers.filter(p=>p.trusted).map(p=><option key={p.id} value={p.id}>{p.alias} · {p.model}</option>)}
+          <option value="">{providers.find(p=>p.isDefault)?.trusted?'Use application default':'Select configured provider'}</option>{providers.filter(p=>p.trusted).map(p=><option key={p.id} value={p.id}>{p.alias} · {p.model}</option>)}
         </select></label>)}
       {!!missingProviders.length && <p role="status">Select a configured provider above to send this workflow’s model requests.</p>}
       {!readOnly && <button className={!providers.length?'primary':undefined} onClick={configureProviders}>Configure providers</button>}

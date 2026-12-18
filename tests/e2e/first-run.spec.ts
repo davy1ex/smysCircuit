@@ -47,7 +47,7 @@ test('first user discovers, configures and runs the introductory workflow',async
     await expect(guide).toContainText('Configuration required');
     await guide.getByRole('button',{name:'Configure providers'}).click();
     const settings=page.getByRole('dialog',{name:'Provider settings'});
-    await expect(settings.getByText(/For LM Studio, start the local server/)).toBeVisible();
+    await expect(settings.getByText('Connect a model')).toBeVisible();
     await capture(page,'provider');
     await settings.getByLabel('Alias',{exact:true}).fill('first-run-fixture');
     await settings.getByLabel('Endpoint base URL').fill(f.endpoint);

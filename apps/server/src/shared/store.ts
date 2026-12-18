@@ -102,6 +102,11 @@ export class Store {
           INSERT INTO application_settings VALUES (1,0,'{}');
           INSERT INTO migrations VALUES (12);`));
       }
+      if (!this.db.prepare('SELECT version FROM migrations WHERE version=13').get()) {
+        this.transaction(()=>this.db.exec(`
+          CREATE TABLE default_provider (id INTEGER PRIMARY KEY CHECK(id=1), provider_id TEXT NOT NULL REFERENCES providers(id));
+          INSERT INTO migrations VALUES (13);`));
+      }
       if (!this.db.prepare('SELECT version FROM migrations WHERE version=7').get()) {
         this.transaction(()=>this.db.exec(`
           ALTER TABLE providers ADD COLUMN generation_profile TEXT;

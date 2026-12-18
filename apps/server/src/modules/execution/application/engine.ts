@@ -138,7 +138,7 @@ export class Engine {
       const cached=fingerprintCache.get(n.id); if(cached) return cached;
       const def=this.registry.get(n.type,n.version)!;
       const providers=def.manifest.fields.filter(f=>f.kind==='provider' && !(f.overriddenBy && incoming(n.id).some(e=>e.targetPort===f.overriddenBy)))
-        .map(f=>{ const alias=String(n.config[f.key] ?? ''); return [alias,this.providers.bound(workflow.id,alias)]; });
+        .map(f=>{ const alias=String(n.config[f.key] ?? ''); return [alias,this.providers.bound(workflow.id,alias,true)]; });
       const value=digest({node:{id:n.id,type:n.type,version:n.version,config:n.config},providers,knowledge:resolveKnowledge(n),
         inputs:incoming(n.id).map(e=>[e.id,e.source,e.sourcePort,e.targetPort,e.order,
           pins[e.source] ? this.repo.get(pins[e.source]!).attempts.find(a=>a.nodeId===e.source)?.outputs : fingerprint(nodes.get(e.source)!)])});
@@ -197,8 +197,8 @@ export class Engine {
         if (f.overriddenBy && (replay ? !!replay[f.overriddenBy]?.length : edges.some(e=>e.targetPort===f.overriddenBy))) continue;
         if (f.kind==='provider') {
           const alias=String(n.config[f.key] ?? '');
-          if (!graph.bindings.some(b=>b.kind==='provider' && b.alias===alias)) throw new SafeError('BINDING','Declare a provider binding for '+n.label,422);
-          const p=this.providers.bound(workflow.id,alias);profiles.set(p.id,p);bindings[alias]=p;
+          if (alias && !graph.bindings.some(b=>b.kind==='provider' && b.alias===alias)) throw new SafeError('BINDING','Declare a provider binding for '+n.label,422);
+          const p=this.providers.bound(workflow.id,alias,true);profiles.set(p.id,p);bindings[alias]=p;
         }
         if (f.kind==='text') sources.push({nodeId:n.id+'/'+f.label,text:String(n.config[f.key] ?? '')});
       }

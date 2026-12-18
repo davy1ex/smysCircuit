@@ -19,6 +19,15 @@ function limitsFor(row:Row):RuntimeLimits {
 const denied = new BlockList();
 for (const [ip, bits] of [['0.0.0.0',8],['10.0.0.0',8],['100.64.0.0',10],['127.0.0.0',8],['169.254.0.0',16],['172.16.0.0',12],['192.0.0.0',24],['192.0.2.0',24],['192.168.0.0',16],['198.18.0.0',15],['198.51.100.0',24],['203.0.113.0',24],['224.0.0.0',4],['240.0.0.0',4]] as const) denied.addSubnet(ip, bits, 'ipv4');
 function fail(message: string): never { throw new SafeError('PROVIDER', message, 422); }
+function responseAdvice(status:number|undefined) {
+  const advice:Record<number,string>={
+    400:'Check the API dialect and generation parameters in Models & Providers.',
+    401:'Check the provider API key.',
+    404:'Check the base URL and model ID.',
+    429:'Check the provider quota or rate limit before trying again.'
+  };
+  return status===undefined?'':advice[status]?' '+advice[status]:'';
+}
 export function normalizeEndpoint(value: string): string {
   let url: URL;
   try { url = new URL(value); } catch { return fail('Invalid endpoint'); }
@@ -67,7 +76,8 @@ export class Providers implements ProviderGateway {
   }
   private dto(row:Row) {
     const trust=this.store.db.prepare('SELECT endpoint FROM provider_trust WHERE provider_id=?').get(row.id) as {endpoint:string} | undefined;
-    return dto(row,isLoopbackEndpoint(row.endpoint) || trust?.endpoint===row.endpoint,this.envKey);
+    const preferred=this.store.db.prepare('SELECT provider_id FROM default_provider WHERE id=1').get() as {provider_id:string}|undefined;
+    return {...dto(row,isLoopbackEndpoint(row.endpoint) || trust?.endpoint===row.endpoint,this.envKey),isDefault:preferred?.provider_id===row.id};
   }
   private requireTrust(profile:Provider) {
     if (!profile.trusted) throw new SafeError('TRUST_REQUIRED','Trust this external destination in provider settings first',403);
@@ -100,10 +110,71 @@ export class Providers implements ProviderGateway {
     this.store.db.prepare('INSERT INTO provider_bindings VALUES (?,?,?) ON CONFLICT(workflow_id,alias) DO UPDATE SET provider_id=excluded.provider_id').run(workflowId,alias,providerId);
     return this.bindings(workflowId);
   }
-  bound(workflowId:string, alias:string): Provider {
-    const id=this.bindings(workflowId)[alias];
+  setDefault(id:string) {
+    const profile=this.requireTrust(this.dto(this.row(id)));
+    this.store.db.prepare('INSERT INTO default_provider VALUES (1,?) ON CONFLICT(id) DO UPDATE SET provider_id=excluded.provider_id').run(id);
+    return this.dto(this.row(profile.id));
+  }
+  bound(workflowId:string, alias:string, allowDefault=false): Provider {
+    const preferred=this.store.db.prepare('SELECT provider_id FROM default_provider WHERE id=1').get() as {provider_id:string}|undefined;
+    const id=this.bindings(workflowId)[alias] ?? (allowDefault?preferred?.provider_id:undefined);
     if (!id) throw new SafeError('PROVIDER','Select a configured provider: ' + (alias || 'none'),422);
     return this.requireTrust(this.dto(this.row(id)));
+  }
+  async discover(id:string, revision:number):Promise<{supported:boolean;models:string[]}> {
+    const row=this.row(id);
+    if(row.revision!==revision) throw new SafeError('STALE','Provider changed',409);
+    this.requireTrust(this.dto(row));
+    const key=row.id==='environment'?this.envKey:row.secret?this.store.decrypt(row.secret,row.id,row.endpoint):undefined;
+    return this.listModels(row.endpoint,key);
+  }
+  async discoverDraft(endpoint:string,key?:string,trustEndpoint?:boolean) {
+    const normalized=normalizeEndpoint(endpoint);
+    if(!isLoopbackEndpoint(normalized) && !trustEndpoint)
+      throw new SafeError('TRUST_REQUIRED','Trust this external destination before discovering models',403);
+    return this.listModels(normalized,key);
+  }
+  private async listModels(endpoint:string,key?:string):Promise<{supported:boolean;models:string[]}> {
+    const url=new URL(endpoint+'/models');
+    const local=isLoopbackEndpoint(endpoint);
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),15000);
+    let response:import('node:http').IncomingMessage|undefined;
+    try {
+      let address='127.0.0.1';
+      if(!local) {
+        const addresses=await abortable(lookup(url.hostname,{all:true,family:4}),controller.signal);
+        if(!addresses.length || addresses.some(a=>a.family!==4 || denied.check(a.address,'ipv4')))
+          throw new SafeError('PROVIDER','Provider resolves to a private or reserved address',422);
+        address=addresses[0]!.address;
+      }
+      response=await new Promise<import('node:http').IncomingMessage>((resolve,reject)=>{
+        const req=(url.protocol==='https:'?httpsRequest:httpRequest)(url,{
+          method:'GET',signal:controller.signal,headers:key?{authorization:'Bearer '+key}:{},
+          lookup:(_host,_options,callback)=>callback(null,address,4)
+        },resolve);
+        req.on('error',reject);req.end();
+      });
+      if(response.statusCode===404 || response.statusCode===405 || response.statusCode===501)
+        return {supported:false,models:[]};
+      if(response.statusCode!==200) throw new SafeError('PROVIDER_RESPONSE','Model discovery returned HTTP '+response.statusCode,502);
+      const chunks:Buffer[]=[];let size=0;
+      for await(const chunk of response) {
+        const b=Buffer.from(chunk);size+=b.length;
+        if(size>1048576) throw new SafeError('PROVIDER_RESPONSE','Model list exceeds 1 MiB',502);
+        chunks.push(b);
+      }
+      let body:unknown;
+      try {body=JSON.parse(Buffer.concat(chunks).toString('utf8'));} catch {
+        throw new SafeError('PROVIDER_RESPONSE','Endpoint returned an invalid JSON model list',502);
+      }
+      const parsed=z.object({data:z.array(z.object({id:z.string().min(1).max(200)})).max(10000)}).safeParse(body);
+      if(!parsed.success) throw new SafeError('PROVIDER_RESPONSE','Endpoint returned an unsupported model list',502);
+      return {supported:true,models:[...new Set(parsed.data.data.map(m=>m.id))]};
+    } catch(e) {
+      if(e instanceof SafeError) throw e;
+      throw new SafeError('PROVIDER_CONNECTION',controller.signal.aborted?'Model discovery timed out':'Cannot read model list from the server',502);
+    } finally {clearTimeout(timer);response?.destroy();}
   }
   save(raw: unknown, id?: string): Provider {
     const parsed = providerInputSchema.safeParse(raw);
@@ -192,7 +263,7 @@ export class Providers implements ProviderGateway {
       });
       if (response.statusCode !== 200) {
         const httpStatus=response.statusCode;
-        throw new SafeError('PROVIDER_RESPONSE', 'Provider returned HTTP ' + httpStatus, 502, {...diagnostic(),httpStatus});
+        throw new SafeError('PROVIDER_RESPONSE', 'Provider returned HTTP ' + httpStatus + responseAdvice(httpStatus), 502, {...diagnostic(),httpStatus});
       }
       stage = row.stream ? 'streaming' : 'reading';
       let output = '';
@@ -288,7 +359,7 @@ export class Providers implements ProviderGateway {
       if (e instanceof SyntaxError || e instanceof z.ZodError)
         throw new SafeError(stage==='streaming'?'INVALID_STREAM':'INVALID_RESPONSE','Provider returned an invalid response',502,diagnostic());
       if (stage==='streaming') throw new SafeError('INVALID_STREAM','Provider stream ended unexpectedly',502,diagnostic());
-      throw new SafeError('PROVIDER_CONNECTION', 'Provider connection failed', 502, diagnostic());
+      throw new SafeError('PROVIDER_CONNECTION', 'Provider connection failed. Check the server and base URL in Models & Providers.', 502, diagnostic());
     } finally {
       timing.dispose();
       response?.destroy();

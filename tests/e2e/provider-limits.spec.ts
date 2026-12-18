@@ -15,6 +15,7 @@ test('runtime limits are editable per profile without making a provider call',as
   await dialog.getByLabel('Endpoint base URL').fill('http://127.0.0.1:1234/v1');
   await dialog.getByLabel('Model ID').fill('local-model');
   await expect(dialog.getByRole('heading',{name:'Models & Providers'})).toBeVisible();
+  await dialog.getByText('Advanced · API and runtime settings').click();
   await expect(dialog.getByRole('region',{name:'Runtime limits'})).toBeVisible();
   await expect(dialog.getByLabel('Request deadline (seconds)')).toHaveValue('60');
   await expect(dialog.getByLabel('Stream inactivity (seconds)')).toHaveValue('60');
@@ -23,6 +24,7 @@ test('runtime limits are editable per profile without making a provider call',as
   await dialog.getByRole('button',{name:'Save profile'}).click();
   await expect(dialog.getByRole('status')).toHaveText('Provider saved.');
   await dialog.getByRole('button',{name:'runtime-browser local-model'}).click();
+  if(!await dialog.getByLabel('Request deadline (seconds)').isVisible()) await dialog.getByText('Advanced · API and runtime settings').click();
   if(process.env.CAPTURE_C00353) await dialog.screenshot({path:'docs/images/c003-5-3-provider-profile.png'});
   await expect(dialog.getByLabel('Request deadline (seconds)')).toBeVisible();
   await expect(dialog.getByLabel('Request deadline (seconds)')).toHaveValue('300');

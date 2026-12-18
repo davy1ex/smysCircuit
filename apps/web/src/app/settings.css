@@ -62,3 +62,11 @@ html[data-animations=false] *,html[data-animations=false] *::before,html[data-an
   .settings-window .provider-body aside {width:auto;border-right:0}
   .setting-field {flex-wrap:wrap}
 }
+.provider-intro h3 {margin:4px 0}
+.provider-intro p,.provider-capabilities {color:var(--muted);font-size:12px;line-height:1.5}
+.provider-tools {display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.provider-tools small {flex-basis:100%}
+.provider-body pre {white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+.provider-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.provider-pair input,.provider-pair select {width:100%;min-width:0}
+@media(max-width:850px) {.provider-pair {grid-template-columns:1fr}}

@@ -141,6 +141,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   const userViewChange=useRef(false);
   const moveStart=useRef<{x:number;y:number;zoom:number} | undefined>(undefined);
   const [notice,setNotice] = useState('');
+  const [providerSetupNeeded,setProviderSetupNeeded]=useState(false);
   const [busy,setBusy] = useState(false);
   const [consoleOpen,setConsoleOpen] = useState(false);
   const [consoleHeight,setConsoleHeight]=useState(220);
@@ -626,7 +627,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   }
   async function start(scope?:RunScope) {
     if(launchLock.current || activeRun || probing || (run && !terminal(run))) return;
-    launchLock.current=true;hold();setBusy(true);setNotice('');
+    launchLock.current=true;hold();setBusy(true);setNotice('');setProviderSetupNeeded(false);
     try {
       const saved=await flush(true);
       if(!saved) return;
@@ -641,7 +642,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
       setRun(r);onRunStarted(r);void loadRuns(saved.id);
     } catch(e) {
       if(e instanceof ApiError && e.code==='WORKFLOW_STALE') markConflict(message(e));
-      else {setNotice(message(e));if(graph?.description) onDock(initial.id,{open:true,mode:'operate',maximized:false});}
+      else {setNotice(message(e));if(e instanceof ApiError && ['PROVIDER','TRUST_REQUIRED'].includes(e.code ?? '')) setProviderSetupNeeded(true);
+        if(graph?.description) onDock(initial.id,{open:true,mode:'operate',maximized:false});}
     }
     finally {launchLock.current=false;setBusy(false);resume();}
   }
@@ -1273,7 +1275,9 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
       {consoleOpen && <ExecutionConsole events={events} run={run}
         names={Object.fromEntries(graph.nodes.map(n=>[n.id,n.label]))} onFocus={focusEventNode}/>}
     </div>}
-    {notice && <div className="toast" role="status">{notice}<button onClick={()=>setNotice('')} aria-label="Dismiss message">×</button></div>}
+    {notice && <div className="toast" role="status">{notice}
+      {providerSetupNeeded && <button onClick={()=>{setProviderSetupNeeded(false);setNotice('');preferences.open('models',graph.budget);}}>Configure provider</button>}
+      <button onClick={()=>{setNotice('');setProviderSetupNeeded(false);}} aria-label="Dismiss message">×</button></div>}
     {previewOpen && <SurfaceDialog title="Circuit preview" onClose={()=>setPreviewOpen(false)}>
       {plan ? <>{(contentDirty || planRevision!==record.revision) && <p>Preview is out of date.</p>}<p>Maximum {plan.calls} model calls</p>
         {plan.destinations.map(p=><div key={p.id}>{p.model} · {p.endpoint}</div>)}
