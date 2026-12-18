@@ -22,7 +22,7 @@ export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,con
   context:ReturnType<typeof useChatPreferences>;disabled:boolean;send:(text:string,retry?:boolean,editId?:string)=>Promise<void>;end?:()=>Promise<void>;stop?:()=>void}) {
   const drafts=useHumanDrafts(),settings=useSettings();
   const key=chatKey+'/daily-chat',value=drafts.values[key] ?? '';
-  const [sending,setSending]=useState(false),[error,setError]=useState(''),[inspect,setInspect]=useState(()=>initialContextOpen && window.matchMedia('(min-width: 1100px)').matches);
+  const [sending,setSending]=useState(false),[error,setError]=useState(''),[inspect,setInspect]=useState(()=>initialContextOpen && window.matchMedia('(min-width: 1000px)').matches);
   const [profiles,setProfiles]=useState<HumanProfile[]>([]),[files,setFiles]=useState<LocalTextFile[]>([]);
   const [documents,setDocuments]=useState<Context>([]),[resourceError,setResourceError]=useState('');
   const [ready,setReady]=useState(false),[reveal,setReveal]=useState(false);
@@ -108,15 +108,15 @@ export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,con
       {retryable && !editing && <button disabled={disabled || sending || !ready} onClick={()=>void submit(true)}>Retry last message</button>}
       {end && <details className="composer-menu"><summary>Session actions</summary><button disabled={sending} onClick={()=>void endSession()}>End session</button></details>}
     </div>
-    {inspect && contextHost && createPortal(<div className="chat-context-dialog chat-context-panel" role="dialog" aria-label="Context">
+    {inspect && contextHost && createPortal(<div className="chat-context-panel" role="dialog" aria-label="Context">
         <header className="context-panel-header"><h2>Context</h2><button aria-label="Close Context" onClick={()=>setInspect(false)}>×</button></header>
         <label className="chat-model-select">Chat model
-          <select aria-label="Chat model" value={binding ?? ''} disabled={disabled || sending || !!stop} onChange={e=>void changeProvider(e.target.value)}>
+          <select aria-label="Chat model" title={provider ? provider.alias+' · '+provider.model : 'Application default'} value={binding ?? ''} disabled={disabled || sending || !!stop} onChange={e=>void changeProvider(e.target.value)}>
             <option value="">Application default{providers.find(p=>p.isDefault)?' · '+providers.find(p=>p.isDefault)!.alias:' · Not set'}</option>
             {providers.filter(p=>p.trusted || p.id===binding).map(p=><option key={p.id} value={p.id}>{p.alias} · {p.model}</option>)}
           </select>
         </label>
-        {provider && <small>{provider.model} · {binding?'Chat binding':'Application default'}</small>}
+        {provider && <small className="chat-model-description" title={provider.model+' · '+(binding?'Chat binding':'Application default')}>{provider.model} · {binding?'Chat binding':'Application default'}</small>}
         <ChatContextMeter usage={usage}/>
         {!ready && <p role="status">Loading selected Knowledge…</p>}
         {usage && <details><summary>Next request token breakdown</summary>

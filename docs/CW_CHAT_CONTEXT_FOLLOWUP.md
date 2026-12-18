@@ -25,3 +25,9 @@ The estimate uses the local model-independent counter. Provider framing and toke
 Run `npm run check`, `npm run build`, then `CAPTURE_CHAT_FOLLOWUP=1 npm run test:e2e -- tests/e2e/chat-context-controls-followup.spec.ts --workers=1`. The browser test uses a loopback fixture and optionally writes local captures to `.data/cwfix/`. Check the fixture request after editing and regeneration for the selected prefix. No external inference is needed.
 
 The isolated checkpoint passed an offline clean install, 157 deterministic tests, lint, type checking and the production build. Five focused production browser scenarios cover model settings, context visibility, stop and continuation, edits, regeneration and recovery. The working tree passed 159 deterministic tests. The build retains the existing large-chunk warning.
+
+## Responsive context panel
+
+The panel occupies a flexible column beside the conversation on wide screens. Below 1000 CSS pixels it opens as a right-hand drawer. Long model names and request details stay within the panel width. Expanded content can scroll vertically when the window is short, with the close control kept visible.
+
+Run `CAPTURE_CHAT_RESPONSIVE=1 npm run test:e2e -- tests/e2e/chat-context-responsive.spec.ts --workers=1` after building to check desktop and narrow viewport layouts with a long model name.
