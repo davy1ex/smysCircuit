@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### C006.2.2 Template Catalog
+
+- Organized templates by user task and moved historical demonstrations into a separate archive.
+- Added use-case inputs, expected results, limits and successor navigation to template details.
+
 ### C006.1 Workflow Library
 
 - Added a workspace project grid with safe graph previews, search, favorites and project management.

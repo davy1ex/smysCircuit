@@ -40,3 +40,13 @@ These are open review items. Automated functional checks do not establish indepe
 ### C006.2 template dependencies
 
 User-authored templates and a marketplace remain deferred. A future resource-creation shortcut in the template detail would need an explicit Knowledge editor integration. Current templates select existing local resources in the gallery and use existing provider settings. No additional execution capability is required for the seven Core scenarios.
+
+## C006.2.2 — Workspace and research dependencies
+
+| Capability | Existing foundation | Missing dependency |
+| --- | --- | --- |
+| Chat Workspace | Chat with Memory uses explicit bounded conversation state and adaptive interaction. | Context selection, budgets and provenance. Stop and cancellation semantics, branching and replay, and separately authorized tool contracts. |
+| Deep Query | Brain Gym demonstrates bounded feedback and numeric checks. Loop State, routing and merge nodes provide explicit control flow. Copium and review workflows provide model-based checks and human review. | Approved search and retrieval, source identity and provenance, evidence extraction, claim-to-source verification, research budgets and cancellation, and a reviewable cited synthesis. Model judgments alone cannot verify sources. |
+| Reusable subgraphs | Group Frames organize a flat graph. Component Workshop registers reviewed source and saves configuration presets. Typed ports validate connections. | C009 requires versioned typed subworkflow interfaces, boundary validation, nested execution and inspection, recursion and budget rules, and portable versioning. There is no executable subgraph insertion today. |
+
+These are design dependencies for separate owner approval. No web integration or tool execution is supplied by the catalog.

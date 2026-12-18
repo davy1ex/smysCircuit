@@ -1,3 +1,9 @@
+# C006.2.2 Template Catalog handoff
+
+Open Templates, filter Core, inspect a result or graph and use the template to create an editable workflow. Browse archive for historical demonstrations. See the [catalog guide](docs/TEMPLATE_CATALOG.md), [audit](docs/C006_2_2_CATALOG_AUDIT.md) and [review](docs/C006_2_2_REVIEW.md). Launch with Node 24 using `npm ci && npm run build && npm start`. Live inference requires separate owner authorization. Stop before C006.3.
+
+---
+
 # C004.2 Know Thyself handoff
 
 The implementation checkpoint is `b70fadc`. The [Know Thyself guide](docs/KNOW_THYSELF.md) describes the workflow, state, review, persistence, privacy and extension patterns. The [acceptance guide](docs/ACCEPTANCE.md) includes manual review steps. [Screenshots](docs/images/know-thyself/) and the [fixture trace](docs/images/know-thyself/fixture-trace.json) use fictional data and a deterministic loopback provider.

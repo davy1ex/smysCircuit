@@ -804,3 +804,17 @@ Node 24.24.0 clean offline install, lint, typecheck, 138 unit/integration/archit
 ## C006.2.1 — Visual Template Gallery Polish
 
 Node 24.24.0 `npm run check` passed 138 tests and the production build passed with the existing Vite chunk warning. Production Playwright passed 121 tests with one opt-in recording test skipped. Matched production captures and visual review are in [C006.2 review](C006_2_REVIEW.md). No live inference was performed. Owner visual acceptance remains pending.
+
+## C006.2.2 — Template Catalog & Use Cases
+
+**IMPLEMENTED / OWNER ACCEPTANCE PENDING.** See the [catalog review](C006_2_2_REVIEW.md) and [full audit](C006_2_2_CATALOG_AUDIT.md).
+
+| Command | Actual result |
+| --- | --- |
+| `npm ci --offline --no-audit --no-fund` | PASS, 327 packages on Node 24.24.0. npm warned about esbuild and fsevents install scripts. |
+| `npm run check` | PASS, lint, typecheck and 139 unit, integration and architecture tests. |
+| `npm run build` | PASS, existing Vite chunk-size warning. |
+| `npm run test:e2e` | PASS, 123 production browser tests and 1 opt-in recording capture skipped. The isolated copy used port 4500. |
+| `node scripts/capture-c00622.mjs after --create` | PASS, production captures at 1280 × 800 and 1920 × 1080 with explicit creation in an isolated database. |
+
+An earlier browser run exposed a toast covering the template action. The detail dialog now uses the document-level portal and reports creation failures inline. The final full run passed. No live inference or provider probe was performed. C006.3 remains unstarted.

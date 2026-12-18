@@ -94,3 +94,7 @@ Visual inspection found a CSS name collision that squeezed participant columns. 
 - Nine visual-preview tests cover the requested layouts and graph switching. Existing gallery tests check inert browsing and independent creation.
 - Production screenshots were inspected at 1280 × 800 and 1920 × 1080. The first visual iteration exposed a CSS collision in the participant columns. The final captures show the corrected layout.
 - No live inference, push or release was performed. Owner visual recognition and hardware trackpad acceptance remain open.
+
+## C006.2.2 — Template Catalog & Use Cases
+
+The [catalog audit](C006_2_2_CATALOG_AUDIT.md) maps every previous entry to its current placement and records its audience, task, inputs, result, limits and component dependencies. The [catalog guide](TEMPLATE_CATALOG.md) describes browsing, creation and extension. See the [C006.2.2 review](C006_2_2_REVIEW.md) for evidence and follow-up dependencies.
