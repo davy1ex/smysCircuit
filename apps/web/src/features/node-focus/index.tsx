@@ -14,7 +14,10 @@ import {RecordedValues} from './values.tsx';
 import {ResultNavigator,ResultComparison} from './history.tsx';
 import {PromptLibraryDialog} from '../../shared/prompt-library/index.tsx';
 
-export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,update,rename,selectProvider,exposeParameters,respond,pending,readOnly,onClose,start,canRun,loopRestricted,initialTarget,startWorkflow,stopWorkflow,canStartWorkflow,canStopWorkflow,conversationSession,selectConversationSession,locate,activeRunId}:{
+import {isConventionalChat} from '@circuits/contracts';
+import {DailyChatComposer} from './daily-chat-composer.tsx';
+
+export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,update,rename,selectProvider,exposeParameters,respond,pending,readOnly,onClose,start,canRun,loopRestricted,initialTarget,startWorkflow,stopWorkflow,canStartWorkflow,canStopWorkflow,conversationSession,selectConversationSession,locate,activeRunId,chatKey,sendConversation,openModels}:{
   node:CircuitNode;manifest:Manifest;graph:Workflow;run?:Run;runs:Run[];providers:Provider[];bindings:Record<string,string>;
   update:(id:string,config:Record<string,unknown>)=>void;selectProvider:(id:string,key:string,provider:string)=>void;
   rename:(id:string,label:string)=>void;exposeParameters:(id:string,ports:string[])=>void;
@@ -22,13 +25,15 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
   onClose:()=>void;start:(scope:RunScope)=>void;canRun:boolean;loopRestricted?:boolean;initialTarget?:FocusTarget;
   startWorkflow:()=>void;stopWorkflow:()=>void;canStartWorkflow:boolean;canStopWorkflow:boolean;
   conversationSession?:string;selectConversationSession:(id:string)=>void;locate:(id:string)=>void;activeRunId?:string
+  chatKey:string;sendConversation:(text:string,source?:string,retry?:boolean)=>Promise<void>;openModels:()=>void
 }) {
   const configPane=useRef<HTMLElement>(null);
   const outputPane=useRef<HTMLElement>(null);
   const humanPane=useRef<HTMLDivElement>(null);
   const evidencePane=useRef<HTMLDetailsElement>(null);
   const [selectedRun,setSelectedRun]=useState(conversationSession ?? run?.id);
-  const [follow,setFollow]=useState(false);
+  const conventional=manifest.renderer==='conversation' && isConventionalChat(graph) && node.id==='viewer';
+  const [follow,setFollow]=useState(conventional && !conversationSession);
   const [selectedAttempt,setSelectedAttempt]=useState<string>();
   const [compare,setCompare]=useState(false);
   const viewed=follow ? runs[0] ?? run : runs.find(r=>r.id===selectedRun) ?? (run?.id===selectedRun?run:undefined);
@@ -94,7 +99,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
     if(follow && conversationRun?.id) selectConversationSession(conversationRun.id);
   },[follow,conversationRun?.id,selectConversationSession]);
   if(manifest.renderer==='conversation') {
-    const currentPending=pending && pending.runId===conversationRun?.id ? pending : undefined;
+    const currentPending=conversationRun?.status==='waiting_for_human' && pending && pending.runId===conversationRun.id ? pending : undefined;
     const viewingActive=canStopWorkflow && conversationRun?.id===activeRunId;
     const composingWhileRunning=viewingActive && !currentPending && conversationRun?.status==='running'
       ? conversationRun.attempts.findLast(a=>a.interaction?.action?.action==='choose' &&
@@ -110,8 +115,9 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
             <option value="" disabled>No session</option>
             {runs.map(r=><option key={r.id} value={r.id}>{new Date(r.startedAt).toLocaleString()} · {r.status.replaceAll('_',' ')}</option>)}
           </select></label>
-          {!canStopWorkflow && <button className="primary" disabled={!canStartWorkflow || readOnly} onClick={()=>{setFollow(true);startWorkflow();}}>Run workflow</button>}
-          {viewingActive && !composingWhileRunning && <button className="stop" onClick={stopWorkflow}>Stop run</button>}
+          {conventional && <button onClick={openModels}>Models</button>}
+          {!canStopWorkflow && <button className={conventional?'':'primary'} disabled={!canStartWorkflow || readOnly} onClick={()=>{setFollow(true);startWorkflow();}}>Run workflow</button>}
+          {viewingActive && (!composingWhileRunning || conventional) && <button className="stop" onClick={stopWorkflow}>{conventional?'Stop':'Stop run'}</button>}
         </header>
         <div className="conversation-scroll-wrap">
           <div className="conversation-scroll" ref={scrollRef} onScroll={e=>{
@@ -124,13 +130,22 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
             if(scrollRef.current) scrollRef.current.scrollTop=scrollRef.current.scrollHeight;
           }}>Jump to latest ↓</button>}
         </div>
-        {currentPending && <div className="conversation-compose"><HumanInteraction key={currentPending.id} interaction={currentPending} focused
+        {!conventional && currentPending && <div className="conversation-compose"><HumanInteraction key={currentPending.id} interaction={currentPending} focused
           onAction={a=>{
             if(a.action==='choose' && a.id==='send') {following.current=true;setJumpVisible(false);}
             return respond(currentPending,a);
           }}/></div>}
-        {composingWhileRunning && <div className="conversation-compose"><HumanInteraction interaction={composingWhileRunning}
+        {!conventional && composingWhileRunning && <div className="conversation-compose"><HumanInteraction interaction={composingWhileRunning}
           conversationBusy onStop={stopWorkflow} onAction={async()=>{throw new Error('Wait for the next message request');}}/></div>}
+        {conventional &&
+          <div className="conversation-compose"><DailyChatComposer chatKey={chatKey} graph={graph} run={conversationRun}
+            disabled={readOnly || (!currentPending && !canStartWorkflow) || (!!activeRunId && activeRunId!==conversationRun?.id)}
+            end={currentPending?()=>respond(currentPending,{action:'choose',id:'end',values:{}}):undefined}
+            send={async(text,retry)=>{
+              setFollow(true);
+              if(currentPending) await respond(currentPending,{action:'choose',id:'send',values:{text,recipients:JSON.stringify(['assistant'])}});
+              else await sendConversation(text,conversationRun?.id,retry);
+            }}/></div>}
       </div>
     </section>;
   }

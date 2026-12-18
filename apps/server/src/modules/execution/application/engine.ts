@@ -1,3 +1,4 @@
+import {prepareConversationContinuation} from './conversation-continuation.ts';
 import {normalizeUsage,measuredCost,measureContextUsage} from '@circuits/contracts';
 import type {KnowledgeResolver,ResolvedKnowledge} from '../../knowledge/domain/port.ts';
 import {resolveGeneration,manifestForNode,effectiveBudget,defaultSampling} from '@circuits/contracts';
@@ -83,6 +84,7 @@ export class Engine {
     this.repo.setPin(workflow.id,nodeId,runId);
   }
   private prepare(workflow:WorkflowRecord, scope:RunScope = {mode:'workflow'}) {
+    workflow=prepareConversationContinuation(workflow,scope,this.repo);
     const settings=this.readSettings();
     const {graph,order:all} = validateGraph(workflow.definition,this.registry,false);
     if(all.some(n=>this.registry.get(n.type,n.version)?.manifest.loopState && !graph.loops?.some(l=>l.stateNode===n.id)))
@@ -260,7 +262,7 @@ export class Engine {
     const knowledge=Object.values(resolvedKnowledge).map(r=>r.reference);
     const hash=digest({workflow,scope,destinations,bindings,calls,sources,derived,requiresPrivateTransfer,reuseIdentity,replay,fingerprints,resolvedKnowledge,budget:graph.budget ?? effectiveBudget(settings),sampling:defaultSampling(settings)});
     const plan:RunPlan={hash,calls,destinations,sources,derived,...(knowledge.length?{knowledge}:{}),...(requiresPrivateTransfer?{requiresPrivateTransfer:true,privateSources:[...transferLabels]}:{})};
-    return {plan,order,bindings,reused,replay,fingerprints,settings};
+    return {plan,order,bindings,reused,replay,fingerprints,settings,workflow};
   }
   plan(workflow:WorkflowRecord,scope?:RunScope):RunPlan { return this.prepare(workflow,scope).plan; }
   start(workflow: WorkflowRecord, auth: Authorization): Run {
@@ -294,7 +296,7 @@ export class Engine {
         knowledge[n.id]=this.knowledge.resolve(kind,n.config);
       }
     }
-    const snapshot: Snapshot = { settings:prepared.settings, knowledge, workflow:structuredClone(workflow), providers: plan.destinations, bindings, plan, authorization:auth };
+    const snapshot: Snapshot = { settings:prepared.settings, knowledge, workflow:structuredClone(prepared.workflow), providers: plan.destinations, bindings, plan, authorization:auth };
     this.repo.transaction(() => {
       this.repo.insert(run,snapshot);
       this.repo.event(run.id,'run.queued',undefined,{});
@@ -407,7 +409,7 @@ export class Engine {
         run.status='running'; this.repo.save(run);
         this.repo.event(runId,'run.resumed',i.nodeId,{interactionId:i.id});
       });
-      const prepared={...continuation,reused:new Map(continuation.reused),replay:continuation.replay,plan:snap.plan,bindings:snap.bindings,settings:snap.settings ?? {}};
+      const prepared={...continuation,reused:new Map(continuation.reused),replay:continuation.replay,plan:snap.plan,bindings:snap.bindings,settings:snap.settings ?? {},workflow:snap.workflow};
       this.launch(run,snap,active.controller,prepared,continuation.index+1);
       return run;
     } catch(e) {

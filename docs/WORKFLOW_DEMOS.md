@@ -283,3 +283,7 @@ Open Templates and filter Core. Basic Inference, Chat with Memory and MultiChat 
 ## C007.2 Context Usage Laboratory
 
 Open **Templates → Context Usage Laboratory** to compare one question with explicit history and selected fictional Knowledge. Inspect each call in Results or Node Focus. See [Context Usage](CONTEXT_USAGE.md) for the portable example, privacy and acceptance steps.
+
+## CW.1 — Chat Workspace
+
+Open [Chat Reconstructed](../examples/workflows/21-chat-reconstructed.json) and select a configured model. Open Conversation to send directly. Stop an active response and send a correction. The next request includes committed history. Use Back to graph for node inspection. See [CW.1 review](CW_1_REVIEW.md) for the fixture procedure and limitations.

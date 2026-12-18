@@ -54,3 +54,11 @@ These are design dependencies for separate owner approval. No web integration or
 ### C006.4 — Models & Providers Experience
 
 The next slice remains separately authorized. Improve profile setup and discovery while retaining explicit destination trust, write-only credentials, runtime limits and bounded connection tests. C006.3 keeps the existing provider editor in the shared Settings window.
+
+## Chat Workspace deferred work
+
+- CW.2–6 remain proposed. See [the specification](CHAT_WORKSPACE_SPEC.md) for priorities and open decisions.
+- Voice dictation with editable transcripts and speech playback with pause, seeking and speed control have low priority. Both are excluded from first-release acceptance.
+- Temporary chats, independent personal contexts, writing profiles, attachment behavior and partial deletion across derived data need explicit retention and permission designs.
+- C008.1 should enable early chat search with platform and date overrides, visible queries, visited sources and cited answers. Reddit and YouTube access and transcript support require connector decisions.
+- Authorized project reading, revocation, reviewed writes and publication remain dependent on C009 and separate approval.

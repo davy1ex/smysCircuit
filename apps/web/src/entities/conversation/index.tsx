@@ -123,3 +123,4 @@ export function ConversationView({graph,run,viewer,locate}:{graph:Workflow;run?:
 }
 
 export {ConversationExcerpt,ParticipantExcerpt} from './preview.tsx';
+export {conversationProjection} from './projection.ts';

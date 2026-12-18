@@ -249,3 +249,7 @@ Added per-call context composition, local estimates, optional model window setti
 ## C007.2.1 — Context measurement
 
 Prioritized reported input tokens, added a non-executing draft estimate, and separated technical bytes from token summaries. Added a multilingual heuristic and local dialect fixtures with explicit synthetic token counts.
+
+## CW.1 — Chat Workspace
+
+Conventional chat opens with a composer, supports Stop and follow-up from committed history, and offers retry and existing model settings. Conversation continuation creates a new bounded run with a local snapshot of committed state. The graph remains available. See [CW.1 review](docs/CW_1_REVIEW.md).

@@ -603,3 +603,7 @@ Review [Context Usage](docs/CONTEXT_USAGE.md) and [C007.2 evidence](docs/C007_2_
 ## C007.2.1 handoff
 
 Review [measurement accuracy](docs/C007_2_1_REVIEW.md) and the [fictional request trace](docs/examples/c007-2-1-fixture-request.json). Use Node 24 to run checks. Stop for owner acceptance before C007.3.
+
+## CW.1 handoff
+
+Open Chat Reconstructed and choose Conversation. The composer can start a session, send follow-ups, stop a response and retry an unanswered message. Models opens the existing settings. Back to graph returns to the editor. See [CW.1 review](docs/CW_1_REVIEW.md) and [Chat Workspace specification](docs/CHAT_WORKSPACE_SPEC.md). CW.2–6 and C008.1 remain proposed. No external inference or publication is authorized.

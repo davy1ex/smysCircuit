@@ -9,6 +9,7 @@ export * from './adaptive.ts';
 export * from './data.ts';
 export * from './knowledge.ts';
 export * from './structured.ts';
+export * from './conventional-chat.ts';
 export * from './execution-data.ts';
 
 export const valueType = z.enum(['text', 'json', 'task', 'context', 'messages', 'model-ref', 'core.structured-json@1.0.0', 'core.number@1.0.0', 'core.boolean@1.0.0', 'core.sampling-config@1.0.0', 'core.inference-options@1.0.0']);
@@ -86,7 +87,7 @@ export type ComponentPreset = {id:string;name:string;type:string;version:string;
 export type PromptPreset = { id:string; name:string; content:string; revision:number; builtin:boolean };
 export const scopeSchema = z.object({
   mode:z.enum(['workflow','node','upstream','replay']), nodeId:id.optional(),
-  runId:id.optional(), usePins:z.boolean().optional()
+  runId:id.optional(), usePins:z.boolean().optional(), continueConversationFrom:id.optional(), retryConversation:z.literal(true).optional()
 }).strict();
 export type RunScope = z.infer<typeof scopeSchema>;
 export type ParameterPort = {id:string;field:string;key:string;type:string;description?:string;fallback?:string};

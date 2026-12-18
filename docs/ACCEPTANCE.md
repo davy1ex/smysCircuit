@@ -411,3 +411,7 @@ Follow the [visual review](C006_3_1_SETTINGS_REVIEW.md) to check grouped navigat
 ## C006.4 — Models & Providers Experience
 
 Follow [the C006.4 review](C006_4_REVIEW.md) to connect a local fixture, select a default, override a node and verify persistence. External inference requires owner authorization.
+
+## CW.1 — Daily Chat
+
+Follow the [CW.1 manual procedure](CW_1_REVIEW.md#manual-acceptance). Verify streaming, Stop, follow-up, restart and provider recovery using a local fixture. Owner acceptance remains pending.

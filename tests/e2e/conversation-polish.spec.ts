@@ -37,11 +37,13 @@ async function waitRun(request:APIRequestContext,id:string,status:string,iterati
   },{timeout:45000}).toBe(true);
 }
 async function ready(view:Locator) {
-  await expect(view.getByRole('button',{name:'Send',exact:true})).toBeVisible();
+  await expect(view.getByText('Session actions')).toBeVisible();
 }
 async function start(view:Locator,request:APIRequestContext) {
   await view.getByRole('button',{name:'Run workflow'}).click();
   await expect(view.getByRole('region',{name:'Human interaction'})).toBeVisible();
+  await expect.poll(async()=>{try{return (await latest(request)).status;}catch{return undefined;}},{timeout:15000}).toBe('waiting_for_human');
+  if(await view.getByRole('heading',{name:'Chat Reconstructed'}).count()) await ready(view);
   return (await latest(request)).id;
 }
 async function send(view:Locator,text:string) {

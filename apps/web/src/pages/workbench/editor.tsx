@@ -625,7 +625,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
         'Document source added. Enable private content in Node Focus if needed.');
     } catch(e) {setNotice(message(e));}
   }
-  async function start(scope?:RunScope) {
+  async function start(scope?:RunScope,propagate=false) {
     if(launchLock.current || activeRun || probing || (run && !terminal(run))) return;
     launchLock.current=true;hold();setBusy(true);setNotice('');setProviderSetupNeeded(false);
     try {
@@ -640,12 +640,31 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
       const r=await api<Run>('/workflows/'+saved.id+'/runs','POST',{planHash:p.hash,approved:true,maxCalls:p.calls,mode:'configured',revision:saved.revision,
         ...(p.requiresPrivateTransfer?{privateTransferApproved:true}:{}),...(scope?{scope}:{})});
       setRun(r);onRunStarted(r);void loadRuns(saved.id);
+      return r;
     } catch(e) {
       if(e instanceof ApiError && e.code==='WORKFLOW_STALE') markConflict(message(e));
       else {setNotice(message(e));if(e instanceof ApiError && ['PROVIDER','TRUST_REQUIRED'].includes(e.code ?? '')) setProviderSetupNeeded(true);
         if(graph?.description) onDock(initial.id,{open:true,mode:'operate',maximized:false});}
+      if(propagate) throw e;
     }
     finally {launchLock.current=false;setBusy(false);resume();}
+  }
+  async function sendConversation(text:string,source?:string,retry=false) {
+    const r=await start({mode:'workflow',usePins:false,...(source?{continueConversationFrom:source}:{}),
+      ...(retry?{retryConversation:true as const}:{})},true);
+    if(!r) throw new Error('Chat could not be started. Check the workflow and model settings.');
+    // Wait for the existing durable interaction before submitting the user's message.
+    for(let i=0;i<300;i++) {
+      const current=await api<Run>('/runs/'+r.id);
+      const interaction=current.attempts.find(a=>a.status==='waiting_for_human')?.interaction;
+      if(current.status==='waiting_for_human' && interaction) {
+        await respond(interaction,{action:'choose',id:'send',values:{text,recipients:JSON.stringify(['assistant'])}});
+        return;
+      }
+      if(terminal(current)) throw new Error(current.error ?? 'Chat stopped before accepting the message.');
+      await new Promise(resolve=>setTimeout(resolve,100));
+    }
+    throw new Error('The chat is still starting. Open the active session to continue.');
   }
   async function pinNode(nodeId:string,runId?:string) {
     if(!record) return;
@@ -686,11 +705,17 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
   }
   async function stop() {
     if(!activeRun || activeRun.workflowId!==initial.id) return;
+    setBusy(true);
     try {
-      const stopped=await api<Run>('/runs/'+activeRun.id+'/cancel','POST',{});
+      let stopped=await api<Run>('/runs/'+activeRun.id+'/cancel','POST',{});
+      for(let i=0;!terminal(stopped) && i<300;i++) {
+        await new Promise(resolve=>setTimeout(resolve,100));
+        stopped=await api<Run>('/runs/'+activeRun.id);
+      }
       setRun(current=>current?.id===stopped.id ? stopped : current);
+      setRuns(old=>reconcileRun(old,stopped));
       if(terminal(stopped)) onRunFinished(stopped);else onRunStarted(stopped);
-    } catch(e) {setNotice(message(e));}
+    } catch(e) {setNotice(message(e));} finally {setBusy(false);}
   }
   function removeSelected() {
     if(edgeSelected) {
@@ -1307,6 +1332,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
         conversationSession={conversationSessions[n.id]} selectConversationSession={selectConversationSession} activeRunId={activeRun?.id}
         locate={id=>{setFocusId(undefined);navigateNode(id);}}
         onClose={()=>setFocusId(undefined)} start={scope=>{setFocusId(undefined);void start(scope);}}
+        chatKey={initial.id} sendConversation={sendConversation} openModels={()=>preferences.open('models',graph.budget)}
         startWorkflow={()=>void start()} stopWorkflow={()=>void stop()} canStartWorkflow={!busy && !activeRun && !probing}
         canStopWorkflow={activeRun?.workflowId===initial.id}
         canRun={!busy && !activeRun && !probing && !dependsOnLoop(graph,n.id)} loopRestricted={dependsOnLoop(graph,n.id)}/> : null;})()}

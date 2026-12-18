@@ -5,6 +5,7 @@ import {Markdown} from '../../shared/markdown/index.tsx';
 import {participantColor} from '../../shared/participant-color.ts';
 
 const Drafts=createContext<{values:Record<string,string>;set:(id:string,value:string)=>void}>({values:{},set:()=>{}});
+export const useHumanDrafts=()=>useContext(Drafts);
 export function HumanDraftProvider({children}:{children:React.ReactNode}) {
   const [values,setValues]=useState<Record<string,string>>({});
   return <Drafts.Provider value={{values,set:(id,value)=>setValues(old=>({...old,[id]:value}))}}>{children}</Drafts.Provider>;

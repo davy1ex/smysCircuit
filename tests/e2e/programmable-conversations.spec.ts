@@ -48,6 +48,9 @@ async function waitFor(request:APIRequestContext,id:string,status:string,iterati
 async function start(view:Locator,request:APIRequestContext) {
   await view.getByRole('button',{name:'Run workflow'}).click();
   await expect(view.getByRole('region',{name:'Human interaction'})).toBeVisible();
+  await expect.poll(async()=>{try{return (await latest(request)).run?.status;}catch{return undefined;}},{timeout:15000}).toBe('waiting_for_human');
+  if(await view.getByRole('heading',{name:'Chat Reconstructed'}).count())
+    await expect(view.getByText('Session actions')).toBeVisible();
   const {run}=await latest(request);
   return run!;
 }

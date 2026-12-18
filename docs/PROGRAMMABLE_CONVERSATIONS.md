@@ -69,3 +69,7 @@ See the [recording walkthrough](WORKFLOW_DEMOS.md#c00511-conversation-recording)
 ## Context Usage
 
 Conversation Projection records the selected participant's visible event count as bounded artifact metadata. The inference send records the count sent through the directly connected projection. Disconnecting memory leaves the current event only. See [Context Usage](CONTEXT_USAGE.md) for privacy and limitations.
+
+## CW.1 daily chat
+
+Open Chat Reconstructed and choose Conversation. Send directly from the composer. Stop cancels the current run. A follow-up starts a new bounded run with committed history, excluding unfinished output. Retry last message resubmits an unanswered prompt once. The existing graph, provider settings and recorded metrics remain available. See [CW.1 review](CW_1_REVIEW.md).

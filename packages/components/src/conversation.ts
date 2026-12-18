@@ -54,7 +54,9 @@ export const conversationAppend:ComponentDefinition={
     if(!content.trim() || content.length>200000) throw new ComponentError('Empty or oversized message');
     if(!s.events.some(e=>e.source.artifactId===v.id)) {
       const sequence=s.events.length+1;
-      const turn=ctx.iteration ?? Math.max(1,...s.events.map(e=>e.turn));
+      const previousTurn=Math.max(0,...s.events.map(e=>e.turn));
+      const human=s.participants.find(p=>p.id===sender)?.kind==='human';
+      const turn=Math.max(ctx.iteration ?? 1,previousTurn+(human?1:0));
       s.events.push({id:'event-'+v.id,sequence,turn,sender,recipients:rs,content,
         source:{artifactId:v.id,nodeId:v.source?.nodeId ?? ctx.nodeId ?? 'unknown',invocationId:v.source?.attemptId}});
     }

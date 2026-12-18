@@ -230,3 +230,24 @@ Implemented for owner review. Connection presets, explicit model discovery, loca
 ## C007.2 — Context Usage
 
 Implemented for owner review. [Context Usage](CONTEXT_USAGE.md) covers request accounting, the laboratory and acceptance. C007.3–5 remain unstarted.
+
+## Chat Workspace
+
+Chat Workspace is a separate product direction. The owner prioritizes context control and branching, agreed Markdown artifacts, web search, then search over conversations and knowledge. Voice input and playback are low-priority backlog items.
+
+| Slice | Outcome | Status |
+| --- | --- | --- |
+| CW.1 | Daily chat with streaming, cancellation, follow-up, history and recovery | Implemented for owner review |
+| CW.2 | Branching, selective transfer and reviewed context compression | Proposed |
+| CW.3 | Agreed editable Markdown artifacts across chats | Proposed |
+| CW.4 | Early C008.1 integration with search parameters and sources | Proposed |
+| CW.5 | Search personal conversations and authorized knowledge | Proposed |
+| CW.6 | Week of real-work evaluation | Proposed |
+
+See [Chat Workspace specification](CHAT_WORKSPACE_SPEC.md) and [CW.1 review](CW_1_REVIEW.md). CW.2–6 require separate approval.
+
+### C007.3–5 and C008.1 dependencies
+
+C007.3–5 remain planned under Inference Laboratory. Budget, cost, latency and quality experiments can inform chat without blocking CW.1. Preserve their separate approval gates.
+
+C008.1 is proposed as an early bounded search and retrieval foundation for Chat Workspace. Support natural-language overrides such as Reddit and a two-year period, show the effective parameters and visited sources, and cite evidence in answers. Connector availability, access permissions and budget enforcement require design approval. C008 retains its broader research direction. C009 remains responsible for separately authorized tools and project access. C010 remains responsible for automation. No search or tool capability is implemented in CW.1.

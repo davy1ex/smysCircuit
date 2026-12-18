@@ -858,3 +858,7 @@ Local production captures are under `.data/c007-2/`. The initial browser run exp
 | Final build and focused browser checks | PASS, 2 tests in both the working tree and clean checkpoint. |
 
 The full browser regression preceded a final draft-preview label correction. The final focused checks cover that build. The Vite chunk-size warning remains. C007.3 is unstarted.
+
+## CW.1 — Chat Workspace
+
+Implemented for owner review. Node 24.24.0 `npm run check` passed lint, typecheck and 158 deterministic tests. `npm run build` passed with the existing Vite chunk-size warning. Production browser regression results are recorded in [CW.1 review](CW_1_REVIEW.md). No external inference was used. CW.2–6 remain unstarted.
