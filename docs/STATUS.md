@@ -936,3 +936,7 @@ Implemented for owner review. See [the acceptance report](CW_3_REVIEW.md) and [u
 ## CW.3 acceptance audit
 
 See [CW.3 audit](CW_3_REVIEW.md#acceptance-audit-after-cd1c5a1). The working tree passed 165 tests, the production build and three focused CW.3 browser tests. The full browser run reached 17 passes, two baseline failures and one skip before the global timeout. The remaining 143 tests did not run. Stale document pins now fail with 409 during planning and launch.
+
+## CW.3 Document Workspace
+
+Implemented for owner review. The [workspace guide](CW_3_DOCUMENT_WORKSPACE.md) records storage decisions, manual acceptance and limitations. Node 24 `npm run check` passed 167 tests and the production build passed with the existing chunk warning. Eight focused production browser tests passed. The full browser suite and owner acceptance remain pending. No external inference was used.

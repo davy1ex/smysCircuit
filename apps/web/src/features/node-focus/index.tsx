@@ -1,3 +1,4 @@
+import {DocumentWorkspace} from './document-workspace/index.tsx';
 import {markdownProposalSchema} from '@circuits/contracts';
 import {ArtifactDialog} from '../../shared/markdown-artifacts/index.tsx';
 import type {ArtifactSurface,Pin} from '../../shared/markdown-artifacts/index.tsx';
@@ -44,6 +45,8 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
   liveReasoning?:LiveReasonings
 }) {
   const [artifactSurface,setArtifactSurface]=useState<ArtifactSurface>();
+  const [documentOpen,setDocumentOpen]=useState(false),[documentId,setDocumentId]=useState<string>();
+  function openDocument(id?:string) {setDocumentId(id);setDocumentOpen(true);}
   const configPane=useRef<HTMLElement>(null);
   const [contextHost,setContextHost]=useState<HTMLElement|null>(null);
   const [editing,setEditing]=useState<ConversationEdit>();
@@ -160,7 +163,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
     return ()=>{active=false;};
   },[conventional,chatKey,conversationRun?.id,conversationRun?.status,committedRevision,materialKey]);
   const chatContext=useChatPreferences(chatKey,conversationRun,readyMaterial?.state.events.filter(e=>e.contextExcluded).map(e=>e.id));
-  useEffect(()=>{setArtifactSurface(undefined);},[chatKey]);
+  useEffect(()=>{setArtifactSurface(undefined);setDocumentOpen(false);setDocumentId(undefined);},[chatKey]);
   useEffect(()=>{
     if(!conventional) return;
     let active=true;
@@ -218,6 +221,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
           </select></label>}
           {conventional && <button onClick={openModels}>Models</button>}
           {conventional && <button onClick={()=>setArtifactSurface({kind:'library'})}>Artifacts</button>}
+          {conventional && !documentOpen && <button onClick={()=>openDocument(documentId)}>Document workspace</button>}
           {conventional && !selecting && <button ref={transferButton} disabled={!readyMaterial?.state.events.length || viewingActive || readOnly} onClick={beginSelection}>Transfer context</button>}
           {conventional && !chatOnly && !run && !canStopWorkflow && <button className="primary" disabled={!canStartWorkflow || readOnly}
             onClick={()=>{setFollow(true);startWorkflow();}}>Run workflow</button>}
@@ -318,8 +322,13 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
         returnEvent={transfer.eventId} close={()=>setTransfer(undefined)}
         cancel={()=>setTransfer(undefined)}
         open={id=>{cancelSelection();openChat(id);}}/>}
+      {conventional && documentOpen && <DocumentWorkspace key={chatKey} id={documentId} chatId={chatKey} runId={conversationRun?.id} open={documentOpen}
+        close={()=>setDocumentOpen(false)} select={id=>setDocumentId(id)} knowledge={chatContext.prefs.knowledge}
+        change={knowledge=>chatContext.update({...chatContext.prefs,knowledge})} readOnly={readOnly}
+        responses={(readyMaterial?.state.events ?? []).filter(e=>readyMaterial?.state.participants.some(p=>p.id===e.sender && p.kind==='model')).map(e=>({id:e.id,text:e.content}))}/>}
       {artifactSurface && <ArtifactDialog key={artifactSurface.kind+(artifactSurface.kind==='view'?artifactSurface.id:'')}
         surface={artifactSurface} chatId={chatKey} preferences={chatContext.prefs} change={chatContext.update}
+        onSaved={openDocument} openWorkspace={openDocument}
         close={()=>setArtifactSurface(undefined)} openSource={openChat}/>}
       {conventional && <aside className="chat-context-host" ref={setContextHost}/>}
     </section>;

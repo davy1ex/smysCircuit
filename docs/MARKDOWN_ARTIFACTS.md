@@ -31,3 +31,7 @@ The diff displays the changed line block between common prefix and suffix. Docum
 The default database is `~/.thinking-circuits/circuits.sqlite`. Set `CIRCUITS_DATA_DIR` to change the directory. SQLite may also use `circuits.sqlite-wal` and `circuits.sqlite-shm` while the application is open. The Markdown text is stored in `markdown_versions.content`. There is no separate managed `.md` file, file watcher or round-trip import for these documents. To edit externally, copy the Markdown source from the document editor into a file, edit it and paste it back into the editor. Apply the changes explicitly. Markdown Viewer can download its displayed text as `output.md`, but that download has no link to the document.
 
 A stale tab cannot send a document pin that another tab has removed or replaced. The server checks the selected revision against the conversation's current pins during planning and starting. Reopen the conversation to refresh its selections. A request already running retains its captured snapshot.
+
+## Document workspace follow-up
+
+The [Document Workspace guide](CW_3_DOCUMENT_WORKSPACE.md) describes the right-hand editor, section review and registered `.md` working files. The approved revision remains in SQLite. External file changes require explicit import, and existing working files are never overwritten by SMYS. The earlier storage description above records the original CW.3 implementation.

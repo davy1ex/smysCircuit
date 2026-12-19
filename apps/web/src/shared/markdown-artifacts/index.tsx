@@ -25,8 +25,8 @@ export function MarkdownDiff({before,after}:{before:string;after:string}) {
   </section>;
 }
 
-export function ArtifactDialog({surface,chatId,preferences,change,close,openSource}:{
-  surface:ArtifactSurface;chatId:string;preferences:ChatPreferences;change:(p:ChatPreferences)=>void;close:()=>void;openSource:(id:string,runId?:string,eventId?:string)=>void
+export function ArtifactDialog({surface,chatId,preferences,change,close,openSource,onSaved,openWorkspace}:{
+  surface:ArtifactSurface;chatId:string;preferences:ChatPreferences;change:(p:ChatPreferences)=>void;close:()=>void;openSource:(id:string,runId?:string,eventId?:string)=>void;onSaved?:(id:string)=>void;openWorkspace?:(id:string)=>void
 }) {
   const [mode,setMode]=useState(surface.kind);
   const [list,setList]=useState<DocumentVersion[]>([]);
@@ -72,8 +72,10 @@ export function ArtifactDialog({surface,chatId,preferences,change,close,openSour
   async function save() {
     setBusy(true);setError('');
     try {
-      if(mode==='save') await api('/markdown-artifacts','POST',{name,content:text,origin,sensitivity:'normal'});
-      else if(doc) await api('/markdown-artifacts/'+doc.id,'PUT',{name,content:text,expectedRevision:doc.revision,origin});
+      let saved:DocumentVersion|undefined;
+      if(mode==='save') saved=await api<DocumentVersion>('/markdown-artifacts','POST',{name,content:text,origin,sensitivity:'normal'});
+      else if(doc) saved=await api<DocumentVersion>('/markdown-artifacts/'+doc.id,'PUT',{name,content:text,expectedRevision:doc.revision,origin});
+      if(saved && mode==='save') onSaved?.(saved.id);
       close();
     } catch(e) {
       setError(message(e));
@@ -128,6 +130,7 @@ export function ArtifactDialog({surface,chatId,preferences,change,close,openSour
       </select><button disabled={!choice} onClick={()=>void load(choice,true)}>Review proposal</button>
     </div>}
     {(mode==='save'||mode==='update' && doc) && <div className="artifact-body">
+      {mode==='save' && onSaved && <p>Saving creates a local Markdown file for this version.</p>}
       <label>Title <input aria-label="Artifact title" maxLength={160} value={name} onChange={e=>setName(e.target.value)}/></label>
       <div className="artifact-columns"><label>Markdown <textarea aria-label="Artifact Markdown" maxLength={200000} value={text} onChange={e=>setText(e.target.value)}/></label>
         <section><h3>Preview</h3><Markdown text={text}/></section></div>
@@ -140,7 +143,7 @@ export function ArtifactDialog({surface,chatId,preferences,change,close,openSour
     </div>}
     {mode==='view' && doc && <div className="artifact-body">
       <h3>{doc.name} · current v{doc.revision}</h3>
-      <div className="viewer-actions"><button onClick={()=>{setName(doc.name);setText(doc.content);setMode('update');}}>Edit document</button>
+      <div className="viewer-actions">{openWorkspace && <button onClick={()=>{openWorkspace(doc.id);close();}}>Open in document workspace</button>}<button onClick={()=>{setName(doc.name);setText(doc.content);setMode('update');}}>Edit document</button>
         <button onClick={()=>void attach(version ?? doc)}>Attach version {selected}</button>
         {pinned && <button onClick={()=>void detach(doc.id)}>Detach document</button>}</div>
       <label>Version <select aria-label="Document version" value={selected} onChange={e=>setSelected(Number(e.target.value))}>

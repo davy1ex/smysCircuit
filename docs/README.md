@@ -35,3 +35,5 @@
 ## Conversation workspace
 
 [CW.2.3 usage and acceptance](CW_2_3_REVIEW.md) covers project navigation, conversation lifecycle, response evidence and local storage.
+
+[Document Workspace](CW_3_DOCUMENT_WORKSPACE.md) covers the CW.3 editor, external Markdown working files and acceptance procedure.

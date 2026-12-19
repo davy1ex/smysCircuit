@@ -283,3 +283,8 @@ Select messages in the chat history, review fragments on demand, and prepare a s
 ## CW.3 — Markdown artifacts
 
 Added local versioned Markdown documents, explicit conversation pins and reviewed changes. Registered graph operations read versions and prepare proposals for manual application. See [the guide](docs/MARKDOWN_ARTIFACTS.md).
+
+## CW.3 Document Workspace
+
+- Added a collapsible document panel with section review, manual editing, history and full-screen viewing.
+- Added local Markdown files for approved revisions and explicit, conflict-checked external edits.

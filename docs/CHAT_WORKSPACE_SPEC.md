@@ -58,3 +58,7 @@ Owner interview supplied as CHAT_WORKSPACE_SPEC.md, with the subsequent owner pr
 ## CW.3 implementation
 
 [Markdown artifacts and versioning](MARKDOWN_ARTIFACTS.md) describes the local document store, explicit context pins, review and graph operations. CW.4 remains outside this slice.
+
+## Document Workspace acceptance
+
+The owner interview's outline workflow is covered by the [Document Workspace guide](CW_3_DOCUMENT_WORKSPACE.md). It documents the current revision store, editable Markdown working files, explicit import and remaining synchronization limits.

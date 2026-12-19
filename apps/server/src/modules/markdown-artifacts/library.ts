@@ -28,6 +28,7 @@ export function migrateMarkdownArtifacts(store:Store) {
     INSERT INTO migrations VALUES(21);`));
 }
 export class MarkdownLibrary {
+  onVersion?:(id:string,revision:number)=>void;
   constructor(private store:Store) {migrateMarkdownArtifacts(store);}
   get(id:string,revision?:number):MarkdownArtifact {
     const row=this.store.db.prepare(`SELECT a.id,a.sensitivity,v.name,v.revision,v.content,a.created_at,v.created_at AS updated_at,v.origin
@@ -46,10 +47,11 @@ export class MarkdownLibrary {
     this.store.transaction(()=>{
       this.store.db.prepare('INSERT INTO markdown_artifacts(id,revision,created_at,updated_at,sensitivity) VALUES (?,?,?,?,?)').run(id,1,at,at,v.sensitivity);
       this.store.db.prepare('INSERT INTO markdown_versions VALUES (?,?,?,?,?,?,?)').run(id,1,v.name,v.content,at,v.origin?JSON.stringify(v.origin):null,null);
+      this.onVersion?.(id,1);
     });
     return this.get(id);
   }
-  update(id:string,raw:unknown) {
+  update(id:string,raw:unknown,afterInsert?:()=>void) {
     const v=artifactUpdateSchema.parse(raw),at=new Date().toISOString();
     this.store.transaction(()=>{
       this.get(id);
@@ -57,6 +59,8 @@ export class MarkdownLibrary {
       if(!this.store.db.prepare('UPDATE markdown_artifacts SET revision=revision+1,updated_at=? WHERE id=? AND revision=?').run(at,id,v.expectedRevision).changes)
         throw new SafeError('STALE','Document changed. Review the latest version before saving.',409);
       this.store.db.prepare('INSERT INTO markdown_versions VALUES (?,?,?,?,?,?,?)').run(id,v.expectedRevision+1,v.name,v.content,at,v.origin?JSON.stringify(v.origin):null,v.restoredFrom??null);
+      this.onVersion?.(id,v.expectedRevision+1);
+      afterInsert?.();
     });
     return this.get(id);
   }

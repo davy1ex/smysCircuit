@@ -1,3 +1,4 @@
+import {MarkdownWorkingCopies} from '../modules/markdown-artifacts/working-copies.ts';
 import {artifactCreateSchema,artifactUpdateSchema} from '../modules/markdown-artifacts/library.ts';
 import {measureContextUsage} from '@circuits/contracts';
 import Fastify from 'fastify';
@@ -411,6 +412,7 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   });
   app.get('/api/providers', async () => providers.list());
   const markdown=knowledge.markdown;
+  const workingCopies=new MarkdownWorkingCopies(store,markdown);
   const artifactParams=z.object({id:z.string().min(1).max(100)});
   const versionQuery=z.object({revision:z.coerce.number().int().positive()});
   app.get('/api/markdown-artifacts',async()=>markdown.list());
@@ -423,6 +425,17 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
         throw new SafeError('SOURCE','Source message not found',422);
     } else if(input.origin?.runId) runRepository.get(input.origin.runId);
     return reply.code(201).send(markdown.create(input));
+  });
+  const copyParams=z.object({id:z.string().min(1).max(100),copyId:z.string().min(1).max(100)});
+  app.get('/api/markdown-artifacts/:id/working-copies',async req=>workingCopies.list(artifactParams.parse(req.params).id));
+  app.post('/api/markdown-artifacts/:id/working-copies',async (req,reply)=>reply.code(201).send(workingCopies.checkout(artifactParams.parse(req.params).id)));
+  app.get('/api/markdown-artifacts/:id/working-copies/:copyId',async req=>{
+    const p=copyParams.parse(req.params);return workingCopies.inspect(p.id,p.copyId);
+  });
+  app.post('/api/markdown-artifacts/:id/working-copies/:copyId/import',async req=>{
+    const p=copyParams.parse(req.params);
+    const input=z.object({expectedRevision:z.number().int().positive(),hash:z.string().regex(/^[a-f0-9]{64}$/),reviewedConflict:z.boolean().optional()}).strict().parse(req.body);
+    return workingCopies.import(p.id,p.copyId,input);
   });
   app.get('/api/markdown-artifacts/:id',async req=>markdown.get(artifactParams.parse(req.params).id));
   app.get('/api/markdown-artifacts/:id/versions',async req=>markdown.history(artifactParams.parse(req.params).id));
