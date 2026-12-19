@@ -9,6 +9,8 @@ import type {ConversationEdit} from '../../entities/conversation/index.tsx';
 import {ContextUsageView,RequestEvidence} from '../../entities/inference-metrics/index.tsx';
 import {useSettings} from '../../shared/settings-state/index.ts';
 import {api,message} from '../../shared/api.ts';
+import {BraveSettingsDialog,researchStatus} from '../../shared/research-settings.tsx';
+import type {ChatSearch} from '@circuits/contracts';
 import type {DocumentVersion} from '../../shared/markdown-artifacts/index.tsx';
 import {chatDocuments,previewChatContext} from './chat-context.ts';
 import {ChatKnowledgePicker} from './chat-context-controls.tsx';
@@ -25,7 +27,21 @@ export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,con
   const drafts=useHumanDrafts(),settings=useSettings();
   const key=chatKey+'/daily-chat',value=drafts.values[key] ?? '';
   const [sending,setSending]=useState(false),[error,setError]=useState(''),[inspect,setInspect]=useState(false);
-  const [expanded,setExpanded]=useState(false),[search,setSearch]=useState(false);
+  const [expanded,setExpanded]=useState(false),[search,setSearch]=useState(()=>!!run?.scope?.chatSearch);
+  const [researchState,setResearchState]=useState<'loading'|'ready'|'missing'|'unavailable'>('loading');
+  const [configure,setConfigure]=useState(false),[configuredForRun,setConfiguredForRun]=useState<string>();
+  const [pendingSearch,setPendingSearch]=useState<{text:string;options:ChatSearch;retry:boolean;editId?:string}>();
+  const failedResearch=run?.status==='failed' && configuredForRun!==run.id ? run.attempts.find(a=>a.status==='failed' && a.diagnostic?.code?.startsWith('WEB_'))?.diagnostic?.code : undefined;
+  useEffect(()=>{
+    if(!search && failedResearch!=='WEB_KEY' && failedResearch!=='WEB_SETUP') return;
+    let active=true;
+    const refresh=()=>{
+      void researchStatus().then(v=>{if(active)setResearchState(v.configured?'ready':'missing');})
+        .catch(()=>{if(active)setResearchState('unavailable');});
+    };
+    refresh();window.addEventListener('smys-research-settings-changed',refresh);
+    return ()=>{active=false;window.removeEventListener('smys-research-settings-changed',refresh);};
+  },[search,failedResearch]);
   const [profiles,setProfiles]=useState<HumanProfile[]>([]),[files,setFiles]=useState<LocalTextFile[]>([]);
   const [documents,setDocuments]=useState<Context>([]),[resourceError,setResourceError]=useState('');
   const [ready,setReady]=useState(false),[reveal,setReveal]=useState(false);
@@ -73,14 +89,43 @@ export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,con
   const lastCall=run?.attempts.findLast(a=>a.nodeId==='model-assistant' && !!a.request) ??
     runs.flatMap(r=>r.attempts.filter(a=>a.nodeId==='model-assistant' && !!a.request).reverse())[0];
   const retryable=!!last && last.sender==='human' && !!run && ['failed','cancelled','interrupted'].includes(run.status);
+  async function deliver(text:string,retry:boolean,editId:string|undefined,options?:ChatSearch) {
+    lock.current=true;setSending(true);setError('');
+    try {
+      await send(text,retry,editId,options);
+      setPendingSearch(undefined);
+      if(!retry) drafts.set(key,editing?(previousDraft.current ?? ''):'');
+      if(editing) {previousDraft.current=undefined;editRef.current=undefined;}
+    } catch(e) {setError(message(e));}
+    finally {lock.current=false;setSending(false);}
+  }
   async function submit(retry=false) {
     const text=retry ? last?.content : value;
     if(!text?.trim() || disabled || lock.current || !ready) return;
-    lock.current=true;setSending(true);setError('');
-    try {await send(text,retry,editing?.id,search?chatSearchFromText(text):undefined);if(!retry) drafts.set(key,editing?(previousDraft.current ?? ''):'');
-      if(editing) {previousDraft.current=undefined;editRef.current=undefined;}}
-    catch(e) {setError(message(e));}
+    const options=retry ? run?.scope?.chatSearch ?? (search?chatSearchFromText(text):undefined) : search?chatSearchFromText(text):undefined;
+    if(options) {
+      lock.current=true;setSending(true);setError('');
+      try {
+        const status=await researchStatus();
+        setResearchState(status.configured?'ready':'missing');
+        if(!status.configured) {setPendingSearch({text,options,retry,editId:editing?.id});return;}
+      } catch {
+        setResearchState('unavailable');setPendingSearch({text,options,retry,editId:editing?.id});return;
+      } finally {lock.current=false;setSending(false);}
+    }
+    await deliver(text,retry,editing?.id,options);
+  }
+  async function continueSearch() {
+    if(!pendingSearch || lock.current || disabled) return;
+    const pending=pendingSearch;
+    lock.current=true;setSending(true);
+    try {
+      const status=await researchStatus();
+      setResearchState(status.configured?'ready':'missing');
+      if(!status.configured) return;
+    } catch {setResearchState('unavailable');return;}
     finally {lock.current=false;setSending(false);}
+    await deliver(pending.text,pending.retry,pending.editId,pending.options);
   }
   function discardEdit() {
     drafts.set(key,previousDraft.current ?? '');previousDraft.current=undefined;editRef.current=undefined;cancelEdit();
@@ -97,13 +142,12 @@ export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,con
   }
   const sensitive=projection.privateState || documents.some(d=>d.sensitivity==='private');
   return <section className="conversation-composer" aria-label="Human interaction">
-    {run?.status==='failed' && <p role="alert">Response failed. {run.error ?? 'Check the model settings and try again.'}</p>}
     {run?.status==='cancelled' && <p role="status">Generation stopped. You can send a follow-up.</p>}
     {editing && <div className="chat-edit-banner"><span>{editing.mode==='edit'?'Editing message':'Regenerating response'} · Later messages will remain in the previous run.</span>
       <button onClick={discardEdit}>Cancel edit</button></div>}
     <div className={'composer-input '+(expanded?'composer-expanded':'')}>
       <textarea ref={inputRef} aria-label="Message" placeholder="Write a message…" rows={2} maxLength={200000} value={value}
-        disabled={sending} onChange={e=>drafts.set(key,e.target.value)} onKeyDown={e=>{
+        disabled={sending} onChange={e=>{setPendingSearch(undefined);drafts.set(key,e.target.value);}} onKeyDown={e=>{
           if(e.key==='Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode!==229) {
             e.preventDefault();if(!e.repeat) void submit();
           }
@@ -117,7 +161,7 @@ export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,con
         <button className="human-primary" disabled={disabled || sending || !value.trim() || !ready} onClick={()=>void submit()}>{sending?'Sending…':editing?.mode==='regenerate'?'Regenerate':editing?'Send edit':'Send'}</button>}
     </div>
     <div className="chat-context-bar">
-      <label><input type="checkbox" checked={search} disabled={disabled || sending} onChange={e=>setSearch(e.target.checked)}/> Web research</label>
+      <label><input type="checkbox" checked={search} disabled={disabled || sending} onChange={e=>{setSearch(e.target.checked);setPendingSearch(undefined);}}/> Web research</label>
       {search && <small>{(()=>{const o=chatSearchFromText(value);return (o.domain ?? 'All sites')+' · '+(o.after ?? 'Any date')+' · up to '+o.maxPages+' pages';})()}</small>}
       <button className="chat-context-trigger" onClick={()=>{setInspect(v=>!v);setReveal(false);}} aria-label="Context" aria-expanded={inspect}>
         <i className="context-indicator" aria-hidden="true" style={{'--usage':(usage?.windowTokens ? Math.min(100,100*usage.estimatedTokens/usage.windowTokens) : 0)+'%'} as React.CSSProperties}/>
@@ -133,6 +177,20 @@ export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,con
       {retryable && !editing && <button disabled={disabled || sending || !ready} onClick={()=>void submit(true)}>Retry last message</button>}
       {end && <details className="composer-menu"><summary>Session actions</summary><button disabled={sending} onClick={()=>void endSession()}>End session</button></details>}
     </div>
+    {(search && (researchState==='missing' || researchState==='unavailable') || failedResearch==='WEB_KEY' || failedResearch==='WEB_SETUP') &&
+      <div className="settings-note research-setup" role="status">
+        {!failedResearch && <p>{researchState==='unavailable'?'Cannot check Brave settings. Check the local connection and retry.':
+          'Brave Search needs an API key before research can start.'}</p>}
+        <button disabled={sending} onClick={()=>setConfigure(true)}>Configure Brave</button>
+        {researchState==='unavailable' && <button onClick={()=>void researchStatus().then(v=>setResearchState(v.configured?'ready':'missing')).catch(()=>setResearchState('unavailable'))}>Check again</button>}
+      </div>}
+    {pendingSearch && researchState==='ready' && <div className="settings-note" role="status">
+      <p>Brave is configured. Your message and research filters are ready.</p>
+      <button className="primary" disabled={sending || disabled} onClick={()=>void continueSearch()}>Continue sending</button>
+    </div>}
+    {configure && <BraveSettingsDialog close={()=>setConfigure(false)} configured={()=>{
+      setResearchState('ready');setConfiguredForRun(run?.id);setConfigure(false);
+    }}/>}
     {inspect && contextHost && createPortal(<div className="chat-context-panel" role="dialog" aria-label="Context">
         <header className="context-panel-header"><h2>Context</h2><button aria-label="Close Context" onClick={()=>setInspect(false)}>×</button></header>
         <label className="chat-model-select">Chat model

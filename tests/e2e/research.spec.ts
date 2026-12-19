@@ -14,6 +14,7 @@ test('chat research opens recorded source evidence',async({browser,playwright})=
   const context=await browser.newContext({baseURL:server.origin,...(process.env.CAPTURE_C008?{recordVideo:{dir:'.data/c008-1'}}:{})});
   const page=await context.newPage();page.setDefaultTimeout(10000);
   try {
+    await request.put('/api/research/provider',{data:{key:'fixture-key',trustEndpoint:true}});
     const p=await (await request.post('/api/providers',{data:{alias:'research-fixture',endpoint:model.endpoint,model:'fixture',stream:false}})).json() as Provider;
     await page.goto('/');
     await page.getByRole('button',{name:'Templates',exact:true}).click();

@@ -664,7 +664,7 @@ export function Bench({railMode,setRailMode,initial,active,activeRun,probing,onS
       return r;
     } catch(e) {
       if(e instanceof ApiError && e.code==='WORKFLOW_STALE') markConflict(message(e));
-      else {setNotice(message(e));if(e instanceof ApiError && ['PROVIDER','TRUST_REQUIRED'].includes(e.code ?? '')) setProviderSetupNeeded(true);
+      else if(!propagate) {setNotice(message(e));if(e instanceof ApiError && ['PROVIDER','TRUST_REQUIRED'].includes(e.code ?? '')) setProviderSetupNeeded(true);
         if(graph?.description) onDock(initial.id,{open:true,mode:'operate',maximized:false});}
       if(propagate) throw e;
     }

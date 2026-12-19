@@ -292,3 +292,7 @@ Added local versioned Markdown documents, explicit conversation pins and reviewe
 ## C008.1 — Web research
 
 Added bounded Brave Search, source inspection, a research viewer, a portable workflow and opt-in chat research. See [Web Research](docs/WEB_RESEARCH.md).
+
+## C008.1 — First-run research setup
+
+Chat checks Brave configuration before starting research, retains the draft and filters during setup, and supports explicit retries after provider failures.

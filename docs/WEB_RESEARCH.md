@@ -28,3 +28,11 @@ Brave supports custom page-age ranges and site query operators. Results are addi
 Use a configured Brave key and trusted model only when ready to authorize external access. For offline verification use `npm run check` and `npm run build` with Node 24. The research integration tests use a deterministic search and read gateway and a loopback model fixture. The browser test uses the production web build with the same local fixtures. Run `CAPTURE_C008=1 npm run test:e2e -- tests/e2e/research.spec.ts --workers=1` to record the chat-to-source scenario under ignored `.data/c008-1/`.
 
 Check the domain, time range, unknown-date warning, empty results, provider errors, a failed source, Stop during inspection and the restored run in History. Open the source from Research Viewer. For the ordinary graph, run Web Research and inspect the same viewer on Inspect Sources. Live Brave access and live inference require separate owner authorization for coding agents.
+
+## First-run setup
+
+Enable Web research in chat. If Brave has no key, choose Configure Brave, enter the key and trust the destination. Save the settings and choose Continue sending. The message and effective filters remain available throughout. Review and authorize external access before the run starts.
+
+A rejected key offers Configure Brave again. Rate limits and network failures are reported separately and allow an explicit retry. No automatic retry or connection probe is performed. Saving a key confirms local configuration only. Brave validates it on the next authorized search.
+
+The browser fixture scenario covers missing and rejected keys, rate limiting, network failure and successful source inspection. Run `CAPTURE_C008_SETUP=1 npm run test:e2e -- tests/e2e/research-setup.spec.ts --workers=1` to record it locally under ignored `.data/c008-setup/`.

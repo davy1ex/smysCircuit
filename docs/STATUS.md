@@ -948,3 +948,11 @@ Node 24.24.0: `npm run check` passed lint, typecheck and 173 tests. `npm run bui
 The first browser attempts exposed template-gallery pointer overlap and duplicate viewer entries. Both were corrected before the final pass. Live Brave access, live inference, YouTube transcripts and full-suite browser regression were not tested. See [Web research](WEB_RESEARCH.md) for limitations and acceptance steps.
 
 The isolated proposed checkpoint also passed `npm run check` with 171 tests, production build and the focused browser scenario. The working tree includes two additional pre-existing user tests.
+
+## C008.1 First Real Run UX
+
+The local browser fixture covers missing and rejected keys, rate limiting, network failure, explicit authorization and successful source inspection. See [Web research](WEB_RESEARCH.md) for reproduction. Live Brave and external inference remain untested.
+
+Final verification passed `npm run check` with 175 tests, `npm run build` with the existing large-chunk warning, and both focused research browser tests. The browser uses local fixtures throughout.
+
+The isolated checkpoint also passed 173 tests, production build and both focused browser scenarios.

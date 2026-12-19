@@ -8,6 +8,7 @@ import type {Store} from '../../shared/store.ts';
 import {SafeError} from '../../shared/errors.ts';
 
 export interface ResearchGateway {
+  configured?():boolean;
   search(config:SearchConfig,signal:AbortSignal):Promise<SearchResult>;
   read(url:string,signal:AbortSignal):Promise<string>;
 }
@@ -31,13 +32,13 @@ async function bounded<T>(promise:Promise<T>,signal:AbortSignal):Promise<T> {
 async function get(url:string,signal:AbortSignal,headers:Record<string,string>={},limit=512000):Promise<string> {
   const u=new URL(publicUrlSchema.parse(url));
   const deadline=AbortSignal.any([signal,AbortSignal.timeout(15000)]);
-  const addresses=await bounded(lookup(u.hostname,{all:true,family:4}),deadline).catch(()=>fail('Source DNS lookup failed or timed out'));
+  const addresses=await bounded(lookup(u.hostname,{all:true,family:4}),deadline).catch(()=>{throw new SafeError('WEB_NETWORK','Network lookup failed or timed out. Check your connection and try again.',422);});
   if(!addresses.length || addresses.some(a=>!publicIPv4(a.address))) return fail('Only public IPv4 destinations are allowed');
   const address=addresses[0]!.address;
   return await new Promise<string>((resolve,reject)=>{
     const req=request(u,{method:'GET',headers:{'accept-encoding':'identity',...headers},signal:deadline,
       lookup:(_host,_options,cb)=>cb(null,address,4)},res=>{
-      if(res.statusCode!==200) {res.destroy();reject(new SafeError('WEB','HTTP '+res.statusCode,422));return;}
+      if(res.statusCode!==200) {res.destroy();reject(new SafeError('WEB_HTTP','HTTP '+res.statusCode,422,{httpStatus:res.statusCode}));return;}
       if(Number(res.headers['content-length'] ?? 0)>limit || res.headers['content-encoding'] && res.headers['content-encoding']!=='identity') {
         res.destroy();reject(new SafeError('WEB','Document exceeds limits or uses unsupported encoding',422));return;
       }
@@ -46,7 +47,7 @@ async function get(url:string,signal:AbortSignal,headers:Record<string,string>={
       res.on('end',()=>resolve(Buffer.concat(chunks).toString('utf8')));
       res.on('error',()=>reject(new SafeError('WEB','Source read failed',422)));
     });
-    req.on('error',()=>reject(new SafeError('WEB','Network request failed or timed out',422)));req.end();
+    req.on('error',()=>reject(new SafeError('WEB_NETWORK','Network request failed or timed out. Check your connection and try again.',422)));req.end();
   });
 }
 const braveSchema=z.object({web:z.object({results:z.array(z.object({
@@ -73,12 +74,18 @@ export function normalizeSearch(config:SearchConfig,raw:unknown):SearchResult {
   }
   return searchResultSchema.parse({query:c.query,domain:c.domain || undefined,after:c.after,before:c.before,limit:c.limit,provider:'brave',warnings,hits});
 }
+export function braveHttpError(status?:number):SafeError {
+  if(status===401 || status===403) return new SafeError('WEB_KEY','Brave rejected the search key. Configure a valid key and retry.',422);
+  if(status===429) return new SafeError('WEB_RATE','Brave search rate limit reached. Wait before retrying.',429);
+  return new SafeError('WEB_PROVIDER','Brave Search returned an error. Try again later.',502);
+}
 export class BraveResearchGateway implements ResearchGateway {
   constructor(private store:Store) {}
   settings() {
     const row=this.store.db.prepare('SELECT secret FROM research_provider WHERE id=1').get() as {secret:string}|undefined;
     return {provider:'brave',endpoint:'https://api.search.brave.com',configured:!!row};
   }
+  configured() {return this.settings().configured;}
   configure(key:string|null) {
     if(key===null) this.store.db.prepare('DELETE FROM research_provider WHERE id=1').run();
     else this.store.db.prepare('INSERT OR REPLACE INTO research_provider VALUES (1,?)').run(this.store.encrypt(key,'research-brave','https://api.search.brave.com'));
@@ -88,7 +95,7 @@ export class BraveResearchGateway implements ResearchGateway {
     const c=searchConfigSchema.parse(config);
     if(!c.query.trim()) return fail('Search query is empty');
     const row=this.store.db.prepare('SELECT secret FROM research_provider WHERE id=1').get() as {secret:string}|undefined;
-    if(!row) return fail('Configure the Brave Search key in Models & Providers first');
+    if(!row) throw new SafeError('WEB_SETUP','Configure Brave Search before running research.',422);
     const key=this.store.decrypt(row.secret,'research-brave','https://api.search.brave.com');
     const url=new URL('https://api.search.brave.com/res/v1/web/search');
     url.searchParams.set('q',(c.domain?'site:'+c.domain+' ':'')+c.query);
@@ -99,8 +106,15 @@ export class BraveResearchGateway implements ResearchGateway {
       const after=c.after ?? '1970-01-01',before=c.before ?? new Date().toISOString().slice(0,10);
       url.searchParams.set('freshness',after+'to'+before);
     }
-    const body=await get(url.href,signal,{'accept':'application/json','x-subscription-token':key});
-    try {return normalizeSearch(c,JSON.parse(body));} catch {return fail('Invalid search provider response');}
+    let body:string;
+    try {body=await get(url.href,signal,{'accept':'application/json','x-subscription-token':key});}
+    catch(e) {
+      if(e instanceof SafeError && e.code==='WEB_HTTP') {
+        throw braveHttpError(e.diagnostic?.httpStatus);
+      }
+      throw e;
+    }
+    try {return normalizeSearch(c,JSON.parse(body));} catch {throw new SafeError('WEB_PROVIDER','Brave Search returned an invalid response.',502);}
   }
   async read(url:string,signal:AbortSignal) {
     const body=await get(url,signal,{'accept':'text/html,text/plain'});

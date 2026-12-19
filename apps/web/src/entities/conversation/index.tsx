@@ -214,7 +214,7 @@ export function ConversationView({daily=false,graph,run,viewer,locate,liveReason
     </details>}
     {state?.ended && <p>Session ended by the operator.</p>}
     {run?.status==='cancelled' && <p>Session stopped.</p>}
-    {run?.status==='failed' && <p className="status-error">Session failed.{run.error?' '+run.error:''}</p>}
+    {run?.status==='failed' && <p className="status-error">{run.attempts.some(a=>a.status==='failed' && a.diagnostic?.code?.startsWith('WEB_'))?'Research failed.':'Session failed.'}{run.error?' '+run.error:''}</p>}
     {run?.loops && Object.values(run.loops).some(l=>l.reason==='iteration_limit') && <p>Configured round limit reached.</p>}
     {run?.status==='succeeded' && !state?.ended && run.loops && Object.values(run.loops).some(l=>l.reason==='condition') &&
       <p className="conversation-status">Configured stop condition met.</p>}

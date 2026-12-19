@@ -285,6 +285,8 @@ export class Engine {
     const prepared=this.prepare(workflow,scope);
     const {plan,order,bindings}=prepared;
     if ('sensitivity' in auth && auth.sensitivity === 'local' && plan.destinations.some(p => !/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(p.endpoint))) throw new SafeError('CONSENT','Local-only input cannot be sent to a remote provider',403);
+    if(order.some(n=>this.registry.get(n.type,n.version)?.manifest.capabilities.includes('web-search')) && this.research?.configured?.()===false)
+      throw new SafeError('WEB_SETUP','Configure Brave Search before running research.',422);
     if(plan.webOperations?.length && (!('mode' in auth) || !auth.webApproved)) throw new SafeError('CONSENT','Authorize web access for this plan first',403);
     if(plan.requiresPrivateTransfer && !auth.privateTransferApproved)
       throw new SafeError('CONSENT','Authorize private data transfer to the configured external destination first',403);

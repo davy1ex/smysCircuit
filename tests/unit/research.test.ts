@@ -48,3 +48,11 @@ test('inspection labels failed reads, limits pages and propagates cancellation',
   controller.abort();
   await assert.rejects(inspectSources.execute(ctx));
 });
+
+test('Brave distinguishes key, rate and provider errors',async()=>{
+  const {braveHttpError}=await import('../../apps/server/src/modules/research/gateway.ts');
+  assert.equal(braveHttpError(401).code,'WEB_KEY');
+  assert.equal(braveHttpError(403).code,'WEB_KEY');
+  assert.equal(braveHttpError(429).code,'WEB_RATE');
+  assert.equal(braveHttpError(500).code,'WEB_PROVIDER');
+});

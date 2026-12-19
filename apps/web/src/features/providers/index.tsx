@@ -1,4 +1,4 @@
-import {ResearchProviderSettings} from './research-settings.tsx';
+import {ResearchProviderSettings} from '../../shared/research-settings.tsx';
 import { useState,useEffect,useRef } from 'react';
 import {CallMetrics} from '../../entities/inference-metrics/index.tsx';
 import type {InferenceMetrics} from '@circuits/contracts';
