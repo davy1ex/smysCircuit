@@ -1,3 +1,4 @@
+import {openChatPipeline} from './helpers/chat-navigation.ts';
 import {test,expect} from '@playwright/test';
 import type {Page} from '@playwright/test';
 import type {Provider,ChatMaterial} from '@circuits/contracts';
@@ -18,7 +19,7 @@ test('production chat branching, reviewed transfer and return survive restart',a
     const p=await (await api.post('/api/providers',{data:{alias:'CW2 fixture',endpoint:f.endpoint,model:'fixture',stream:true}})).json() as Provider;
     expect((await api.put('/api/providers/'+p.id+'/default',{data:{revision:p.revision}})).ok()).toBeTruthy();
     await page.goto(origin);
-    await page.getByRole('button',{name:'Chats',exact:true}).click();
+    await openChatPipeline(page);
     await page.getByRole('dialog',{name:'Chats'}).getByRole('button',{name:'New chat'}).click();
     const chat=page.getByRole('dialog',{name:/Conversation Viewer · Conversation/});
     const input=chat.getByRole('textbox',{name:'Message',exact:true});

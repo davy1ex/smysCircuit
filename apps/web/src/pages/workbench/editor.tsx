@@ -54,7 +54,7 @@ function reuseAttempts(previous:Run|undefined,next:Run):Run {
 }
 const id = () => crypto.randomUUID();
 
-export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflows,onTemplates,workflowLibrary,templatesOpen,onRunStarted,onRunFinished,onStatus,tabBar,clipboard,editorRef,dock,onDock,monitor,onMonitor,onChats,onOpenChat,chatRequest,onChatClosed}:EditorProps) {
+export function Bench({railMode,setRailMode,initial,active,activeRun,probing,onSaved,onOpen,onWorkflows,onTemplates,workflowLibrary,templatesOpen,onRunStarted,onRunFinished,onStatus,tabBar,clipboard,editorRef,dock,onDock,monitor,onMonitor,onChats,onOpenChat,chatRequest,onChatClosed}:EditorProps) {
   const preferences=useSettings();
   const flow = useReactFlow();
   const zoom = useStore(s=>s.transform[2]);
@@ -956,9 +956,8 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
     }}/>
     <div className="workspace">
       <div className="editor-workspace">
-        <WorkspaceRail items={[
+        <WorkspaceRail mode={railMode} change={setRailMode} items={[
           {label:'Workflows',icon:'folder',active:workflowLibrary,action:onWorkflows},
-          {label:'Chats',icon:'viewer',action:onChats},
           {label:'Templates',icon:'book',active:templatesOpen,action:onTemplates},
           {label:'Nodes',icon:'cube',accessible:'Components',active:library && !monitor,action:()=>{if(monitor) onMonitor(initial.id,false);setKnowledgeOpen(false);setLibrary(!library);}},
           {label:'Prompts',icon:'book',action:()=>setPromptDialog({})},
@@ -1099,6 +1098,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
             <button className="primary" title="Run workflow (Cmd/Ctrl+Enter)" onClick={()=>void start()}
               disabled={busy || !!activeRun || probing || (!!run && !terminal(run))}><Icon name="play" size={15}/> Run</button>
             <button className="stop" onClick={()=>void stop()} disabled={activeRun?.workflowId!==initial.id}><Icon name="stop" size={15}/> Stop</button>
+            {isConventionalChat(graph) && <button onClick={onChats}>Chats</button>}
             {graph.nodes.filter(n=>manifest(n.type,n.version)?.renderer==='conversation').map(n=>
               <button key={n.id} onClick={()=>openFocus(n.id)}>Conversation</button>)}
             <button aria-label="Operator dock" aria-pressed={dock.open} title="Operator dock" onClick={()=>onDock(initial.id,{open:!dock.open,mode:'operate',maximized:false})}><Icon name="panel" size={16}/></button>
@@ -1220,7 +1220,7 @@ export function Bench({initial,active,activeRun,probing,onSaved,onOpen,onWorkflo
               setPalette({...pos,left:Math.min(e.clientX-rect.left,rect.width-220),top:Math.min(e.clientY-rect.top,rect.height-220)});setSearch('');
             }}}
             zoomOnDoubleClick={false}>
-            <Background variant={BackgroundVariant.Lines} gap={32} color="#202b31" />
+            <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} color="#8c8173" />
             {overviewMap && <MiniMap className="circuit-minimap" ariaLabel="Circuit overview" pannable zoomable
               onClick={(_,point)=>{setCanvasFollow(false);rememberView();userViewChange.current=true;
                 void flow.setCenter(point.x,point.y,{zoom:flow.getZoom(),duration:navigationDuration()});}}

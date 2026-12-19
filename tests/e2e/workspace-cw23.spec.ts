@@ -22,8 +22,12 @@ test('workspace navigation and lifecycle with a YouTube production discussion',a
     const project=await (await api.post('/api/workspace/projects',{data:{name:'Video production'}})).json();
     await api.put('/api/workspace/pipelines/'+w.id+'/project',{data:{projectId:project.projects[0].id}});
     await page.goto(origin);
-    const nav=page.getByRole('complementary',{name:'Workspace navigation'});
-    await nav.getByRole('button',{name:'YouTube · Attention economy'}).click();
+    await page.getByRole('button',{name:'Workflows',exact:true}).click();
+    const nav=page.getByRole('region',{name:'Workflow library'});
+    // Conversations belong to the shared pipeline.
+    const pipeline=nav.locator('[data-workflow-id="'+w.id+'"]');
+    await pipeline.getByRole('button',{name:/Conversations ·/}).click();
+    await nav.locator('.nav-chat').getByRole('button',{name:'YouTube · Attention economy'}).click();
     const view=page.getByRole('dialog',{name:/Conversation Viewer · Conversation/});
     await view.getByRole('textbox',{name:'Message'}).fill('Plan the opening for a YouTube video about attention and notifications.');
     await view.getByRole('button',{name:'Send',exact:true}).click();
@@ -42,13 +46,15 @@ test('workspace navigation and lifecycle with a YouTube production discussion',a
     await view.getByLabel('Actions for Assistant').first().click();
     await view.getByRole('button',{name:'Branch from here'}).click();
     await expect(view.getByRole('button',{name:'Open parent chat'})).toBeVisible();
-    await nav.getByRole('button',{name:'YouTube · Attention economy',exact:true}).click();
+    await page.getByRole('button',{name:'Workflows',exact:true}).click();
     await nav.locator('.nav-row').filter({hasText:'YouTube · Attention economy'}).first().locator('summary').click();
     await nav.locator('.nav-actions[open]').getByRole('button',{name:'Archive',exact:true}).click();
-    await nav.locator('.nav-switch').getByRole('button',{name:'Archive',exact:true}).click();
+    await nav.getByRole('button',{name:'Archive',exact:true}).first().click();
     await nav.locator('.nav-row').filter({hasText:'YouTube · Attention economy'}).first().locator('summary').click();
     await nav.getByRole('button',{name:'Restore',exact:true}).click();
     await page.reload();
+    await page.getByRole('button',{name:'Workflows',exact:true}).click();
+    await nav.locator('[data-workflow-id="'+w.id+'"]').getByRole('button',{name:/Conversations ·/}).click();
     await expect(nav.getByRole('button',{name:'YouTube · Attention economy',exact:true})).toBeVisible();
     const preview=await (await api.get('/api/chats/'+chat.id+'/deletion')).json();
     expect(preview.items.length).toBe(2);

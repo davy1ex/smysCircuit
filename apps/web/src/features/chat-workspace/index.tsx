@@ -4,17 +4,21 @@ import {api,message} from '../../shared/api.ts';
 
 type Chat={id:string;name:string;workflowId:string;revision:number};
 type Graph={id:string;name:string;revision:number};
-export function ChatLibrary({close,open,create,adopt,busy}:{close:()=>void;open:(id:string)=>void;
+export function ChatLibrary({workspaceId,close,open,create,adopt,busy}:{workspaceId?:string;close:()=>void;open:(id:string)=>void;
   create:(workflowId?:string)=>void;adopt:(id:string,revision:number)=>void;busy:boolean}) {
   const [chats,setChats]=useState<Chat[]>([]),[graphs,setGraphs]=useState<Graph[]>([]),[selected,setSelected]=useState('');
   const [error,setError]=useState(''),[loading,setLoading]=useState(true),[query,setQuery]=useState('');
   useEffect(()=>{
     let active=true;
     void Promise.all([api<Chat[]>('/chats'),api<Graph[]>('/chat-graphs')]).then(([cs,gs])=>{
-      if(active) {setChats(cs);setGraphs(gs);setSelected(gs[0]?.id ?? '');}
+      if(active) {
+        const graphId=cs.find(c=>c.id===workspaceId)?.workflowId ?? workspaceId;
+        const scoped=gs.filter(g=>g.id===graphId);
+        setChats(cs.filter(c=>c.workflowId===graphId));setGraphs(scoped);setSelected(scoped[0]?.id ?? '');
+      }
     }).catch(e=>{if(active) setError(message(e));}).finally(()=>{if(active) setLoading(false);});
     return ()=>{active=false;};
-  },[]);
+  },[workspaceId]);
   return <SurfaceDialog title="Chats" onClose={close}>
     <div className="chat-library">
       {graphs.length>0 && <label>Workflow <select aria-label="Chat workflow" value={selected} onChange={e=>setSelected(e.target.value)}>

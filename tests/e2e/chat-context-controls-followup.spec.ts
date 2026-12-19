@@ -1,3 +1,4 @@
+import {openChatPipeline} from './helpers/chat-navigation.ts';
 import {test,expect} from '@playwright/test';
 import type {Provider} from '@circuits/contracts';
 import {mkdirSync} from 'node:fs';
@@ -42,7 +43,7 @@ test('model settings persist and chat edits use the selected prefix',async({page
     await settings.getByRole('button',{name:'Set as default'}).click();
     await expect(settings.getByRole('button',{name:'Clear default'})).toBeVisible();
     await settings.getByRole('button',{name:'Close settings'}).click();
-    await page.getByRole('button',{name:'Chats',exact:true}).click();
+    await openChatPipeline(page);
     await page.getByRole('dialog',{name:'Chats'}).getByRole('button',{name:'New chat'}).click();
     const chat=page.getByRole('dialog',{name:/Conversation Viewer · Conversation/});
     const panel=chat.getByRole('dialog',{name:'Context',exact:true});

@@ -1,3 +1,4 @@
+import {openChatPipeline} from './helpers/chat-navigation.ts';
 import {test,expect} from '@playwright/test';
 import type {Provider,Run,WorkflowRecord} from '@circuits/contracts';
 import {fixture} from '../fixtures/provider.ts';
@@ -12,7 +13,7 @@ test('Stop keeps received reasoning visible without adding it to the next reques
     const profile=await (await api.post('/api/providers',{data:{alias:'reasoning-fixture',endpoint:provider.endpoint,model:'fixture',stream:true}})).json() as Provider;
     await api.put('/api/providers/'+profile.id+'/default',{data:{revision:profile.revision}});
     await page.goto(origin);
-    await page.getByRole('button',{name:'Chats',exact:true}).click();
+    await openChatPipeline(page);
     await page.getByRole('dialog',{name:'Chats'}).getByRole('button',{name:'New chat'}).click();
     const chat=page.getByRole('dialog',{name:/Conversation Viewer · Conversation/});
     const input=chat.getByRole('textbox',{name:'Message'});

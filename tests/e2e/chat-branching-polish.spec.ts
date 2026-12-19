@@ -1,3 +1,4 @@
+import {openChatPipeline,openConversation} from './helpers/chat-navigation.ts';
 import {test,expect} from '@playwright/test';
 import type {Page} from '@playwright/test';
 import type {ChatMaterial,Provider,WorkflowRecord} from '@circuits/contracts';
@@ -24,7 +25,7 @@ test('long YouTube script history supports selection, review, branch return and 
     const source=await (await api.post('/api/workflows',{data:{graph:youtubeChat()}})).json() as WorkflowRecord;
     await api.put('/api/workflows/'+source.id+'/provider-bindings/demo-model',{data:{providerId:p.id}});
     await page.goto(origin);
-    await page.getByRole('button',{name:'Chats',exact:true}).click();
+    await openChatPipeline(page,source.id);
     await page.getByRole('dialog',{name:'Chats'}).getByRole('button',{name:youtubeTitle,exact:true}).click();
     const chat=page.getByRole('dialog',{name:/Conversation Viewer · Conversation/});
     const transfer=chat.getByRole('button',{name:'Transfer context'});
@@ -69,8 +70,7 @@ test('long YouTube script history supports selection, review, branch return and 
     for(const excluded of ['Draft marker 28','Draft marker 55','Revised sound design','Draft 54']) expect(request).not.toContain(excluded);
 
     // Reopen the source and branch at an early message in the long timeline.
-    await page.getByRole('button',{name:'Chats',exact:true}).click();
-    await page.getByRole('dialog',{name:'Chats'}).getByRole('button',{name:youtubeTitle,exact:true}).click();
+    await openConversation(page,youtubeTitle);
     await chat.getByLabel('Actions for Assistant').first().click();
     await chat.getByRole('button',{name:'Branch from here'}).click();
     await expect(chat.getByRole('button',{name:'Open parent chat'})).toBeVisible();

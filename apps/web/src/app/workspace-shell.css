@@ -290,3 +290,31 @@
 .dialog .example-cards,.workspace-popover .example-cards {max-height:none;overflow:visible}
 .dialog .example-filter,.workspace-popover .example-filter {flex-direction:row;align-items:center;margin:0}
 .example-list-items {display:grid;gap:8px;max-height:38vh;overflow:auto;min-height:0;padding-right:4px}
+
+/* The canvas owns the workspace. Editor tools open over it on demand. */
+:root {
+  --canvas:#201e1b; --panel:#292622; --node:#2b2824; --border:#48423b;
+  --text:#eee9e1; --muted:#b5ada2; --screen:#1c1a18; --line:#39342e;
+  --shell:#24211e; --shell-raised:#302c27; --shell-hover:#39332c;
+  --shell-line:#49443d; --shell-muted:#b7afa4;
+}
+ .workspace-heading {background:var(--shell);border-color:var(--shell-line)}
+.workspace-heading .sidebar-control {display:inline-flex;align-items:center;border:1px solid var(--shell-line);border-radius:5px;background:var(--shell-raised);height:28px;align-self:center}
+.workspace-heading .sidebar-control::before {content:none}
+.workspace-shell {--rail-width:72px}
+.workspace-shell[data-rail=compact] {--rail-width:46px}
+.workspace-shell[data-rail=hidden] {--rail-width:0px}
+.workspace-rail {top:0;bottom:0;left:0;width:var(--rail-width);padding:8px 4px;gap:4px;
+  border:0;border-right:1px solid var(--shell-line);border-radius:0;box-shadow:none;overflow-y:auto}
+.workspace-rail.expanded {width:var(--rail-width)}
+.workspace-rail button {min-height:51px;flex:none;flex-direction:column;justify-content:center;padding:5px 1px;font-size:10px;gap:3px}
+.workspace-rail .rail-toggle {min-height:30px;color:var(--shell-muted);flex-direction:row}
+.workspace-rail .rail-pending {right:7px;top:7px}
+.workspace-rail.compact button {min-height:34px}
+.workspace-shell .canvas,.workspace-shell .monitor-mode .canvas {margin-left:var(--rail-width)}
+.workspace-shell .shell-popover,.workspace-shell .node-library-panel {left:calc(var(--rail-width) + 8px)}
+.empty-shell .empty-workspace {padding-left:var(--rail-width)}
+.react-flow__background {opacity:.65}
+.conversation-surface {left:0}
+.workspace-rail > button:last-child {margin-top:auto}
+.workspace-shell .conversation-surface {left:var(--rail-width)}

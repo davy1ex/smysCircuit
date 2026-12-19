@@ -1,3 +1,4 @@
+import {openChatPipeline,openConversation} from './helpers/chat-navigation.ts';
 import {test,expect} from '@playwright/test';
 import type {Page} from '@playwright/test';
 import type {Provider,Run,WorkflowRecord} from '@circuits/contracts';
@@ -21,7 +22,7 @@ test('Chat Workspace controls the next request without opening the graph',async(
     await api.put('/api/providers/'+p.id+'/default',{data:{revision:p.revision}});
     await api.post('/api/knowledge/files',{data:{name:'Notes.md',content:'Selected knowledge fact',sensitivity:'normal'}});
     await page.goto(origin);
-    await page.getByRole('button',{name:'Chats',exact:true}).click();
+    await openChatPipeline(page);
     await page.getByRole('dialog',{name:'Chats'}).getByRole('button',{name:'New chat'}).click();
     const chat=page.getByRole('dialog',{name:/Conversation Viewer · Conversation/});
     const input=()=>chat.getByRole('textbox',{name:'Message'});
@@ -73,9 +74,9 @@ test('Chat Workspace controls the next request without opening the graph',async(
     await server.stop();await server.start();await page.reload();
     await expect(input()).toBeVisible({timeout:15000});
     await expect(chat.getByText('Corrected answer',{exact:true})).toBeVisible();
+    const chatId=await page.evaluate(()=>JSON.parse(localStorage.getItem('thinking-circuits.workspace.v1') ?? '{}').active as string);
     await chat.getByRole('button',{name:'Close chat'}).click();
-    const nav=page.getByRole('complementary',{name:'Workspace navigation'});
-    await nav.locator('.nav-chat').getByRole('button',{name:/Chat Reconstructed/}).first().click();
+    await openConversation(page,'Chat Reconstructed — Conventional AI Messenger',chatId);
     await expect(input()).toBeVisible();
     await expect(chat.getByText('Corrected answer',{exact:true})).toBeVisible();
     await input().fill('Continue after restart');await input().press('Enter');

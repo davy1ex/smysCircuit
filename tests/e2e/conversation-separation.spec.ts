@@ -1,3 +1,4 @@
+import {openChatPipeline} from './helpers/chat-navigation.ts';
 import {test,expect} from '@playwright/test';
 import type {Provider,WorkflowRecord} from '@circuits/contracts';
 import {readFileSync} from 'node:fs';
@@ -18,8 +19,7 @@ test('new chats share a graph and open independently',async({page,playwright})=>
     await page.goto(origin);
     const newChat=async()=>{
       const library=page.getByRole('dialog',{name:'Chats'});
-      if(!await library.isVisible()) await page.getByRole('button',{name:'Chats',exact:true}).click();
-      await library.getByLabel('Chat workflow').selectOption(w.id);
+      if(!await library.isVisible()) await openChatPipeline(page,w.id);
       await library.getByRole('button',{name:'New chat'}).click();
       return page.getByRole('dialog',{name:/Conversation Viewer · Conversation/});
     };

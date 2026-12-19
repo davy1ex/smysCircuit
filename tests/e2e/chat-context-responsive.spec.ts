@@ -1,3 +1,4 @@
+import {openChatPipeline} from './helpers/chat-navigation.ts';
 import {test,expect} from '@playwright/test';
 import {mkdirSync} from 'node:fs';
 import type {Provider} from '@circuits/contracts';
@@ -14,7 +15,7 @@ test('context fits the chat at desktop and drawer widths with long model names',
     expect(profile.id).toBeTruthy();
     await api.put('/api/providers/'+profile.id+'/default',{data:{revision:profile.revision}});
     await page.goto(origin);
-    await page.getByRole('button',{name:'Chats',exact:true}).click();
+    await openChatPipeline(page);
     await page.getByRole('dialog',{name:'Chats'}).getByRole('button',{name:'New chat'}).click();
     const chat=page.getByRole('dialog',{name:/Conversation Viewer · Conversation/});
     await chat.getByRole('textbox',{name:'Message'}).fill('A draft with a long context preview');

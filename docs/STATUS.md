@@ -894,3 +894,7 @@ Node 24.24.0 clean checkpoint verification passed offline `npm ci --offline --no
 Implemented for owner review. See [CW.2.1 review](CW_2_1_REVIEW.md) for the manual procedure and local evidence.
 
 The isolated checkpoint passed offline installation, `npm run check` with 158 tests, and `npm run build` with the existing Vite chunk-size warning. Three focused production browser tests passed with loopback fixtures, covering the 56-message scenario, CW.2 and edit/regenerate behavior. The working tree passed 160 tests including unrelated pending work. No full browser regression was run for this slice.
+
+## Platform workspace UX
+
+The vertical sidebar remains available in the graph and chat workspaces. Workflows opens the single pipeline library. See [Platform workspace](PLATFORM_WORKSPACE_UX.md) for action semantics and verification results. Owner review remains pending.
