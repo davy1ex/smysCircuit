@@ -7,10 +7,10 @@ export const markdownArtifactComponents:ComponentDefinition[]=[
   {
     manifest:{typeId:'core.markdown-artifact',version:'1.0.0',label:'Markdown Artifact Version',category:'Sources',
       description:'Read one pinned version of a local Markdown document.',behavior:'pure',capabilities:[],resourceSource:'artifact',
-      inputs:[],outputs:[{id:'text',type:'text',description:'Pinned Markdown content.'},{id:'context',type:'context',description:'Private document with version provenance.'}],
+      inputs:[],outputs:[{id:'text',type:'text',description:'Pinned Markdown content.'},{id:'context',type:'context',description:'Document with version provenance and sensitivity.'}],
       defaults:{artifactId:'',revision:1},fields:[{key:'artifactId',label:'Artifact ID',kind:'text'},{key:'revision',label:'Version',kind:'number',min:1,step:1}],
       configSchema:{type:'object',properties:{artifactId:{type:'string'},revision:{type:'number'}},required:['artifactId','revision'],additionalProperties:false},
-      documentation:componentDoc(['markdown','artifact','version'],['Select an artifact ID and version, then connect text to Markdown Viewer.'],['Reads local saved versions only. Document content is treated as private.'])},
+      documentation:componentDoc(['markdown','artifact','version'],['Select an artifact ID and version, then connect text to Markdown Viewer.'],['Reads local saved versions only. Document sensitivity follows its stored classification.'])},
     config:artifactSourceSchema,
     async execute(ctx) {
       const doc=ctx.services.knowledge?.[0];

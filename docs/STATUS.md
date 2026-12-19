@@ -933,3 +933,6 @@ Implemented for owner review. See [the acceptance report](CW_3_REVIEW.md) and [u
 - Final Node 24 `npm run check` passed lint, typecheck and 165 tests. `npm run build` passed with the existing large-chunk warning.
 - An isolated `npm ci --offline --no-audit --no-fund` passed with 327 packages and install-script warnings.
 - The isolated staged CW.3 snapshot passed clean offline install, `npm run check` with 163 tests, production build and both targeted browser scenarios.
+## CW.3 acceptance audit
+
+See [CW.3 audit](CW_3_REVIEW.md#acceptance-audit-after-cd1c5a1). The working tree passed 165 tests, the production build and three focused CW.3 browser tests. The full browser run reached 17 passes, two baseline failures and one skip before the global timeout. The remaining 143 tests did not run. Stale document pins now fail with 409 during planning and launch.

@@ -219,6 +219,15 @@ export class ChatWorkspaceService {
     if(!scope.chatTurn) return w;
     const local=this.local(scope.conversationId ?? w.id),pending=scope.editConversationEvent || scope.retryConversation ? [] : this.returns(local.id,scope.continueConversationFrom);
     if(local.workflowId!==w.id || local.revision!==w.revision) fail('Conversation graph revision changed');
+    // A stale browser must not reintroduce a detached or replaced document.
+    const pins=this.store.db.prepare('SELECT artifact_id,revision FROM conversation_markdown WHERE conversation_id=?')
+      .all(local.id) as {artifact_id:string;revision:number}[];
+    const selected=new Set<string>();
+    for(const source of scope.chatKnowledge ?? []) if(source.kind==='artifact') {
+      if(selected.has(source.artifactId) || !pins.some(p=>p.artifact_id===source.artifactId && p.revision===source.revision))
+        throw new SafeError('STALE','Document selection changed. Reopen the conversation to review its pins.',409);
+      selected.add(source.artifactId);
+    }
     const result=structuredClone(w),initial=result.definition.nodes.find(n=>n.id==='initial')!;
     let state:ConversationState;
     if(!scope.continueConversationFrom) state=structuredClone(local?.seed ?? emptyState(w));

@@ -105,7 +105,10 @@ export function ArtifactDialog({surface,chatId,preferences,change,close,openSour
     if(!doc)return;
     setBusy(true);setError('');
     try {await api('/markdown-artifacts/'+doc.id+'/restore','POST',{revision:selected,expectedRevision:doc.revision});await load(doc.id);}
-    catch(e){setError(message(e));await load(doc.id);} finally{setBusy(false);}
+    catch(e){
+      await load(doc.id);
+      setError(message(e));
+    } finally{setBusy(false);}
   }
   const pinned=doc && preferences.knowledge.find(s=>s.kind==='artifact' && s.artifactId===doc.id);
   const version=history.find(v=>v.revision===selected);

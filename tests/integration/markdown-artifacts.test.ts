@@ -55,7 +55,21 @@ test('Markdown versions, pinned chat context, branches and graph reads survive r
     await request('/chats/'+other.id+'/markdown/'+doc.id,'PUT',{revision:2});
     const updated=await send(other.id,'Use updated',{chatKnowledge:[{...knowledge[0],revision:2}]},second.id);
     assert.match(JSON.stringify(f.requests[3]!.body),/Opening two/);
+    const workspace=await request<WorkflowRecord>('/chats/'+other.id+'/workspace');
+    const pendingScope={mode:'workflow',usePins:false,chatTurn:true,chatKnowledge:[{...knowledge[0],revision:2}]};
+    const pendingPlan=await request<RunPlan>('/workflows/'+other.id+'/plan','POST',{revision:workspace.revision,scope:pendingScope});
     await request('/chats/'+other.id+'/markdown/'+doc.id,'DELETE');
+    const staleRun=await fetch(base+'/api/workflows/'+other.id+'/runs',{method:'POST',
+      headers:{origin:base,'content-type':'application/json'},
+      body:JSON.stringify({mode:'configured',revision:workspace.revision,scope:pendingScope,approved:true,planHash:pendingPlan.hash,maxCalls:1})});
+    assert.equal(staleRun.status,409);
+    assert.equal(f.requests.length,4);
+    const stale=await fetch(base+'/api/workflows/'+other.id+'/plan',{method:'POST',
+      headers:{origin:base,'content-type':'application/json'},
+      body:JSON.stringify({revision:(await request<WorkflowRecord>('/chats/'+other.id+'/workspace')).revision,
+        scope:{mode:'workflow',usePins:false,chatTurn:true,chatKnowledge:[{...knowledge[0],revision:2}]}})});
+    assert.equal(stale.status,409);
+
     await send(other.id,'Detached',{},updated.id);
     assert.doesNotMatch(JSON.stringify(f.requests[4]!.body),/Opening two/);
     const m=await request<ChatMaterial>('/chats/'+other.id+'/material?runId='+second.id);

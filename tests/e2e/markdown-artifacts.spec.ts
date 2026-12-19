@@ -35,6 +35,7 @@ test('save, attach, review and pin Markdown versions',async({page,playwright})=>
     let dialog=page.getByRole('dialog',{name:'Save as artifact'});
     await dialog.getByRole('textbox',{name:'Artifact title'}).fill('Video outline');
     await expect(dialog.getByText('A quiet desk.',{exact:true})).toBeVisible();
+    await dialog.getByRole('textbox',{name:'Artifact Markdown'}).fill('# Outline\n\n## Opening\nA quiet desk.\n\nReview notes.');
     await dialog.getByRole('button',{name:'Save artifact'}).click();
     await expect(dialog).toBeHidden();
     // Open the independent chat through the workspace's chat library.
@@ -70,6 +71,30 @@ test('save, attach, review and pin Markdown versions',async({page,playwright})=>
     await dialog.getByRole('button',{name:'Close expanded view'}).click();
     await server.stop();await server.start();await page.reload();
     expect((await (await api.get('/api/chats/'+other.id+'/markdown')).json())[0].revision).toBe(1);
+    await openChatPipeline(page,w.id);
+    await page.getByRole('dialog',{name:'Chats'}).getByRole('button',{name:'Opening review',exact:true}).click();
+    await chat.getByRole('button',{name:'Artifacts',exact:true}).click();
+    await page.getByRole('button',{name:/Video outline · v2/}).click();
+    const reopened=page.getByRole('dialog',{name:'Markdown artifact'});
+    await reopened.getByLabel('Document version').selectOption('1');
+    await expect(reopened.getByText('Review notes.',{exact:true})).toBeVisible();
+    await reopened.getByRole('button',{name:'Close expanded view'}).click();
+    const response=chat.locator('.conversation-message.from-model').last();
+    await response.getByText('A phone lights up.',{exact:true}).evaluate(el=>{
+      const range=document.createRange();range.selectNodeContents(el);
+      const selection=window.getSelection()!;selection.removeAllRanges();selection.addRange(range);
+      el.dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));
+    });
+    await response.getByLabel('Actions for Assistant').click();
+    await response.getByRole('button',{name:'Save as artifact'}).click();
+    const fragment=page.getByRole('dialog',{name:'Save as artifact'});
+    await expect(fragment.getByRole('textbox',{name:'Artifact Markdown'})).toHaveValue('A phone lights up.');
+    await fragment.getByRole('textbox',{name:'Artifact title'}).fill('Selected opening');
+    await fragment.getByRole('button',{name:'Save artifact'}).click();
+    await expect(fragment).toBeHidden();
+    const saved=await (await api.get('/api/markdown-artifacts')).json() as {name:string;content:string}[];
+    expect(saved.find(d=>d.name==='Selected opening')?.content).toBe('A phone lights up.');
+
     if(process.env.CAPTURE_CW3) {
       mkdirSync('.data/cw3',{recursive:true});
       writeFileSync('.data/cw3/fixture-requests.json',JSON.stringify(f.requests.map(r=>r.body),null,2));

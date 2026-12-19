@@ -25,3 +25,9 @@ The portable example [Markdown artifact review](../examples/workflows/markdown-a
 Run `npm run check` and `npm run build` on Node 24. Run `CAPTURE_CW3=1 npm run test:e2e -- tests/e2e/markdown-artifacts.spec.ts --workers=1 --output .data/cw3/browser` for the production browser walkthrough and local video. Playwright requires its FFmpeg for recording. The integration test checks restart, conflicts, version pins, actual loopback fixture request bodies, branch inheritance, detachment, restoration and graph reads.
 
 The diff displays the changed line block between common prefix and suffix. Documents are bounded to 200,000 characters. Graph configuration currently uses explicit IDs and revisions. Markdown changes are full-document proposals. No automatic merge or external file synchronization is provided.
+
+## Physical files and concurrent tabs
+
+The default database is `~/.thinking-circuits/circuits.sqlite`. Set `CIRCUITS_DATA_DIR` to change the directory. SQLite may also use `circuits.sqlite-wal` and `circuits.sqlite-shm` while the application is open. The Markdown text is stored in `markdown_versions.content`. There is no separate managed `.md` file, file watcher or round-trip import for these documents. To edit externally, copy the Markdown source from the document editor into a file, edit it and paste it back into the editor. Apply the changes explicitly. Markdown Viewer can download its displayed text as `output.md`, but that download has no link to the document.
+
+A stale tab cannot send a document pin that another tab has removed or replaced. The server checks the selected revision against the conversation's current pins during planning and starting. Reopen the conversation to refresh its selections. A request already running retains its captured snapshot.
