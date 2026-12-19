@@ -127,6 +127,7 @@ export class Store {
           ALTER TABLE providers ADD COLUMN generation_profile TEXT;
           INSERT INTO migrations VALUES (7);`));
       }
+      this.db.exec("CREATE TABLE IF NOT EXISTS research_provider (id INTEGER PRIMARY KEY CHECK(id=1), secret TEXT NOT NULL)");
       migrateConversations(this.db);
       migrateConversationSetup(this.db);
       migrateWorkspace(this.db);

@@ -11,6 +11,8 @@ import { authorizationSchema, scopeSchema, workflowSchema, normalizeUsage, measu
 import type { WorkflowRecord, InferenceMetrics,RunScope } from '@circuits/contracts';
 import { createRegistry } from '@circuits/components';
 import type { RegistryPort } from '@circuits/component-sdk';
+import type {ResearchGateway} from '../modules/research/gateway.ts';
+import {BraveResearchGateway} from '../modules/research/gateway.ts';
 import { Store } from '../shared/store.ts';
 import {WorkspaceLifecycle} from '../modules/chat-workspace/lifecycle.ts';
 import {ChatWorkspaceService} from '../modules/chat-workspace/service.ts';
@@ -30,7 +32,7 @@ import {ComponentPresets} from '../modules/component-presets/library.ts';
 import {SettingsLibrary} from '../modules/settings/library.ts';
 import { PromptLibrary } from '../modules/prompts/infrastructure/library.ts';
 
-export function createApp(options: { directory: string; devOrigin?: string; webRoot?: string; registry?: RegistryPort; providerTimeoutMs?:number; providerClock?:RuntimeClock }) {
+export function createApp(options: { directory: string; devOrigin?: string; webRoot?: string; registry?: RegistryPort; providerTimeoutMs?:number; providerClock?:RuntimeClock; researchGateway?:ResearchGateway }) {
   const store = new Store(options.directory);
   const registry = options.registry ?? createRegistry();
   let providers: Providers;
@@ -40,7 +42,8 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   const library = new WorkflowLibrary(store,registry);
   const settings=new SettingsLibrary(store);
   const chats=new ChatWorkspaceService(store,runRepository,workflow);
-  const engine = new Engine(runRepository,registry,providers,knowledge,()=>settings.read().overrides,(w,s)=>chats.prepare(w,s),(id,alias,allowDefault)=>providers.resolveBinding(chats.conversations.bindings(id)[alias],alias,allowDefault));
+  const research=new BraveResearchGateway(store);
+  const engine = new Engine(runRepository,registry,providers,knowledge,()=>settings.read().overrides,(w,s)=>chats.prepare(w,s),(id,alias,allowDefault)=>providers.resolveBinding(chats.conversations.bindings(id)[alias],alias,allowDefault),options.researchGateway ?? research);
   const prompts = new PromptLibrary(store);
   const componentPresets=new ComponentPresets(store,registry);
   const app = Fastify({ logger: false, bodyLimit: 1048576 });
@@ -409,6 +412,13 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
       }
     });
     return c ? conversations.workspace(c.id) : workflow(target);
+  });
+  app.get('/api/research/provider',async()=>research.settings());
+  app.put('/api/research/provider',async req=>{
+    writable();
+    const input=z.object({key:z.string().min(1).max(500).nullable(),trustEndpoint:z.literal(true).optional()}).strict().parse(req.body);
+    if(input.key && !input.trustEndpoint) throw new SafeError('CONSENT','Trust the Brave Search destination first',403);
+    return research.configure(input.key);
   });
   app.get('/api/providers', async () => providers.list());
   const markdown=knowledge.markdown;

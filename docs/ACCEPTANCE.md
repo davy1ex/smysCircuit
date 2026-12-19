@@ -435,3 +435,7 @@ Follow [Markdown artifacts](MARKDOWN_ARTIFACTS.md) to create a document from a r
 ### Document Workspace
 
 Follow the [Document Workspace acceptance procedure](CW_3_DOCUMENT_WORKSPACE.md#acceptance-evidence). Use the long outline in two chats, review one section, apply it, open the working `.md` externally and import a change. Check history, restoration and conflict handling.
+
+## C008.1 Web research
+
+Follow the [Web research acceptance procedure](WEB_RESEARCH.md) for the ordinary graph, chat, source inspection, filters, errors, cancellation and history.

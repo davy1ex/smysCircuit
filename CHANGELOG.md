@@ -288,3 +288,7 @@ Added local versioned Markdown documents, explicit conversation pins and reviewe
 
 - Added a collapsible document panel with section review, manual editing, history and full-screen viewing.
 - Added local Markdown files for approved revisions and explicit, conflict-checked external edits.
+
+## C008.1 — Web research
+
+Added bounded Brave Search, source inspection, a research viewer, a portable workflow and opt-in chat research. See [Web Research](docs/WEB_RESEARCH.md).

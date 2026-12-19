@@ -280,7 +280,7 @@ function WorkspaceContent() {
     {tabs.map(id=>{
       const r=records.find(x=>x.id===id);if(!r) return null;
       const isSide=side?.id===id,visible=active===id || isSide;
-      return <div key={id} className={'document-editor '+(isSide?'side-chat-editor':visible?'visible':'hidden')} inert={!visible || library} aria-hidden={!visible || library ? true : undefined}>
+      return <div key={id} className={'document-editor '+(isSide?'side-chat-editor':visible?'visible':'hidden')} inert={!visible || library || templates} aria-hidden={!visible || library || templates ? true : undefined}>
         <ReactFlowProvider key={editorVersions[id] ?? 0}><Bench railMode={railMode} setRailMode={setRailMode} initial={r} active={visible} activeRun={(()=>{const own=activeRuns.find(x=>(x.conversationId===id || (x.workspaceId ?? (!x.conversationId?x.workflowId:undefined))===id));const a=own ?? activeRuns.find(x=>!x.conversationId);return a?{...a,workflowId:own?id:a.workflowId}:null;})()} probing={probing} monitor={monitors[id]===true} onMonitor={setMonitor} dock={{...defaultDock,...docks[id]}} onDock={setDock}
           onSaved={saved} onOpen={opened} onNew={openNew} onWorkflows={openWorkflows} onTemplates={openTemplates} workflowLibrary={library} templatesOpen={templates} onRunStarted={r=>started({...r,workspaceId:id})} onRunFinished={finished}
           onChats={()=>setChatLibrary(true)} onOpenChat={id=>void openChat(id)} chatRequest={isSide?1:chatViews[id] ?? 0} onChatClosed={isSide?closeSide:closeChat}

@@ -13,7 +13,7 @@ export type ComponentContext = {
   config: Readonly<Record<string, unknown>>;
   inputs: Readonly<Record<string, readonly ArtifactValue[]>>;
   signal: AbortSignal;
-  services: { knowledge?:Context; applyProfileChanges?: (proposal:import('@circuits/contracts').ProfileProposal)=>unknown; infer?: (request: InferenceRequest) => Promise<string> };
+  services: { webSearch?:(config:import('@circuits/contracts').SearchConfig,signal:AbortSignal)=>Promise<import('@circuits/contracts').SearchResult>; webRead?:(url:string,signal:AbortSignal)=>Promise<string>; knowledge?:Context; applyProfileChanges?: (proposal:import('@circuits/contracts').ProfileProposal)=>unknown; infer?: (request: InferenceRequest) => Promise<string> };
 };
 export type ComponentDefinition = {
   manifest: Manifest;

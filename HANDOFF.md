@@ -632,3 +632,7 @@ Review [Branching UX Polish](docs/CW_2_1_REVIEW.md). The local acceptance eviden
 ## CW.3 review
 
 Use Node 24 and run `npm run build` then `npm start`. Review [Markdown artifacts](docs/MARKDOWN_ARTIFACTS.md) and [the acceptance report](docs/CW_3_REVIEW.md). The local recording and fixture requests remain under ignored `.data/cw3/`. Stop for owner acceptance before CW.4.
+
+## C008.1 review
+
+See [Web Research](docs/WEB_RESEARCH.md) for setup, graph usage, security limits and manual acceptance. Search and model access remain unverified against live services.

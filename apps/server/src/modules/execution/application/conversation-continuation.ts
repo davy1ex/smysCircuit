@@ -1,10 +1,10 @@
-import {isConventionalChat,conversationStateSchema,baseChatSnapshot,withChatKnowledge} from '@circuits/contracts';
+import {isConventionalChat,conversationStateSchema,baseChatSnapshot,withChatKnowledge,withChatSearch} from '@circuits/contracts';
 import type {WorkflowRecord,RunScope,ConversationState} from '@circuits/contracts';
 import type {RunRepository} from '../domain/repository.ts';
 import {SafeError} from '../../../shared/errors.ts';
 
 export function prepareConversationContinuation(workflow:WorkflowRecord,scope:RunScope,repo:RunRepository):WorkflowRecord {
-    if((scope.excludedConversationEvents || scope.includedPartialAttempt || scope.chatKnowledge || scope.editConversationEvent) && !scope.chatTurn)
+    if((scope.chatSearch || scope.excludedConversationEvents || scope.includedPartialAttempt || scope.chatKnowledge || scope.editConversationEvent) && !scope.chatTurn)
       throw new SafeError('SCOPE','Chat context controls require a chat turn',422);
     if(scope.chatTurn && (scope.mode!=='workflow' || scope.nodeId || scope.runId || scope.usePins!==false || !isConventionalChat(workflow.definition)))
       throw new SafeError('SCOPE','Chat turns require the conventional chat and no pins',422);
@@ -18,7 +18,7 @@ export function prepareConversationContinuation(workflow:WorkflowRecord,scope:Ru
         throw new SafeError('SCOPE','Conversation continuation requires the conventional chat and no pins',422);
       const source=repo.get(scope.continueConversationFrom);
       const snapshot=repo.snapshot(source.id) as {workflow:WorkflowRecord};
-      const base=baseChatSnapshot(snapshot.workflow.definition,source.scope?.chatKnowledge);
+      const base=baseChatSnapshot(snapshot.workflow.definition,source.scope?.chatKnowledge,source.scope?.chatSearch);
       if((scope.conversationId ? !repo.belongsToConversation(source.id,scope.conversationId) : source.workflowId!==workflow.id) || ['queued','running','waiting_for_human'].includes(source.status) ||
         !base || !isConventionalChat(base))
         throw new SafeError('SCOPE','Select a completed session of this chat',422);
@@ -77,5 +77,6 @@ export function prepareConversationContinuation(workflow:WorkflowRecord,scope:Ru
     }
   if(scope.chatTurn && scope.chatKnowledge?.length)
     workflow={...workflow,definition:withChatKnowledge(workflow.definition,scope.chatKnowledge)};
+  if(scope.chatTurn && scope.chatSearch) workflow={...workflow,definition:withChatSearch(workflow.definition,scope.chatSearch)};
   return workflow;
 }

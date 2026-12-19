@@ -1,3 +1,5 @@
+import {researchComponents} from './research.ts';
+export * from './research.ts';
 import {positionComparator} from './position-comparator.ts';
 export * from './position-comparator.ts';
 import {conversationComponents} from './conversation.ts';
@@ -95,7 +97,7 @@ export const markdownComponent: ComponentDefinition = {
 };
 export function createRegistry() {
   const registry = new ComponentRegistry().register(positionComparator).register(textComponent).register(llmComponent).register(markdownComponent).register(humanInterlock).register(adaptiveInteraction).register(numberComponent).register(booleanComponent).register(samplingComponent).register(inferenceSettingsComponent);
-  for (const component of  [...markdownArtifactComponents,...conversationComponents,...profileAcquisitionComponents,...knowledgeComponents,...contextComponents,...logicComponents,...routingComponents,...loopComponents,...adaptiveDataComponents]) registry.register(component);
+  for (const component of  [...researchComponents,...markdownArtifactComponents,...conversationComponents,...profileAcquisitionComponents,...knowledgeComponents,...contextComponents,...logicComponents,...routingComponents,...loopComponents,...adaptiveDataComponents]) registry.register(component);
   return registry;
 }
 

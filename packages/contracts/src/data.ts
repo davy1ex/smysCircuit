@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {structuredJsonSchema} from './structured.ts';
 import {knowledgeProvenanceSchema} from './knowledge.ts';
+import {searchResultSchema,researchResultSchema} from './research.ts';
 
 export const sensitivitySchema = z.enum(['normal','private']);
 export type Sensitivity = z.infer<typeof sensitivitySchema>;
@@ -81,6 +82,8 @@ export function createDataTypeRegistry() {
   ] as const) r.register({id:'core.'+wireId,version:'1.0.0',wireId,name,description,schema,serialization:'json',connectionKind:'value',compatibility:'exact'});
   for(const [id,name,description,schema] of [
     ['core.structured-json','Structured JSON','Bounded JSON with explicit schema validation at producers',structuredJsonSchema],
+    ['core.web-search-result','Web search results','Search query, filters and attributed snippets',searchResultSchema],
+    ['core.research-result','Research results','Search results and source reading outcomes',researchResultSchema],
     ['core.number','Number','Finite numeric value',numberSchema],
     ['core.boolean','Boolean','Explicit true or false',booleanSchema],
     ['core.sampling-config','Sampling configuration','Optional sampling parameters',samplingConfigSchema],

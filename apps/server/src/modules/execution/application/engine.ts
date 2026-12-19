@@ -1,5 +1,6 @@
 import {prepareConversationContinuation} from './conversation-continuation.ts';
 import {normalizeUsage,measuredCost,measureContextUsage} from '@circuits/contracts';
+import type {ResearchGateway} from '../../research/gateway.ts';
 import type {KnowledgeResolver,ResolvedKnowledge} from '../../knowledge/domain/port.ts';
 import {resolveGeneration,manifestForNode,effectiveBudget,defaultSampling} from '@circuits/contracts';
 import type {LiveReasoning,LiveReasonings} from '@circuits/contracts';
@@ -43,7 +44,7 @@ export class Engine {
   private reasoningLive=new Map<string,LiveReasonings>();
   liveReasonings(id:string):LiveReasonings {return this.reasoningLive.get(id) ?? {};}
   liveReasoning(id:string):LiveReasoning|undefined {return Object.values(this.liveReasonings(id)).at(-1);}
-  constructor(private repo: RunRepository, private registry: RegistryPort, private providers: ProviderGateway, private knowledge?:KnowledgeResolver, private readSettings:()=>Record<string,import('@circuits/contracts').SettingValue>=()=>({}), private prepareChat?:(w:WorkflowRecord,s:RunScope)=>WorkflowRecord, private chatProvider?:(id:string,alias:string,allowDefault:boolean)=>Provider) {
+  constructor(private repo: RunRepository, private registry: RegistryPort, private providers: ProviderGateway, private knowledge?:KnowledgeResolver, private readSettings:()=>Record<string,import('@circuits/contracts').SettingValue>=()=>({}), private prepareChat?:(w:WorkflowRecord,s:RunScope)=>WorkflowRecord, private chatProvider?:(id:string,alias:string,allowDefault:boolean)=>Provider,private research?:ResearchGateway) {
     for (const run of this.repo.unfinished()) {
       if (run.status==='waiting_for_human') {
         const interaction=run.attempts.find(a=>a.status==='waiting_for_human')?.interaction;
@@ -266,8 +267,13 @@ export class Engine {
     const destinations=[...profiles.values()].sort((a,b)=>a.id.localeCompare(b.id));
     const reuseIdentity=[...reused].map(([id,a])=>[id,a.outputs]);
     const knowledge=Object.values(resolvedKnowledge).map(r=>r.reference);
-    const hash=digest({workflow,scope,destinations,bindings,calls,sources,derived,requiresPrivateTransfer,reuseIdentity,replay,fingerprints,resolvedKnowledge,budget:graph.budget ?? effectiveBudget(settings),sampling:defaultSampling(settings)});
-    const plan:RunPlan={hash,calls,destinations,sources,derived,...(knowledge.length?{knowledge}:{}),...(requiresPrivateTransfer?{requiresPrivateTransfer:true,privateSources:[...transferLabels]}:{})};
+    const webOperations=order.filter(n=>!reused.has(n.id)).flatMap(n=>{
+      const caps=this.registry.get(n.type,n.version)!.manifest.capabilities;
+      return caps.includes('web-search') ? [n.label+' · Brave Search (api.search.brave.com)'] :
+        caps.includes('web-read') ? [n.label+' · up to '+String(n.config.maxPages)+' public HTTPS pages'] : [];
+    });
+    const hash=digest({webOperations,workflow,scope,destinations,bindings,calls,sources,derived,requiresPrivateTransfer,reuseIdentity,replay,fingerprints,resolvedKnowledge,budget:graph.budget ?? effectiveBudget(settings),sampling:defaultSampling(settings)});
+    const plan:RunPlan={hash,calls,destinations,sources,derived,...(webOperations.length?{webOperations}:{}),...(knowledge.length?{knowledge}:{}),...(requiresPrivateTransfer?{requiresPrivateTransfer:true,privateSources:[...transferLabels]}:{})};
     return {plan,order,bindings,reused,replay,fingerprints,settings,workflow};
   }
   plan(workflow:WorkflowRecord,scope?:RunScope):RunPlan { return this.prepare(workflow,scope).plan; }
@@ -279,11 +285,13 @@ export class Engine {
     const prepared=this.prepare(workflow,scope);
     const {plan,order,bindings}=prepared;
     if ('sensitivity' in auth && auth.sensitivity === 'local' && plan.destinations.some(p => !/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(p.endpoint))) throw new SafeError('CONSENT','Local-only input cannot be sent to a remote provider',403);
+    if(plan.webOperations?.length && (!('mode' in auth) || !auth.webApproved)) throw new SafeError('CONSENT','Authorize web access for this plan first',403);
     if(plan.requiresPrivateTransfer && !auth.privateTransferApproved)
       throw new SafeError('CONSENT','Authorize private data transfer to the configured external destination first',403);
     if (auth.planHash !== plan.hash || auth.maxCalls !== plan.calls) throw new SafeError('STALE', 'Plan changed. Review it again.', 409);
     if ('mode' in auth && order.some(n => {
       const m=this.registry.get(n.type,n.version)!.manifest;
+      if(m.behavior==='network') return m.capabilities.length!==1 || !['web-search','web-read'].includes(m.capabilities[0] ?? '') || !['core.web-search','core.inspect-sources'].includes(m.typeId);
       return m.behavior==='human' ? !this.registry.get(n.type,n.version)?.resume || m.capabilities.length!==0 : m.behavior==='sink' ? (!m.profileWrite && m.renderer!=='markdown') || m.capabilities.length!==0
         : m.behavior==='pure' ? m.capabilities.length!==0
         : m.behavior!=='inference' || m.capabilities.length!==1 || m.capabilities[0]!=='llm';
@@ -704,7 +712,20 @@ export class Engine {
           this.repo.event(run.id,'profile.applied',n.id,{interactionId:approval.id,result});
           return result;
         }} : (def.manifest.resourceSource ? {knowledge:snap.knowledge?.[n.id]?.context} : {});
-        const ctx={nodeId:n.id,iteration:loop ? run.loops?.[loop.id]?.iteration : undefined,config:n.config,inputs:attempt.inputs,signal,services};
+        const webServices = def.manifest.behavior==='network' && this.research ? {
+          ...(def.manifest.capabilities.includes('web-search') ? {webSearch:async (config:import('@circuits/contracts').SearchConfig, s:AbortSignal)=>{
+            if(Object.values(attempt.inputs).flat().some(privateValue)) throw new SafeError('CONSENT','Private inputs cannot be sent to web search',403);
+            const counts=run.webCalls ??= {search:0,read:0};
+            if(++counts.search>5) throw new SafeError('LIMIT','Web search budget exceeded');
+            this.repo.save(run);return this.research!.search(config,s);
+          }} : {}),
+          ...(def.manifest.capabilities.includes('web-read') ? {webRead:async (url:string,s:AbortSignal)=>{
+            const counts=run.webCalls ??= {search:0,read:0};
+            if(++counts.read>20) throw new SafeError('LIMIT','Page read budget exceeded');
+            this.repo.save(run);return this.research!.read(url,s);
+          }} : {})
+        } : {};
+        const ctx={nodeId:n.id,iteration:loop ? run.loops?.[loop.id]?.iteration : undefined,config:n.config,inputs:attempt.inputs,signal,services:{...services,...webServices}};
         if (def.requestInteraction) {
           if(def.manifest.behavior!=='human' || !def.resume)
             throw new SafeError('COMPONENT','Component cannot suspend');

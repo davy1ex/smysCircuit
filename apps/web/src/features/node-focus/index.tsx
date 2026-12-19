@@ -1,3 +1,4 @@
+import {ResearchViewer} from '../../shared/research-viewer.tsx';
 import {DocumentWorkspace} from './document-workspace/index.tsx';
 import {markdownProposalSchema} from '@circuits/contracts';
 import {ArtifactDialog} from '../../shared/markdown-artifacts/index.tsx';
@@ -37,7 +38,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
   onClose:()=>void;start:(scope:RunScope)=>void;canRun:boolean;loopRestricted?:boolean;initialTarget?:FocusTarget;
   startWorkflow:()=>void;stopWorkflow:()=>void;canStartWorkflow:boolean;canStopWorkflow:boolean;
   conversationSession?:string;selectConversationSession:(id:string)=>void;locate:(id:string)=>void;activeRunId?:string
-  chatKey:string;chatOnly?:boolean;sendConversation:(text:string,source?:string,retry?:boolean,context?:ChatPreferences,editId?:string)=>Promise<void>;openModels:()=>void;
+  chatKey:string;chatOnly?:boolean;sendConversation:(text:string,source?:string,retry?:boolean,context?:ChatPreferences,editId?:string,search?:import('@circuits/contracts').ChatSearch)=>Promise<void>;openModels:()=>void;
   selectChatProvider:(id?:string)=>Promise<void>
   openChat:(id:string)=>void;chatRefresh?:number;
   openSideChat:(id:string,subject?:string)=>void;sideMode?:boolean;sideSubject?:string;
@@ -288,7 +289,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
         {!conventional && composingWhileRunning && <div className="conversation-compose"><HumanInteraction interaction={composingWhileRunning}
           conversationBusy onStop={stopWorkflow} onAction={async()=>{throw new Error('Wait for the next message request');}}/></div>}
         {conventional && !selecting &&
-          <div className="conversation-compose"><DailyChatComposer openArtifact={id=>setArtifactSurface({kind:'view',id})} chatKey={chatKey} graph={graph} run={conversationRun} runs={runs} providers={providers} bindings={bindings} context={chatContext} contextHost={contextHost}
+          <div className="conversation-compose"><ResearchViewer run={conversationRun}/><DailyChatComposer openArtifact={id=>setArtifactSurface({kind:'view',id})} chatKey={chatKey} graph={graph} run={conversationRun} runs={runs} providers={providers} bindings={bindings} context={chatContext} contextHost={contextHost}
             initialPassage={sideMode ? sideSubject ?? readyMaterial?.parent?.subject : undefined}
             material={readyMaterial} editing={editing} cancelEdit={()=>setEditing(undefined)} selectProvider={selectChatProvider}
             stop={chatOnly && viewingActive?stopWorkflow:undefined}
@@ -296,7 +297,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
               !(activeRunId===conversationRun?.id && !!conversationRun && ['succeeded','failed','cancelled','interrupted','limited'].includes(conversationRun.status))) ||
               (!!activeRunId && activeRunId!==conversationRun?.id)}
             end={currentPending?()=>respond(currentPending,{action:'choose',id:'end',values:{}}):undefined}
-            send={async(text,retry,editId)=>{
+            send={async(text,retry,editId,search)=>{
               setFollow(true);
               {
                 const partial=conversationRun?.attempts.findLast(a=>a.nodeId==='model-assistant' && !!a.partial);
@@ -307,7 +308,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
                 const index=editId?events.findIndex(e=>e.id===editId):-1;
                 const allowed=editId?new Set(events.slice(0,Math.max(0,index)).map(e=>e.id)):undefined;
                 const context={...chatContext.prefs,excluded:[...new Set(excluded)].filter(id=>!allowed || allowed.has(id)),...(editId?{partial:undefined}:{})};
-                await sendConversation(text,conversationRun?.id,retry,context,editId);
+                await sendConversation(text,conversationRun?.id,retry,context,editId,search);
                 chatContext.update({...context,partial:undefined});
                 if(editId) setEditing(undefined);
               }
@@ -416,6 +417,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
           <><div className="focus-reading">{renderOutput(display)}</div><div className="viewer-actions">
             <button onClick={()=>void navigator.clipboard.writeText(display)}>Copy</button>
             <button onClick={()=>downloadText(display)}>Download</button></div></>)}
+        {attempt && <ResearchViewer run={viewed} nodeId={node.id}/>}
         {attempt && display===undefined && <RecordedValues values={Object.fromEntries(Object.entries(attempt.outputs ?? {}).map(([k,v])=>[k,[v]]))}/>}
       </section>}
     </div>}

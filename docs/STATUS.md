@@ -940,3 +940,11 @@ See [CW.3 audit](CW_3_REVIEW.md#acceptance-audit-after-cd1c5a1). The working tre
 ## CW.3 Document Workspace
 
 Implemented for owner review. The [workspace guide](CW_3_DOCUMENT_WORKSPACE.md) records storage decisions, manual acceptance and limitations. Node 24 `npm run check` passed 167 tests and the production build passed with the existing chunk warning. Eight focused production browser tests passed. The full browser suite and owner acceptance remain pending. No external inference was used.
+
+## C008.1 Web research
+
+Node 24.24.0: `npm run check` passed lint, typecheck and 173 tests. `npm run build` passed with the existing large-chunk warning. `CAPTURE_C008=1 npm run test:e2e -- tests/e2e/research.spec.ts --workers=1` passed with local search and model fixtures. The recording remains in ignored local development evidence.
+
+The first browser attempts exposed template-gallery pointer overlap and duplicate viewer entries. Both were corrected before the final pass. Live Brave access, live inference, YouTube transcripts and full-suite browser regression were not tested. See [Web research](WEB_RESEARCH.md) for limitations and acceptance steps.
+
+The isolated proposed checkpoint also passed `npm run check` with 171 tests, production build and the focused browser scenario. The working tree includes two additional pre-existing user tests.

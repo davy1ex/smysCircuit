@@ -1,3 +1,4 @@
+import {chatSearchSchema} from './research.ts';
 import { z } from 'zod';
 import {modelPriceSchema} from './metrics.ts';
 export * from './metrics.ts';
@@ -6,6 +7,7 @@ import {dialectSchema,generationSchema} from './inference.ts';
 import {profileReviewActionSchema,profileRefreshActionSchema,chatKnowledgeSourceSchema} from './knowledge.ts';
 import {choiceActionSchema} from './adaptive.ts';
 export * from './adaptive.ts';
+export * from './research.ts';
 export * from './data.ts';
 export * from './knowledge.ts';
 export * from './structured.ts';
@@ -89,14 +91,14 @@ export const scopeSchema = z.object({
   mode:z.enum(['workflow','node','upstream','replay']), nodeId:id.optional(),
   runId:id.optional(), usePins:z.boolean().optional(), continueConversationFrom:id.optional(), retryConversation:z.literal(true).optional(),
   conversationId:id.optional(), chatTurn:z.literal(true).optional(), excludedConversationEvents:z.array(id).max(1000).optional(),
-  includedPartialAttempt:id.optional(),editConversationEvent:id.optional(),chatKnowledge:z.array(chatKnowledgeSourceSchema).max(10).optional()
+  includedPartialAttempt:id.optional(),editConversationEvent:id.optional(),chatKnowledge:z.array(chatKnowledgeSourceSchema).max(10).optional(),chatSearch:chatSearchSchema.optional()
 }).strict();
 export type RunScope = z.infer<typeof scopeSchema>;
 export type ParameterPort = {id:string;field:string;key:string;type:string;description?:string;fallback?:string};
 export type Manifest = {
   typeId: string; version: string; label: string; category: string; description: string;
   inputs: Port[]; outputs: Port[]; defaults: Record<string, unknown>; fields: Field[];
-  resourceSource?:'profile'|'file'|'profile-snapshot'|'artifact'; profileApproval?:true; profileWrite?:true; loopState?:true; inputPolicy?:'one-active'; renderer?: 'markdown'|'conversation'; promptField?:string; orderedInputs?:boolean; capabilities: ('llm')[]; behavior: 'pure' | 'inference' | 'sink' | 'human'; configSchema: Record<string, unknown>;
+  resourceSource?:'profile'|'file'|'profile-snapshot'|'artifact'; profileApproval?:true; profileWrite?:true; loopState?:true; inputPolicy?:'one-active'; renderer?: 'markdown'|'conversation'; promptField?:string; orderedInputs?:boolean; capabilities: ('llm'|'web-search'|'web-read')[]; behavior: 'pure' | 'inference' | 'sink' | 'human' | 'network'; configSchema: Record<string, unknown>;
   operator?:OperatorControl[]; parameterPorts?:ParameterPort[];
   presetFields?:string[];
   documentation?:ComponentDocumentation; presentation?:{accent?:ComponentAccent;
@@ -149,18 +151,18 @@ export type Attempt = {
   interaction?: Interaction; fingerprint?: string; pinnedFrom?: {runId:string; artifactId:string};
   component?: {type:string;version:string}; provider?: Provider; requestRuntime?:RequestRuntimeEvidence;
 };
-export type Run = { id: string; workflowId: string; conversationId?:string; revision: number; status: RunStatus; attempts: Attempt[]; calls: number; startedAt: string; endedAt?: string; error?: string; scope?:RunScope; groups?:GroupFrame[];
+export type Run = { webCalls?:{search:number;read:number}; id: string; workflowId: string; conversationId?:string; revision: number; status: RunStatus; attempts: Attempt[]; calls: number; startedAt: string; endedAt?: string; error?: string; scope?:RunScope; groups?:GroupFrame[];
   activeMs?:number; termination?:string;
   loops?:Record<string,{iteration:number;maxIterations:number;reason?:'condition'|'iteration_limit'|'model_budget'|'chat_turn';previous?:ArtifactValue}>;
 };
 export type ActiveRun = Pick<Run,'id'|'workflowId'|'status'|'conversationId'>;
-const authorizationBase = { privateTransferApproved:z.literal(true).optional(), planHash: z.string().min(1), approved: z.literal(true), maxCalls: z.number().int().min(0).max(20) };
+const authorizationBase = { webApproved:z.literal(true).optional(), privateTransferApproved:z.literal(true).optional(), planHash: z.string().min(1), approved: z.literal(true), maxCalls: z.number().int().min(0).max(20) };
 export const authorizationSchema = z.union([
   z.object({ ...authorizationBase, mode: z.literal('configured'), revision:z.number().int().positive(), scope:scopeSchema.optional() }).strict(),
   z.object({ ...authorizationBase, sensitivity: z.enum(['local', 'non-sensitive', 'sensitive']) }).strict()
 ]);
 export type Authorization = z.infer<typeof authorizationSchema>;
-export type RunPlan = { hash: string; calls: number; destinations: Provider[]; sources: { nodeId: string; text: string }[]; derived: boolean; requiresPrivateTransfer?:boolean; privateSources?:string[]; knowledge?:import('./knowledge.ts').KnowledgeReference[] };
+export type RunPlan = { webOperations?:string[]; hash: string; calls: number; destinations: Provider[]; sources: { nodeId: string; text: string }[]; derived: boolean; requiresPrivateTransfer?:boolean; privateSources?:string[]; knowledge?:import('./knowledge.ts').KnowledgeReference[] };
 export type ApiError = { code: string; message: string; requestId: string };
 
 export * from './request.ts';

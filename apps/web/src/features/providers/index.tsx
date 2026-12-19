@@ -1,3 +1,4 @@
+import {ResearchProviderSettings} from './research-settings.tsx';
 import { useState,useEffect,useRef } from 'react';
 import {CallMetrics} from '../../entities/inference-metrics/index.tsx';
 import type {InferenceMetrics} from '@circuits/contracts';
@@ -157,6 +158,7 @@ export function ProvidersDialog({ providers, onClose, onChange,embedded=false }:
     } catch (e) { showError(e); } finally { setBusy(false); setConfirmProbe(false);setProbeRefresh(v=>v+1); }
   }
   const content = <>
+    <ResearchProviderSettings/>
     {!embedded && <header className="dialog-head"><div><span className="eyebrow">LOCAL CONFIGURATION</span><h2>Models &amp; Providers</h2></div><button onClick={onClose} aria-label="Close settings">×</button></header>}
     <div className="provider-body"><aside><button className={!selected ? 'active' : ''} onClick={()=>select(null)}>＋ New profile</button>
       {providers.map(p=><button key={p.id} className={selected?.id === p.id ? 'active' : ''} onClick={()=>select(p)}>{p.alias}<small>{p.model}{p.isDefault?' · Default':''}</small></button>)}</aside>

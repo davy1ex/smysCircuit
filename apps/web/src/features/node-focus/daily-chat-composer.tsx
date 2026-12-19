@@ -1,7 +1,7 @@
 import {useEffect,useState,useRef} from 'react';
 import {Icon} from '../../shared/icons.tsx';
 import {createPortal} from 'react-dom';
-import {contextCapacity} from '@circuits/contracts';
+import {contextCapacity,chatSearchFromText} from '@circuits/contracts';
 import type {ChatMaterial,Context,HumanProfile,LocalTextFile,Provider,Run,Workflow} from '@circuits/contracts';
 import {useHumanDrafts} from '../../entities/human-interaction/index.tsx';
 import {conversationProjection} from '../../entities/conversation/index.tsx';
@@ -21,11 +21,11 @@ export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,con
   contextHost:HTMLElement|null;
   material?:ChatMaterial;initialPassage?:string;editing?:ConversationEdit;cancelEdit:()=>void;
   selectProvider:(id?:string)=>Promise<void>;openArtifact?:(id:string)=>void;
-  context:ReturnType<typeof useChatPreferences>;disabled:boolean;send:(text:string,retry?:boolean,editId?:string)=>Promise<void>;end?:()=>Promise<void>;stop?:()=>void}) {
+  context:ReturnType<typeof useChatPreferences>;disabled:boolean;send:(text:string,retry?:boolean,editId?:string,search?:import('@circuits/contracts').ChatSearch)=>Promise<void>;end?:()=>Promise<void>;stop?:()=>void}) {
   const drafts=useHumanDrafts(),settings=useSettings();
   const key=chatKey+'/daily-chat',value=drafts.values[key] ?? '';
   const [sending,setSending]=useState(false),[error,setError]=useState(''),[inspect,setInspect]=useState(false);
-  const [expanded,setExpanded]=useState(false);
+  const [expanded,setExpanded]=useState(false),[search,setSearch]=useState(false);
   const [profiles,setProfiles]=useState<HumanProfile[]>([]),[files,setFiles]=useState<LocalTextFile[]>([]);
   const [documents,setDocuments]=useState<Context>([]),[resourceError,setResourceError]=useState('');
   const [ready,setReady]=useState(false),[reveal,setReveal]=useState(false);
@@ -77,7 +77,7 @@ export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,con
     const text=retry ? last?.content : value;
     if(!text?.trim() || disabled || lock.current || !ready) return;
     lock.current=true;setSending(true);setError('');
-    try {await send(text,retry,editing?.id);if(!retry) drafts.set(key,editing?(previousDraft.current ?? ''):'');
+    try {await send(text,retry,editing?.id,search?chatSearchFromText(text):undefined);if(!retry) drafts.set(key,editing?(previousDraft.current ?? ''):'');
       if(editing) {previousDraft.current=undefined;editRef.current=undefined;}}
     catch(e) {setError(message(e));}
     finally {lock.current=false;setSending(false);}
@@ -117,6 +117,8 @@ export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,con
         <button className="human-primary" disabled={disabled || sending || !value.trim() || !ready} onClick={()=>void submit()}>{sending?'Sending…':editing?.mode==='regenerate'?'Regenerate':editing?'Send edit':'Send'}</button>}
     </div>
     <div className="chat-context-bar">
+      <label><input type="checkbox" checked={search} disabled={disabled || sending} onChange={e=>setSearch(e.target.checked)}/> Web research</label>
+      {search && <small>{(()=>{const o=chatSearchFromText(value);return (o.domain ?? 'All sites')+' · '+(o.after ?? 'Any date')+' · up to '+o.maxPages+' pages';})()}</small>}
       <button className="chat-context-trigger" onClick={()=>{setInspect(v=>!v);setReveal(false);}} aria-label="Context" aria-expanded={inspect}>
         <i className="context-indicator" aria-hidden="true" style={{'--usage':(usage?.windowTokens ? Math.min(100,100*usage.estimatedTokens/usage.windowTokens) : 0)+'%'} as React.CSSProperties}/>
         {usage ? '~'+compactTokens(usage.estimatedTokens)+' / '+(usage.windowTokens===undefined?'Unknown limit':compactTokens(usage.windowTokens)+' tokens')+

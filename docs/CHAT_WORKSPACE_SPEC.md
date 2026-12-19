@@ -62,3 +62,7 @@ Owner interview supplied as CHAT_WORKSPACE_SPEC.md, with the subsequent owner pr
 ## Document Workspace acceptance
 
 The owner interview's outline workflow is covered by the [Document Workspace guide](CW_3_DOCUMENT_WORKSPACE.md). It documents the current revision store, editable Markdown working files, explicit import and remaining synchronization limits.
+
+## C008.1 research
+
+[Web research](WEB_RESEARCH.md) adds an opt-in composer control using the registered search and inspection nodes. Each turn displays effective filters and requires plan authorization.

@@ -95,3 +95,5 @@
 .template-detail-body {min-height:0;overflow:auto;display:grid;gap:14px;padding-right:4px}
 .template-detail .actions {position:static;padding:8px 0 0}
 .template-backdrop {z-index:30}
+
+.document-editor[inert], .document-editor[inert] * {pointer-events:none !important}

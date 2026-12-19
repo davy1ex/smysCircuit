@@ -121,3 +121,7 @@ and layout previews. This setting changes presentation only. See
 ## Markdown artifacts
 
 [Markdown Artifact Version and Prepare Markdown Proposal](MARKDOWN_ARTIFACTS.md) read pinned local versions and prepare inert revision-bound changes. Review and apply a proposal in Node Focus.
+
+## Web research
+
+[Web Search and Inspect Sources](WEB_RESEARCH.md) provide bounded public search, attributed retrieval and model context in ordinary graphs and opt-in chat turns.

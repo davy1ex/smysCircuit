@@ -654,12 +654,12 @@ export function Bench({railMode,setRailMode,initial,active,activeRun,probing,onS
       if(!saved) return;
       const p=await api<RunPlan>('/workflows/'+saved.id+'/plan','POST',{revision:saved.revision,...(scope?{scope}:{})});
       setPlan(p);setPlanRevision(saved.revision);
-      if(p.requiresPrivateTransfer) {
+      if(p.requiresPrivateTransfer || p.webOperations?.length) {
         const approved=await new Promise<boolean>(resolve=>{transferDecision.current=resolve;setTransferPlan(p);});
         if(!approved) return;
       }
       const r=await api<Run>('/workflows/'+saved.id+'/runs','POST',{planHash:p.hash,approved:true,maxCalls:p.calls,mode:'configured',revision:saved.revision,
-        ...(p.requiresPrivateTransfer?{privateTransferApproved:true}:{}),...(scope?{scope}:{})});
+        ...(p.requiresPrivateTransfer?{privateTransferApproved:true}:{}),...(p.webOperations?.length?{webApproved:true}:{}),...(scope?{scope}:{})});
       setRun(r);onRunStarted(r);void loadRuns(saved.id);
       return r;
     } catch(e) {
@@ -670,7 +670,7 @@ export function Bench({railMode,setRailMode,initial,active,activeRun,probing,onS
     }
     finally {launchLock.current=false;setBusy(false);resume();}
   }
-  async function sendConversation(text:string,source?:string,retry=false,context?:ChatPreferences,editId?:string) {
+  async function sendConversation(text:string,source?:string,retry=false,context?:ChatPreferences,editId?:string,search?:import('@circuits/contracts').ChatSearch) {
     if(source) {
       let previous=await api<Run>('/runs/'+source);
       if(!terminal(previous)) {
@@ -685,7 +685,7 @@ export function Bench({railMode,setRailMode,initial,active,activeRun,probing,onS
       releasedChatRun.current=source;onRunFinished(previous);
     }
     const r=await start({mode:'workflow',usePins:false,chatTurn:true,...(source?{continueConversationFrom:source}:{}),
-      ...(retry?{retryConversation:true as const}:{}),
+      ...(retry?{retryConversation:true as const}:{}),...(search?{chatSearch:search}:{}),
       ...(editId?{editConversationEvent:editId}:{}),
       ...(context?{excludedConversationEvents:context.excluded}:{}),
       ...(context?.knowledge.length?{chatKnowledge:context.knowledge}:{}),
@@ -1384,8 +1384,10 @@ export function Bench({railMode,setRailMode,initial,active,activeRun,probing,onS
         canRun={!busy && !activeRun && !probing && !dependsOnLoop(graph,n.id)} loopRestricted={dependsOnLoop(graph,n.id)}/> : null;})()}
     {descriptionEditor && <DescriptionEditor graph={graph} onClose={()=>setDescriptionEditor(false)}
       onSave={description=>{edit(g=>({...g,description}));setDescriptionEditor(false);}}/>}
-    {transferPlan && <SurfaceDialog title="Authorize private context transfer" onClose={()=>decideTransfer(false)}>
-      <p>This run may send private context to the following external destinations. Review the sources and destinations before authorizing.</p>
+    {transferPlan && <SurfaceDialog title={transferPlan.webOperations?.length?"Authorize research access":"Authorize private context transfer"} onClose={()=>decideTransfer(false)}>
+      {transferPlan.webOperations?.length ? <><p>This run can send queries to Brave and request public HTTPS pages. Maximum 5 searches and 20 page requests per run. Private inputs cannot be searched.</p>
+        {transferPlan.webOperations.map((op,i)=><p key={i}>{op}</p>)}</> : null}
+      {transferPlan.requiresPrivateTransfer && <p>This run may send private context to the following external destinations. Review the sources and destinations before authorizing.</p>}
       <h3>Private sources</h3>
       {(transferPlan.privateSources ?? []).map((label,i)=><p key={i}>{label}</p>)}
       <h3>Provider destinations</h3>
