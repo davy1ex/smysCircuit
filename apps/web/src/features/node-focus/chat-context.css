@@ -238,3 +238,10 @@
   .chat-workspace-surface .conversation-composer {grid-template-columns:minmax(0,1fr);gap:8px}
   .chat-workspace-surface .chat-context-bar {flex-direction:row;align-items:center;justify-content:flex-start}
 }
+
+.chat-workspace-surface .expand-composer {
+  padding:6px;border-color:transparent;background:transparent;color:var(--muted);
+}
+.chat-workspace-surface .composer-expanded textarea {
+  min-height:min(35vh,360px);max-height:55vh;
+}

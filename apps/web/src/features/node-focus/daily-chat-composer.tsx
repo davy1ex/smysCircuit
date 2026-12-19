@@ -1,4 +1,5 @@
 import {useEffect,useState,useRef} from 'react';
+import {Icon} from '../../shared/icons.tsx';
 import {createPortal} from 'react-dom';
 import {contextCapacity} from '@circuits/contracts';
 import type {ChatMaterial,Context,HumanProfile,LocalTextFile,Provider,Run,Workflow} from '@circuits/contracts';
@@ -23,6 +24,7 @@ export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,con
   const drafts=useHumanDrafts(),settings=useSettings();
   const key=chatKey+'/daily-chat',value=drafts.values[key] ?? '';
   const [sending,setSending]=useState(false),[error,setError]=useState(''),[inspect,setInspect]=useState(false);
+  const [expanded,setExpanded]=useState(false);
   const [profiles,setProfiles]=useState<HumanProfile[]>([]),[files,setFiles]=useState<LocalTextFile[]>([]);
   const [documents,setDocuments]=useState<Context>([]),[resourceError,setResourceError]=useState('');
   const [ready,setReady]=useState(false),[reveal,setReveal]=useState(false);
@@ -89,13 +91,18 @@ export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,con
     {run?.status==='cancelled' && <p role="status">Generation stopped. You can send a follow-up.</p>}
     {editing && <div className="chat-edit-banner"><span>{editing.mode==='edit'?'Editing message':'Regenerating response'} · Later messages will remain in the previous run.</span>
       <button onClick={discardEdit}>Cancel edit</button></div>}
-    <div className="composer-input">
+    <div className={'composer-input '+(expanded?'composer-expanded':'')}>
       <textarea ref={inputRef} aria-label="Message" placeholder="Write a message…" rows={2} maxLength={200000} value={value}
         disabled={sending} onChange={e=>drafts.set(key,e.target.value)} onKeyDown={e=>{
           if(e.key==='Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode!==229) {
             e.preventDefault();if(!e.repeat) void submit();
           }
         }}/>
+      <button className="expand-composer" aria-label={expanded?'Collapse message input':'Expand message input'}
+        title={expanded?'Collapse message input':'Expand message input'} aria-expanded={expanded}
+        onClick={()=>{setExpanded(v=>!v);requestAnimationFrame(()=>inputRef.current?.focus({preventScroll:true}));}}>
+        <Icon name={expanded?'minus':'expand'} size={17}/>
+      </button>
       {stop ? <button className="stop" onClick={stop}>Stop</button> :
         <button className="human-primary" disabled={disabled || sending || !value.trim() || !ready} onClick={()=>void submit()}>{sending?'Sending…':editing?.mode==='regenerate'?'Regenerate':editing?'Send edit':'Send'}</button>}
     </div>

@@ -1,5 +1,7 @@
 # Conversation Viewer UX
 
+Use the expand button beside Send to enlarge the prompt field. Collapse it to return to the compact field with the draft intact.
+
 Conventional chat uses a reading surface with cyan and violet accents. The editor sidebar remains available. Back to graph returns to the current pipeline. Open Chats from the graph to choose a conversation again.
 
 The message menu provides copy, expansion, editing, regeneration, branching, return and context exclusion where the action is available. Transfer context opens the existing review. Stop cancels the active run. A follow-up starts a new turn through the existing execution path.

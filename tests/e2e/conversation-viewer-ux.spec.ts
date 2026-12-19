@@ -42,6 +42,13 @@ test('daily conversation reading, context, streaming and graph navigation',async
     await capture('02-context');
     await panel.getByRole('button',{name:'Close Context'}).click();
     const input=chat.getByRole('textbox',{name:'Message'});
+    await input.fill('A long draft for the opening sequence.');
+    const before=await input.boundingBox();
+    await chat.getByRole('button',{name:'Expand message input'}).click();
+    const expanded=await input.boundingBox();
+    expect(expanded!.height).toBeGreaterThan(before!.height);
+    await chat.getByRole('button',{name:'Collapse message input'}).click();
+    await expect(input).toHaveValue('A long draft for the opening sequence.');
     await input.fill('Suggest a final shot and sound cue for the YouTube opening.');await input.press('Enter');
     await expect(chat.getByLabel('Response streaming')).toBeVisible();
     await capture('03-streaming');
