@@ -5,8 +5,11 @@ import { SafeError } from '../../../shared/errors.ts';
 
 export class SqliteRunRepository implements RunRepository {
   constructor(private store:Store) {}
+  belongsToConversation(runId:string,conversationId:string) {
+    return !!this.store.db.prepare('SELECT 1 FROM conversation_runs WHERE run_id=? AND conversation_id=?').get(runId,conversationId);
+  }
   unfinished(): Run[] {
-    return (this.store.db.prepare("SELECT body FROM runs WHERE status IN ('queued','running','waiting_for_human')").all() as {body:string}[]).map(r=>JSON.parse(r.body) as Run);
+    return (this.store.db.prepare("SELECT id FROM runs WHERE status IN ('queued','running','waiting_for_human')").all() as {id:string}[]).map(r=>this.get(r.id));
   }
   snapshot(id:string):unknown {
     const row=this.store.db.prepare('SELECT snapshot FROM runs WHERE id=?').get(id) as {snapshot:string};
@@ -27,7 +30,9 @@ export class SqliteRunRepository implements RunRepository {
   get(id:string): Run {
     const row=this.store.db.prepare('SELECT body FROM runs WHERE id=?').get(id) as {body:string}|undefined;
     if(!row) throw new SafeError('NOT_FOUND','Run not found',404);
-    return JSON.parse(row.body) as Run;
+    const run=JSON.parse(row.body) as Run;
+    const link=this.store.db.prepare('SELECT conversation_id FROM conversation_runs WHERE run_id=?').get(id) as {conversation_id:string}|undefined;
+    return link?{...run,conversationId:link.conversation_id}:run;
   }
   events(id:string,after:number): RunEvent[] {
     this.get(id);
@@ -36,6 +41,7 @@ export class SqliteRunRepository implements RunRepository {
   transaction(fn:()=>void) { this.store.transaction(fn); }
   insert(run:Run,snapshot:unknown) {
     this.store.db.prepare('INSERT INTO runs VALUES (?,?,?,?,?)').run(run.id,run.workflowId,run.status,JSON.stringify(snapshot),JSON.stringify(run));
+    if(run.conversationId) this.store.db.prepare('INSERT INTO conversation_runs VALUES (?,?)').run(run.id,run.conversationId);
   }
   save(run:Run) {
     this.store.db.prepare('UPDATE runs SET status=?,body=? WHERE id=?').run(run.status,JSON.stringify(run),run.id);

@@ -38,16 +38,15 @@ function hasHumanBoundary(graph:Workflow,registry:RegistryPort,id:string,seen=ne
     graph.edges.filter(e=>e.target===id).some(e=>hasHumanBoundary(graph,registry,e.source,seen)));
 }
 export class Engine {
-  private active?: { id: string; controller: AbortController; waiting?:string };
-  // Provider-supplied reasoning is transient and never enters execution evidence.
-  private reasoningLive?:{runId:string;attemptId:string;nodeId:string;text:string};
-  liveReasoning(id:string) {return this.reasoningLive?.runId===id ? this.reasoningLive : undefined;}
-  constructor(private repo: RunRepository, private registry: RegistryPort, private providers: ProviderGateway, private knowledge?:KnowledgeResolver, private readSettings:()=>Record<string,import('@circuits/contracts').SettingValue>=()=>({}), private prepareChat?:(w:WorkflowRecord,s:RunScope)=>WorkflowRecord) {
+  private active=new Map<string,{id:string;controller:AbortController;waiting?:string;conversationId?:string}>();
+  private reasoningLive=new Map<string,{runId:string;attemptId:string;nodeId:string;text:string}>();
+  liveReasoning(id:string) {return this.reasoningLive.get(id);}
+  constructor(private repo: RunRepository, private registry: RegistryPort, private providers: ProviderGateway, private knowledge?:KnowledgeResolver, private readSettings:()=>Record<string,import('@circuits/contracts').SettingValue>=()=>({}), private prepareChat?:(w:WorkflowRecord,s:RunScope)=>WorkflowRecord, private chatProvider?:(id:string,alias:string,allowDefault:boolean)=>Provider) {
     for (const run of this.repo.unfinished()) {
       if (run.status==='waiting_for_human') {
         const interaction=run.attempts.find(a=>a.status==='waiting_for_human')?.interaction;
-        if (!interaction || this.active) throw new SafeError('RECOVERY','Invalid waiting execution state',500);
-        this.active={id:run.id,controller:new AbortController(),waiting:interaction.id};
+        if (!interaction) throw new SafeError('RECOVERY','Invalid waiting execution state',500);
+        this.active.set(run.id,{id:run.id,controller:new AbortController(),waiting:interaction.id,conversationId:run.conversationId ?? run.scope?.conversationId});
         continue;
       }
       run.status = 'interrupted'; run.endedAt = now(); run.error = 'Server stopped before execution finished';
@@ -55,11 +54,11 @@ export class Engine {
       this.repo.transaction(() => { this.repo.save(run); this.repo.event(run.id, 'run.terminal', undefined, { status: run.status }); });
     }
   }
-  get busy() { return !!this.active; }
-  get waiting() { return !!this.active?.waiting; }
-  async stop() {
-    if (this.active) this.cancel(this.active.id);
-    while (this.active) await new Promise(resolve => setTimeout(resolve, 20));
+  get busy() { return this.active.size>0; }
+  get waiting() { return this.busy && [...this.active.values()].every(a=>!!a.waiting); }
+  async stop(preserveWaiting=false) {
+    for(const a of [...this.active.values()]) if(!preserveWaiting || !a.waiting) this.cancel(a.id);
+    while([...this.active.values()].some(a=>!preserveWaiting || !a.waiting)) await new Promise(resolve => setTimeout(resolve, 20));
   }
   get(id:string) { return this.repo.get(id); }
   events(id:string,after:number) { return this.repo.events(id,after); }
@@ -89,6 +88,7 @@ export class Engine {
   private prepare(workflow:WorkflowRecord, scope:RunScope = {mode:'workflow'}) {
     workflow=prepareConversationContinuation(workflow,scope,this.repo);
     if(this.prepareChat) workflow=this.prepareChat(workflow,scope);
+    const bound=(alias:string,allowDefault=false)=>scope.conversationId && this.chatProvider ? this.chatProvider(scope.conversationId,alias,allowDefault) : this.providers.bound(workflow.id,alias,allowDefault);
     const settings=this.readSettings();
     const {graph,order:all} = validateGraph(workflow.definition,this.registry,false);
     if(all.some(n=>this.registry.get(n.type,n.version)?.manifest.loopState && !graph.loops?.some(l=>l.stateNode===n.id)))
@@ -145,7 +145,7 @@ export class Engine {
       const cached=fingerprintCache.get(n.id); if(cached) return cached;
       const def=this.registry.get(n.type,n.version)!;
       const providers=def.manifest.fields.filter(f=>f.kind==='provider' && !(f.overriddenBy && incoming(n.id).some(e=>e.targetPort===f.overriddenBy)))
-        .map(f=>{ const alias=String(n.config[f.key] ?? ''); return [alias,this.providers.bound(workflow.id,alias,true)]; });
+        .map(f=>{ const alias=String(n.config[f.key] ?? ''); return [alias,bound(alias,true)]; });
       const value=digest({node:{id:n.id,type:n.type,version:n.version,config:n.config},providers,knowledge:resolveKnowledge(n),
         inputs:incoming(n.id).map(e=>[e.id,e.source,e.sourcePort,e.targetPort,e.order,
           pins[e.source] ? this.repo.get(pins[e.source]!).attempts.find(a=>a.nodeId===e.source)?.outputs : fingerprint(nodes.get(e.source)!)])});
@@ -205,7 +205,7 @@ export class Engine {
         if (f.kind==='provider') {
           const alias=String(n.config[f.key] ?? '');
           if (alias && !graph.bindings.some(b=>b.kind==='provider' && b.alias===alias)) throw new SafeError('BINDING','Declare a provider binding for '+n.label,422);
-          const p=this.providers.bound(workflow.id,alias,true);profiles.set(p.id,p);bindings[alias]=p;
+          const p=bound(alias,true);profiles.set(p.id,p);bindings[alias]=p;
         }
         if (f.kind==='text') sources.push({nodeId:n.id+'/'+f.label,text:String(n.config[f.key] ?? '')});
       }
@@ -220,7 +220,7 @@ export class Engine {
         const value=values?.[0] ?? (edge ? reused.get(edge.source)?.outputs?.[edge.sourcePort] : undefined);
         if (value) {
           if (value.type!=='model-ref' || typeof value.value!=='string') throw new SafeError('PROVIDER','Invalid model reference',422);
-          const p=this.providers.bound(workflow.id,value.value);bindings[value.value]=p;profiles.set(p.id,p);
+          const p=bound(value.value);bindings[value.value]=p;profiles.set(p.id,p);
         }
       }
     }
@@ -270,8 +270,10 @@ export class Engine {
   }
   plan(workflow:WorkflowRecord,scope?:RunScope):RunPlan { return this.prepare(workflow,scope).plan; }
   start(workflow: WorkflowRecord, auth: Authorization): Run {
-    if (this.active) throw new SafeError('BUSY', 'Another execution is active', 409);
     const scope='mode' in auth ? auth.scope : undefined;
+    const conversationId=scope?.chatTurn ? scope.conversationId : undefined;
+    if([...this.active.values()].some(a=>!conversationId || !a.conversationId || a.conversationId===conversationId))
+      throw new SafeError('BUSY', 'An execution is already active for this conversation or workspace', 409);
     const prepared=this.prepare(workflow,scope);
     const {plan,order,bindings}=prepared;
     if ('sensitivity' in auth && auth.sensitivity === 'local' && plan.destinations.some(p => !/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(p.endpoint))) throw new SafeError('CONSENT','Local-only input cannot be sent to a remote provider',403);
@@ -284,7 +286,7 @@ export class Engine {
         : m.behavior==='pure' ? m.capabilities.length!==0
         : m.behavior!=='inference' || m.capabilities.length!==1 || m.capabilities[0]!=='llm';
     })) throw new SafeError('CONSENT','This component requires separate authorization',403);
-    const run: Run = { id: randomUUID(), workflowId: workflow.id, revision: workflow.revision, status: 'queued',
+    const run: Run = { id: randomUUID(), workflowId: workflow.id, ...(conversationId?{conversationId}:{}), revision: workflow.revision, status: 'queued',
       attempts: order.map(n => {
         const loop=workflow.definition.loops?.find(l=>l.members.includes(n.id));
         return {id:randomUUID(),nodeId:n.id,label:n.label,component:{type:n.type,version:n.version},
@@ -305,26 +307,30 @@ export class Engine {
       this.repo.insert(run,snapshot);
       this.repo.event(run.id,'run.queued',undefined,{});
     });
+    for(const id of this.reasoningLive.keys()) {
+      const previous=this.repo.get(id);
+      if(!this.active.has(id) && previous.conversationId===conversationId) this.reasoningLive.delete(id);
+    }
     const controller = new AbortController();
-    this.reasoningLive=undefined;
-    this.active = { id: run.id, controller };
     this.launch(run,snapshot,controller,prepared);
     return structuredClone(run);
   }
   private launch(run:Run,snap:Snapshot,controller:AbortController,prepared:ReturnType<Engine['prepare']>,index=0) {
-    const owner={id:run.id,controller,waiting:undefined as string|undefined};
-    this.active=owner;
+    const owner={id:run.id,controller,conversationId:run.conversationId,waiting:undefined as string|undefined};
+    this.active.set(run.id,owner);
     setImmediate(() => {
       void this.execute(run,snap,controller,prepared,index).finally(() => {
-        if (this.active===owner && !this.active.waiting) this.active=undefined;
+        if (this.active.get(run.id)===owner && !owner.waiting) this.active.delete(run.id);
+
       });
     });
   }
   cancel(id:string) {
-    if (this.active?.id===id) {
-      if (this.active.waiting) {
+    const active=this.active.get(id);
+    if (active) {
+      if (active.waiting) {
         const run=this.repo.get(id);
-        const row=this.repo.interaction(this.active.waiting);
+        const row=this.repo.interaction(active.waiting);
         const i=row.interaction;
         i.action={action:'cancel'}; i.actedAt=now();
         const a=run.attempts.find(a=>i.attemptId ? a.id===i.attemptId : a.nodeId===i.nodeId)!;
@@ -336,8 +342,8 @@ export class Engine {
           this.repo.event(id,'human.cancelled',i.nodeId,{interactionId:i.id});
           this.repo.event(id,'run.terminal',undefined,{status:run.status,error:run.error});
         });
-        this.active=undefined;
-      } else this.active.controller.abort();
+        this.active.delete(id);
+      } else active.controller.abort();
     }
     return this.get(id);
   }
@@ -347,7 +353,7 @@ export class Engine {
     const i=row.interaction;
     const run=this.repo.get(runId);
     if(i.workflowId!==workflowId || i.runId!==runId) throw new SafeError('INTERACTION','Interaction belongs to another workflow or run',409);
-    if(row.state!=='pending' || run.status!=='waiting_for_human' || this.active?.waiting!==i.id)
+    if(row.state!=='pending' || run.status!=='waiting_for_human' || this.active.get(runId)?.waiting!==i.id)
       throw new SafeError('STALE','Interaction is no longer pending',409);
     const mode=i.request.mode;
     if(action.action==='refresh-profile') {
@@ -364,7 +370,7 @@ export class Engine {
         this.repo.resolve(i,'superseded');this.repo.suspend(next,row.continuation);this.repo.save(run);
         this.repo.event(runId,'human.refreshed',i.nodeId,{previousId:i.id,interactionId:next.id});
       });
-      this.active.waiting=next.id;
+      this.active.get(runId)!.waiting=next.id;
       return run;
     }
     if(i.request.profileReview) {
@@ -389,10 +395,10 @@ export class Engine {
         this.repo.event(runId,action.action==='reject'?'human.rejected':'human.cancelled',i.nodeId,{interactionId:i.id});
         this.repo.event(runId,'run.terminal',undefined,{status:run.status,error:run.error});
       });
-      this.active=undefined; return run;
+      this.active.delete(runId); return run;
     }
     // Reserve the transition before awaiting a component implementation.
-    const active=this.active!;
+    const active=this.active.get(runId)!;
     active.waiting=undefined;
     try {
       const snap=this.repo.snapshot(runId) as Snapshot;
@@ -418,7 +424,7 @@ export class Engine {
       this.launch(run,snap,active.controller,prepared,continuation.index+1);
       return run;
     } catch(e) {
-      if(this.active===active) {
+      if(this.active.get(runId)===active) {
         active.waiting=i.id;
         if(active.controller.signal.aborted) this.cancel(runId);
       }
@@ -642,8 +648,9 @@ export class Engine {
                 onReasoning:text=>{
                   const chatGraph=baseChatSnapshot(graph,run.scope?.chatKnowledge);
                   if(signal.aborted || attempt.status!=='running' || run.status!=='running' || !attempt.id || !chatGraph || !isConventionalChat(chatGraph)) return;
-                  const previous=this.reasoningLive?.attemptId===attempt.id ? this.reasoningLive.text : '';
-                  this.reasoningLive={runId:run.id,attemptId:attempt.id,nodeId:n.id,text:(previous+text).slice(0,65536)};
+                  const live=this.reasoningLive.get(run.id);
+                  const previous=live?.attemptId===attempt.id ? live.text : '';
+                  this.reasoningLive.set(run.id,{runId:run.id,attemptId:attempt.id,nodeId:n.id,text:(previous+text).slice(0,65536)});
                 }});
             if(attempt.metrics) attempt.metrics.status='succeeded';
             if(req.structured) { attempt.rawResponse=response; this.repo.save(run); }
@@ -707,7 +714,8 @@ export class Engine {
             this.repo.event(run.id,'human.requested',n.id,{interactionId:interaction.id,mode:request.mode});
           });
           suspended=true;
-          if(this.active?.controller===controller) this.active.waiting=interaction.id;
+          const owner=this.active.get(run.id);
+          if(owner?.controller===controller) owner.waiting=interaction.id;
           return;
         }
         const result=await def.execute(ctx);

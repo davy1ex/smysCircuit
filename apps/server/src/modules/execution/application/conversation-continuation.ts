@@ -19,7 +19,7 @@ export function prepareConversationContinuation(workflow:WorkflowRecord,scope:Ru
       const source=repo.get(scope.continueConversationFrom);
       const snapshot=repo.snapshot(source.id) as {workflow:WorkflowRecord};
       const base=baseChatSnapshot(snapshot.workflow.definition,source.scope?.chatKnowledge);
-      if(source.workflowId!==workflow.id || ['queued','running','waiting_for_human'].includes(source.status) ||
+      if((scope.conversationId ? !repo.belongsToConversation(source.id,scope.conversationId) : source.workflowId!==workflow.id) || ['queued','running','waiting_for_human'].includes(source.status) ||
         !base || !isConventionalChat(base))
         throw new SafeError('SCOPE','Select a completed session of this chat',422);
       const values=source.attempts.filter(a=>a.status==='succeeded' && ['receive','append-assistant','viewer'].includes(a.nodeId))

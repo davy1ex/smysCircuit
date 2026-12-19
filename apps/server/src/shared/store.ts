@@ -3,6 +3,7 @@ import { mkdirSync, chmodSync, readFileSync, writeFileSync, openSync, closeSync,
 import { join } from 'node:path';
 import { randomBytes, createCipheriv, createDecipheriv } from 'node:crypto';
 import { SafeError } from './errors.ts';
+import {migrateConversations,migrateConversationSetup} from './conversation-migration.ts';
 
 export class Store {
   readonly db: DatabaseSync;
@@ -125,6 +126,8 @@ export class Store {
           ALTER TABLE providers ADD COLUMN generation_profile TEXT;
           INSERT INTO migrations VALUES (7);`));
       }
+      migrateConversations(this.db);
+      migrateConversationSetup(this.db);
     } catch (e) { unlinkSync(this.lock); throw e; }
   }
   encrypt(secret: string, id: string, endpoint: string) {

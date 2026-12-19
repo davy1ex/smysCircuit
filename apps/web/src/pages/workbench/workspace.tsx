@@ -1,5 +1,5 @@
 import {KnowledgeLibrary} from '../../features/knowledge/index.tsx';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
 import type { ActiveRun, Run, Workflow, WorkflowCard, WorkflowRecord } from '@circuits/contracts';
 import type { GraphClipboard } from '../../features/graph-clipboard/index.ts';
@@ -59,7 +59,9 @@ export function Workspace() {
   });
   const setDock=useCallback((id:string,patch:Partial<DockPreference>)=>setDocks(old=>({...old,[id]:{...old[id],...patch}})),[]);
   const [ready,setReady]=useState(false);
-  const [activeRun,setActiveRun]=useState<ActiveRun|null>(null);
+  const [activeRuns,setActiveRuns]=useState<(ActiveRun & {workspaceId?:string})[]>([]);
+  const activeRun=activeRuns[0] ?? null;
+  const [editorVersions,setEditorVersions]=useState<Record<string,number>>({});
   const [probing,setProbing]=useState(false);
   const [statuses,setStatuses]=useState<Record<string,SaveState>>({});
   const [library,setLibrary]=useState(false);
@@ -90,7 +92,8 @@ export function Workspace() {
   useEffect(()=>{
     let alive=true;
     void api<WorkflowCard[]>('/workflow-library').then(async cs=>{
-      const pref=readPreferences(), valid=new Set(cs.map(r=>r.id));
+      const chats=await api<{id:string}[]>('/chats');
+      const pref=readPreferences(), valid=new Set([...cs.map(r=>r.id),...chats.map(r=>r.id)]);
       const open=pref ? pref.tabs.filter(id=>valid.has(id)) : cs[0] ? [cs[0].id] : [];
       const rs=await Promise.all(open.map(id=>api<WorkflowRecord>('/workflows/'+id)));
       if(!alive) return;
@@ -99,7 +102,7 @@ export function Workspace() {
     }).catch(e=>{if(alive) {setLibraryError(message(e));setNotice(message(e));setReady(true);setLibraryLoading(false);}});
     return ()=>{alive=false;};
   },[]);
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     if(ready) try {localStorage.setItem(storageKey,JSON.stringify({tabs,active,docks,chats:Object.keys(chatViews)}));} catch { /* Optional browser storage. */ }
   },[tabs,active,docks,chatViews,ready]);
   useEffect(()=>{
@@ -108,8 +111,8 @@ export function Workspace() {
     const poll=async()=>{
       const generation=runGeneration.current;
       try {
-        const state=await api<{run:ActiveRun|null;probing:boolean}>('/execution/active');
-        if(alive && generation===runGeneration.current) {setActiveRun(state.run);setProbing(state.probing);}
+        const state=await api<{run:ActiveRun|null;runs:(ActiveRun & {workspaceId?:string})[];probing:boolean}>('/execution/active');
+        if(alive && generation===runGeneration.current) {setActiveRuns(state.runs);setProbing(state.probing);}
       } catch { /* The editor remains usable during a temporary connection failure. */ }
       if(alive) timer=setTimeout(()=>void poll(),1000);
     };
@@ -147,8 +150,8 @@ export function Workspace() {
     markOpened(r.id);
   },[markOpened]);
   const statusChanged=useCallback((id:string,state:SaveState)=>setStatuses(old=>old[id]===state ? old : {...old,[id]:state}),[]);
-  const finished=useCallback((r:Run)=>{runGeneration.current++;setActiveRun(current=>current?.id===r.id ? null : current);},[]);
-  const started=useCallback((r:Run)=>{runGeneration.current++;setActiveRun(['queued','running','waiting_for_human'].includes(r.status) ? r : null);},[]);
+  const finished=useCallback((r:Run)=>{runGeneration.current++;setActiveRuns(current=>current.filter(x=>x.id!==r.id));},[]);
+  const started=useCallback((r:Run & {workspaceId?:string})=>{runGeneration.current++;setActiveRuns(current=>['queued','running','waiting_for_human'].includes(r.status) ? [r,...current.filter(x=>x.id!==r.id)] : current.filter(x=>x.id!==r.id));},[]);
 
   async function closeTab(id:string) {
     if(working) return;
@@ -168,8 +171,8 @@ export function Workspace() {
       const r=example
         ? await api<WorkflowRecord>('/workflow-templates/'+example+'/instantiate','POST',{...selection,requestId:creationRequest.current!.id})
         : await api<WorkflowRecord>('/workflows','POST',{graph:blank('Untitled circuit'),uniqueName:true});
-      creationRequest.current=undefined;opened(r);
-      if(enterChat) {setChatLibrary(false);requestChat(r.id);}
+      creationRequest.current=undefined;if(!enterChat) opened(r);
+      if(enterChat) {const chat=await api<WorkflowRecord>('/chats/'+r.id+'/workspace');opened(chat);setChatLibrary(false);requestChat(chat.id);}
     } catch(e) {if(example) setTemplateError({id:example,message:message(e)});else setNotice(message(e));} finally {operation.current=false;setWorking(false);}
   }
   const openNew=()=>{void create();};
@@ -183,7 +186,26 @@ export function Workspace() {
     try {opened(await api<WorkflowRecord>('/workflows/'+id));} catch(e) {setNotice(message(e));}
   }
   async function openChat(id:string) {
-    await openExisting(id);requestChat(id);setChatLibrary(false);
+    if(tabs.includes(id)) {setActive(id);requestChat(id);setChatLibrary(false);return;}
+    try {const chat=await api<WorkflowRecord>('/chats/'+id+'/workspace');opened(chat);requestChat(chat.id);setChatLibrary(false);} catch(e) {setNotice(message(e));}
+  }
+  async function createChat(workflowId?:string) {
+    if(!workflowId) {await create('chat-reconstructed',{},true);return;}
+    if(operation.current) return;
+    operation.current=true;setWorking(true);
+    try {
+      const chat=await api<WorkflowRecord>('/chats','POST',{workflowId});
+      opened(chat);requestChat(chat.id);setChatLibrary(false);
+    } catch(e) {setNotice(message(e));} finally {operation.current=false;setWorking(false);}
+  }
+  async function adoptChat(id:string,revision:number) {
+    setWorking(true);
+    try {
+      if(editors.current.has(id) && !await editors.current.get(id)!.flush()) return;
+      const chat=await api<WorkflowRecord>('/chats/'+id+'/adopt','POST',{revision});
+      setEditorVersions(old=>({...old,[id]:(old[id] ?? 0)+1}));
+      opened(chat);requestChat(id);setChatLibrary(false);
+    } catch(e) {setNotice(message(e));} finally {setWorking(false);}
   }
   async function duplicate(id:string) {
     if(working) return;setWorking(true);
@@ -195,7 +217,7 @@ export function Workspace() {
     } catch(e) {setNotice(message(e));} finally {setWorking(false);}
   }
   async function remove(id:string) {
-    if(working || activeRun?.workflowId===id) return;
+    if(working || activeRuns.some(r=>(r.conversationId===id || (r.workspaceId ?? (!r.conversationId?r.workflowId:undefined))===id))) return;
     const label=cards.find(r=>r.id===id)?.name ?? 'this workflow';
     if(!window.confirm('Delete “'+label+'” and its local runs, artifacts and pins? This cannot be undone.')) return;
     setWorking(true);
@@ -226,7 +248,7 @@ export function Workspace() {
                 requestAnimationFrame(()=>shell.current?.querySelector<HTMLElement>('.document-editor.visible [data-workflow-id="'+CSS.escape(next)+'"][role=tab]')?.focus());
               }
             }}>
-            {activeRun?.workflowId===id && <i className={activeRun.status==='waiting_for_human'?'tab-waiting':'tab-running'} title={activeRun.status==='waiting_for_human'?'Waiting for human':'Execution active'}/>}{r.definition.name}
+            {activeRuns.some(r=>(r.conversationId===id || (r.workspaceId ?? (!r.conversationId?r.workflowId:undefined))===id)) && <i className={activeRun?.status==='waiting_for_human'?'tab-waiting':'tab-running'} title={activeRun?.status==='waiting_for_human'?'Waiting for human':'Execution active'}/>}{r.definition.name}
             {statuses[id] && statuses[id]!=='saved' && <span className={'tab-save '+statuses[id]} title={statuses[id]} aria-label={'Save '+statuses[id]}>{statuses[id]==='failed' || statuses[id]==='conflict' ? '!' : '•'}</span>}
           </button>
           <button className="tab-close" aria-label={'Close '+r.definition.name} onClick={()=>void closeTab(id)}>×</button>
@@ -235,8 +257,8 @@ export function Workspace() {
     </div>
     {overflow && <div className="tab-overflow"><button aria-label="Open tab list" aria-expanded={tabMenu} onClick={()=>setTabMenu(v=>!v)}><Icon name="chevron" size={16}/></button>
       {tabMenu && <div className="shell-menu">{tabs.map(id=><button key={id} onClick={()=>{setActive(id);setTabMenu(false);setLibrary(false);setTemplates(false);markOpened(id);}}>
-        {activeRun?.workflowId===id && '● '}{records.find(r=>r.id===id)?.definition.name}</button>)}</div>}</div>}
-    {activeRun && activeRun.workflowId!==active && <button className="background-run" onClick={()=>void openExisting(activeRun.workflowId)}>{activeRun.status==='waiting_for_human'?'● Waiting for human':'● Background run'}</button>}
+        {activeRuns.some(r=>(r.conversationId===id || (r.workspaceId ?? (!r.conversationId?r.workflowId:undefined))===id)) && '● '}{records.find(r=>r.id===id)?.definition.name}</button>)}</div>}</div>}
+    {activeRun && (activeRun.conversationId ?? activeRun.workflowId)!==active && <button className="background-run" onClick={()=>void openExisting(activeRun.conversationId ?? activeRun.workflowId)}>{activeRun.status==='waiting_for_human'?'● Waiting for human':'● Background run'}</button>}
     {probing && <span className="background-run">Provider probe active</span>}
   </div>;
   return <div className="workspace-shell" ref={shell}>
@@ -244,8 +266,8 @@ export function Workspace() {
     {tabs.map(id=>{
       const r=records.find(x=>x.id===id);if(!r) return null;
       return <div key={id} className={'document-editor '+(active===id?'visible':'hidden')} inert={active!==id} aria-hidden={active!==id ? true : undefined}>
-        <ReactFlowProvider><Bench initial={r} active={active===id} activeRun={activeRun} probing={probing} monitor={monitors[id]===true} onMonitor={setMonitor} dock={{...defaultDock,...docks[id]}} onDock={setDock}
-          onSaved={saved} onOpen={opened} onNew={openNew} onWorkflows={openWorkflows} onTemplates={openTemplates} workflowLibrary={library} templatesOpen={templates} onRunStarted={started} onRunFinished={finished}
+        <ReactFlowProvider key={editorVersions[id] ?? 0}><Bench initial={r} active={active===id} activeRun={(()=>{const own=activeRuns.find(x=>(x.conversationId===id || (x.workspaceId ?? (!x.conversationId?x.workflowId:undefined))===id));const a=own ?? activeRuns.find(x=>!x.conversationId);return a?{...a,workflowId:own?id:a.workflowId}:null;})()} probing={probing} monitor={monitors[id]===true} onMonitor={setMonitor} dock={{...defaultDock,...docks[id]}} onDock={setDock}
+          onSaved={saved} onOpen={opened} onNew={openNew} onWorkflows={openWorkflows} onTemplates={openTemplates} workflowLibrary={library} templatesOpen={templates} onRunStarted={r=>started({...r,workspaceId:id})} onRunFinished={finished}
           onChats={()=>setChatLibrary(true)} onOpenChat={id=>void openChat(id)} chatRequest={chatViews[id] ?? 0} onChatClosed={closeChat}
           tabBar={active===id?tabBar:null} onStatus={statusChanged} clipboard={clipboard} editorRef={handle=>{if(handle) editors.current.set(id,handle);else editors.current.delete(id);}}/>
         </ReactFlowProvider>
@@ -272,7 +294,7 @@ export function Workspace() {
       onOpenWorkflow={w=>{setEmptyDialog(undefined);void openExisting(w.id);}}/>}
     {emptyDialog==='prompts' && <PromptLibraryDialog onClose={()=>setEmptyDialog(undefined)}/>}
     {chatLibrary && <ChatLibrary close={()=>setChatLibrary(false)} busy={working}
-      open={id=>void openChat(id)} create={()=>void create('chat-reconstructed',{},true)}/>}
+      open={id=>void openChat(id)} create={id=>void createChat(id)} adopt={(id,revision)=>void adoptChat(id,revision)}/>}
     <WorkflowLibraryView visible={library} cards={cards} loading={libraryLoading} error={libraryError}
       tabs={tabs} busy={working} retry={()=>void reloadLibrary()} open={id=>void openExisting(id)}
       favorite={(id,value)=>{void api<WorkflowCard>('/workflow-library/'+id,'PATCH',{favorite:value}).then(updateCard).catch(e=>setNotice(message(e)));}}

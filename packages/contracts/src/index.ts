@@ -88,7 +88,7 @@ export type PromptPreset = { id:string; name:string; content:string; revision:nu
 export const scopeSchema = z.object({
   mode:z.enum(['workflow','node','upstream','replay']), nodeId:id.optional(),
   runId:id.optional(), usePins:z.boolean().optional(), continueConversationFrom:id.optional(), retryConversation:z.literal(true).optional(),
-  chatTurn:z.literal(true).optional(), excludedConversationEvents:z.array(id).max(1000).optional(),
+  conversationId:id.optional(), chatTurn:z.literal(true).optional(), excludedConversationEvents:z.array(id).max(1000).optional(),
   includedPartialAttempt:id.optional(),editConversationEvent:id.optional(),chatKnowledge:z.array(chatKnowledgeSourceSchema).max(10).optional()
 }).strict();
 export type RunScope = z.infer<typeof scopeSchema>;
@@ -149,11 +149,11 @@ export type Attempt = {
   interaction?: Interaction; fingerprint?: string; pinnedFrom?: {runId:string; artifactId:string};
   component?: {type:string;version:string}; provider?: Provider; requestRuntime?:RequestRuntimeEvidence;
 };
-export type Run = { id: string; workflowId: string; revision: number; status: RunStatus; attempts: Attempt[]; calls: number; startedAt: string; endedAt?: string; error?: string; scope?:RunScope; groups?:GroupFrame[];
+export type Run = { id: string; workflowId: string; conversationId?:string; revision: number; status: RunStatus; attempts: Attempt[]; calls: number; startedAt: string; endedAt?: string; error?: string; scope?:RunScope; groups?:GroupFrame[];
   activeMs?:number; termination?:string;
   loops?:Record<string,{iteration:number;maxIterations:number;reason?:'condition'|'iteration_limit'|'model_budget'|'chat_turn';previous?:ArtifactValue}>;
 };
-export type ActiveRun = Pick<Run,'id'|'workflowId'|'status'>;
+export type ActiveRun = Pick<Run,'id'|'workflowId'|'status'|'conversationId'>;
 const authorizationBase = { privateTransferApproved:z.literal(true).optional(), planHash: z.string().min(1), approved: z.literal(true), maxCalls: z.number().int().min(0).max(20) };
 export const authorizationSchema = z.union([
   z.object({ ...authorizationBase, mode: z.literal('configured'), revision:z.number().int().positive(), scope:scopeSchema.optional() }).strict(),

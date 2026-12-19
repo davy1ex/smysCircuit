@@ -15,7 +15,7 @@ for (const sig of ['SIGINT','SIGTERM'] as const) process.on(sig, () => {
   if (closing) return;
   closing = true;
   void (async () => {
-    if (!engine.waiting) await engine.stop();
+    await engine.stop(true);
     app.server.closeAllConnections();
     await app.close();
     process.exit(0);

@@ -5,8 +5,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { authorizationSchema, scopeSchema, workflowSchema, normalizeUsage, measuredCost,isConventionalChat } from '@circuits/contracts';
-import type { WorkflowRecord, InferenceMetrics } from '@circuits/contracts';
+import { authorizationSchema, scopeSchema, workflowSchema, normalizeUsage, measuredCost,isConventionalChat,conversationStateSchema } from '@circuits/contracts';
+import type { WorkflowRecord, InferenceMetrics,RunScope } from '@circuits/contracts';
 import { createRegistry } from '@circuits/components';
 import type { RegistryPort } from '@circuits/component-sdk';
 import { Store } from '../shared/store.ts';
@@ -37,7 +37,7 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   const library = new WorkflowLibrary(store,registry);
   const settings=new SettingsLibrary(store);
   const chats=new ChatWorkspaceService(store,runRepository,workflow);
-  const engine = new Engine(runRepository,registry,providers,knowledge,()=>settings.read().overrides,(w,s)=>chats.prepare(w,s));
+  const engine = new Engine(runRepository,registry,providers,knowledge,()=>settings.read().overrides,(w,s)=>chats.prepare(w,s),(id,alias,allowDefault)=>providers.resolveBinding(chats.conversations.bindings(id)[alias],alias,allowDefault));
   const prompts = new PromptLibrary(store);
   const componentPresets=new ComponentPresets(store,registry);
   const app = Fastify({ logger: false, bodyLimit: 1048576 });
@@ -47,6 +47,39 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     const row = store.db.prepare('SELECT * FROM workflows WHERE id=?').get(id) as {id:string;revision:number;definition:string} | undefined;
     if (!row) throw new SafeError('NOT_FOUND','Workflow not found',404);
     return { ...row, definition: migrateWorkflow(JSON.parse(row.definition)) };
+  }
+  const conversations=chats.conversations;
+  function editorConversation(id:string) {
+    const c=conversations.find(id);
+    return c && (c.id===id || !store.db.prepare('SELECT 1 FROM workflows WHERE id=?').get(id)) ? c : undefined;
+  }
+  function editorGraph(id:string) {
+    const c=editorConversation(id);
+    return c ? conversations.graph(c) : workflow(id);
+  }
+  function executionInput(id:string,scope?:RunScope) {
+    const c=editorConversation(id) ?? (scope?.chatTurn ? conversations.find(id) : undefined);
+    if(scope?.conversationId && (!c || conversations.get(scope.conversationId).id!==c.id))
+      throw new SafeError('SCOPE','Conversation does not belong to this editor',422);
+    if(scope?.chatTurn) {
+      if(!c) throw new SafeError('CHAT','Create a conversation first',422);
+      return {graph:conversations.graph(c),scope:{...scope,conversationId:c.id}};
+    }
+    if(scope?.conversationId) throw new SafeError('SCOPE','Conversation identity requires a chat turn',422);
+    return {graph:editorGraph(id),scope};
+  }
+  function setupChat(id:string) {
+    if(!store.db.prepare('SELECT 1 FROM conversation_aliases WHERE legacy_id=? AND follow_setup=1').get(id)) return undefined;
+    const c=conversations.find(id);return c && !conversations.latest(c.id)?c:undefined;
+  }
+  function ensureDefaultChat(id:string) {
+    const graph=workflow(id);
+    if(isConventionalChat(graph.definition) && !conversations.find(id)) {
+      const initial=graph.definition.nodes.find(n=>n.id==='initial')!;
+      const seed=conversationStateSchema.parse(JSON.parse(String(initial.config.value)));
+      const c=conversations.create(graph,graph.definition.name,{seed});
+      store.db.prepare('INSERT INTO conversation_aliases VALUES (?,?,1)').run(id,c.id);
+    }
   }
   if (!store.db.prepare('SELECT version FROM migrations WHERE version=3').get()) {
     if (!store.db.prepare('SELECT id FROM workflows LIMIT 1').get()) {
@@ -83,8 +116,10 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   app.get('/api/settings/storage',async()=>({engine:'SQLite',local:true,version:1}));
   app.get('/api/health', async () => ({ status:'ok', busy:engine.busy || probing }));
   app.get('/api/execution/active', async () => {
-    const row=store.db.prepare("SELECT id,workflow_id,status FROM runs WHERE status IN ('queued','running','waiting_for_human') ORDER BY rowid DESC LIMIT 1").get() as {id:string;workflow_id:string;status:string}|undefined;
-    return {run:row ? {id:row.id,workflowId:row.workflow_id,status:row.status} : null, probing};
+    const rows=store.db.prepare("SELECT r.id,r.workflow_id,r.status,c.conversation_id,a.legacy_id FROM runs r LEFT JOIN conversation_runs c ON c.run_id=r.id LEFT JOIN conversation_aliases a ON a.conversation_id=c.conversation_id AND a.legacy_id=r.workflow_id WHERE r.status IN ('queued','running','waiting_for_human') ORDER BY r.rowid DESC").all() as
+      {id:string;workflow_id:string;status:string;conversation_id:string|null;legacy_id:string|null}[];
+    const runs=rows.map(r=>({id:r.id,workflowId:r.workflow_id,status:r.status,...(r.conversation_id?{conversationId:r.conversation_id}:{}),...(r.legacy_id?{workspaceId:r.legacy_id}:{})}));
+    return {run:runs[0] ?? null,runs,probing};
   });
   app.get('/api/component-presets',async()=>componentPresets.list());
   app.post('/api/component-presets',async(req,reply)=>reply.code(201).send(componentPresets.create(req.body)));
@@ -133,22 +168,42 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     return graph;
   });
   app.get('/api/workflow-library',async()=>library.cards());
-  app.get('/api/chats',async()=>library.cards().filter(c=>isConventionalChat(workflow(c.id).definition))
-    .map(c=>({id:c.id,name:c.name})));
+  app.get('/api/chats',async()=>conversations.list());
+  app.get('/api/chat-graphs',async()=>(store.db.prepare('SELECT id FROM workflows ORDER BY rowid').all() as {id:string}[])
+    .map(r=>workflow(r.id)).filter(w=>isConventionalChat(w.definition)).map(w=>({id:w.id,name:w.definition.name,revision:w.revision})));
+  app.post('/api/chats',async(req,reply)=>{
+    const {workflowId,name}=z.object({workflowId:z.string().min(1),name:z.string().trim().min(1).max(200).optional()}).strict().parse(req.body);
+    const graph=workflow(workflowId);
+    const names=new Set(conversations.list().map(c=>c.name));
+    const base=graph.definition.name;
+    let title=name ?? base;
+    if(!name) for(let i=2;names.has(title);i++) title=base.slice(0,193)+' ('+i+')';
+    const c=conversations.create(graph,title);
+    return reply.code(201).send(conversations.workspace(c.id));
+  });
+  app.get('/api/chats/:id/workspace',async req=>conversations.workspace(z.object({id:z.string()}).parse(req.params).id));
+  app.post('/api/chats/:id/adopt',async req=>{
+    const {id}=z.object({id:z.string()}).parse(req.params);
+    const {revision}=z.object({revision:z.number().int().positive()}).strict().parse(req.body);
+    const c=conversations.get(id),latest=workflow(c.workflowId);
+    if(latest.revision!==revision) throw new SafeError('STALE','Graph revision changed',409);
+    if(store.db.prepare("SELECT 1 FROM conversation_runs c JOIN runs r ON r.id=c.run_id WHERE c.conversation_id=? AND r.status IN ('queued','running','waiting_for_human')").get(c.id))
+      throw new SafeError('BUSY','Finish this conversation turn before changing its graph',409);
+    conversations.adopt(c.id,revision);
+    return conversations.workspace(c.id);
+  });
   app.get('/api/chats/:id/material',async req=>{
     const {id}=z.object({id:z.string()}).parse(req.params);
     const {runId}=z.object({runId:z.string().optional()}).parse(req.query);
     return chats.material(id,runId);
   });
   app.post('/api/chats/:id/create',async(req,reply)=>{
-    writable();
     const {id}=z.object({id:z.string()}).parse(req.params);
     const input=chatCreateSchema.parse(req.body);
     chats.material(id,input.sourceRunId);
-    return reply.code(201).send(chats.create(id,input,providers.bindings(id),name=>library.freeName(name)));
+    return reply.code(201).send(chats.create(id,input,{},name=>name));
   });
   app.post('/api/chats/:id/return',async req=>{
-    writable();
     const {id}=z.object({id:z.string()}).parse(req.params);
     return chats.returnToParent(id,chatReturnSchema.parse(req.body));
   });
@@ -206,6 +261,7 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
       store.db.prepare('INSERT INTO workflows VALUES (?,?,?)').run(newId,1,JSON.stringify(definition));
       if(input.requestId) store.db.prepare('INSERT INTO template_creations VALUES (?,?,?)').run(input.requestId,newId,fingerprint);
     });
+    ensureDefaultChat(newId);
     return reply.code(201).send(workflow(newId));
   });
   app.get('/api/workflows', async () => (store.db.prepare('SELECT id FROM workflows ORDER BY rowid').all() as {id:string}[]).map(r => workflow(r.id)));
@@ -215,10 +271,11 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     if(uniqueName) definition.name=library.freeName(definition.name);
     const id = randomUUID();
     store.db.prepare('INSERT INTO workflows VALUES (?,?,?)').run(id,1,JSON.stringify(definition));
+    ensureDefaultChat(id);
     return reply.code(201).send(workflow(id));
   });
   const params = z.object({ id:z.string() });
-  app.get('/api/workflows/:id', async req => workflow(params.parse(req.params).id));
+  app.get('/api/workflows/:id', async req => {const id=params.parse(req.params).id;return editorConversation(id)?conversations.workspace(id):workflow(id);});
   app.get('/api/workflows/:id/execution-data', async req => {
     const id=params.parse(req.params).id;
     workflow(id);
@@ -260,6 +317,7 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     const id=params.parse(req.params).id;
     const {revision}=z.object({revision:z.number().int().positive()}).strict().parse(req.body);
     const current=workflow(id);
+    if(store.db.prepare('SELECT 1 FROM conversations WHERE workflow_id=? LIMIT 1').get(id)) throw new SafeError('CONFLICT','Workflow is used by conversations',409);
     if(current.revision!==revision) throw new SafeError('STALE','Workflow changed. Reload before deleting.',409);
     if(store.db.prepare("SELECT id FROM runs WHERE workflow_id=? AND status IN ('queued','running','waiting_for_human')").get(id))
       throw new SafeError('BUSY','Wait for this workflow execution to finish before deleting it',409);
@@ -278,8 +336,9 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   app.put('/api/workflows/:id/viewport', async req => {
     const id=params.parse(req.params).id;
     const {revision,viewport}=z.object({revision:z.number().int().positive(),viewport:workflowSchema.shape.viewport}).strict().parse(req.body);
-    const old=workflow(id);
+    const old=editorGraph(id);
     if(old.revision!==revision) throw new SafeError('STALE','Workflow changed. Reload before saving the viewport.',409);
+    if(editorConversation(id)) {conversations.viewport(id,viewport);return conversations.workspace(id);}
     const definition={...old.definition,viewport};
     store.db.prepare('UPDATE workflows SET definition=? WHERE id=? AND revision=?').run(JSON.stringify(definition),id,revision);
     return workflow(id);
@@ -287,27 +346,50 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   app.put('/api/workflows/:id', async req => {
     const id = params.parse(req.params).id;
     const { revision, graph, providerBindings } = z.object({ revision:z.number().int(), graph:z.unknown(), providerBindings:z.record(z.string(),z.string()).optional() }).parse(req.body);
-    const old = workflow(id);
-    if (old.revision !== revision) throw new SafeError('STALE','Workflow changed. Reload before saving.',409);
-    const { graph:definition } = validateGraph(graph,registry,false,true);
-    if (providerBindings) {
-      const current=providers.bindings(id);
-      const changed=Object.keys(current).length!==Object.keys(providerBindings).length || Object.entries(providerBindings).some(([a,p])=>current[a]!==p);
-      if (changed) {
-        for (const [alias,providerId] of Object.entries(providerBindings)) {
-          if (!definition.bindings.some(b=>b.kind==='provider' && b.alias===alias)) throw new SafeError('BINDING','Undeclared provider binding',422);
-          providers.row(providerId);
+    const c=editorConversation(id),old=editorGraph(id),target=old.id;
+    const latest=workflow(target);
+    if(old.revision!==revision) throw new SafeError('STALE','Conversation revision changed',409);
+    const {graph:definition}=validateGraph(graph,registry,false,true);
+    const conversationName=definition.name,viewport=definition.viewport;
+    const comparable=(g:typeof definition)=>JSON.stringify({...g,name:'',viewport:{x:0,y:0,zoom:1}});
+    const oldDefinition=validateGraph(old.definition,registry,false,true).graph;
+    if(providerBindings) for (const [alias,providerId] of Object.entries(providerBindings)) {
+      if (!definition.bindings.some(b => b.kind==='provider' && b.alias===alias)) throw new SafeError('BINDING','Undeclared provider binding',422);
+      providers.row(providerId);
+    }
+    if(c && comparable(definition)===comparable(oldDefinition)) {
+      store.transaction(()=>{
+        if(providerBindings) conversations.setBindings(c.id,providerBindings);
+        store.db.prepare('UPDATE conversations SET name=? WHERE id=?').run(conversationName,c.id);
+        conversations.viewport(c.id,viewport);
+      });
+      return conversations.workspace(c.id);
+    }
+    if(latest.revision!==revision) throw new SafeError('STALE','Workflow changed. Adopt its latest revision before saving graph changes.',409);
+    if(c) {definition.name=latest.definition.name;definition.viewport=latest.definition.viewport;}
+    store.transaction(()=>{
+      store.db.prepare('UPDATE workflows SET revision=revision+1,definition=? WHERE id=? AND revision=?').run(JSON.stringify(definition),target,revision);
+      if(providerBindings) {
+        if(c) conversations.setBindings(c.id,providerBindings);
+        else {
+          store.db.prepare('DELETE FROM provider_bindings WHERE workflow_id=?').run(target);
+          for (const [alias,providerId] of Object.entries(providerBindings)) providers.bind(target,alias,providerId);
         }
       }
-      store.transaction(()=>{
-        store.db.prepare('UPDATE workflows SET revision=revision+1,definition=? WHERE id=? AND revision=?').run(JSON.stringify(definition),id,revision);
-        if (changed) {
-          store.db.prepare('DELETE FROM provider_bindings WHERE workflow_id=?').run(id);
-          for (const [alias,providerId] of Object.entries(providerBindings)) providers.bind(id,alias,providerId);
+      if(c) {
+        conversations.adopt(c.id,revision+1);
+        conversations.viewport(c.id,viewport);
+        store.db.prepare('UPDATE conversations SET name=? WHERE id=?').run(conversationName,c.id);
+      } else if(isConventionalChat(definition)) {
+        // The implicit CW.1 conversation follows setup edits until its first turn.
+        const initialChat=setupChat(target);
+        if(initialChat) {
+          conversations.adopt(initialChat.id,revision+1);
+          if(providerBindings) conversations.setBindings(initialChat.id,providerBindings);
         }
-      });
-    } else store.db.prepare('UPDATE workflows SET revision=revision+1,definition=? WHERE id=? AND revision=?').run(JSON.stringify(definition),id,revision);
-    return workflow(id);
+      }
+    });
+    return c ? conversations.workspace(c.id) : workflow(target);
   });
   app.get('/api/providers', async () => providers.list());
   app.get('/api/knowledge/profiles',async()=>knowledge.profiles());
@@ -343,30 +425,43 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     prompts.delete(params.parse(req.params).id,revision);return {ok:true};
   });
   app.get('/api/workflows/:id/pins', async req => {
-    const id=params.parse(req.params).id; workflow(id);return engine.pins(id);
+    const id=params.parse(req.params).id; const graph=editorGraph(id);return editorConversation(id)?{}:engine.pins(graph.id);
   });
   app.put('/api/workflows/:id/pins/:nodeId', async req => {
     writable();
     const {id,nodeId}=z.object({id:z.string(),nodeId:z.string()}).parse(req.params);
     const {runId}=z.object({runId:z.string().optional()}).strict().parse(req.body);
+    if(editorConversation(id)) throw new SafeError('PIN','Chat workspace does not use pins',422);
     engine.pin(workflow(id),nodeId,runId);return engine.pins(id);
   });
   app.post('/api/providers', async (req,reply) => { writable(); return reply.code(201).send(providers.save(req.body)); });
   app.put('/api/providers/:id', async req => { writable(); return providers.save(req.body,params.parse(req.params).id); });
   app.get('/api/workflows/:id/provider-bindings', async req => {
-    const id=params.parse(req.params).id; workflow(id); return providers.bindings(id);
+    const id=params.parse(req.params).id,c=editorConversation(id);return c?conversations.bindings(c.id):providers.bindings(editorGraph(id).id);
   });
   app.put('/api/workflows/:id/provider-bindings/:alias', async req => {
     const {id,alias}=z.object({id:z.string(),alias:z.string()}).parse(req.params);
-    const current=workflow(id);
+    const current=editorGraph(id),target=current.id;
     const {providerId}=z.object({providerId:z.string()}).parse(req.body);
     if (!current.definition.bindings.some(b=>b.kind==='provider' && b.alias===alias))
       throw new SafeError('BINDING','Undeclared provider binding',422);
     let result:Record<string,string>={};
     store.transaction(()=>{
-      const previous=providers.bindings(id)[alias];
-      result=providers.bind(id,alias,providerId);
-      if(previous!==providerId) store.db.prepare('UPDATE workflows SET revision=revision+1 WHERE id=?').run(id);
+      const c=editorConversation(id);
+      if(c) {
+        providers.row(providerId);result={...conversations.bindings(c.id),[alias]:providerId};conversations.setBindings(c.id,result);
+      } else {
+        const previous=providers.bindings(target)[alias];
+        result=providers.bind(target,alias,providerId);
+        if(previous!==providerId) {
+          store.db.prepare('UPDATE workflows SET revision=revision+1 WHERE id=?').run(target);
+          const defaultChat=setupChat(target);
+          if(defaultChat) {
+            conversations.setBindings(defaultChat.id,{...conversations.bindings(defaultChat.id),[alias]:providerId});
+            conversations.adopt(defaultChat.id,current.revision+1);
+          }
+        }
+      }
     });
     return result;
   });
@@ -455,7 +550,9 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   }
   app.post('/api/workflows/:id/plan', async req => {
     const {revision,scope}=z.object({revision:z.number().int().positive().optional(),scope:scopeSchema.optional()}).strict().parse(req.body ?? {});
-    return engine.plan(expectedWorkflow(params.parse(req.params).id,revision),scope);
+    const input=executionInput(params.parse(req.params).id,scope);
+    if(revision!==undefined && input.graph.revision!==revision) throw new SafeError('WORKFLOW_STALE','Workflow changed',409);
+    return engine.plan(input.graph,input.scope);
   });
   // Planning resolves local resources and validates the graph without contacting providers.
   app.post('/api/workflows/:id/readiness', async req => {
@@ -472,16 +569,24 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   app.post('/api/workflows/:id/runs', async (req,reply) => {
     if (probing) throw new SafeError('BUSY','Provider probe is active',409);
     const auth = authorizationSchema.parse(req.body);
-    return reply.code(202).send(engine.start(expectedWorkflow(params.parse(req.params).id,'mode' in auth ? auth.revision : undefined),auth));
+    const input=executionInput(params.parse(req.params).id,'mode' in auth ? auth.scope : undefined);
+    if('mode' in auth && input.graph.revision!==auth.revision) throw new SafeError('WORKFLOW_STALE','Workflow changed',409);
+    return reply.code(202).send(engine.start(input.graph,'mode' in auth ? {...auth,scope:input.scope} : auth));
   });
   app.get('/api/workflows/:id/runs', async req => {
-    const id = params.parse(req.params).id; workflow(id);
-    return (store.db.prepare('SELECT id FROM runs WHERE workflow_id=? ORDER BY rowid DESC LIMIT 50').all(id) as {id:string}[]).map(r => engine.get(r.id));
+    const id = params.parse(req.params).id; const c=editorConversation(id);
+    if(c) return (store.db.prepare('SELECT r.id FROM runs r JOIN conversation_runs c ON c.run_id=r.id WHERE c.conversation_id=? ORDER BY r.rowid DESC LIMIT 50').all(c.id) as {id:string}[]).map(r=>engine.get(r.id));
+    workflow(id);
+    const defaultChat=conversations.find(id);
+    return (store.db.prepare('SELECT r.id FROM runs r LEFT JOIN conversation_runs c ON c.run_id=r.id WHERE r.workflow_id=? AND (c.run_id IS NULL OR c.conversation_id=?) ORDER BY r.rowid DESC LIMIT 50')
+      .all(id,defaultChat?.id ?? '') as {id:string}[]).map(r=>engine.get(r.id));
   });
   app.get('/api/runs/:id', async req => engine.get(params.parse(req.params).id));
   app.post('/api/workflows/:id/runs/:runId/interactions/:interactionId', async req => {
     const {id,runId,interactionId}=z.object({id:z.string(),runId:z.string(),interactionId:z.string()}).parse(req.params);
-    return engine.act(id,runId,interactionId,req.body);
+    const c=editorConversation(id),run=engine.get(runId);
+    if(c && !conversations.belongs(runId,c.id)) throw new SafeError('INTERACTION','Run belongs to another conversation',409);
+    return engine.act(c?run.workflowId:id,runId,interactionId,req.body);
   });
   app.post('/api/runs/:id/cancel', async req => engine.cancel(params.parse(req.params).id));
   app.get('/api/runs/:id/graph', async req => {

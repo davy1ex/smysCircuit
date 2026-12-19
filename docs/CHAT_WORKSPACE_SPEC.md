@@ -1,5 +1,10 @@
 # Chat Workspace specification
 
+## Conversation storage
+
+See [Workflow and conversation separation](WORKFLOW_CONVERSATION_SEPARATION.md) for current branching, version selection and review instructions.
+
+
 ## Owner priorities
 
 The owner wants SMYS Circuits to support daily discussions, YouTube scripts, research, returning to earlier work, and reading authorized notes and projects.

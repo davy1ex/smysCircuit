@@ -120,12 +120,13 @@ export class Providers implements ProviderGateway {
     this.store.db.prepare('DELETE FROM default_provider WHERE id=1 AND provider_id=?').run(id);
     return this.dto(row);
   }
-  bound(workflowId:string, alias:string, allowDefault=false): Provider {
+  resolveBinding(binding:string|undefined,alias:string,allowDefault=false):Provider {
     const preferred=this.store.db.prepare('SELECT provider_id FROM default_provider WHERE id=1').get() as {provider_id:string}|undefined;
-    const id=this.bindings(workflowId)[alias] ?? (allowDefault?preferred?.provider_id:undefined);
+    const id=binding ?? (allowDefault?preferred?.provider_id:undefined);
     if (!id) throw new SafeError('PROVIDER','Select a configured provider: ' + (alias || 'none'),422);
     return this.requireTrust(this.dto(this.row(id)));
   }
+  bound(workflowId:string,alias:string,allowDefault=false):Provider {return this.resolveBinding(this.bindings(workflowId)[alias],alias,allowDefault);}
   async discover(id:string, revision:number):Promise<{supported:boolean;models:string[]}> {
     const row=this.row(id);
     if(row.revision!==revision) throw new SafeError('STALE','Provider changed',409);

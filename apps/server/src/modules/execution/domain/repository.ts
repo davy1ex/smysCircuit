@@ -2,6 +2,7 @@ import type { ArtifactValue, Run, RunEvent, Interaction } from '@circuits/contra
 
 export interface RunRepository {
   unfinished(): Run[];
+  belongsToConversation(runId:string,conversationId:string):boolean;
   snapshot(id:string):unknown;
   suspend(interaction:Interaction, continuation:unknown):void;
   interaction(id:string):{interaction:Interaction; state:string; continuation:unknown};
