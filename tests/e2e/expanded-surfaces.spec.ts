@@ -39,7 +39,7 @@ test('canvas actions open response, output, context and human request directly',
       expect((await request.put('/api/workflows/'+w.id+'/provider-bindings/demo-model',{headers,data:{providerId:p.id}})).ok()).toBeTruthy();
       await page.goto('/');
       await page.getByRole('button',{name:'Workflows',exact:true}).click();
-      await page.locator('.workflow-row[data-workflow-id='+JSON.stringify(w.id)+'] .workflow-open').click();
+      await page.locator('.platform-card[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
       await expect(page.locator('.document-editor.visible [role="tab"][aria-selected="true"][data-workflow-id='+JSON.stringify(w.id)+']')).toBeVisible();
       return {graph,id:w.id,editor:page.locator('.document-editor.visible')};
     }

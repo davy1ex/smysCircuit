@@ -31,13 +31,14 @@ export class ChatWorkspaceService {
     return (this.store.db.prepare('SELECT body FROM conversation_returns WHERE conversation_id=? AND anchor_run IS ? ORDER BY rowid').all(this.local(id).id,anchor ?? null) as {body:string}[])
       .map(r=>JSON.parse(r.body) as Returned);
   }
-  private recorded(id:string,runId?:string):{state:ConversationState;privateState:boolean} {
+  private recorded(id:string,runId?:string,committedOnly=false):{state:ConversationState;privateState:boolean} {
     const local=this.local(id),w=this.chat(id);
     if(!runId) {
       return {state:structuredClone(local?.seed ?? emptyState(w)),privateState:local?.privateState ?? (w.definition.nodes.find(n=>n.id==='initial')?.config.sensitivity==='private')};
     }
     const run=this.runs.get(runId);
-    if(!this.conversations.belongs(runId,local.id) || !run.scope?.chatTurn || ['queued','running','waiting_for_human'].includes(run.status))
+    if(!this.conversations.belongs(runId,local.id) || !run.scope?.chatTurn ||
+      (!committedOnly && ['queued','running','waiting_for_human'].includes(run.status)))
       fail('Select a finished turn of this chat');
     const values=run.attempts.filter(a=>a.status==='succeeded' && ['receive','append-assistant','viewer'].includes(a.nodeId))
       .flatMap(a=>Object.values(a.outputs ?? {}));
@@ -67,10 +68,10 @@ export class ChatWorkspaceService {
     for(const e of state.events) if(e.source.invocationId && byId.has(e.source.invocationId)) result[e.id]=byId.get(e.source.invocationId)!;
     return Object.fromEntries(Object.entries(result).filter(([id])=>state.events.some(e=>e.id===id)));
   }
-  material(id:string,runId?:string):ChatMaterial {
+  material(id:string,runId?:string,committedOnly=false):ChatMaterial {
     const local=this.local(id);
     id=local.id;
-    const {state,privateState}=this.recorded(id,runId ?? this.latest(id));
+    const {state,privateState}=this.recorded(id,runId ?? this.latest(id),committedOnly);
     const pending=this.returns(id,runId ?? this.latest(id));
     const pendingIds:string[]=[];
     for(const r of pending) if(!state.events.some(e=>e.id===r.event.id)) {
@@ -84,7 +85,7 @@ export class ChatWorkspaceService {
   create(id:string,input:{sourceRunId?:string;mode:'branch'|'transfer';eventIds:string[];edits?:Record<string,string>;summary?:string;includeOriginals?:boolean;subject?:string},_bindings:Record<string,string>,_freeName:(name:string)=>string):WorkflowRecord {
     const sourceId=id,source=this.chat(id),localSource=this.local(id);
     id=localSource.id;
-    const material=this.material(id,input.sourceRunId);
+    const material=this.material(id,input.sourceRunId,input.mode==='branch');
     const ids=new Set(input.eventIds);
     if(ids.size!==input.eventIds.length || [...ids].some(id=>!material.state.events.some(e=>e.id===id))) fail('Select messages from the source chat');
     if(input.mode==='branch' && (input.eventIds.length!==1 || input.summary || input.edits)) fail('A branch requires one unchanged message');
@@ -199,8 +200,9 @@ export class ChatWorkspaceService {
     const material=this.material(id,input.sourceRunId);
     if(!material.state.events.some(e=>e.id===input.eventId)) return fail('Select a result from this branch');
     const target=this.local(parent.chatId),anchor=this.latest(target.id);
-    // Reading the target verifies that it has no active turn.
-    this.recorded(target.id,anchor);
+    // A confirmed return is stored separately and enters the next turn, even
+    // when the parent is currently generating from its frozen snapshot.
+    this.recorded(target.id,anchor,true);
     const eventId='return-'+randomUUID();
     const item:Returned={event:{id:eventId,sequence:1,turn:1,sender:'human',recipients:['assistant'],content:input.text,
       source:{artifactId:eventId,nodeId:'chat-transfer'}},privateState:material.privateState,

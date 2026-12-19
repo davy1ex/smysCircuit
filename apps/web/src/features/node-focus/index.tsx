@@ -140,6 +140,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
   }
   const materialKey=chatKey+'/'+(conversationRun?.id ?? '')+'/'+(chatRefresh ?? 0);
   const readyMaterial=material?.key===materialKey?material.data:undefined;
+  const committedRevision=conversationRun?.attempts.filter(a=>a.status==='succeeded').length ?? 0;
   useEffect(()=>{
     if(!readyMaterial?.pendingIds.length || selecting) return;
     following.current=true;setJumpVisible(false);
@@ -147,13 +148,13 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
     return ()=>cancelAnimationFrame(frame);
   },[readyMaterial,selecting]);
   useEffect(()=>{
-    if(!conventional || conversationRun && (!conversationRun.scope?.chatTurn || ['queued','running','waiting_for_human'].includes(conversationRun.status))) return;
+    if(!conventional || conversationRun && !conversationRun.scope?.chatTurn) return;
     let active=true;
-    void api<ChatMaterial>('/chats/'+chatKey+'/material'+(conversationRun?'?runId='+encodeURIComponent(conversationRun.id):''))
+    void api<ChatMaterial>('/chats/'+chatKey+'/material'+(conversationRun?'?runId='+encodeURIComponent(conversationRun.id)+'&committed=1':''))
       .then(data=>{if(active) setMaterial({key:materialKey,data});})
       .catch(e=>{if(active) setChatError(message(e));});
     return ()=>{active=false;};
-  },[conventional,chatKey,conversationRun?.id,conversationRun?.status,materialKey]);
+  },[conventional,chatKey,conversationRun?.id,conversationRun?.status,committedRevision,materialKey]);
   const chatContext=useChatPreferences(chatKey,conversationRun,readyMaterial?.state.events.filter(e=>e.contextExcluded).map(e=>e.id));
   useEffect(()=>{
     if(manifest.renderer!=='conversation') return;
@@ -239,8 +240,8 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
           }}><div ref={scrollContent}><ConversationView daily={conventional} graph={graph} run={conversationRun} viewer={node.id} locate={chatOnly?undefined:locate} liveReasoning={liveReasoning}
             material={conventional?readyMaterial:undefined} onOpenSource={openChat}
             selection={selecting?{ids:selectedIds,toggle:toggleSelected}:undefined}
-            onBranch={conventional && readyMaterial && !viewingActive && !readOnly && !branchOpening ? id=>branch(id):undefined}
-            onSideChat={conventional && readyMaterial && !viewingActive && !readOnly && !sideMode && !branchOpening ? (id,subject)=>branch(id,true,subject):undefined}
+            onBranch={conventional && readyMaterial && !readOnly && !branchOpening ? id=>branch(id):undefined}
+            onSideChat={conventional && readyMaterial && !readOnly && !sideMode && !branchOpening ? (id,subject)=>branch(id,true,subject):undefined}
             returnModelsOnly={sideMode}
             onReturn={conventional && readyMaterial?.parent && !viewingActive && !readOnly ? id=>setTransfer({kind:'return',eventId:id}):undefined}
             onEditMessage={conventional && !viewingActive && !readOnly ? setEditing : undefined}

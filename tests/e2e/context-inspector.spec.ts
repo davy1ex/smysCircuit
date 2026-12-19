@@ -18,7 +18,7 @@ async function create(request:APIRequestContext,key:string,providerId:string) {
 async function open(page:Page,w:WorkflowRecord) {
   await page.goto('/');
   await page.getByRole('button',{name:'Workflows',exact:true}).click();
-  await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+']').locator('.workflow-open, .card-open').click();
+  await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+']').locator('.platform-card-title, .card-open').click();
   await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toHaveAttribute('data-workflow-id',w.id);
 }
 async function select(page:Page,label:string) {

@@ -13,7 +13,7 @@ test('active-time exhaustion opens the workflow budget editor',async({page,reque
     await request.put('/api/workflows/'+w.id+'/provider-bindings/demo-model',{headers,data:{providerId:p.id}});
     await page.goto('/');
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
-    await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+'] .workflow-open').click();
+    await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
     await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toHaveAttribute('data-workflow-id',w.id);
     await page.getByRole('button',{name:'Run',exact:true}).click();
     const alert=page.getByRole('alert').filter({hasText:'Workflow active-time budget reached'});

@@ -31,7 +31,7 @@ test('browse committed and streaming results without changing the execution',asy
     await request.put('/api/workflows/'+w.id+'/provider-bindings/demo-model',{headers,data:{providerId:p.id}});
     await page.goto('/');
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
-    await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+'] .workflow-open').click();
+    await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
     await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toHaveAttribute('data-workflow-id',w.id);
     const editor=page.locator('.document-editor.visible');
     await editor.getByRole('button',{name:'Toggle operator dock'}).click();
@@ -95,7 +95,7 @@ test('historical results stay selected while a newer run waits for a human',asyn
     await request.put('/api/workflows/'+w.id+'/provider-bindings/demo-model',{headers,data:{providerId:p.id}});
     await page.goto('/');
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
-    await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+'] .workflow-open').click();
+    await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
     const editor=page.locator('.document-editor.visible');
     await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toHaveAttribute('data-workflow-id',w.id);
     await editor.getByRole('button',{name:'Toggle operator dock'}).click();

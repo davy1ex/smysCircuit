@@ -16,7 +16,7 @@ test('production Context Usage Laboratory exposes recorded composition in Result
     await request.put('/api/workflows/'+w.id+'/provider-bindings/demo-model',{headers,data:{providerId:p.id}});
     await page.goto('/');
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
-    await page.getByRole('region',{name:'Workflow library'}).locator('.workflow-row[data-workflow-id='+JSON.stringify(w.id)+'] .workflow-open').click();
+    await page.getByRole('region',{name:'Workflow library'}).locator('.platform-card[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
     await expect(page.getByRole('tab',{name:w.definition.name,selected:true,exact:true})).toBeVisible();
     await page.locator('.document-editor.visible .react-flow__node[data-id="baseline"] .node-header').dblclick();
     const draft=page.getByRole('dialog',{name:/Node Focus/});

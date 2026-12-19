@@ -921,3 +921,7 @@ See [Conversation Viewer UX](CONVERSATION_VIEWER_UX.md) for the reading surface,
 ## Chat Workspace — Branching and Context Transfer
 
 Implemented for owner review. See the [usage and acceptance report](CW_BRANCHING_CONTEXT_TRANSFER.md). Verification uses local fixtures only. Final command results are recorded in the report.
+
+## Chat Workspace integration acceptance
+
+See [integration acceptance](SMYS_INTEGRATION_ACCEPTANCE.md) for the combined streaming, branching and transfer review. Existing node-property changes remain separate. The focused checks passed. The full browser comparison had 45 passed, 112 failed and 1 skipped, with no passing baseline test regressing.

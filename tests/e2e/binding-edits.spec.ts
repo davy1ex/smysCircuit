@@ -3,6 +3,7 @@ import type {Provider,Run,RunPlan,WorkflowRecord} from '@circuits/contracts';
 import {fixture} from '../fixtures/provider.ts';
 
 test('editing Brain Gym model bindings autosaves while another circuit waits',async({page,request})=>{
+  page.setDefaultTimeout(8000);
   const headers={origin:'http://127.0.0.1:4399'};
   const f=await fixture('json',['A proposed task.']);
   let active:Run|undefined;
@@ -21,7 +22,7 @@ test('editing Brain Gym model bindings autosaves while another circuit waits',as
     const brain=await example('brain-gym-v3');
     await page.goto('/');
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
-    await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(brain.id)+'] .workflow-open').click();
+    await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(brain.id)+'] .platform-card-title').click();
     const editor=page.locator('.document-editor.visible');
     await expect(editor).toBeVisible();
     const select=editor.locator('.react-flow__node[data-id="classify"]').getByLabel('Interpret free text provider');
@@ -33,7 +34,12 @@ test('editing Brain Gym model bindings autosaves while another circuit waits',as
     expect((await (await request.get('/api/execution/active')).json()).run.id).toBe(active.id);
     expect(f.requests).toHaveLength(1);
   } finally {
-    if(active) await request.post('/api/runs/'+active.id+'/cancel',{headers,data:{}});
-    await f.close();
+    try {
+      if(active) {
+        await request.post('/api/runs/'+active.id+'/cancel',{headers,data:{}});
+        await expect.poll(async()=> (await (await request.get('/api/runs/'+active!.id)).json() as Run).status)
+          .not.toMatch(/^(queued|running|waiting_for_human)$/);
+      }
+    } finally {await f.close();}
   }
 });

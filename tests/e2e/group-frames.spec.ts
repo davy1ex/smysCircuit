@@ -90,7 +90,7 @@ test('empty frames support membership, resizing and fit',async({page,request})=>
   const w=await response.json() as WorkflowRecord;
   await page.goto('/');
   await page.getByRole('button',{name:'Workflows',exact:true}).click();
-  await page.getByRole('region',{name:'Workflow library'}).locator('.workflow-open').filter({hasText:w.definition.name}).click();
+  await page.getByRole('region',{name:'Workflow library'}).locator('.platform-card-title').filter({hasText:w.definition.name}).click();
   await expect(page.getByRole('tab',{name:w.definition.name,selected:true})).toBeVisible();
   const editor=page.locator('.document-editor.visible');
   await editor.getByRole('button',{name:'Components',exact:true}).click();

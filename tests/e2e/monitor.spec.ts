@@ -14,7 +14,7 @@ test('monitoring preserves the running workflow and prevents graph edits',async(
     await request.post('/api/workflows',{headers,data:{graph:{...graph,name:'Monitor other'}}});
     await page.goto('/');
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
-    await page.getByRole('region',{name:'Workflow library'}).locator('.workflow-open').filter({hasText:'Monitor test'}).click();
+    await page.getByRole('region',{name:'Workflow library'}).locator('.platform-card-title').filter({hasText:'Monitor test'}).click();
     await expect(page.getByRole('tab',{name:'Monitor test',selected:true})).toBeVisible();
     const editor=page.locator('.document-editor.visible');
     await expect(editor.locator('.group-header')).toHaveCount(5);
@@ -25,7 +25,7 @@ test('monitoring preserves the running workflow and prevents graph edits',async(
     await expect(editor.locator('.react-flow__node-draggable')).toHaveCount(0);
     await expect(editor.locator('.monitor-status')).toContainText('running');
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
-    await page.getByRole('region',{name:'Workflow library'}).locator('.workflow-open').filter({hasText:'Monitor other'}).click();
+    await page.getByRole('region',{name:'Workflow library'}).locator('.platform-card-title').filter({hasText:'Monitor other'}).click();
     await expect(page.getByRole('tab',{name:'Monitor other',selected:true})).toBeVisible();
     await expect(page.locator('select[aria-label="Canvas presentation"]:visible')).toHaveValue('graph');
     await expect(page.getByRole('button',{name:'Stop',exact:true})).toBeDisabled();
@@ -53,7 +53,7 @@ test('monitoring exposes human waiting and failure through the existing dock',as
     await request.put('/api/workflows/'+w.id+'/provider-bindings/demo-model',{headers,data:{providerId:p.id}});
     await page.goto('/');
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
-    await page.getByRole('region',{name:'Workflow library'}).locator('.workflow-open').filter({hasText:'Monitor human'}).click();
+    await page.getByRole('region',{name:'Workflow library'}).locator('.platform-card-title').filter({hasText:'Monitor human'}).click();
     await expect(page.getByRole('tab',{name:'Monitor human',selected:true})).toBeVisible();
     const editor=page.locator('.document-editor.visible');
     await setPresentation(editor,'monitor');

@@ -16,7 +16,7 @@ test('department runs with visible frames and the shared Operator Dock',async({p
     await page.setViewportSize({width:1920,height:1080});
     await page.goto('/');
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
-    await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+'] .workflow-open').click();
+    await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
     await expect(page.getByRole('tab',{name:'Intellectual Department',selected:true})).toBeVisible();
     const editor=page.locator('.document-editor.visible');
     await expect(editor.locator('.group-header')).toHaveCount(5);
@@ -54,7 +54,7 @@ test('group summaries distinguish human waiting, cancellation and failure',async
     await request.put('/api/workflows/'+w.id+'/provider-bindings/demo-model',{headers,data:{providerId:p.id}});
     await page.goto('/');
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
-    await page.getByRole('region',{name:'Workflow library'}).locator('.workflow-open').filter({hasText:'Group states'}).click();
+    await page.getByRole('region',{name:'Workflow library'}).locator('.platform-card-title').filter({hasText:'Group states'}).click();
     await expect(page.getByRole('tab',{name:'Group states',selected:true})).toBeVisible();
     const editor=page.locator('.document-editor.visible');
     await page.getByRole('button',{name:'Run',exact:true}).click();

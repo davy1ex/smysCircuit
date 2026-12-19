@@ -56,7 +56,7 @@ test('reload and remount leave the server-owned stream running',async({page,requ
     await request.put('/api/workflows/'+w.id+'/provider-bindings/demo-model',{headers:{origin},data:{providerId:p.id}});
     await page.goto('/');
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
-    await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+'] .workflow-open').click();
+    await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
     await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toHaveAttribute('data-workflow-id',w.id);
     await page.getByRole('button',{name:'Run',exact:true}).click();
     await expect.poll(()=>calls).toBe(1);
@@ -65,7 +65,7 @@ test('reload and remount leave the server-owned stream running',async({page,requ
     await page.reload();
     await expect.poll(async()=> (await (await request.get('/api/runs/'+id)).json() as Run).status).toBe('running');
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
-    await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+'] .workflow-open').click();
+    await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
     response!.end('data: '+JSON.stringify({choices:[{delta:{content:' last'},finish_reason:'stop'}]})+'\n\ndata: [DONE]\n\n');
     await expect.poll(async()=> (await (await request.get('/api/runs/'+id)).json() as Run).status).toBe('succeeded');
     const run=await (await request.get('/api/runs/'+id)).json() as Run;
@@ -88,7 +88,7 @@ test('inactivity is visible in the dock, inspector and events',async({page,reque
     expect(binding.ok()).toBeTruthy();
     await page.goto('/');
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
-    await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+'] .workflow-open').click();
+    await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
     await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toHaveAttribute('data-workflow-id',w.id);
     const editor=page.locator('.document-editor.visible');
     await page.getByRole('button',{name:'Toggle operator dock'}).click();

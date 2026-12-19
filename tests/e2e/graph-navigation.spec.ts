@@ -15,7 +15,7 @@ async function create(request:APIRequestContext,example:string,providerId?:strin
 }
 async function open(page:Page,w:WorkflowRecord) {
   await page.getByRole('button',{name:'Workflows',exact:true}).click();
-  await page.locator('.workflow-row[data-workflow-id='+JSON.stringify(w.id)+'] .workflow-open').click();
+  await page.locator('.platform-card[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
   await expect(page.locator('.document-editor.visible [role=tab][aria-selected=true][data-workflow-id='+JSON.stringify(w.id)+']')).toBeVisible();
   const editor=page.locator('.document-editor.visible');
   await expect(editor.locator('.circuit-card').first()).toBeVisible();return editor;

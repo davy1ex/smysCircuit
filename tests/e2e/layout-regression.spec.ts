@@ -13,7 +13,7 @@ async function openGraph(page:Page,request:APIRequestContext,example:string,prep
   if(providerId) expect((await request.put('/api/workflows/'+w.id+'/provider-bindings/demo-model',{headers,data:{providerId}})).ok()).toBeTruthy();
   await page.goto('/');
   await page.getByRole('button',{name:'Workflows',exact:true}).click();
-  await page.locator('.workflow-row[data-workflow-id='+JSON.stringify(w.id)+'] .workflow-open').click();
+  await page.locator('.platform-card[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
   await expect(page.locator('.document-editor.visible [role="tab"][aria-selected="true"][data-workflow-id='+JSON.stringify(w.id)+']')).toBeVisible();
   return page.locator('.document-editor.visible');
 }

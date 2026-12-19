@@ -17,7 +17,7 @@ test('canvas follow tracks a second loop interaction and stops on termination',a
     const w=await (await request.post('/api/workflows',{headers,data:{graph}})).json() as WorkflowRecord;workflowId=w.id;
     expect((await request.put('/api/workflows/'+w.id+'/provider-bindings/demo-model',{headers,data:{providerId:p.id}})).ok()).toBeTruthy();
     await page.goto('/');await page.getByRole('button',{name:'Workflows',exact:true}).click();
-    await page.locator('.workflow-row[data-workflow-id='+JSON.stringify(w.id)+'] .workflow-open').click();
+    await page.locator('.platform-card[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
     await expect(page.locator('.document-editor.visible [role=tab][data-workflow-id='+JSON.stringify(w.id)+']')).toBeVisible();
     const editor=page.locator('.document-editor.visible');
     await editor.getByRole('button',{name:'Run',exact:true}).click();
@@ -59,7 +59,7 @@ test('temporary viewport save failure can be retried without changing the execut
   const graph=await (await request.get('/api/examples/hello-intelligence')).json() as Workflow;
   const w=await (await request.post('/api/workflows',{headers,data:{graph:{...graph,name:'Viewport retry review'}}})).json() as WorkflowRecord;
   await page.goto('/');await page.getByRole('button',{name:'Workflows',exact:true}).click();
-  await page.locator('.workflow-row[data-workflow-id='+JSON.stringify(w.id)+'] .workflow-open').click();
+  await page.locator('.platform-card[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
   await expect(page.locator('.document-editor.visible [role=tab][data-workflow-id='+JSON.stringify(w.id)+']')).toBeVisible();
   const editor=page.locator('.document-editor.visible');
   await page.route('**/api/workflows/*/viewport',route=>route.abort('failed'));

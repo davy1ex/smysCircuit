@@ -18,7 +18,7 @@ async function example(request:APIRequestContext,key:string,providerId:string,le
 }
 async function open(page:Page,w:WorkflowRecord) {
   await page.getByRole('button',{name:'Workflows',exact:true}).click();
-  await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+'] .workflow-open').click();
+  await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
   await expect(visible(page).locator('[role=tab][data-workflow-id='+JSON.stringify(w.id)+']')).toHaveAttribute('aria-selected','true');
 }
 const visible=(page:Page)=>page.locator('.document-editor.visible');

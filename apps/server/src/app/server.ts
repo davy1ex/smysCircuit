@@ -206,13 +206,12 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   });
   app.get('/api/chats/:id/material',async req=>{
     const {id}=z.object({id:z.string()}).parse(req.params);
-    const {runId}=z.object({runId:z.string().optional()}).parse(req.query);
-    return chats.material(id,runId);
+    const {runId,committed}=z.object({runId:z.string().optional(),committed:z.literal('1').optional()}).parse(req.query);
+    return chats.material(id,runId,committed==='1');
   });
   app.post('/api/chats/:id/create',async(req,reply)=>{
     const {id}=z.object({id:z.string()}).parse(req.params);
     const input=chatCreateSchema.parse(req.body);
-    chats.material(id,input.sourceRunId);
     return reply.code(201).send(chats.create(id,input,{},name=>name));
   });
   app.post('/api/chats/:id/return',async req=>{

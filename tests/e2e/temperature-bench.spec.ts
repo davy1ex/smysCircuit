@@ -7,7 +7,7 @@ const card=(page:Page,id:string)=>page.locator('.document-editor.visible .react-
 async function open(page:Page,w:WorkflowRecord) {
   await page.goto('/');
   await page.getByRole('button',{name:'Workflows',exact:true}).click();
-  await page.getByRole('region',{name:'Workflow library'}).locator('.workflow-row[data-workflow-id='+JSON.stringify(w.id)+'] .workflow-open').click();
+  await page.getByRole('region',{name:'Workflow library'}).locator('.platform-card[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
   await expect(page.getByRole('tab',{name:w.definition.name,selected:true,exact:true})).toBeVisible();
   await page.locator('.document-editor.visible').getByRole('button',{name:'Fit View'}).click();
   await page.waitForTimeout(500);
@@ -104,7 +104,7 @@ test('typed configuration cards preserve geometry at six zoom levels',async({pag
     const w=await (await request.post('/api/workflows',{headers,data:{graph}})).json() as WorkflowRecord;
     await page.goto('/');
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
-    await page.locator('.workflow-row[data-workflow-id='+JSON.stringify(w.id)+'] .workflow-open').click();
+    await page.locator('.platform-card[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
     await expect(card(page,'number-1')).toBeVisible();
     await expect(card(page,'sampling-1')).toBeVisible();
     await page.waitForTimeout(250);

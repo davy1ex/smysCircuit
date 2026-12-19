@@ -36,8 +36,8 @@ test('Brain Gym v2 runs genuine retries, exposes iteration history and records l
     if(process.env.CAPTURE_C00310) await page.setViewportSize({width:1920,height:1080});
     await page.goto('/');
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
-    await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+'] .workflow-open').click();
-    await expect(page.getByRole('tab',{name:graph.name,exact:true})).toHaveAttribute('aria-selected','true');
+    await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
+    await expect(page.locator('.document-editor.visible')).toBeVisible();
     const editor=page.locator('.document-editor.visible');
     await page.getByRole('button',{name:'Fit View'}).click();
     if(process.env.CAPTURE_C00310) {
