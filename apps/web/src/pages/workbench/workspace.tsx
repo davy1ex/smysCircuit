@@ -13,6 +13,7 @@ import {WorkspaceRail,type RailMode} from '../../features/workspace-shell/index.
 import {useSettings} from '../../shared/settings-state/index.ts';
 import {PromptLibraryDialog} from '../../features/prompt-library/index.tsx';
 import {ChatLibrary} from '../../features/chat-workspace/index.tsx';
+import {CollectionProvider} from '../../shared/chat-collection/context-collection.tsx';
 
 export type EditorHandle={flush:()=>Promise<WorkflowRecord|undefined>;rename:(name:string)=>Promise<WorkflowRecord|undefined>};
 export type EditorProps={
@@ -24,6 +25,8 @@ export type EditorProps={
   monitor:boolean;onMonitor:(id:string,value:boolean)=>void;
   dock:DockPreference;onDock:(id:string,patch:Partial<DockPreference>)=>void;
   onChats:()=>void;onOpenChat:(id:string)=>void;chatRequest:number;onChatClosed:(id:string)=>void;
+  onSideChat:(id:string,subject?:string)=>void;sideSubject?:string;sideMode?:boolean;
+  onChatRenamed:(id:string,name:string)=>void;
 };
 const storageKey='thinking-circuits.workspace.v1';
 import type {DockPreference} from '../../features/operator-workspace/index.tsx';
@@ -39,6 +42,9 @@ function readPreferences():Preferences|undefined {
 const blank=(name:string):Workflow=>({formatVersion:1,name,nodes:[],edges:[],bindings:[],viewport:{x:0,y:0,zoom:1}});
 
 export function Workspace() {
+  return <CollectionProvider><WorkspaceContent/></CollectionProvider>;
+}
+function WorkspaceContent() {
   const settings=useSettings();
   const [railMode,setRailMode]=useState<RailMode>(()=>{
     try {const saved=localStorage.getItem('smys.sidebar.v1');return saved==='compact' || saved==='hidden' ? saved : 'expanded';}
@@ -74,6 +80,16 @@ export function Workspace() {
   const [navRevision,setNavRevision]=useState(0);
   const refreshNav=useCallback(()=>setNavRevision(n=>n+1),[]);
   const [chatViews,setChatViews]=useState<Record<string,number>>(()=>Object.fromEntries((readPreferences()?.chats ?? []).map(id=>[id,1])));
+  const [side,setSide]=useState<{id:string;subject?:string}>();
+  const sideRef=useRef(side);sideRef.current=side;
+  const closeSide=useCallback(()=>{
+    const old=sideRef.current;
+    if(old) {
+      setTabs(t=>t.filter(id=>id!==old.id));
+      setRecords(rs=>rs.filter(r=>r.id!==old.id));
+      setSide(undefined);
+    }
+  },[]);
   const requestChat=useCallback((id:string)=>{setChatViews(old=>({...old,[id]:(old[id] ?? 0)+1}));refreshNav();},[refreshNav]);
   const closeChat=useCallback((id:string)=>{
     setChatViews(old=>{const next={...old};delete next[id];return next;});
@@ -164,8 +180,22 @@ export function Workspace() {
     try {opened(await api<WorkflowRecord>('/workflows/'+id));} catch(e) {setNotice(message(e));}
   }
   async function openChat(id:string) {
+    if(sideRef.current) {
+      if(id===sideRef.current.id) {
+        setSide(undefined);setTabs(old=>old.includes(id)?old:[...old,id]);setActive(id);requestChat(id);setChatLibrary(false);return;
+      }
+      closeSide();
+    }
     if(tabs.includes(id)) {setActive(id);setLibrary(false);requestChat(id);setChatLibrary(false);return;}
     try {const chat=await api<WorkflowRecord>('/chats/'+id+'/workspace');opened(chat);requestChat(chat.id);setChatLibrary(false);} catch(e) {setNotice(message(e));}
+  }
+  async function openSideChat(id:string,subject?:string) {
+    try {
+      const chat=await api<WorkflowRecord>('/chats/'+id+'/workspace');
+      if(sideRef.current && sideRef.current.id!==id) closeSide();
+      setRecords(old=>old.some(r=>r.id===id)?old.map(r=>r.id===id?chat:r):[...old,chat]);
+      setTabs(old=>old.includes(id)?old:[...old,id]);setSide({id,subject});
+    } catch(e) {setNotice(message(e));}
   }
   async function createChat(workflowId?:string) {
     if(!workflowId) {await create('chat-reconstructed',{},true);return;}
@@ -217,7 +247,7 @@ export function Workspace() {
     {probing && <span>Provider probe active</span>}
     {active && statuses[active] && statuses[active]!=='saved' && <span>Save · {statuses[active]}</span>}
   </div>;
-  return <div className="workspace-shell" data-rail={railMode} ref={shell}>
+  return <div className={'workspace-shell'+(side?' has-side-chat':'')} data-rail={railMode} ref={shell}>
     <WorkspaceNavigation visible={library} close={()=>setLibrary(false)} cards={cards}
       favorite={(id,value)=>{void api<WorkflowCard>('/workflow-library/'+id,'PATCH',{favorite:value}).then(updateCard).catch(e=>setNotice(message(e)));}}
       editDetails={async(id,name,description)=>{
@@ -249,10 +279,13 @@ export function Workspace() {
     {!ready && <div className="loading">{notice || 'Loading workspace…'}</div>}
     {tabs.map(id=>{
       const r=records.find(x=>x.id===id);if(!r) return null;
-      return <div key={id} className={'document-editor '+(active===id?'visible':'hidden')} inert={active!==id || library} aria-hidden={active!==id || library ? true : undefined}>
-        <ReactFlowProvider key={editorVersions[id] ?? 0}><Bench railMode={railMode} setRailMode={setRailMode} initial={r} active={active===id} activeRun={(()=>{const own=activeRuns.find(x=>(x.conversationId===id || (x.workspaceId ?? (!x.conversationId?x.workflowId:undefined))===id));const a=own ?? activeRuns.find(x=>!x.conversationId);return a?{...a,workflowId:own?id:a.workflowId}:null;})()} probing={probing} monitor={monitors[id]===true} onMonitor={setMonitor} dock={{...defaultDock,...docks[id]}} onDock={setDock}
+      const isSide=side?.id===id,visible=active===id || isSide;
+      return <div key={id} className={'document-editor '+(isSide?'side-chat-editor':visible?'visible':'hidden')} inert={!visible || library} aria-hidden={!visible || library ? true : undefined}>
+        <ReactFlowProvider key={editorVersions[id] ?? 0}><Bench railMode={railMode} setRailMode={setRailMode} initial={r} active={visible} activeRun={(()=>{const own=activeRuns.find(x=>(x.conversationId===id || (x.workspaceId ?? (!x.conversationId?x.workflowId:undefined))===id));const a=own ?? activeRuns.find(x=>!x.conversationId);return a?{...a,workflowId:own?id:a.workflowId}:null;})()} probing={probing} monitor={monitors[id]===true} onMonitor={setMonitor} dock={{...defaultDock,...docks[id]}} onDock={setDock}
           onSaved={saved} onOpen={opened} onNew={openNew} onWorkflows={openWorkflows} onTemplates={openTemplates} workflowLibrary={library} templatesOpen={templates} onRunStarted={r=>started({...r,workspaceId:id})} onRunFinished={finished}
-          onChats={()=>setChatLibrary(true)} onOpenChat={id=>void openChat(id)} chatRequest={chatViews[id] ?? 0} onChatClosed={closeChat}
+          onChats={()=>setChatLibrary(true)} onOpenChat={id=>void openChat(id)} chatRequest={isSide?1:chatViews[id] ?? 0} onChatClosed={isSide?closeSide:closeChat}
+          onSideChat={(id,subject)=>void openSideChat(id,subject)} sideMode={isSide} sideSubject={isSide?side?.subject:undefined}
+          onChatRenamed={(chatId,name)=>{setRecords(old=>old.map(r=>r.id===chatId?{...r,definition:{...r.definition,name}}:r));refreshNav();}}
           tabBar={active===id?tabBar:null} onStatus={statusChanged} clipboard={clipboard} editorRef={handle=>{if(handle) editors.current.set(id,handle);else editors.current.delete(id);}}/>
         </ReactFlowProvider>
       </div>;

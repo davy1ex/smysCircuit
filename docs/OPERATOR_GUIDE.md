@@ -171,3 +171,7 @@ For a group, select its frame to focus or edit it. Shift-select components to cr
 Select a node, group or wire to open its properties. Selecting another object updates Inspect immediately. Click empty canvas to close Inspect, or use × to close it while retaining the selection. Drag the divider or use its arrow keys to resize. Long fields and inference settings open on demand.
 
 Use **Open Node Focus** for detailed editing and recorded evidence. The **Operator** control opens the separate Operate view for author-exposed inputs and results. The top bar owns Run and Stop. See the [C005.3.2 review](C005_3_2_REVIEW.md) for the action changes and acceptance procedure.
+
+## Chat branching and context transfer
+
+Use a message menu to branch or discuss alongside. Select fragments across chats and review them before creating a new conversation. See [Branching and Context Transfer](CW_BRANCHING_CONTEXT_TRANSFER.md).

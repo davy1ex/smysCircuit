@@ -423,3 +423,7 @@ Open Chat Reconstructed in Conversation. Edit a draft and expand Context to insp
 ## CW.1.2 — Chat Workspace UX and Context Control
 
 Open Chats and create or reopen a conversation. Send a message, exclude its response, inspect Context and select a local source. Stop the next response, send a correction, restart and continue. Compare the next fixture request with the preview. See [CW.1.2 review](CW_1_2_REVIEW.md).
+
+## Chat Workspace — Branching and Context Transfer
+
+Follow the [manual acceptance procedure](CW_BRANCHING_CONTEXT_TRANSFER.md#manual-acceptance) for side discussion, reviewed return and cross-chat transfer.

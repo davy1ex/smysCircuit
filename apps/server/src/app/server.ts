@@ -12,7 +12,7 @@ import type { RegistryPort } from '@circuits/component-sdk';
 import { Store } from '../shared/store.ts';
 import {WorkspaceLifecycle} from '../modules/chat-workspace/lifecycle.ts';
 import {ChatWorkspaceService} from '../modules/chat-workspace/service.ts';
-import {chatCreateSchema,chatReturnSchema} from '@circuits/contracts';
+import {chatCreateSchema,chatReturnSchema,chatCollectionSchema} from '@circuits/contracts';
 import { SafeError, safeMessage } from '../shared/errors.ts';
 import { Providers } from '../modules/providers/infrastructure/provider.ts';
 import type { RuntimeClock } from '../modules/providers/infrastructure/runtime-limits.ts';
@@ -218,6 +218,12 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   app.post('/api/chats/:id/return',async req=>{
     const {id}=z.object({id:z.string()}).parse(req.params);
     return chats.returnToParent(id,chatReturnSchema.parse(req.body));
+  });
+  app.post('/api/chats/:id/collect',async(req,reply)=>{
+    const {id}=z.object({id:z.string()}).parse(req.params);
+    const input=chatCollectionSchema.parse(req.body);
+    if(input.providerId) providers.row(input.providerId);
+    return reply.code(201).send(chats.collect(id,input));
   });
   app.get('/api/workflow-library/:id',async req=>library.cards(z.object({id:z.string()}).parse(req.params).id)[0] ??
     (()=>{throw new SafeError('NOT_FOUND','Workflow not found',404);})());

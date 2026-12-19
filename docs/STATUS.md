@@ -902,3 +902,7 @@ The vertical sidebar remains available in the graph and chat workspaces. Workflo
 ## Conversation Viewer UX
 
 See [Conversation Viewer UX](CONVERSATION_VIEWER_UX.md) for the reading surface, manual acceptance and local verification.
+
+## Chat Workspace — Branching and Context Transfer
+
+Implemented for owner review. See the [usage and acceptance report](CW_BRANCHING_CONTEXT_TRANSFER.md). Verification uses local fixtures only. Final command results are recorded in the report.

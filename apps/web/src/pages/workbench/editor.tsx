@@ -54,7 +54,7 @@ function reuseAttempts(previous:Run|undefined,next:Run):Run {
 }
 const id = () => crypto.randomUUID();
 
-export function Bench({railMode,setRailMode,initial,active,activeRun,probing,onSaved,onOpen,onWorkflows,onTemplates,workflowLibrary,templatesOpen,onRunStarted,onRunFinished,onStatus,tabBar,clipboard,editorRef,dock,onDock,monitor,onMonitor,onChats,onOpenChat,chatRequest,onChatClosed}:EditorProps) {
+export function Bench({railMode,setRailMode,initial,active,activeRun,probing,onSaved,onOpen,onWorkflows,onTemplates,workflowLibrary,templatesOpen,onRunStarted,onRunFinished,onStatus,tabBar,clipboard,editorRef,dock,onDock,monitor,onMonitor,onChats,onOpenChat,chatRequest,onChatClosed,onSideChat,sideMode,sideSubject,onChatRenamed}:EditorProps) {
   const preferences=useSettings();
   const flow = useReactFlow();
   const zoom = useStore(s=>s.transform[2]);
@@ -1375,7 +1375,7 @@ export function Bench({railMode,setRailMode,initial,active,activeRun,probing,onS
         conversationSession={conversationSessions[n.id]} selectConversationSession={selectConversationSession} activeRunId={activeRun?.id}
         locate={id=>{setFocusId(undefined);navigateNode(id);}}
         onClose={()=>{setFocusId(undefined);if(n.id==='viewer' && chatRequest) onChatClosed(initial.id);}} start={scope=>{setFocusId(undefined);void start(scope);}}
-        openChat={onOpenChat} chatRefresh={chatRequest} chatKey={initial.id} chatOnly={!!chatRequest && n.id==='viewer'} selectChatProvider={selectChatProvider} sendConversation={sendConversation} openModels={()=>preferences.open('models',graph.budget)}
+        openChat={onOpenChat} openSideChat={onSideChat} onChatRenamed={onChatRenamed} sideMode={sideMode} sideSubject={sideSubject} chatRefresh={chatRequest} chatKey={initial.id} chatOnly={!!chatRequest && n.id==='viewer'} selectChatProvider={selectChatProvider} sendConversation={sendConversation} openModels={()=>preferences.open('models',graph.budget)}
         liveReasoning={liveReasoning}
         startWorkflow={()=>void start()} stopWorkflow={()=>void stop()} canStartWorkflow={!busy && !activeRun && !probing}
         canStopWorkflow={activeRun?.workflowId===initial.id}

@@ -15,10 +15,10 @@ import type {useChatPreferences} from './chat-context-controls.tsx';
 import {ChatContextMeter,compactTokens} from './chat-context-panel.tsx';
 import './chat-context.css';
 
-export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,context,contextHost,material,editing,cancelEdit,selectProvider,disabled,send,end,stop}:{
+export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,context,contextHost,material,initialPassage,editing,cancelEdit,selectProvider,disabled,send,end,stop}:{
   chatKey:string;graph:Workflow;run?:Run;runs:Run[];providers:Provider[];bindings:Record<string,string>;
   contextHost:HTMLElement|null;
-  material?:ChatMaterial;editing?:ConversationEdit;cancelEdit:()=>void;
+  material?:ChatMaterial;initialPassage?:string;editing?:ConversationEdit;cancelEdit:()=>void;
   selectProvider:(id?:string)=>Promise<void>;
   context:ReturnType<typeof useChatPreferences>;disabled:boolean;send:(text:string,retry?:boolean,editId?:string)=>Promise<void>;end?:()=>Promise<void>;stop?:()=>void}) {
   const drafts=useHumanDrafts(),settings=useSettings();
@@ -31,6 +31,12 @@ export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,con
   const lock=useRef(false);
   const previousDraft=useRef<string|undefined>(undefined),editRef=useRef<ConversationEdit|undefined>(undefined);
   const inputRef=useRef<HTMLTextAreaElement>(null);
+  const passageSeeded=useRef(false);
+  useEffect(()=>{
+    if(!initialPassage || passageSeeded.current) return;
+    passageSeeded.current=true;
+    if(!value && !run) drafts.set(key,'Discuss this passage:\n'+initialPassage.split('\n').map(line=>'> '+line).join('\n')+'\n\n');
+  },[initialPassage,value,run,drafts,key]);
   useEffect(()=>{
     if(editing && editRef.current!==editing) {
       if(previousDraft.current===undefined) previousDraft.current=value;
@@ -113,6 +119,11 @@ export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,con
           (capacity.remaining===undefined?'':' · ~'+compactTokens(capacity.remaining)+' available') : 'Context · Unknown'}
         <span>Context ▸</span>
       </button>
+      <select className="conversation-model-select" aria-label="Conversation model" value={binding ?? ''} disabled={disabled || sending || !!stop}
+        onChange={e=>void changeProvider(e.target.value)}>
+        <option value="">Application default</option>
+        {providers.filter(p=>p.trusted || p.id===binding).map(p=><option key={p.id} value={p.id}>{p.alias} · {p.model}</option>)}
+      </select>
       {retryable && !editing && <button disabled={disabled || sending || !ready} onClick={()=>void submit(true)}>Retry last message</button>}
       {end && <details className="composer-menu"><summary>Session actions</summary><button disabled={sending} onClick={()=>void endSession()}>End session</button></details>}
     </div>

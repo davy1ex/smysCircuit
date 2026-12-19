@@ -120,6 +120,27 @@ test('branch, selective transfer, summary and reviewed return persist and constr
         scope:privateScope,approved:true,planHash:privatePlan.hash,maxCalls:1})});
     assert.equal(denied.status,403);
     assert.equal(provider.requests.length,7);
+    const collected=await request<WorkflowRecord>('/chats/'+w.id+'/collect','POST',{
+      sources:[{chatId:w.id,runId:second.id,eventId:point.id,text:'Edited opening'},
+        {chatId:w.id,runId:privateRun.id,eventId:privateMaterial.state.events.at(-1)!.id}],
+      summary:'# Reviewed brief\n\nOnly this summary.',providerId:remote.id
+    });
+    const collectedMaterial=await material(collected.id);
+    assert.equal(collectedMaterial.privateState,true);
+    assert.deepEqual(collectedMaterial.state.events.map(e=>e.content),['# Reviewed brief\n\nOnly this summary.']);
+    assert.equal(collectedMaterial.origins[0]?.sources.length,2);
+    const collectedPlan=await request<RunPlan>('/workflows/'+collected.id+'/plan','POST',{revision:collected.revision,scope:privateScope});
+    assert.equal(collectedPlan.requiresPrivateTransfer,true);
+    for(const sources of [
+      [{chatId:w.id,runId:branchRun.id,eventId:point.id}],
+      [{chatId:w.id,runId:second.id,eventId:point.id},{chatId:w.id,runId:second.id,eventId:point.id}],
+      [{chatId:w.id,runId:second.id,eventId:'missing'}]
+    ]) {
+      const invalid=await fetch(base+'/api/chats/'+w.id+'/collect',{method:'POST',
+        headers:{origin:base,'content-type':'application/json'},body:JSON.stringify({sources})});
+      assert.equal(invalid.status,422);
+    }
+    assert.equal(provider.requests.length,7);
     if(process.env.CAPTURE_CW2_TRACE) {
       const {mkdirSync,writeFileSync}=await import('node:fs');
       mkdirSync('.data/cw2',{recursive:true});

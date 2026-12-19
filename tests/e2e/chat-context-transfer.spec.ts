@@ -1,0 +1,121 @@
+import {test,expect} from '@playwright/test';
+import type {Page} from '@playwright/test';
+import type {ChatMaterial,Provider,WorkflowRecord} from '@circuits/contracts';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {fixture} from '../fixtures/provider.ts';
+import {youtubeChat,youtubeTitle} from '../fixtures/youtube-chat.ts';
+import {productionServer} from './helpers/production-server.ts';
+import {openChatPipeline} from './helpers/chat-navigation.ts';
+
+async function capture(page:Page,name:string) {
+  if(!process.env.CAPTURE_CW_TRANSFER) return;
+  mkdirSync('.data/cw-transfer',{recursive:true});
+  await page.screenshot({path:'.data/cw-transfer/'+name+'.png'});
+}
+
+test('side discussion returns reviewed text and collects fragments from two chats',async({page,playwright})=>{
+  test.setTimeout(120000);
+  page.setDefaultTimeout(10000);
+  await page.setViewportSize({width:1440,height:900});
+  const server=await productionServer(),origin=server.origin;
+  const api=await playwright.request.newContext({baseURL:origin,extraHTTPHeaders:{origin}});
+  const f=await fixture('stream',['Opening B: silence before the notification.','Ad integration: a ten-second sponsor mention.','Final script received.'],0);
+  try {
+    const provider=await (await api.post('/api/providers',{data:{alias:'Local fixture',endpoint:f.endpoint,model:'fixture',stream:true}})).json() as Provider;
+    await api.put('/api/providers/'+provider.id+'/default',{data:{revision:provider.revision}});
+    const graph=await (await api.post('/api/workflows',{data:{graph:youtubeChat()}})).json() as WorkflowRecord;
+    await api.put('/api/workflows/'+graph.id+'/provider-bindings/demo-model',{data:{providerId:provider.id}});
+    const initialNav=await (await api.get('/api/workspace/navigation')).json() as {pipelines:unknown[];conversations:{id:string;name:string}[]};
+    const mainId=initialNav.conversations.find(c=>c.name===youtubeTitle)!.id;
+    const ad=await (await api.post('/api/chats',{data:{workflowId:graph.id,name:'Sponsor research'}})).json() as WorkflowRecord;
+    await page.goto(origin);
+    await openChatPipeline(page,graph.id);
+    await page.getByRole('dialog',{name:'Chats'}).getByRole('button',{name:youtubeTitle,exact:true}).click();
+    const main=page.locator('.document-editor.visible .conversation-surface');
+    const first=main.locator('.conversation-message').nth(1);
+    await first.locator('.conversation-reading').evaluate(el=>{
+      const text=el.querySelector('p')?.firstChild;
+      if(!text) throw new Error('Missing passage');
+      const range=document.createRange();range.setStart(text,0);range.setEnd(text,text.textContent?.length ?? 0);
+      const selection=window.getSelection()!;selection.removeAllRanges();selection.addRange(range);
+      el.dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));
+    });
+    await first.getByLabel('Actions for Assistant').click();
+    await first.getByRole('button',{name:'Discuss alongside'}).click();
+    const side=page.locator('.side-chat-editor .conversation-surface');
+    await expect(side.getByText('Discussing',{exact:true})).toBeVisible();
+    await expect(main).toBeVisible();
+    await expect(side.getByRole('textbox',{name:'Message'})).toHaveValue(/Discuss this passage:/);
+    await side.getByRole('button',{name:'Rename chat'}).click();
+    await side.getByRole('textbox',{name:'Chat name'}).fill('Opening discussion');
+    await side.getByRole('button',{name:'Save name'}).click();
+    await side.getByRole('button',{name:'Context',exact:true}).click();
+    await expect(page.getByRole('dialog',{name:'Context'})).toBeVisible();
+    await page.getByRole('button',{name:'Close Context'}).click();
+    await capture(page,'01-side-chat');
+    await side.getByRole('textbox',{name:'Message'}).fill('Compare opening options.');
+    await side.getByRole('button',{name:'Send',exact:true}).click();
+    await expect(side.getByText('Opening B: silence before the notification.')).toBeVisible();
+    await side.getByLabel('Actions for Assistant').last().click();
+    await side.getByRole('button',{name:'Return to parent'}).click();
+    const review=page.getByRole('dialog',{name:'Return result to parent'});
+    await review.getByRole('button',{name:'Cancel'}).click();
+    await expect(main.getByText('Approved opening: silence first.')).toHaveCount(0);
+    await side.getByLabel('Actions for Assistant').last().click();
+    await side.getByRole('button',{name:'Return to parent'}).click();
+    await review.getByRole('textbox',{name:'Result to return'}).fill('Approved opening: silence first.');
+    await capture(page,'02-return-review');
+    await review.getByRole('button',{name:'Confirm and add to parent'}).click();
+    await expect(main.getByText('Approved opening: silence first.')).toBeVisible();
+    await expect(main.getByText('Approved opening: silence first.')).toBeInViewport();
+    await capture(page,'02b-returned-to-main');
+    await main.getByRole('button',{name:'Transfer context'}).click();
+    await main.getByRole('checkbox',{name:/Select message .* by Human/}).last().check();
+    await main.getByRole('button',{name:'Add from another chat'}).click();
+    await page.getByRole('dialog',{name:'Add from another chat'}).getByRole('button',{name:/Sponsor research/}).click();
+    const other=page.locator('.document-editor.visible .conversation-surface');
+    await other.getByRole('textbox',{name:'Message'}).count(); // Selection keeps the composer hidden.
+    // Populate the second conversation before selecting its result.
+    await other.getByRole('button',{name:'Cancel',exact:true}).click();
+    await other.getByRole('textbox',{name:'Message'}).fill('Find the sponsor integration.');
+    await other.getByRole('button',{name:'Send',exact:true}).click();
+    await expect(other.getByText('Ad integration: a ten-second sponsor mention.')).toBeVisible();
+    await other.getByRole('button',{name:'Transfer context'}).click();
+    await other.getByRole('checkbox',{name:/Select message .* by Assistant/}).last().check();
+    await capture(page,'03-second-source');
+    // Return to the main chat and add the approved result.
+    await other.getByRole('button',{name:'Add from another chat'}).click();
+    await page.getByRole('dialog',{name:'Add from another chat'}).locator('[data-chat-id="'+mainId+'"]').click();
+    await main.getByRole('checkbox',{name:/Select message .* by Human/}).last().check();
+    await main.getByRole('button',{name:'Continue'}).click();
+    const collect=page.getByRole('dialog',{name:'Review transfer'});
+    await expect(collect.getByText('2 selected messages',{exact:false})).toBeVisible();
+    await collect.getByRole('combobox',{name:'New chat model'}).selectOption(provider.id);
+    await capture(page,'04-collection-review');
+    await collect.getByRole('button',{name:'Create chat with context'}).click();
+    await expect(collect).toBeHidden();
+    await expect(main.getByText('Approved opening: silence first.')).toBeVisible();
+    await expect(main.getByText('Ad integration: a ten-second sponsor mention.')).toBeVisible();
+    await capture(page,'05-new-chat');
+    await main.getByRole('button',{name:'Context',exact:true}).click();
+    await expect(page.getByRole('dialog',{name:'Context'})).toBeVisible();
+    await page.getByRole('button',{name:'Close Context'}).click();
+    await main.getByRole('textbox',{name:'Message'}).fill('Continue the script.');
+    await main.getByRole('button',{name:'Send',exact:true}).click();
+    await expect(main.getByText('Final script received.')).toBeVisible();
+    const body=JSON.stringify(f.requests[2]!.body);
+    expect(body).toContain('Approved opening: silence first.');
+    expect(body).toContain('Ad integration: a ten-second sponsor mention.');
+    expect(body).not.toContain('Compare opening options.');
+    expect(body).not.toContain('Draft marker 28');
+    const nav=await (await api.get('/api/workspace/navigation')).json() as {pipelines:unknown[];conversations:{id:string;name:string}[]};
+    expect(nav.pipelines).toHaveLength(initialNav.pipelines.length);
+    const result=nav.conversations.find(c=>c.name.startsWith('Transfer ·'))!;
+    const material=await (await api.get('/api/chats/'+result.id+'/material')).json() as ChatMaterial;
+    expect(new Set(material.origins.flatMap(o=>o.sources.map(s=>s.chatId))).size).toBe(2);
+    await server.stop();await server.start();await page.reload();
+    await expect(page.getByRole('dialog',{name:/Conversation Viewer · Conversation/}).getByText('Final script received.',{exact:true})).toBeVisible({timeout:15000});
+    if(process.env.CAPTURE_CW_TRANSFER) writeFileSync('.data/cw-transfer/fixture-requests.json',JSON.stringify(f.requests.map(r=>r.body),null,2));
+    expect(ad.id).toBeTruthy();
+  } finally {await api.dispose();await server.close();await f.close();}
+});

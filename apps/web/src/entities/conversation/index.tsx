@@ -20,12 +20,23 @@ function ResponseMetadata({evidence}:{evidence:ResponseEvidence}) {
   </details>;
 }
 export type ConversationEdit={id:string;text:string;mode:'edit'|'regenerate'};
-export function ConversationView({daily=false,graph,run,viewer,locate,liveReasoning,excluded,onToggleContext,partialIncluded,onPartialContext,onEditMessage,material,onBranch,onReturn,onOpenSource,selection}:{daily?:boolean;graph:Workflow;run?:Run;viewer:string;locate?:(id:string)=>void;liveReasoning?:LiveReasoning;
+export function ConversationView({daily=false,graph,run,viewer,locate,liveReasoning,excluded,onToggleContext,partialIncluded,onPartialContext,onEditMessage,material,onBranch,onSideChat,onReturn,returnModelsOnly,onOpenSource,selection}:{daily?:boolean;graph:Workflow;run?:Run;viewer:string;locate?:(id:string)=>void;liveReasoning?:LiveReasoning;
   selection?:{ids:string[];toggle:(id:string)=>void};
-  material?:ChatMaterial;onOpenSource?:(id:string)=>void;onBranch?:(id:string)=>void;onReturn?:(id:string)=>void;excluded?:string[];onToggleContext?:(id:string)=>void;partialIncluded?:string;onPartialContext?:(id?:string)=>void;onEditMessage?:(edit:ConversationEdit)=>void}) {
+  material?:ChatMaterial;onOpenSource?:(id:string)=>void;onBranch?:(id:string)=>void;onSideChat?:(id:string,subject?:string)=>void;onReturn?:(id:string)=>void;returnModelsOnly?:boolean;excluded?:string[];onToggleContext?:(id:string)=>void;partialIncluded?:string;onPartialContext?:(id?:string)=>void;onEditMessage?:(edit:ConversationEdit)=>void}) {
   const [snapshot,setSnapshot]=useState<{runId:string;graph:Workflow}>();
   const [snapshotError,setSnapshotError]=useState<string>();
   const [expanded,setExpanded]=useState<{text:string;name:string}>();
+  const [passage,setPassage]=useState<{id:string;text:string}>();
+  const [sourceNames,setSourceNames]=useState<Record<string,string>>({});
+  const hasSources=!!material?.origins.length;
+  useEffect(()=>{
+    if(!hasSources) return;
+    let active=true;
+    void api<{id:string;name:string}[]>('/chats').then(chats=>{
+      if(active) setSourceNames(Object.fromEntries(chats.map(c=>[c.id,c.name])));
+    }).catch(()=>{});
+    return ()=>{active=false;};
+  },[hasSources,material?.parent?.chatId]);
   const reasoningExpanded=useRef(new Set<string>());
   useEffect(()=>{
     if(!run?.id) return;
@@ -47,7 +58,7 @@ export function ConversationView({daily=false,graph,run,viewer,locate,liveReason
     open={stopped && id ? reasoningExpanded.current.has(id) : undefined}
     onToggle={e=>{if(id) {if(e.currentTarget.open) reasoningExpanded.current.add(id);else reasoningExpanded.current.delete(id);}}}>
     <summary>Reasoning</summary><Markdown text={text}/></details>;
-  function actions(text:string,sender:string,nodeId?:string,contextId?:string,isExcluded=false,edit?:ConversationEdit,eventId?:string) {
+  function actions(text:string,sender:string,nodeId?:string,contextId?:string,isExcluded=false,edit?:ConversationEdit,eventId?:string,allowReturn=true) {
     return <details className="conversation-actions" onClick={e=>{
       if((e.target as HTMLElement).closest('button')) e.currentTarget.open=false;
     }}><summary aria-label={'Actions for '+sender}>•••</summary>
@@ -55,7 +66,8 @@ export function ConversationView({daily=false,graph,run,viewer,locate,liveReason
         <button onClick={()=>void navigator.clipboard.writeText(text)}>Copy</button>
         {edit && onEditMessage && <button onClick={()=>onEditMessage(edit)}>{edit.mode==='edit'?'Edit message':'Regenerate response'}</button>}
         {eventId && onBranch && <button onClick={()=>onBranch(eventId)}>Branch from here</button>}
-        {eventId && onReturn && <button onClick={()=>onReturn(eventId)}>Return to parent</button>}
+        {eventId && onSideChat && <button onClick={()=>onSideChat(eventId,passage?.id===eventId?passage.text:undefined)}>Discuss alongside</button>}
+        {eventId && onReturn && allowReturn && <button onClick={()=>onReturn(eventId)}>Return to parent</button>}
         {contextId && onToggleContext && <button onClick={()=>onToggleContext(contextId)}>{isExcluded?'Include in context':'Exclude from context'}</button>}
         {locate && nodeId && <button onClick={()=>locate(nodeId)}>Locate on canvas</button>}</div>
     </details>;
@@ -84,11 +96,18 @@ export function ConversationView({daily=false,graph,run,viewer,locate,liveReason
       <header>{daily && !selection ? <span className="sr-only">{name(e.sender)}</span> : selection ? <label className="message-select-label"><input type="checkbox" className="message-select" aria-label={'Select message '+e.sequence+' by '+name(e.sender)}
         checked={!!selected} onChange={()=>selection.toggle(e.id)}/><strong>{name(e.sender)}</strong></label> : <strong>{name(e.sender)}</strong>}
         {(!daily || selection) && <small>{e.id.startsWith('partial-')?'Stopped · partial':human?'To '+e.recipients.map(name).join(', '):'Completed · To '+(e.recipients.map(name).join(', ') || 'nobody')}</small>}
-        {!selection && (!human || onToggleContext) && actions(e.content,name(e.sender),e.source.nodeId,e.id,isExcluded,edit,e.id)}</header>
+        {!selection && (!human || onToggleContext) && actions(e.content,name(e.sender),e.source.nodeId,e.id,isExcluded,edit,e.id,!returnModelsOnly || !human)}</header>
       {!!sourceChats.length && <small className="context-excluded">Transferred from {sourceChats.map((id,i)=>
-        <button key={id} onClick={()=>onOpenSource?.(id)}>Open source chat {i+1}</button>)}</small>}
+        <button key={id} title={sourceNames[id]} onClick={()=>onOpenSource?.(id)}>Open source chat {i+1}{sourceNames[id]?' · '+sourceNames[id]:''}</button>)}</small>}
       {isExcluded && <small className="context-excluded">Excluded from context</small>}
-      <div className="conversation-reading"><Markdown text={e.content}/></div>
+      <div className="conversation-reading" onMouseUp={ev=>{
+        const selection=window.getSelection();
+        const text=selection && ev.currentTarget.contains(selection.anchorNode) && ev.currentTarget.contains(selection.focusNode) ? selection.toString().trim() : '';
+        setPassage(text?{id:e.id,text}:undefined);
+      }} onKeyUp={ev=>{
+        const selection=window.getSelection();
+        if(selection && ev.currentTarget.contains(selection.anchorNode) && selection.toString().trim()) setPassage({id:e.id,text:selection.toString().trim()});
+      }}><Markdown text={e.content}/></div>
       {!human && evidence && <ResponseMetadata evidence={evidence}/>}
       {!human && reasoningSection(reasoningFor(e.source.invocationId),e.source.invocationId)}
     </article>;
