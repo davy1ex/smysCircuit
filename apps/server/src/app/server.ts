@@ -10,6 +10,7 @@ import type { WorkflowRecord, InferenceMetrics,RunScope } from '@circuits/contra
 import { createRegistry } from '@circuits/components';
 import type { RegistryPort } from '@circuits/component-sdk';
 import { Store } from '../shared/store.ts';
+import {WorkspaceLifecycle} from '../modules/chat-workspace/lifecycle.ts';
 import {ChatWorkspaceService} from '../modules/chat-workspace/service.ts';
 import {chatCreateSchema,chatReturnSchema} from '@circuits/contracts';
 import { SafeError, safeMessage } from '../shared/errors.ts';
@@ -49,6 +50,7 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     return { ...row, definition: migrateWorkflow(JSON.parse(row.definition)) };
   }
   const conversations=chats.conversations;
+  const workspace=new WorkspaceLifecycle(store,conversations);
   function editorConversation(id:string) {
     const c=conversations.find(id);
     return c && (c.id===id || !store.db.prepare('SELECT 1 FROM workflows WHERE id=?').get(id)) ? c : undefined;
@@ -62,6 +64,7 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     if(scope?.conversationId && (!c || conversations.get(scope.conversationId).id!==c.id))
       throw new SafeError('SCOPE','Conversation does not belong to this editor',422);
     if(scope?.chatTurn) {
+      if(c && (store.db.prepare('SELECT lifecycle FROM conversations WHERE id=?').get(c.id) as {lifecycle:string}).lifecycle==='archived') throw new SafeError('ARCHIVED','Restore this conversation before running a turn',409);
       if(!c) throw new SafeError('CHAT','Create a conversation first',422);
       return {graph:conversations.graph(c),scope:{...scope,conversationId:c.id}};
     }
@@ -168,6 +171,15 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     return graph;
   });
   app.get('/api/workflow-library',async()=>library.cards());
+  const titleSchema=z.string().trim().min(1).max(200);
+  app.get('/api/workspace/navigation',async()=>workspace.navigation());
+  app.post('/api/workspace/projects',async req=>workspace.project(z.object({name:titleSchema}).strict().parse(req.body).name));
+  app.patch('/api/workspace/projects/:id',async req=>workspace.project(z.object({name:titleSchema}).strict().parse(req.body).name,params.parse(req.params).id));
+  app.put('/api/workspace/pipelines/:id/project',async req=>workspace.assign(params.parse(req.params).id,z.object({projectId:z.string().nullable()}).strict().parse(req.body).projectId));
+  app.patch('/api/chats/:id',async req=>workspace.update(params.parse(req.params).id,z.object({name:titleSchema.optional(),lifecycle:z.enum(['active','archived']).optional()}).strict().parse(req.body)));
+  app.get('/api/chats/:id/deletion',async req=>workspace.deletion(params.parse(req.params).id));
+  app.delete('/api/chats/:id',async req=>workspace.delete(params.parse(req.params).id,z.object({token:z.string().min(1)}).strict().parse(req.body).token));
+  app.get('/api/workspace/storage',async()=>workspace.storage());
   app.get('/api/chats',async()=>conversations.list());
   app.get('/api/chat-graphs',async()=>(store.db.prepare('SELECT id FROM workflows ORDER BY rowid').all() as {id:string}[])
     .map(r=>workflow(r.id)).filter(w=>isConventionalChat(w.definition)).map(w=>({id:w.id,name:w.definition.name,revision:w.revision})));

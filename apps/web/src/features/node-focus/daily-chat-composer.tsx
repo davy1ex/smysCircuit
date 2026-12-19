@@ -14,7 +14,7 @@ import type {useChatPreferences} from './chat-context-controls.tsx';
 import {ChatContextMeter,compactTokens} from './chat-context-panel.tsx';
 import './chat-context.css';
 
-export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,context,contextHost,initialContextOpen,material,editing,cancelEdit,selectProvider,disabled,send,end,stop}:{
+export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,context,contextHost,material,editing,cancelEdit,selectProvider,disabled,send,end,stop}:{
   chatKey:string;graph:Workflow;run?:Run;runs:Run[];providers:Provider[];bindings:Record<string,string>;
   contextHost:HTMLElement|null;initialContextOpen:boolean;
   material?:ChatMaterial;editing?:ConversationEdit;cancelEdit:()=>void;
@@ -22,7 +22,7 @@ export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,con
   context:ReturnType<typeof useChatPreferences>;disabled:boolean;send:(text:string,retry?:boolean,editId?:string)=>Promise<void>;end?:()=>Promise<void>;stop?:()=>void}) {
   const drafts=useHumanDrafts(),settings=useSettings();
   const key=chatKey+'/daily-chat',value=drafts.values[key] ?? '';
-  const [sending,setSending]=useState(false),[error,setError]=useState(''),[inspect,setInspect]=useState(()=>initialContextOpen && window.matchMedia('(min-width: 1000px)').matches);
+  const [sending,setSending]=useState(false),[error,setError]=useState(''),[inspect,setInspect]=useState(false);
   const [profiles,setProfiles]=useState<HumanProfile[]>([]),[files,setFiles]=useState<LocalTextFile[]>([]);
   const [documents,setDocuments]=useState<Context>([]),[resourceError,setResourceError]=useState('');
   const [ready,setReady]=useState(false),[reveal,setReveal]=useState(false);

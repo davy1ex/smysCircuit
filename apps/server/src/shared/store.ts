@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync, chmodSync, readFileSync, writeFileSync, openSync, closeSync, unlinkSync, existsSync, lstatSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomBytes, createCipheriv, createDecipheriv } from 'node:crypto';
+import {migrateWorkspace} from './workspace-migration.ts';
 import { SafeError } from './errors.ts';
 import {migrateConversations,migrateConversationSetup} from './conversation-migration.ts';
 
@@ -128,6 +129,7 @@ export class Store {
       }
       migrateConversations(this.db);
       migrateConversationSetup(this.db);
+      migrateWorkspace(this.db);
     } catch (e) { unlinkSync(this.lock); throw e; }
   }
   encrypt(secret: string, id: string, endpoint: string) {

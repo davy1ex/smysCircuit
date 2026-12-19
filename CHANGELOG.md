@@ -1,5 +1,10 @@
 # Changelog
 
+## CW.2.3
+
+- Added project and pipeline navigation, conversation lifecycle actions and response metadata.
+- Added local SQLite storage inspection and presentation guidance.
+
 ## Chat context follow-up
 
 - Restored a live context panel, model selection and message editing or regeneration in Chat Workspace.

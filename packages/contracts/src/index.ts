@@ -74,7 +74,7 @@ export type ComponentDocumentation = {
   sideEffects:string[]; limitations:string[];
 };
 export type ComponentAccent = 'cyan'|'violet'|'amber'|'neutral'|'green';
-export type Field = { key: string; label: string; kind: 'text' | 'provider' | 'mode' | 'json' | 'documents' | 'sensitivity' | 'number' | 'boolean' | 'sampling' | 'inference' | 'profile-source' | 'file-source' | 'profile-target'; min?:number; max?:number; step?:number; slider?:boolean; multiline?: boolean; overriddenBy?: string; options?:string[]; maxLength?:number };
+export type Field = { help?:string; optionHelp?:Record<string,string>; optionPreview?:Record<string,'stack'|'columns'>; key: string; label: string; kind: 'text' | 'provider' | 'mode' | 'json' | 'documents' | 'sensitivity' | 'number' | 'boolean' | 'sampling' | 'inference' | 'profile-source' | 'file-source' | 'profile-target'; min?:number; max?:number; step?:number; slider?:boolean; multiline?: boolean; overriddenBy?: string; options?:string[]; maxLength?:number };
 export type OperatorControl =
   | {id:string;kind:'input';field:string;editor?:'text'|'documents'|'messages'|'number'|'boolean'|'sampling'|'inference';defaultExposure?:boolean}
   | {id:string;kind:'result';port:string;direction:'input'|'output';defaultExposure?:boolean}

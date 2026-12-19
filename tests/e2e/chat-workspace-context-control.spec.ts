@@ -74,8 +74,8 @@ test('Chat Workspace controls the next request without opening the graph',async(
     await expect(input()).toBeVisible({timeout:15000});
     await expect(chat.getByText('Corrected answer',{exact:true})).toBeVisible();
     await chat.getByRole('button',{name:'Close chat'}).click();
-    const library=page.getByRole('dialog',{name:'Chats'});
-    await library.getByRole('button',{name:/Chat Reconstructed/}).click();
+    const nav=page.getByRole('complementary',{name:'Workspace navigation'});
+    await nav.locator('.nav-chat').getByRole('button',{name:/Chat Reconstructed/}).first().click();
     await expect(input()).toBeVisible();
     await expect(chat.getByText('Corrected answer',{exact:true})).toBeVisible();
     await input().fill('Continue after restart');await input().press('Enter');

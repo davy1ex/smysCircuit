@@ -1,10 +1,10 @@
+import {WorkspaceNavigation} from '../../features/workspace-navigation/index.tsx';
 import {KnowledgeLibrary} from '../../features/knowledge/index.tsx';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
 import type { ActiveRun, Run, Workflow, WorkflowCard, WorkflowRecord } from '@circuits/contracts';
 import type { GraphClipboard } from '../../features/graph-clipboard/index.ts';
 import { api, message } from '../../shared/api.ts';
-import { Icon } from '../../shared/icons.tsx';
 import { Bench } from './editor.tsx';
 import {TemplateGallery} from '../../features/template-gallery/index.tsx';
 import type {TemplateSelection} from '../../features/template-gallery/index.tsx';
@@ -67,10 +67,12 @@ export function Workspace() {
   const [library,setLibrary]=useState(false);
   const [templates,setTemplates]=useState(false);
   const [chatLibrary,setChatLibrary]=useState(false);
+  const [navRevision,setNavRevision]=useState(0);
+  const refreshNav=useCallback(()=>setNavRevision(n=>n+1),[]);
   const [chatViews,setChatViews]=useState<Record<string,number>>(()=>Object.fromEntries((readPreferences()?.chats ?? []).map(id=>[id,1])));
-  const requestChat=useCallback((id:string)=>setChatViews(old=>({...old,[id]:(old[id] ?? 0)+1})),[]);
+  const requestChat=useCallback((id:string)=>{setChatViews(old=>({...old,[id]:(old[id] ?? 0)+1}));refreshNav();},[refreshNav]);
   const closeChat=useCallback((id:string)=>{
-    setChatViews(old=>{const next={...old};delete next[id];return next;});setChatLibrary(true);
+    setChatViews(old=>{const next={...old};delete next[id];return next;});
   },[]);
   const [cards,setCards]=useState<WorkflowCard[]>([]);
   const [libraryError,setLibraryError]=useState('');
@@ -83,9 +85,6 @@ export function Workspace() {
   const editors=useRef(new Map<string,EditorHandle>());
   const clipboard=useRef<GraphClipboard['current']>(undefined);
   const shell=useRef<HTMLDivElement>(null);
-  const [strip,setStrip]=useState<HTMLDivElement|null>(null);
-  const [overflow,setOverflow]=useState(false);
-  const [tabMenu,setTabMenu]=useState(false);
   const [emptyDialog,setEmptyDialog]=useState<'prompts'|'knowledge'>();
   const runGeneration=useRef(0);
 
@@ -122,12 +121,6 @@ export function Workspace() {
     const el=shell.current?.querySelector<HTMLElement>('.workspace-tab-strip [aria-selected="true"]');
     el?.scrollIntoView({block:'nearest',inline:'nearest'});
   },[active,tabs]);
-  useEffect(()=>{
-    const el=strip;if(!el) return;
-    const measure=()=>setOverflow(el.scrollWidth>el.clientWidth+1);
-    const observer=new ResizeObserver(measure);observer.observe(el);measure();
-    return ()=>observer.disconnect();
-  },[strip,tabs,records,active]);
   const updateCard=useCallback((c:WorkflowCard)=>setCards(old=>old.some(x=>x.id===c.id)?old.map(x=>x.id===c.id?c:x):[...old,c]),[]);
   const refreshCard=useCallback(async(id:string)=>{
     const c=await api<WorkflowCard>('/workflow-library/'+id);updateCard(c);
@@ -142,8 +135,8 @@ export function Workspace() {
   },[updateCard]);
   const saved=useCallback((r:WorkflowRecord)=>{
     setRecords(old=>old.map(x=>x.id===r.id ? r : x));
-    void refreshCard(r.id).catch(()=>{});
-  },[refreshCard]);
+    void refreshCard(r.id).catch(()=>{});refreshNav();
+  },[refreshCard,refreshNav]);
   const opened=useCallback((r:WorkflowRecord)=>{
     setRecords(old=>old.some(x=>x.id===r.id) ? old.map(x=>x.id===r.id ? r : x) : [...old,r]);
     setTabs(old=>old.includes(r.id) ? old : [...old,r.id]);setActive(r.id);setLibrary(false);setTemplates(false);
@@ -153,15 +146,6 @@ export function Workspace() {
   const finished=useCallback((r:Run)=>{runGeneration.current++;setActiveRuns(current=>current.filter(x=>x.id!==r.id));},[]);
   const started=useCallback((r:Run & {workspaceId?:string})=>{runGeneration.current++;setActiveRuns(current=>['queued','running','waiting_for_human'].includes(r.status) ? [r,...current.filter(x=>x.id!==r.id)] : current.filter(x=>x.id!==r.id));},[]);
 
-  async function closeTab(id:string) {
-    if(working) return;
-    setWorking(true);
-    try {
-      if(!await editors.current.get(id)?.flush()) {setNotice('Resolve the save error before closing this tab.');return;}
-      const index=tabs.indexOf(id), remaining=tabs.filter(t=>t!==id);
-      setTabs(remaining);if(active===id) setActive(remaining[Math.min(index,remaining.length-1)]);
-    } catch(e) {setNotice(message(e));} finally {setWorking(false);}
-  }
   async function create(example?:string,selection:TemplateSelection={},enterChat=false) {
     if(operation.current) return;
     operation.current=true;setWorking(true);setNotice('');setTemplateError(undefined);
@@ -171,7 +155,7 @@ export function Workspace() {
       const r=example
         ? await api<WorkflowRecord>('/workflow-templates/'+example+'/instantiate','POST',{...selection,requestId:creationRequest.current!.id})
         : await api<WorkflowRecord>('/workflows','POST',{graph:blank('Untitled circuit'),uniqueName:true});
-      creationRequest.current=undefined;if(!enterChat) opened(r);
+      creationRequest.current=undefined;if(!enterChat) {opened(r);refreshNav();}
       if(enterChat) {const chat=await api<WorkflowRecord>('/chats/'+r.id+'/workspace');opened(chat);setChatLibrary(false);requestChat(chat.id);}
     } catch(e) {if(example) setTemplateError({id:example,message:message(e)});else setNotice(message(e));} finally {operation.current=false;setWorking(false);}
   }
@@ -212,7 +196,7 @@ export function Workspace() {
     try {
       const r=await getCurrent(id);if(!r) return;
       const copy=await api<WorkflowRecord>('/workflows/'+id+'/duplicate','POST',{revision:r.revision,name:r.definition.name,allocateName:true,unbound:true});
-      opened(copy);
+      opened(copy);refreshNav();
       setNotice('Duplicated without pins or execution history.');
     } catch(e) {setNotice(message(e));} finally {setWorking(false);}
   }
@@ -229,39 +213,27 @@ export function Workspace() {
       if(active===id) setActive(remaining[Math.min(index,remaining.length-1)]);
     } catch(e) {setNotice(message(e));} finally {setWorking(false);}
   }
-  const tabBar=<div className="workspace-tabs">
-    <span className="shell-brand"><span className="brand-icon" aria-hidden="true"><img src="/brand/mark.svg" alt=""/></span><strong>SMYS Circuits</strong></span>
-    <button className="new-circuit" onClick={openNew} title="New circuit"><Icon name="plus" size={15}/> New</button>
-    <div ref={setStrip} className="workspace-tab-strip" role="tablist" aria-label="Open workflows">
-      {tabs.map(id=>{
-        const r=records.find(x=>x.id===id);if(!r) return null;
-        return <div key={id} className={'workspace-tab '+(active===id?'current':'')}>
-          <button role="tab" aria-label={r.definition.name} aria-description={'Save status '+(statuses[id] ?? 'saved')}
-            data-workflow-id={id} aria-selected={active===id} tabIndex={active===id ? 0 : -1} onClick={()=>{setActive(id);setLibrary(false);setTemplates(false);markOpened(id);}}
-            onKeyDown={e=>{
-              if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return;
-              e.preventDefault();
-              const next=e.key==='Home' ? tabs[0] : e.key==='End' ? tabs.at(-1) :
-                tabs[(tabs.indexOf(id)+(e.key==='ArrowRight' ? 1 : -1)+tabs.length)%tabs.length];
-              if(next) {
-                setActive(next);setLibrary(false);setTemplates(false);markOpened(next);
-                requestAnimationFrame(()=>shell.current?.querySelector<HTMLElement>('.document-editor.visible [data-workflow-id="'+CSS.escape(next)+'"][role=tab]')?.focus());
-              }
-            }}>
-            {activeRuns.some(r=>(r.conversationId===id || (r.workspaceId ?? (!r.conversationId?r.workflowId:undefined))===id)) && <i className={activeRun?.status==='waiting_for_human'?'tab-waiting':'tab-running'} title={activeRun?.status==='waiting_for_human'?'Waiting for human':'Execution active'}/>}{r.definition.name}
-            {statuses[id] && statuses[id]!=='saved' && <span className={'tab-save '+statuses[id]} title={statuses[id]} aria-label={'Save '+statuses[id]}>{statuses[id]==='failed' || statuses[id]==='conflict' ? '!' : '•'}</span>}
-          </button>
-          <button className="tab-close" aria-label={'Close '+r.definition.name} onClick={()=>void closeTab(id)}>×</button>
-        </div>;
-      })}
-    </div>
-    {overflow && <div className="tab-overflow"><button aria-label="Open tab list" aria-expanded={tabMenu} onClick={()=>setTabMenu(v=>!v)}><Icon name="chevron" size={16}/></button>
-      {tabMenu && <div className="shell-menu">{tabs.map(id=><button key={id} onClick={()=>{setActive(id);setTabMenu(false);setLibrary(false);setTemplates(false);markOpened(id);}}>
-        {activeRuns.some(r=>(r.conversationId===id || (r.workspaceId ?? (!r.conversationId?r.workflowId:undefined))===id)) && '● '}{records.find(r=>r.id===id)?.definition.name}</button>)}</div>}</div>}
-    {activeRun && (activeRun.conversationId ?? activeRun.workflowId)!==active && <button className="background-run" onClick={()=>void openExisting(activeRun.conversationId ?? activeRun.workflowId)}>{activeRun.status==='waiting_for_human'?'● Waiting for human':'● Background run'}</button>}
-    {probing && <span className="background-run">Provider probe active</span>}
+  const tabBar=<div className="workspace-tabs workspace-heading">
+    <strong>{records.find(r=>r.id===active)?.definition.name ?? 'Workspace'}</strong>
+    {activeRun && <span className="background-run">{activeRun.status.replaceAll('_',' ')}</span>}
+    {probing && <span>Provider probe active</span>}
+    {active && statuses[active] && statuses[active]!=='saved' && <span>Save · {statuses[active]}</span>}
   </div>;
-  return <div className="workspace-shell" ref={shell}>
+  return <div className="workspace-shell with-navigation" ref={shell}>
+    <WorkspaceNavigation refresh={navRevision} active={active} openChat={id=>void openChat(id)}
+      openGraph={id=>void openExisting(id)} renamed={async(id,chat)=>{
+        const editor=editors.current.get(id);
+        if(!editor) return;
+        if(!await editor.flush()) {setNotice('Resolve the save error before refreshing this editor.');return;}
+        const r=await api<WorkflowRecord>(chat?'/chats/'+id+'/workspace':'/workflows/'+id);
+        setRecords(old=>old.map(x=>x.id===id?r:x));
+        setEditorVersions(old=>({...old,[id]:(old[id] ?? 0)+1}));
+      }} deleted={ids=>{
+        const remaining=tabs.filter(id=>!ids.includes(id));
+        setTabs(remaining);setRecords(old=>old.filter(r=>!ids.includes(r.id)));
+        setChatViews(old=>Object.fromEntries(Object.entries(old).filter(([id])=>!ids.includes(id))));
+        if(active && ids.includes(active)) setActive(remaining[0]);
+      }} newChat={id=>void createChat(id)} newGraph={()=>{openNew();refreshNav();}}/>
     {!ready && <div className="loading">{notice || 'Loading workspace…'}</div>}
     {tabs.map(id=>{
       const r=records.find(x=>x.id===id);if(!r) return null;

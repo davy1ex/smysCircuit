@@ -109,3 +109,11 @@ See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targete
 ## C005.2
 
 `community.position-comparator@1.0.0` accepts two structured position objects and produces original positions, classification, a Boolean reversal flag and readable text. It performs no inference. See [Component Workshop](COMPONENT_WORKSHOP.md).
+
+## Conversation Viewer presentation
+
+`core.conversation-viewer` accepts and returns committed conversation state.
+The `layout` field selects `timeline` for chronological messages or
+`participants` for columns grouped by round. The editor provides descriptions
+and layout previews. This setting changes presentation only. See
+[CW.2.3](CW_2_3_REVIEW.md) for usage and acceptance.

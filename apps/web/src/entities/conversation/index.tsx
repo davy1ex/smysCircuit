@@ -1,11 +1,24 @@
 import {useEffect,useRef,useState} from 'react';
 import {api} from '../../shared/api.ts';
-import type {Attempt,ConversationEvent,ChatMaterial,LiveReasoning,Run,Workflow} from '@circuits/contracts';
+import type {ResponseEvidence,Attempt,ConversationEvent,ChatMaterial,LiveReasoning,Run,Workflow} from '@circuits/contracts';
 import {baseChatSnapshot,isConventionalChat} from '@circuits/contracts';
 import {Markdown} from '../../shared/markdown/index.tsx';
 import {SurfaceDialog} from '../../shared/text-editor/index.tsx';
 import {conversationProjection,participantColor} from './projection.ts';
 
+function ResponseMetadata({evidence}:{evidence:ResponseEvidence}) {
+  const {model,reported,elapsedMs,generationMs,outputTokens,tokensPerSecond}=evidence;
+  const seconds=(ms:number)=>(ms/1000).toFixed(1)+' s';
+  return <details className="response-metadata"><summary>{model}{!reported?' (configured)':''}
+    {elapsedMs!==undefined && ' · '+seconds(elapsedMs)}
+    {tokensPerSecond!==undefined && ' · '+Math.round(tokensPerSecond)+' tok/s'}</summary>
+    <dl><dt>Model</dt><dd>{model} · {reported?'reported by provider':'configured model'}</dd>
+      {elapsedMs!==undefined && <><dt>Elapsed</dt><dd>{seconds(elapsedMs)}</dd></>}
+      {generationMs!==undefined && <><dt>Generation interval</dt><dd>{seconds(generationMs)}</dd></>}
+      {outputTokens!==undefined && <><dt>Output tokens</dt><dd>{outputTokens}</dd></>}
+      {tokensPerSecond!==undefined && <><dt>Observed throughput</dt><dd>{tokensPerSecond.toFixed(1)} tok/s</dd></>}</dl>
+  </details>;
+}
 export type ConversationEdit={id:string;text:string;mode:'edit'|'regenerate'};
 export function ConversationView({graph,run,viewer,locate,liveReasoning,excluded,onToggleContext,partialIncluded,onPartialContext,onEditMessage,material,onBranch,onReturn,onOpenSource,selection}:{graph:Workflow;run?:Run;viewer:string;locate?:(id:string)=>void;liveReasoning?:LiveReasoning;
   selection?:{ids:string[];toggle:(id:string)=>void};
@@ -47,11 +60,22 @@ export function ConversationView({graph,run,viewer,locate,liveReasoning,excluded
         {locate && nodeId && <button onClick={()=>locate(nodeId)}>Locate on canvas</button>}</div>
     </details>;
   }
+  function evidenceFor(e:ConversationEvent):ResponseEvidence|undefined {
+    const metric=attempts.find(a=>a.id===e.source.invocationId)?.metrics;
+    const generationMs=metric?.firstTokenMs!==undefined && metric.elapsedMs!==undefined ? metric.elapsedMs-metric.firstTokenMs : undefined;
+    return material?.responses?.[e.id] ?? (metric?.status==='succeeded' ? {
+      model:metric.reportedModel ?? metric.requestedModel,reported:!!metric.reportedModel,elapsedMs:metric.elapsedMs,
+      generationMs,outputTokens:metric.usageComplete?metric.usage?.output:undefined,
+      tokensPerSecond:generationMs!==undefined && generationMs>0 && metric.usageComplete && metric.usageSource==='provider' && metric.usage?.output!==undefined
+        ? metric.usage.output*1000/generationMs : undefined
+    } : undefined);
+  }
   function eventCard(e:ConversationEvent) {
     const human=state?.participants.find(p=>p.id===e.sender)?.kind==='human';
     const isExcluded=excluded?.includes(e.id) ?? !!e.contextExcluded;
     const prompt=human?e:state?.events.findLast(x=>x.sequence<e.sequence && x.turn===e.turn && state?.participants.find(p=>p.id===x.sender)?.kind==='human');
     const edit=prompt && !material?.pendingIds.includes(prompt.id)?{id:prompt.id,text:prompt.content,mode:human?'edit' as const:'regenerate' as const}:undefined;
+    const evidence=evidenceFor(e);
     const selected=selection?.ids.includes(e.id);
     const sources=material?.origins.find(o=>o.eventId===e.id)?.sources ?? [];
     const sourceChats=[...new Set(sources.map(s=>s.chatId))].filter(id=>id!==material?.parent?.chatId);
@@ -65,6 +89,7 @@ export function ConversationView({graph,run,viewer,locate,liveReasoning,excluded
         <button key={id} onClick={()=>onOpenSource?.(id)}>Open source chat {i+1}</button>)}</small>}
       {isExcluded && <small className="context-excluded">Excluded from context</small>}
       <div className="conversation-reading"><Markdown text={e.content}/></div>
+      {!human && evidence && <ResponseMetadata evidence={evidence}/>}
       {!human && reasoningSection(reasoningFor(e.source.invocationId),e.source.invocationId)}
     </article>;
   }
@@ -113,6 +138,7 @@ export function ConversationView({graph,run,viewer,locate,liveReasoning,excluded
             <header><h4>{p.name}</h4>{event && <><button className="conversation-expand" onClick={()=>setExpanded({text:event.content,name:p.name})}>Expand</button>{actions(event.content,p.name,event.source.nodeId)}</>}</header>
             <p className="conversation-status">{status}</p>
             {event && <div className="conversation-reading"><Markdown text={event.content}/></div>}
+            {event && evidenceFor(event) && <ResponseMetadata evidence={evidenceFor(event)!}/>}
             {attempt?.status==='running' && (attempt.partial!==undefined || !!attempt.request || !!reasoningFor(attempt.id)) && streamCard(attempt)}
             {status==='Failed' && attempt?.error && <p className="status-error">{attempt.error}</p>}
           </>}

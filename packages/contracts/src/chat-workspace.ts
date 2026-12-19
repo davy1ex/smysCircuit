@@ -9,7 +9,8 @@ export type ChatWorkspaceInfo={
   parent?:{chatId:string;name:string;runId?:string;eventId:string;sequence?:number};
   origins:ChatOrigin[];
 };
-export type ChatMaterial=ChatWorkspaceInfo & {state:ConversationState;privateState:boolean;pendingIds:string[]};
+export type ResponseEvidence={model:string;reported:boolean;elapsedMs?:number;generationMs?:number;outputTokens?:number;tokensPerSecond?:number};
+export type ChatMaterial=ChatWorkspaceInfo & {state:ConversationState;privateState:boolean;pendingIds:string[];responses?:Record<string,ResponseEvidence>};
 export const chatCreateSchema=z.object({
   sourceRunId:ref.optional(),mode:z.enum(['branch','transfer']),eventIds:z.array(ref).min(1).max(1000),
   edits:z.record(ref,z.string().min(1).max(200000)).optional(),

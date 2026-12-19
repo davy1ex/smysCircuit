@@ -18,7 +18,11 @@ export class ConversationRepository {
   }
   get(id:string) {
     const c=this.find(id);
-    if(!c) throw new SafeError('NOT_FOUND','Conversation not found',404);
+    if(!c) {
+      if(this.store.db.prepare('SELECT 1 FROM conversation_tombstones WHERE id=?').get(id))
+        throw new SafeError('DELETED','Source conversation was deleted',410);
+      throw new SafeError('NOT_FOUND','Conversation not found',404);
+    }
     return c;
   }
   list() {
@@ -44,7 +48,7 @@ export class ConversationRepository {
     const parsed=conversationStateSchema.parse(JSON.parse(String(initial.config.value)));
     const seed=options.seed ?? {...parsed,events:[],ended:false};
     const id=randomUUID();
-    this.store.db.prepare('INSERT INTO conversations VALUES (?,?,?,?,?,?,?,?,?)').run(id,w.id,w.revision,name,
+    this.store.db.prepare('INSERT INTO conversations(id,workflow_id,revision,name,seed,private_state,parent,origins,viewport) VALUES (?,?,?,?,?,?,?,?,?)').run(id,w.id,w.revision,name,
       JSON.stringify(seed),Number(options.privateState ?? (initial.config.sensitivity==='private')),options.parent?JSON.stringify(options.parent):null,
       JSON.stringify(options.origins ?? []),null);
     if(options.bindings) this.setBindings(id,options.bindings);

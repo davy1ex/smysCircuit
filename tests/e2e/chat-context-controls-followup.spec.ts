@@ -83,6 +83,7 @@ test('model settings persist and chat edits use the selected prefix',async({page
     expect(profiles.find(p=>p.id===first.id)?.runtimeLimits.contextWindowTokens).toBe(8192);
     await server.stop();await server.start();await page.reload();
     await expect(chat.getByText('Regenerated answer',{exact:true})).toBeVisible({timeout:15000});
+    await chat.getByRole('button',{name:'Context',exact:true}).click();
     await expect(panel.getByLabel('Chat model')).toHaveValue('');
   } finally {await api.dispose();await server.close();await f.close();}
 });

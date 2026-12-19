@@ -20,7 +20,7 @@ test('context fits the chat at desktop and drawer widths with long model names',
     await chat.getByRole('textbox',{name:'Message'}).fill('A draft with a long context preview');
     const toggle=chat.getByRole('button',{name:'Context',exact:true});
     const panel=chat.getByRole('dialog',{name:'Context',exact:true});
-    await expect(panel).toBeVisible();
+    await toggle.click();await expect(panel).toBeVisible();
     for(const viewport of [{width:1920,height:1080},{width:1600,height:900},{width:1280,height:800},
       {width:1024,height:620},{width:800,height:700},{width:390,height:700}]) {
       await page.setViewportSize(viewport);

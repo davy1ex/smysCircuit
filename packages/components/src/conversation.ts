@@ -90,7 +90,7 @@ export const conversationViewer:ComponentDefinition={
   manifest:{...base,typeId:'core.conversation-viewer',label:'Conversation Viewer',category:'Outputs',renderer:'conversation',operator:[{id:'conversation',kind:'conversation',port:'state',defaultExposure:true}],
     description:'Displays the committed conversation state without invoking a provider.',
     documentation:componentDoc(['conversation','viewer','messages','output'],['Connect conversation state to view attributed messages.'],['Displays recorded state only. Live responses are marked uncommitted.']),
-    inputs:[port('state',STRUCTURED)],outputs:[port('state',STRUCTURED)],defaults:{layout:'timeline'},fields:[{key:'layout',label:'Presentation',kind:'mode',options:['timeline','participants']}],configSchema:{type:'object',additionalProperties:false}},
+    inputs:[port('state',STRUCTURED)],outputs:[port('state',STRUCTURED)],defaults:{layout:'timeline'},fields:[{key:'layout',label:'Presentation',kind:'mode',options:['timeline','participants'],help:'Choose how committed conversation messages are arranged.',optionPreview:{timeline:'stack',participants:'columns'},optionHelp:{timeline:'Messages appear in chronological order in one timeline.',participants:'Each round shows a separate column for each model participant.'}}],configSchema:{type:'object',additionalProperties:false}},
   config:z.object({layout:z.enum(['timeline','participants']).default('timeline')}).strict(),async execute(ctx){return {state:{type:STRUCTURED,value:state(ctx)}};}
 };
 export const conversationComponents=[conversationAppend,conversationProject,conversationViewer];

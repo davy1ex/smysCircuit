@@ -31,3 +31,7 @@
 ## Component Workshop
 
 [Component Workshop](COMPONENT_WORKSHOP.md) covers local presets, the reference extension and review steps.
+
+## Conversation workspace
+
+[CW.2.3 usage and acceptance](CW_2_3_REVIEW.md) covers project navigation, conversation lifecycle, response evidence and local storage.

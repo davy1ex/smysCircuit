@@ -26,9 +26,13 @@ export function ConfigField({node,field,connected,parameterConnections,readOnly,
     </select></label>;
   if(f.kind==='documents') return <section><h3>{f.label}</h3><DocumentsEditor value={value} onChange={change}/></section>;
   if(f.kind==='json') return <section><h3>{f.label}</h3><MessagesEditor value={value} onChange={change}/></section>;
-  if(f.kind==='mode' || f.kind==='sensitivity') return <label className="field-stack">{f.label}
+  if(f.kind==='mode' || f.kind==='sensitivity') return <div className="field-stack"><label>{f.label}
     <select value={String(value ?? '')} onChange={e=>change(e.target.value)}>
-      {(f.options ?? ['normal','private']).map(v=><option key={v}>{v}</option>)}</select></label>;
+      {(f.options ?? ['normal','private']).map(v=><option key={v}>{v}</option>)}</select></label>
+    {f.help && <small>{f.help}</small>}
+    {f.optionHelp && <details><summary>Presentation preview</summary>
+      {(f.options ?? []).map(v=><div key={v}><p><strong>{v}</strong> · {f.optionHelp?.[v]}</p>
+        {f.optionPreview?.[v] && <span aria-hidden="true" className={'field-layout-preview '+f.optionPreview[v]}><i/><i/><i/><i/></span>}</div>)}</details>}</div>;
   return <label className="field-stack">{f.label}<TextAreaField label={node.label+' '+f.label} value={String(value ?? '')}
     maxLength={f.maxLength} onChange={change}/></label>;
 }

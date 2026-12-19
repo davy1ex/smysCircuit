@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {conversationStateSchema} from '@circuits/contracts';
-import type {ChatMaterial,ChatMaterialSource,ChatWorkspaceInfo,ConversationEvent,ConversationState,RunScope,WorkflowRecord} from '@circuits/contracts';
+import type {ChatMaterial,ResponseEvidence,ChatMaterialSource,ChatWorkspaceInfo,ConversationEvent,ConversationState,RunScope,WorkflowRecord} from '@circuits/contracts';
 import type {Store} from '../../shared/store.ts';
 import type {SqliteRunRepository} from '../execution/infrastructure/sqlite.ts';
 import {SafeError} from '../../shared/errors.ts';
@@ -49,6 +49,24 @@ export class ChatWorkspaceService {
     if(!initial) return fail('No recorded chat history');
     return {state:emptyState(snap.workflow),privateState:initial.config.sensitivity==='private'};
   }
+  private responseEvidence(id:string,state:ConversationState):Record<string,ResponseEvidence> {
+    const saved=this.store.db.prepare('SELECT event_id,body FROM conversation_response_evidence WHERE conversation_id=?').all(id) as {event_id:string;body:string}[];
+    const result:Record<string,ResponseEvidence>=Object.fromEntries(saved.map(r=>[r.event_id,JSON.parse(r.body)]));
+    const wanted=new Set(state.events.map(e=>e.source.invocationId).filter(Boolean));
+    const rows=this.store.db.prepare('SELECT r.id FROM runs r JOIN conversation_runs c ON c.run_id=r.id WHERE c.conversation_id=?').all(id) as {id:string}[];
+    const byId=new Map<string,ResponseEvidence>();
+    for(const row of rows) for(const a of this.runs.get(row.id).attempts) {
+      const m=a.metrics;
+      if(!a.id || !wanted.has(a.id) || !m || m.status!=='succeeded') continue;
+      const generationMs=m.firstTokenMs!==undefined && m.elapsedMs!==undefined ? m.elapsedMs-m.firstTokenMs : undefined;
+      const outputTokens=m.usageSource==='provider' && m.usageComplete ? m.usage?.output : undefined;
+      byId.set(a.id,{model:m.reportedModel ?? m.requestedModel,reported:!!m.reportedModel,
+        elapsedMs:m.elapsedMs,generationMs,outputTokens,
+        tokensPerSecond:generationMs!==undefined && generationMs>0 && outputTokens!==undefined ? outputTokens*1000/generationMs : undefined});
+    }
+    for(const e of state.events) if(e.source.invocationId && byId.has(e.source.invocationId)) result[e.id]=byId.get(e.source.invocationId)!;
+    return Object.fromEntries(Object.entries(result).filter(([id])=>state.events.some(e=>e.id===id)));
+  }
   material(id:string,runId?:string):ChatMaterial {
     const local=this.local(id);
     id=local.id;
@@ -60,7 +78,7 @@ export class ChatWorkspaceService {
     }
     const allReturns=(this.store.db.prepare('SELECT body FROM conversation_returns WHERE conversation_id=? ORDER BY rowid').all(id) as {body:string}[])
       .map(r=>JSON.parse(r.body) as Returned);
-    return {state,privateState:privateState || pending.some(r=>r.privateState),pendingIds,
+    return {state,responses:this.responseEvidence(id,state),privateState:privateState || pending.some(r=>r.privateState),pendingIds,
       ...(local?.parent?{parent:local.parent}:{}),origins:[...(local?.origins ?? []),...allReturns.map(r=>({eventId:r.event.id,sources:r.sources}))]};
   }
   create(id:string,input:{sourceRunId?:string;mode:'branch'|'transfer';eventIds:string[];edits?:Record<string,string>;summary?:string;includeOriginals?:boolean},_bindings:Record<string,string>,_freeName:(name:string)=>string):WorkflowRecord {
@@ -102,6 +120,11 @@ export class ChatWorkspaceService {
     this.store.transaction(()=>{
       const created=this.conversations.create(source,name,{seed,privateState:material.privateState,origins,parent,bindings:this.conversations.bindings(id)});
       createdId=created.id;
+      for(const origin of origins) {
+        const sourceEvent=material.state.events.find(e=>e.id===origin.sources[0]?.eventId);
+        const evidence=origin.sources.length===1 && sourceEvent && !input.edits?.[sourceEvent.id] && !input.summary ? material.responses?.[sourceEvent.id] : undefined;
+        if(evidence) this.store.db.prepare('INSERT INTO conversation_response_evidence VALUES (?,?,?)').run(created.id,origin.eventId,JSON.stringify(evidence));
+      }
     });
     return this.conversations.workspace(createdId);
   }
