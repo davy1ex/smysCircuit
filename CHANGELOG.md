@@ -270,3 +270,7 @@ Open chats directly, control message inclusion and select Knowledge for the next
 ## CW.2 — Chat branching and context transfer
 
 Added independent chat branches, reviewed message transfer, editable local Markdown summaries and confirmed return of branch results. Local provenance survives restart.
+
+## CW.2.1 — Branching UX Polish
+
+Select messages in the chat history, review fragments on demand, and prepare a summary in the transfer review. Branch names identify the message position. Parent links and return dialogs use a compact presentation. See [CW.2.1 review](docs/CW_2_1_REVIEW.md).

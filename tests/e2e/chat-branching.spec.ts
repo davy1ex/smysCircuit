@@ -43,9 +43,10 @@ test('production chat branching, reviewed transfer and return survive restart',a
     await returning.getByRole('button',{name:'Confirm and add to parent'}).click();
     await expect(chat.getByText('Reviewed branch result',{exact:true})).toBeVisible();
     await chat.getByRole('button',{name:'Transfer context'}).click();
-    const transfer=page.getByRole('dialog',{name:'Transfer context'});
-    await transfer.getByRole('checkbox',{name:/Original question/}).check();
-    await transfer.getByRole('checkbox',{name:/Later answer/}).check();
+    await chat.getByRole('checkbox',{name:'Select message 1 by Human'}).check();
+    await chat.getByRole('checkbox',{name:'Select message 4 by Assistant'}).check();
+    await chat.getByRole('button',{name:'Continue'}).click();
+    const transfer=page.getByRole('dialog',{name:'Review transfer'});
     await transfer.getByRole('button',{name:'Prepare Markdown summary'}).click();
     await transfer.getByLabel('Review Markdown summary').fill('# Approved\n\nOnly the reviewed summary');
     await capture(page,'04-summary-review');

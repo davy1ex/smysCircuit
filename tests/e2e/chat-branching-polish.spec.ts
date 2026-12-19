@@ -1,0 +1,112 @@
+import {test,expect} from '@playwright/test';
+import type {Page} from '@playwright/test';
+import type {ChatMaterial,Provider,WorkflowRecord} from '@circuits/contracts';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {fixture} from '../fixtures/provider.ts';
+import {youtubeChat,youtubeDraft,youtubeTitle} from '../fixtures/youtube-chat.ts';
+import {productionServer} from './helpers/production-server.ts';
+
+async function capture(page:Page,name:string) {
+  if(!process.env.CAPTURE_CW21) return;
+  mkdirSync('.data/cw21',{recursive:true});
+  await page.screenshot({path:'.data/cw21/'+name+'.png'});
+}
+
+test('long YouTube script history supports selection, review, branch return and restart',async({page,playwright})=>{
+  test.setTimeout(120000);
+  await page.setViewportSize({width:1024,height:700});
+  const server=await productionServer(),origin=server.origin;
+  const api=await playwright.request.newContext({baseURL:origin,extraHTTPHeaders:{origin}});
+  const f=await fixture('stream',['The reviewed summary was received.',youtubeDraft],0);
+  try {
+    const p=await (await api.post('/api/providers',{data:{alias:'YouTube fixture',endpoint:f.endpoint,model:'fixture',stream:true}})).json() as Provider;
+    await api.put('/api/providers/'+p.id+'/default',{data:{revision:p.revision}});
+    const source=await (await api.post('/api/workflows',{data:{graph:youtubeChat()}})).json() as WorkflowRecord;
+    await api.put('/api/workflows/'+source.id+'/provider-bindings/demo-model',{data:{providerId:p.id}});
+    await page.goto(origin);
+    await page.getByRole('button',{name:'Chats',exact:true}).click();
+    await page.getByRole('dialog',{name:'Chats'}).getByRole('button',{name:youtubeTitle,exact:true}).click();
+    const chat=page.getByRole('dialog',{name:/Conversation Viewer · Conversation/});
+    const transfer=chat.getByRole('button',{name:'Transfer context'});
+    await transfer.click();
+    await chat.getByRole('checkbox',{name:'Select message 2 by Assistant'}).focus();
+    await page.keyboard.press('Space');
+    await expect(chat.getByRole('status').filter({hasText:'1 selected'})).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(transfer).toBeFocused();
+    await transfer.click();
+    for(const [n,sender] of [[2,'Assistant'],[28,'Assistant'],[55,'Human']] as const)
+      await chat.getByRole('checkbox',{name:'Select message '+n+' by '+sender}).check();
+    await expect(chat.getByRole('status').filter({hasText:'3 selected'})).toBeVisible();
+    await capture(page,'01-history-selection');
+    await page.setViewportSize({width:900,height:650});
+    await expect(chat.getByRole('button',{name:'Continue'})).toBeVisible();
+    await capture(page,'06-narrow-selection');
+    await page.setViewportSize({width:1024,height:700});
+    const code=chat.locator('.conversation-message').filter({hasText:'Draft marker 55'}).locator('pre');
+    await code.scrollIntoViewIfNeeded();
+    await expect(code).toContainText('durationSeconds');
+    await capture(page,'07-markdown-code');
+    await chat.getByRole('button',{name:'Continue'}).click();
+    let review=page.getByRole('dialog',{name:'Review transfer'});
+    await expect(review.getByText('3 selected messages',{exact:false})).toBeVisible();
+    await review.getByRole('button',{name:'Edit fragment'}).nth(1).click();
+    await review.getByRole('textbox',{name:'Edit Assistant message 28'}).fill('Revised sound design for the opening.');
+    await capture(page,'02-fragment-review');
+    await review.getByRole('button',{name:'Back to selection'}).click();
+    await chat.getByRole('button',{name:'Continue'}).click();
+    review=page.getByRole('dialog',{name:'Review transfer'});
+    await review.getByRole('button',{name:'Prepare Markdown summary'}).click();
+    await review.getByRole('textbox',{name:'Review Markdown summary'}).fill('# Approved script brief\n\nUse a quiet opening and a clear audience promise.');
+    await capture(page,'03-summary-review');
+    await review.getByRole('button',{name:'Create chat with context'}).click();
+    await expect(chat.getByText('Use a quiet opening and a clear audience promise.',{exact:true})).toBeVisible();
+    await chat.getByRole('textbox',{name:'Message',exact:true}).fill('Continue the approved script.');
+    await chat.getByRole('button',{name:'Send',exact:true}).click();
+    await expect(chat.getByText('The reviewed summary was received.',{exact:true})).toBeVisible();
+    const request=JSON.stringify(f.requests[0]!.body);
+    expect(request).toContain('Approved script brief');
+    for(const excluded of ['Draft marker 28','Draft marker 55','Revised sound design','Draft 54']) expect(request).not.toContain(excluded);
+
+    // Reopen the source and branch at an early message in the long timeline.
+    await page.getByRole('button',{name:'Chats',exact:true}).click();
+    await page.getByRole('dialog',{name:'Chats'}).getByRole('button',{name:youtubeTitle,exact:true}).click();
+    await chat.getByLabel('Actions for Assistant').first().click();
+    await chat.getByRole('button',{name:'Branch from here'}).click();
+    await expect(chat.getByRole('button',{name:'Open parent chat'})).toBeVisible();
+    const lineage=chat.locator('.chat-lineage-details');
+    await lineage.locator('summary').click();
+    await expect(lineage.getByText('Source chat ID')).toBeVisible();
+    await lineage.locator('summary').click();
+    await expect(chat.getByText('Draft marker 28',{exact:false})).toHaveCount(0);
+    await capture(page,'04-branch');
+    await chat.getByRole('textbox',{name:'Message',exact:true}).fill('Explore an alternate opening.');
+    await chat.getByRole('button',{name:'Send',exact:true}).click();
+    await expect(chat.locator('.conversation-reading').getByText('End of sequence.',{exact:true})).toBeVisible();
+    expect(JSON.stringify(f.requests[1]!.body)).not.toContain('Draft marker 28');
+    await chat.getByLabel('Actions for Assistant').last().click();
+    await chat.getByRole('button',{name:'Return to parent'}).click();
+    const returning=page.getByRole('dialog',{name:'Return result to parent'});
+    const resultText=returning.getByRole('textbox',{name:'Result to return'});
+    await expect(resultText).toHaveValue(youtubeDraft);
+    expect(await resultText.evaluate(el=>el.scrollHeight>el.clientHeight)).toBeTruthy();
+    await capture(page,'05-return-review');
+    await page.keyboard.press('Escape');
+    await expect(returning).toBeHidden();
+    const original=await (await api.get('/api/chats/'+source.id+'/material')).json() as ChatMaterial;
+    expect(original.state.events).toHaveLength(56);
+    await chat.getByLabel('Actions for Assistant').last().click();
+    await chat.getByRole('button',{name:'Return to parent'}).click();
+    await returning.getByRole('textbox',{name:'Result to return'}).fill('Approved alternate opening.');
+    const short=await returning.boundingBox();
+    expect(short!.height).toBeLessThan(420);
+    await returning.getByRole('button',{name:'Confirm and add to parent'}).click();
+    await expect(chat.getByText('Approved alternate opening.',{exact:true})).toBeVisible();
+    await server.stop();await server.start();await page.reload();
+    await expect(chat.getByText('Approved alternate opening.',{exact:true})).toBeVisible({timeout:15000});
+    const after=await (await api.get('/api/chats/'+source.id+'/material')).json() as ChatMaterial;
+    expect(after.pendingIds).toHaveLength(1);
+    expect(after.state.events.at(-1)?.content).toBe('Approved alternate opening.');
+    if(process.env.CAPTURE_CW21) writeFileSync('.data/cw21/fixture-requests.json',JSON.stringify(f.requests.map(r=>r.body),null,2));
+  } finally {await api.dispose();await server.close();await f.close();}
+});

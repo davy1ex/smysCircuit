@@ -7,7 +7,8 @@ import {SurfaceDialog} from '../../shared/text-editor/index.tsx';
 import {conversationProjection,participantColor} from './projection.ts';
 
 export type ConversationEdit={id:string;text:string;mode:'edit'|'regenerate'};
-export function ConversationView({graph,run,viewer,locate,liveReasoning,excluded,onToggleContext,partialIncluded,onPartialContext,onEditMessage,material,onBranch,onReturn,onOpenSource}:{graph:Workflow;run?:Run;viewer:string;locate?:(id:string)=>void;liveReasoning?:LiveReasoning;
+export function ConversationView({graph,run,viewer,locate,liveReasoning,excluded,onToggleContext,partialIncluded,onPartialContext,onEditMessage,material,onBranch,onReturn,onOpenSource,selection}:{graph:Workflow;run?:Run;viewer:string;locate?:(id:string)=>void;liveReasoning?:LiveReasoning;
+  selection?:{ids:string[];toggle:(id:string)=>void};
   material?:ChatMaterial;onOpenSource?:(id:string)=>void;onBranch?:(id:string)=>void;onReturn?:(id:string)=>void;excluded?:string[];onToggleContext?:(id:string)=>void;partialIncluded?:string;onPartialContext?:(id?:string)=>void;onEditMessage?:(edit:ConversationEdit)=>void}) {
   const [snapshot,setSnapshot]=useState<{runId:string;graph:Workflow}>();
   const [snapshotError,setSnapshotError]=useState<string>();
@@ -51,12 +52,17 @@ export function ConversationView({graph,run,viewer,locate,liveReasoning,excluded
     const isExcluded=excluded?.includes(e.id) ?? !!e.contextExcluded;
     const prompt=human?e:state?.events.findLast(x=>x.sequence<e.sequence && x.turn===e.turn && state?.participants.find(p=>p.id===x.sender)?.kind==='human');
     const edit=prompt && !material?.pendingIds.includes(prompt.id)?{id:prompt.id,text:prompt.content,mode:human?'edit' as const:'regenerate' as const}:undefined;
-    return <article key={e.id} className={'conversation-message '+(human?'from-human':'from-model')}
+    const selected=selection?.ids.includes(e.id);
+    const sources=material?.origins.find(o=>o.eventId===e.id)?.sources ?? [];
+    const sourceChats=[...new Set(sources.map(s=>s.chatId))].filter(id=>id!==material?.parent?.chatId);
+    return <article key={e.id} className={'conversation-message '+(human?'from-human':'from-model')+(selection?' selecting':'')+(selected?' selected':'')}
       style={{'--participant-color':human?'#aabeca':color(e.sender)} as React.CSSProperties}>
-      <header><strong>{name(e.sender)}</strong><small>{e.id.startsWith('partial-')?'Stopped · partial':human?'To '+e.recipients.map(name).join(', '):'Completed · To '+(e.recipients.map(name).join(', ') || 'nobody')}</small>
-        {(!human || onToggleContext) && actions(e.content,name(e.sender),e.source.nodeId,e.id,isExcluded,edit,e.id)}</header>
-      {material?.origins.some(o=>o.eventId===e.id) && <small className="context-excluded">Transferred from {material.origins.find(o=>o.eventId===e.id)!.sources.map((s,i)=>
-        <button key={i} onClick={()=>onOpenSource?.(s.chatId)}>Source {i+1} · {s.eventId.slice(0,12)}</button>)}</small>}
+      <header>{selection ? <label className="message-select-label"><input type="checkbox" className="message-select" aria-label={'Select message '+e.sequence+' by '+name(e.sender)}
+        checked={!!selected} onChange={()=>selection.toggle(e.id)}/><strong>{name(e.sender)}</strong></label> : <strong>{name(e.sender)}</strong>}
+        <small>{e.id.startsWith('partial-')?'Stopped · partial':human?'To '+e.recipients.map(name).join(', '):'Completed · To '+(e.recipients.map(name).join(', ') || 'nobody')}</small>
+        {!selection && (!human || onToggleContext) && actions(e.content,name(e.sender),e.source.nodeId,e.id,isExcluded,edit,e.id)}</header>
+      {!!sourceChats.length && <small className="context-excluded">Transferred from {sourceChats.map((id,i)=>
+        <button key={id} onClick={()=>onOpenSource?.(id)}>Open source chat {i+1}</button>)}</small>}
       {isExcluded && <small className="context-excluded">Excluded from context</small>}
       <div className="conversation-reading"><Markdown text={e.content}/></div>
       {!human && reasoningSection(reasoningFor(e.source.invocationId),e.source.invocationId)}

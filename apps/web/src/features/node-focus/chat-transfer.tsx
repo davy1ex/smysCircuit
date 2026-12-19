@@ -3,20 +3,20 @@ import type {ChatMaterial,ConversationEvent,WorkflowRecord} from '@circuits/cont
 import {SurfaceDialog} from '../../shared/text-editor/index.tsx';
 import {api,message} from '../../shared/api.ts';
 
-export function ChatTransferDialog({chatId,runId,material,returnEvent,close,open}:{chatId:string;runId?:string;
-  material:ChatMaterial;returnEvent?:string;close:()=>void;open:(id:string)=>void}) {
+export function ChatTransferDialog({chatId,runId,material,selectedIds,edits,edit,returnEvent,close,cancel,open}:{
+  chatId:string;runId?:string;material:ChatMaterial;selectedIds:string[];edits:Record<string,string>;
+  edit:(id:string,text:string)=>void;returnEvent?:string;close:()=>void;cancel:()=>void;open:(id:string)=>void
+}) {
   const events=material.state.events;
-  const [selected,setSelected]=useState<string[]>([]),[edits,setEdits]=useState<Record<string,string>>({});
-  const [summary,setSummary]=useState<string|undefined>(),[originals,setOriginals]=useState(false);
+  const [expanded,setExpanded]=useState<string>(),[summary,setSummary]=useState<string|undefined>(),[originals,setOriginals]=useState(false);
   const [text,setText]=useState(events.find(e=>e.id===returnEvent)?.content ?? '');
   const [error,setError]=useState(''),[busy,setBusy]=useState(false);
   const name=(e:ConversationEvent)=>material.state.participants.find(p=>p.id===e.sender)?.name ?? e.sender;
-  const chosen=events.filter(e=>selected.includes(e.id));
+  const chosen=events.filter(e=>selectedIds.includes(e.id));
+  const content=(e:ConversationEvent)=>edits[e.id] ?? e.content;
   function draftSummary() {
-    // A local, editable extractive draft works without a configured model.
     setSummary('# Conversation summary\n\n'+chosen.map(e=>{
-      const content=(edits[e.id] ?? e.content).trim();
-      const first=content.match(/^[\s\S]*?(?:[.!?](?=\s|$)|\n|$)/)?.[0] ?? content;
+      const first=content(e).trim().match(/^[\s\S]*?(?:[.!?](?=\s|$)|\n|$)/)?.[0] ?? content(e).trim();
       return '- **'+name(e)+'** — '+first.slice(0,400)+(first.length>400?'…':'');
     }).join('\n'));
   }
@@ -28,34 +28,38 @@ export function ChatTransferDialog({chatId,runId,material,returnEvent,close,open
         open(result.chatId);
       } else {
         const result=await api<WorkflowRecord>('/chats/'+chatId+'/create','POST',{sourceRunId:runId,mode:'transfer',
-          eventIds:selected,edits:Object.fromEntries(chosen.map(e=>[e.id,edits[e.id] ?? e.content])),
+          eventIds:chosen.map(e=>e.id),edits:Object.fromEntries(chosen.map(e=>[e.id,content(e)])),
           ...(summary!==undefined?{summary,includeOriginals:originals}:{})});
         open(result.id);
       }
-      close();
     } catch(e) {setError(message(e));} finally {setBusy(false);}
   }
-  return <SurfaceDialog title={returnEvent?'Return result to parent':'Transfer context'} onClose={close}>
-    <div className="chat-transfer">
+  const invalid=returnEvent?!text.trim():!chosen.length || (summary!==undefined ? !summary.trim() || originals && chosen.some(e=>!content(e).trim()) : chosen.some(e=>!content(e).trim()));
+  return <SurfaceDialog title={returnEvent?'Return result to parent':'Review transfer'} onClose={close}>
+    <div className={'chat-transfer'+(returnEvent?' return-review':'')}>
+      <div className="chat-transfer-body">
       {returnEvent?<><p>Review the text before adding it to the parent chat. It will be available for the next turn.</p>
-        <label>Result to return<textarea aria-label="Result to return" rows={10} value={text} maxLength={200000} onChange={e=>setText(e.target.value)}/></label></>:
+        <label>Result to return<textarea aria-label="Result to return" rows={Math.min(14,Math.max(4,text.split('\n').length+2,Math.ceil(text.length/85)))} value={text} maxLength={200000} onChange={e=>setText(e.target.value)}/></label></>:
       <>
-        <p>Select messages to copy into a new chat. Only the reviewed material will be transferred.</p>
-        <div className="chat-transfer-list">{events.map(e=><section key={e.id}>
-          <label><input type="checkbox" checked={selected.includes(e.id)} onChange={ev=>{
-            setSelected(old=>ev.target.checked?[...old,e.id]:old.filter(id=>id!==e.id));setSummary(undefined);
-          }}/>{name(e)} · {e.content.slice(0,90)}</label>
-          {selected.includes(e.id) && <textarea aria-label={'Edit '+name(e)+' message '+e.sequence} rows={3}
-            value={edits[e.id] ?? e.content} maxLength={200000} onChange={ev=>{setEdits(old=>({...old,[e.id]:ev.target.value}));setSummary(undefined);}}/>}
+        <p>{chosen.length} selected {chosen.length===1?'message':'messages'} · Review what will enter the new chat.</p>
+        <div className="transfer-fragments">{chosen.map(e=><section key={e.id}>
+          <div className="fragment-heading"><strong>{name(e)} · {e.sequence}</strong>
+            <button aria-expanded={expanded===e.id} onClick={()=>setExpanded(expanded===e.id?undefined:e.id)}>{expanded===e.id?'Done editing':'Edit fragment'}</button></div>
+          {expanded===e.id?<textarea aria-label={'Edit '+name(e)+' message '+e.sequence} rows={6} value={content(e)} maxLength={200000}
+            onChange={ev=>{edit(e.id,ev.target.value);setSummary(undefined);}}/>:<p className="fragment-preview">{content(e)}</p>}
         </section>)}</div>
-        <button disabled={!chosen.length} onClick={draftSummary}>Prepare Markdown summary</button>
-        {summary!==undefined && <><label>Review Markdown summary<textarea aria-label="Review Markdown summary" rows={8} value={summary} maxLength={200000} onChange={e=>setSummary(e.target.value)}/></label>
-          <label><input type="checkbox" checked={originals} onChange={e=>setOriginals(e.target.checked)}/>Include selected original messages too</label></>}
+        {summary===undefined?<button onClick={draftSummary}>Prepare Markdown summary</button>:<>
+          <label>Review Markdown summary<textarea aria-label="Review Markdown summary" rows={7} value={summary} maxLength={200000} onChange={e=>setSummary(e.target.value)}/></label>
+          <label className="inline-check"><input type="checkbox" checked={originals} onChange={e=>setOriginals(e.target.checked)}/>Include selected original messages too</label>
+          <button onClick={()=>setSummary(undefined)}>Use selected fragments instead</button>
+        </>}
       </>}
       {material.privateState && <p>Private conversation material will remain marked private.</p>}
       {error && <p role="alert">{error}</p>}
-      <footer><button onClick={close}>Cancel</button><button className="primary" disabled={busy || (returnEvent?!text.trim():!chosen.length || summary!==undefined && !summary.trim() || chosen.some(e=>!(edits[e.id] ?? e.content).trim()))} onClick={()=>void submit()}>
-        {returnEvent?'Confirm and add to parent':'Create chat with context'}</button></footer>
+      </div>
+      <footer>{!returnEvent && <button onClick={close}>Back to selection</button>}
+        <button onClick={cancel}>Cancel</button><button className="primary" disabled={busy || invalid} onClick={()=>void submit()}>
+          {returnEvent?'Confirm and add to parent':'Create chat with context'}</button></footer>
     </div>
   </SurfaceDialog>;
 }

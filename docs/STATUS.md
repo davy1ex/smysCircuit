@@ -888,3 +888,9 @@ The current chat view retains received provider reasoning after Stop, including 
 Implemented for owner acceptance. See [CW.2 review](CW_2_REVIEW.md) for usage, local captures, fixture request evidence and manual acceptance. No external inference, push or release was performed.
 
 Node 24.24.0 clean checkpoint verification passed offline `npm ci --offline --no-audit --no-fund`, `npm run check` (158 tests), and `npm run build` (existing Vite chunk-size warning). The full production browser suite recorded 136 passed, 2 failed and 1 opt-in capture skipped. The failures were a reused provider profile and a collapsed inspector field in test setup. After correcting those tests, `npm run test:e2e -- tests/e2e/right-panel.spec.ts tests/e2e/execution-visualization.spec.ts --workers=1` passed all 3 tests against the production build. The full suite was not rerun after these test-only corrections.
+
+## CW.2.1 — Branching UX Polish
+
+Implemented for owner review. See [CW.2.1 review](CW_2_1_REVIEW.md) for the manual procedure and local evidence.
+
+The isolated checkpoint passed offline installation, `npm run check` with 158 tests, and `npm run build` with the existing Vite chunk-size warning. Three focused production browser tests passed with loopback fixtures, covering the 56-message scenario, CW.2 and edit/regenerate behavior. The working tree passed 160 tests including unrelated pending work. No full browser regression was run for this slice.

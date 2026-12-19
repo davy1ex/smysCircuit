@@ -100,7 +100,21 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
   const conversationRun=follow ? runs[0] ?? run : viewed ?? run;
   const [material,setMaterial]=useState<{key:string;data:ChatMaterial}>();
   const [transfer,setTransfer]=useState<{kind:'transfer'|'return';eventId?:string}>();
+  const [selecting,setSelecting]=useState(false),[selectedIds,setSelectedIds]=useState<string[]>([]);
+  const [fragmentEdits,setFragmentEdits]=useState<Record<string,string>>({});
+  const transferButton=useRef<HTMLButtonElement>(null),branchBusy=useRef(false);
+  const [branchOpening,setBranchOpening]=useState(false);
   const [chatError,setChatError]=useState('');
+  function cancelSelection() {
+    setTransfer(undefined);setSelecting(false);setSelectedIds([]);setFragmentEdits({});
+    requestAnimationFrame(()=>transferButton.current?.focus());
+  }
+  function beginSelection() {
+    following.current=false;setJumpVisible(false);setSelectedIds([]);setFragmentEdits({});setSelecting(true);
+  }
+  function toggleSelected(id:string) {
+    setSelectedIds(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id]);
+  }
   const materialKey=chatKey+'/'+(conversationRun?.id ?? '')+'/'+(chatRefresh ?? 0);
   const readyMaterial=material?.key===materialKey?material.data:undefined;
   useEffect(()=>{
@@ -130,11 +144,16 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
     const composingWhileRunning=viewingActive && !currentPending && conversationRun?.status==='running'
       ? conversationRun.attempts.findLast(a=>a.interaction?.action?.action==='choose' &&
         a.interaction.action.id==='send' && isConversationComposerSpec(a.interaction.request.specification))?.interaction : undefined;
-    return <section className={'conversation-surface'+(conventional?' chat-workspace-surface':'')} role="dialog" aria-modal="false" aria-label={node.label+' · Conversation'}>
+    return <section className={'conversation-surface'+(conventional?' chat-workspace-surface':'')} role="dialog" aria-modal="false" aria-label={node.label+' · Conversation'}
+      onKeyDown={e=>{
+        if(!selecting || transfer) return;
+        if(e.key==='Escape') {e.preventDefault();cancelSelection();}
+        if((e.metaKey || e.ctrlKey) && e.key==='Enter' && selectedIds.length) {e.preventDefault();setTransfer({kind:'transfer'});}
+      }}>
       <div className="conversation-workspace">
         <header className="conversation-toolbar">
           <button onClick={onClose}>{chatOnly?'Close chat':'Back to graph'}</button>
-          <h2>{node.label==='Conversation Viewer'?graph.name.split(' — ')[0]:node.label}</h2>
+          <h2 title={node.label==='Conversation Viewer'?graph.name:node.label}>{node.label==='Conversation Viewer'?graph.name:node.label}</h2>
           {!chatOnly && <label>Session <select aria-label="Conversation session" value={conversationRun?.id ?? ''} onChange={e=>{
             setFollow(false);setSelectedRun(e.target.value);selectConversationSession(e.target.value);
           }}>
@@ -142,29 +161,46 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
             {runs.map(r=><option key={r.id} value={r.id}>{new Date(r.startedAt).toLocaleString()} · {r.status.replaceAll('_',' ')}</option>)}
           </select></label>}
           {conventional && <button onClick={openModels}>Models</button>}
-          {conventional && <button disabled={!readyMaterial?.state.events.length || viewingActive} onClick={()=>setTransfer({kind:'transfer'})}>Transfer context</button>}
+          {conventional && !selecting && <button ref={transferButton} disabled={!readyMaterial?.state.events.length || viewingActive || readOnly} onClick={beginSelection}>Transfer context</button>}
           {conventional && !chatOnly && !run && !canStopWorkflow && <button className="primary" disabled={!canStartWorkflow || readOnly}
             onClick={()=>{setFollow(true);startWorkflow();}}>Run workflow</button>}
           {!conventional && !canStopWorkflow && <button className="primary" disabled={!canStartWorkflow || readOnly} onClick={()=>{setFollow(true);startWorkflow();}}>Run workflow</button>}
           {viewingActive && !chatOnly && (!composingWhileRunning || conventional) && <button className="stop" onClick={stopWorkflow}>{conventional?'Stop':'Stop run'}</button>}
         </header>
         {conventional && readyMaterial?.parent && <div className="chat-lineage">
-          <span>Branch from {readyMaterial.parent.name} · message {readyMaterial.parent.sequence ?? readyMaterial.parent.eventId.slice(0,12)}</span>
-          <button onClick={()=>openChat(readyMaterial.parent!.chatId)}>Open parent chat</button>
+          <span>Branch from</span>
+          <button className="parent-chat-link" aria-label="Open parent chat" title={readyMaterial.parent.name} onClick={()=>openChat(readyMaterial.parent!.chatId)}>
+            <span>{readyMaterial.parent.name}</span><small>{readyMaterial.parent.sequence?' · message '+readyMaterial.parent.sequence:''}</small>
+          </button>
+          <details className="chat-lineage-details"><summary>Details</summary>
+            <dl><dt>Source chat ID</dt><dd>{readyMaterial.parent.chatId}</dd>
+              <dt>Message ID</dt><dd>{readyMaterial.parent.eventId}</dd>
+              {readyMaterial.parent.runId && <><dt>Run ID</dt><dd>{readyMaterial.parent.runId}</dd></>}</dl>
+          </details>
         </div>}
+        {selecting && <div className="chat-selection-bar">
+          <strong role="status">{selectedIds.length} selected</strong><span>Select messages in the history</span>
+          <button onClick={cancelSelection}>Cancel</button>
+          <button className="primary" disabled={!selectedIds.length} onClick={()=>setTransfer({kind:'transfer'})}>Continue</button>
+        </div>}
+        {branchOpening && <p role="status">Opening branch…</p>}
         {chatError && <p role="alert">{chatError}</p>}
         <div className="conversation-scroll-wrap">
           <div className="conversation-scroll" ref={scrollRef} onScroll={e=>{
+            if(selecting) return;
             const el=e.currentTarget;
             following.current=el.scrollHeight-el.scrollTop-el.clientHeight<80;
             setJumpVisible(!following.current);
           }}><div ref={scrollContent}><ConversationView graph={graph} run={conversationRun} viewer={node.id} locate={chatOnly?undefined:locate} liveReasoning={liveReasoning}
             material={conventional?readyMaterial:undefined} onOpenSource={openChat}
-            onBranch={conventional && readyMaterial && !viewingActive && !readOnly ? id=>{
+            selection={selecting?{ids:selectedIds,toggle:toggleSelected}:undefined}
+            onBranch={conventional && readyMaterial && !viewingActive && !readOnly && !branchOpening ? id=>{
+              if(branchBusy.current) return;
+              branchBusy.current=true;setBranchOpening(true);
               setChatError('');
               void api<import('@circuits/contracts').WorkflowRecord>('/chats/'+chatKey+'/create','POST',
                 {sourceRunId:conversationRun?.id,mode:'branch',eventIds:[id]})
-                .then(r=>openChat(r.id)).catch(e=>setChatError(message(e)));
+                .then(r=>openChat(r.id)).catch(e=>setChatError(message(e))).finally(()=>{branchBusy.current=false;setBranchOpening(false);});
             }:undefined}
             onReturn={conventional && readyMaterial?.parent && !viewingActive && !readOnly ? id=>setTransfer({kind:'return',eventId:id}):undefined}
             onEditMessage={conventional && !viewingActive && !readOnly ? setEditing : undefined}
@@ -182,7 +218,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
           }}/></div>}
         {!conventional && composingWhileRunning && <div className="conversation-compose"><HumanInteraction interaction={composingWhileRunning}
           conversationBusy onStop={stopWorkflow} onAction={async()=>{throw new Error('Wait for the next message request');}}/></div>}
-        {conventional &&
+        {conventional && !selecting &&
           <div className="conversation-compose"><DailyChatComposer chatKey={chatKey} graph={graph} run={conversationRun} runs={runs} providers={providers} bindings={bindings} context={chatContext} contextHost={contextHost} initialContextOpen={!!chatOnly}
             material={readyMaterial} editing={editing} cancelEdit={()=>setEditing(undefined)} selectProvider={selectChatProvider}
             stop={chatOnly && viewingActive?stopWorkflow:undefined}
@@ -208,7 +244,10 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
             }}/></div>}
       </div>
       {transfer && readyMaterial && <ChatTransferDialog chatId={chatKey} runId={conversationRun?.id} material={readyMaterial}
-        returnEvent={transfer.kind==='return'?transfer.eventId:undefined} close={()=>setTransfer(undefined)} open={openChat}/>}
+        selectedIds={selectedIds} edits={fragmentEdits} edit={(id,text)=>setFragmentEdits(old=>({...old,[id]:text}))}
+        returnEvent={transfer.kind==='return'?transfer.eventId:undefined} close={()=>setTransfer(undefined)}
+        cancel={()=>transfer.kind==='transfer'?cancelSelection():setTransfer(undefined)}
+        open={id=>{cancelSelection();openChat(id);}}/>}
       {conventional && <aside className="chat-context-host" ref={setContextHost}/>}
     </section>;
   }

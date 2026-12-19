@@ -62,15 +62,36 @@
 @media (max-height:700px) {
   .chat-context-panel {gap:8px;padding-top:8px;padding-bottom:8px}
 }
-.chat-transfer {display:grid;gap:12px;min-width:0}
+
+.chat-lineage {display:flex;align-items:center;gap:6px;min-width:0;padding:5px 0;color:var(--muted);font-size:13px;white-space:nowrap;flex-wrap:wrap}
+.chat-lineage-details {font-size:12px}
+.chat-lineage-details summary {cursor:pointer}
+.chat-lineage-details[open] {flex-basis:100%}
+.chat-lineage-details dl {display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 10px;white-space:normal}
+.chat-lineage-details dd {margin:0;overflow-wrap:anywhere}
+.parent-chat-link {display:flex;align-items:center;min-width:0;max-width:calc(100% - 125px);gap:4px;padding:3px 8px}
+.parent-chat-link span,.chat-workspace-surface .conversation-toolbar h2 {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.parent-chat-link small {white-space:nowrap}
+.chat-workspace-surface .conversation-toolbar h2 {flex:1 1 180px}
+.chat-selection-bar {display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--border)}
+.chat-selection-bar span {color:var(--muted);margin-right:auto;font-size:13px}
+.conversation-message.selecting,.conversation-timeline.single .conversation-message.selecting {border:1px solid var(--border);border-radius:10px;padding:10px 14px}
+.conversation-message.selecting.selected {border-color:var(--signal-cyan);background:color-mix(in srgb,var(--signal-cyan) 8%,var(--screen))}
+.message-select {width:18px;height:18px;flex:none;accent-color:var(--signal-cyan)}
+.message-select-label {display:flex;align-items:center;gap:8px;cursor:pointer}
+.surface-dialog:has(.chat-transfer) {position:fixed;top:50%;bottom:auto;transform:translateY(-50%);margin:0 auto;width:min(580px,94vw);height:auto;min-width:0;min-height:0;max-height:85dvh;resize:none;overflow:hidden}
+.chat-transfer {display:flex;flex-direction:column;gap:8px;min-height:0;overflow:hidden;overflow-wrap:anywhere}
+.chat-transfer-body {display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto}
+.chat-transfer p {margin:0}
 .chat-transfer label {display:grid;gap:6px}
-.chat-transfer label:has(input[type=checkbox]) {display:flex;align-items:center;gap:8px}
-.chat-transfer textarea {width:100%;resize:vertical;box-sizing:border-box}
-.chat-transfer-list {max-height:38vh;overflow:auto;display:grid;gap:10px}
-.chat-transfer footer {display:flex;justify-content:flex-end;gap:8px}
-.chat-lineage {display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 12px}
-.surface-dialog:has(.chat-transfer) {height:auto;max-height:85vh;resize:both}
-.chat-transfer {display:flex;flex-direction:column;min-height:0;overflow:auto}
-.chat-transfer-list {min-height:80px;flex:0 1 auto}
-.chat-transfer footer {position:sticky;bottom:0;background:var(--panel);padding:8px 0;z-index:1}
-.chat-transfer textarea {flex:none}
+.chat-transfer .inline-check {display:flex;align-items:center;gap:8px}
+.chat-transfer textarea {width:100%;resize:vertical;box-sizing:border-box;min-height:80px;max-height:45dvh}
+.transfer-fragments {display:grid;gap:8px;min-height:0}
+.transfer-fragments section {border:1px solid var(--border);border-radius:8px;padding:10px;display:grid;gap:6px}
+.fragment-heading {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fragment-preview {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;white-space:pre-wrap;color:var(--muted)}
+.chat-transfer footer {display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;flex:none;padding:8px 0 0}
+@media (max-width:760px) {
+  .chat-workspace-surface .conversation-toolbar h2 {flex-basis:120px}
+  .chat-selection-bar span {flex-basis:100%}
+}

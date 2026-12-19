@@ -97,8 +97,8 @@ export class ChatWorkspaceService {
     }
     const seed=copyEvents(material.state,events);
     const newId=randomUUID(), definition=structuredClone(source.definition);
-    const suffix=input.mode==='branch'?' · Branch':' · Transfer';
-    definition.name=freeName(source.definition.name.slice(0,200-suffix.length)+suffix);
+    const prefix=input.mode==='branch'?'Branch at message '+selected.at(-1)!.sequence+' · ':'Transfer · ';
+    definition.name=freeName(prefix+source.definition.name.slice(0,200-prefix.length));
     const initial=definition.nodes.find(n=>n.id==='initial')!;
     initial.config={value:JSON.stringify({...emptyState(source),events:[],ended:false})};
     const local:LocalChat={seed,privateState:material.privateState,origins,

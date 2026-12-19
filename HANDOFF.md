@@ -624,3 +624,7 @@ Open Chats and inspect the right-hand Context panel. Use Models to edit the save
 ## CW.2 handoff
 
 Review [CW.2](docs/CW_2_REVIEW.md) and its manual acceptance steps. Local fixture evidence is under `.data/cw2/`. Run `npm run check`, `npm run build` and the focused production browser test. Owner acceptance remains pending.
+
+## CW.2.1 handoff
+
+Review [Branching UX Polish](docs/CW_2_1_REVIEW.md). The local acceptance evidence is in `.data/cw21/`. Run the documented production browser scenario with Node 24. Owner acceptance remains pending.
