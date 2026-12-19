@@ -7,10 +7,10 @@ export function withChatKnowledge(graph:Workflow,sources:ChatKnowledgeSource[]):
   sources.forEach((source,index)=>{
     const id='chat-knowledge-'+index;
     if(result.nodes.some(n=>n.id===id) || result.edges.some(e=>e.id===id)) throw new Error('Chat source identity collision');
-    result.nodes.push({id,type:source.kind==='profile'?'core.human-profile':'core.local-text-file',version:'1.0.0',
+    result.nodes.push({id,type:source.kind==='profile'?'core.human-profile':source.kind==='artifact'?'core.markdown-artifact':'core.local-text-file',version:'1.0.0',
       label:'Chat Knowledge '+(index+1),position:{x:-500,y:index*180},
       config:source.kind==='profile'?{profileId:source.profileId,sectionId:source.sectionId,allowPrivate:source.allowPrivate}:
-        {fileId:source.fileId,allowPrivate:source.allowPrivate}});
+        source.kind==='artifact'?{artifactId:source.artifactId,revision:source.revision}:{fileId:source.fileId,allowPrivate:source.allowPrivate}});
     result.edges.push({id,source:id,sourcePort:'context',target:'model-assistant',targetPort:'context',enabled:true,order:index});
   });
   return result;

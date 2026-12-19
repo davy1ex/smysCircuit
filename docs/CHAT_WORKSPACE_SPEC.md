@@ -54,3 +54,7 @@ Open decisions include partial deletion after material has entered summaries or 
 ## Source
 
 Owner interview supplied as CHAT_WORKSPACE_SPEC.md, with the subsequent owner priority clarification. The interview describes needs and recommendations. Repository evidence is recorded in [the CW.1 audit](CW_1_REVIEW.md).
+
+## CW.3 implementation
+
+[Markdown artifacts and versioning](MARKDOWN_ARTIFACTS.md) describes the local document store, explicit context pins, review and graph operations. CW.4 remains outside this slice.

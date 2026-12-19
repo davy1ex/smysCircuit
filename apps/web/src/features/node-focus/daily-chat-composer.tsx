@@ -9,17 +9,18 @@ import type {ConversationEdit} from '../../entities/conversation/index.tsx';
 import {ContextUsageView,RequestEvidence} from '../../entities/inference-metrics/index.tsx';
 import {useSettings} from '../../shared/settings-state/index.ts';
 import {api,message} from '../../shared/api.ts';
+import type {DocumentVersion} from '../../shared/markdown-artifacts/index.tsx';
 import {chatDocuments,previewChatContext} from './chat-context.ts';
 import {ChatKnowledgePicker} from './chat-context-controls.tsx';
 import type {useChatPreferences} from './chat-context-controls.tsx';
 import {ChatContextMeter,compactTokens} from './chat-context-panel.tsx';
 import './chat-context.css';
 
-export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,context,contextHost,material,initialPassage,editing,cancelEdit,selectProvider,disabled,send,end,stop}:{
+export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,context,contextHost,material,initialPassage,editing,cancelEdit,selectProvider,openArtifact,disabled,send,end,stop}:{
   chatKey:string;graph:Workflow;run?:Run;runs:Run[];providers:Provider[];bindings:Record<string,string>;
   contextHost:HTMLElement|null;
   material?:ChatMaterial;initialPassage?:string;editing?:ConversationEdit;cancelEdit:()=>void;
-  selectProvider:(id?:string)=>Promise<void>;
+  selectProvider:(id?:string)=>Promise<void>;openArtifact?:(id:string)=>void;
   context:ReturnType<typeof useChatPreferences>;disabled:boolean;send:(text:string,retry?:boolean,editId?:string)=>Promise<void>;end?:()=>Promise<void>;stop?:()=>void}) {
   const drafts=useHumanDrafts(),settings=useSettings();
   const key=chatKey+'/daily-chat',value=drafts.values[key] ?? '';
@@ -50,7 +51,10 @@ export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,con
     let active=true;if(selected.length) setReady(false);setResourceError('');
     void Promise.all([api<HumanProfile[]>('/knowledge/profiles'),api<LocalTextFile[]>('/knowledge/files')]).then(async([p,f])=>{
       if(active) {setProfiles(p);setFiles(f);}
-      const docs=await chatDocuments(JSON.parse(selectionKey),p,f);
+      const sources=context.prefs.knowledge;
+      const artifacts=await Promise.all(sources.flatMap(s=>s.kind==='artifact'?
+        [api<DocumentVersion>('/markdown-artifacts/'+s.artifactId+'/version?revision='+s.revision)]:[]));
+      const docs=await chatDocuments(sources,p,f,artifacts);
       if(active) {setProfiles(p);setFiles(f);setDocuments(docs);setReady(true);}
     }).catch(e=>{if(active) {setResourceError(message(e));setReady(false);}});
     return ()=>{active=false;};
@@ -151,6 +155,14 @@ export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,con
           {' · '}{e.content.slice(0,100)}
           <button onClick={()=>context.toggle(e.id)}>{context.prefs.excluded.includes(e.id)?'Include':'Exclude'}</button>
         </li>)}</ul></details>
+        {!!selected.some(s=>s.kind==='artifact') && <section><h3>Markdown artifacts</h3>
+          {selected.map(s=>s.kind==='artifact' && <p key={s.artifactId}>
+            {documents.find(d=>d.sourceId==='artifact:'+s.artifactId)?.label ?? s.artifactId} · v{s.revision}
+            <button onClick={()=>openArtifact?.(s.artifactId)}>Open document</button>
+            <button onClick={()=>void api('/chats/'+chatKey+'/markdown/'+s.artifactId,'DELETE').then(()=>context.update({...context.prefs,
+              knowledge:selected.filter(x=>x.kind!=='artifact'||x.artifactId!==s.artifactId)})).catch(e=>setResourceError(message(e)))}>Detach</button>
+          </p>)}
+        </section>}
         <details><summary>Select Knowledge</summary>
         <ChatKnowledgePicker sources={selected} change={knowledge=>context.update({...context.prefs,knowledge})}
           profiles={profiles} files={files} error={resourceError}/></details>

@@ -18,7 +18,8 @@ export const profileSourceSchema=z.object({profileId:z.string().max(100),section
 export const fileSourceSchema=z.object({fileId:z.string().max(100),allowPrivate:z.boolean()}).strict();
 export const chatKnowledgeSourceSchema=z.discriminatedUnion('kind',[
   z.object({kind:z.literal('profile'),profileId:identity,sectionId:identity,allowPrivate:z.boolean()}).strict(),
-  z.object({kind:z.literal('file'),fileId:identity,allowPrivate:z.boolean()}).strict()
+  z.object({kind:z.literal('file'),fileId:identity,allowPrivate:z.boolean()}).strict(),
+  z.object({kind:z.literal('artifact'),artifactId:identity,revision:z.number().int().positive(),allowPrivate:z.literal(true)}).strict()
 ]);
 export type ChatKnowledgeSource=z.infer<typeof chatKnowledgeSourceSchema>;
 export const FILE_MAX_BYTES=128*1024;
@@ -29,9 +30,9 @@ export const fileDataSchema=z.object({
   .refine(f=>new TextEncoder().encode(f.content).byteLength<=FILE_MAX_BYTES,'File exceeds 128 KiB')
   .refine(f=>!f.content.includes('\0'),'Binary content is not supported');
 export type LocalTextFile=z.infer<typeof fileDataSchema> & {id:string;revision:number;contentHash:string};
-export type KnowledgeReference={kind:'profile'|'file';resourceId:string;sectionId?:string;revision:number;label:string;sensitivity:'normal'|'private'};
+export type KnowledgeReference={kind:'profile'|'file'|'artifact';resourceId:string;sectionId?:string;revision:number;label:string;sensitivity:'normal'|'private'};
 export const knowledgeProvenanceSchema=z.object({
-  kind:z.enum(['profile','file']),resourceId:identity,sectionId:identity.optional(),revision:z.number().int().positive()
+  kind:z.enum(['profile','file','artifact']),resourceId:identity,sectionId:identity.optional(),revision:z.number().int().positive()
 }).strict();
 // A proposal is inert data. Applying it requires a separately authorized write component.
 export const profileChangeSetSchema=z.object({
@@ -75,3 +76,6 @@ export function approvedProfileProposal(proposal:ProfileProposal,action:z.infer<
   return profileProposalSchema.parse({...proposal,changes:proposal.changes.filter(c=>selected.has(c.sectionId))
     .map(c=>({...c,content:selected.get(c.sectionId)!}))});
 }
+
+export const artifactSourceSchema=z.object({artifactId:identity,revision:z.number().int().positive()}).strict();
+export const markdownProposalSchema=artifactSourceSchema.extend({content:z.string().max(200000)}).strict();

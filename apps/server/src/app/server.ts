@@ -1,3 +1,4 @@
+import {artifactCreateSchema,artifactUpdateSchema} from '../modules/markdown-artifacts/library.ts';
 import {measureContextUsage} from '@circuits/contracts';
 import Fastify from 'fastify';
 import fastifyStatic from '@fastify/static';
@@ -409,6 +410,56 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     return c ? conversations.workspace(c.id) : workflow(target);
   });
   app.get('/api/providers', async () => providers.list());
+  const markdown=knowledge.markdown;
+  const artifactParams=z.object({id:z.string().min(1).max(100)});
+  const versionQuery=z.object({revision:z.coerce.number().int().positive()});
+  app.get('/api/markdown-artifacts',async()=>markdown.list());
+  app.post('/api/markdown-artifacts',async(req,reply)=>{
+    const input=artifactCreateSchema.parse(req.body);
+    if(input.origin?.chatId) {
+      const material=chats.material(input.origin.chatId,input.origin.runId);
+      if(material.privateState) input.sensitivity='private';
+      if(input.origin.eventId && !material.state.events.some(e=>e.id===input.origin?.eventId))
+        throw new SafeError('SOURCE','Source message not found',422);
+    } else if(input.origin?.runId) runRepository.get(input.origin.runId);
+    return reply.code(201).send(markdown.create(input));
+  });
+  app.get('/api/markdown-artifacts/:id',async req=>markdown.get(artifactParams.parse(req.params).id));
+  app.get('/api/markdown-artifacts/:id/versions',async req=>markdown.history(artifactParams.parse(req.params).id));
+  app.get('/api/markdown-artifacts/:id/version',async req=>markdown.get(artifactParams.parse(req.params).id,versionQuery.parse(req.query).revision));
+  app.put('/api/markdown-artifacts/:id',async req=>{
+    const input=artifactUpdateSchema.parse(req.body);
+    if(input.restoredFrom) throw new SafeError('INPUT','Use the restore action',422);
+    if(input.origin?.chatId) {
+      const material=chats.material(input.origin.chatId,input.origin.runId);
+      if(material.privateState && markdown.get(artifactParams.parse(req.params).id).sensitivity!=='private')
+        throw new SafeError('PRIVATE_SELECTION','Private content requires a private document',403);
+      if(input.origin.eventId && !material.state.events.some(e=>e.id===input.origin?.eventId))
+        throw new SafeError('SOURCE','Source message not found',422);
+    } else if(input.origin?.runId) {
+      const run=runRepository.get(input.origin.runId);
+      const privateOutput=run.attempts.some(a=>Object.values(a.outputs ?? {}).some(v=>v.metadata?.sensitivity==='private'));
+      if(privateOutput && markdown.get(artifactParams.parse(req.params).id).sensitivity!=='private')
+        throw new SafeError('PRIVATE_SELECTION','Private content requires a private document',403);
+    }
+    return markdown.update(artifactParams.parse(req.params).id,input);
+  });
+  app.post('/api/markdown-artifacts/:id/restore',async req=>{
+    const id=artifactParams.parse(req.params).id;
+    const input=z.object({revision:z.number().int().positive(),expectedRevision:z.number().int().positive()}).strict().parse(req.body);
+    const old=markdown.get(id,input.revision);
+    return markdown.update(id,{name:old.name,content:old.content,expectedRevision:input.expectedRevision,restoredFrom:old.revision});
+  });
+  app.get('/api/chats/:id/markdown',async req=>markdown.pins(conversations.get(artifactParams.parse(req.params).id).id));
+  app.put('/api/chats/:id/markdown/:artifactId',async req=>{
+    const p=z.object({id:z.string(),artifactId:z.string()}).parse(req.params);
+    const v=z.object({revision:z.number().int().positive()}).strict().parse(req.body);
+    return markdown.pin(conversations.get(p.id).id,p.artifactId,v.revision);
+  });
+  app.delete('/api/chats/:id/markdown/:artifactId',async req=>{
+    const p=z.object({id:z.string(),artifactId:z.string()}).parse(req.params);
+    return markdown.unpin(conversations.get(p.id).id,p.artifactId);
+  });
   app.get('/api/knowledge/profiles',async()=>knowledge.profiles());
   app.post('/api/knowledge/profiles',async(req,reply)=>{
     const {name}=z.object({name:z.string().min(1).max(160)}).strict().parse(req.body);

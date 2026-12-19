@@ -1,8 +1,14 @@
 import {buildChatPayload,conversationStateSchema,defaultSampling,generationSchema,makeContextDocument,measureContextUsage,resolveGeneration,serializeConversationEvent} from '@circuits/contracts';
 import type {ChatKnowledgeSource,Context,ContextUsage,ConversationState,ExplicitMessage,HumanProfile,LocalTextFile,Provider,SettingValue,Workflow} from '@circuits/contracts';
 
-export async function chatDocuments(sources:ChatKnowledgeSource[],profiles:HumanProfile[],files:LocalTextFile[]):Promise<Context> {
+export async function chatDocuments(sources:ChatKnowledgeSource[],profiles:HumanProfile[],files:LocalTextFile[],artifacts:{id:string;revision:number;name:string;content:string;sensitivity:'normal'|'private'}[]=[]):Promise<Context> {
   return Promise.all(sources.map(async s=>{
+    if(s.kind==='artifact') {
+      const a=artifacts.find(a=>a.id===s.artifactId && a.revision===s.revision);
+      if(!a) throw new Error('Selected Markdown version is unavailable.');
+      return {...await makeContextDocument({sourceId:'artifact:'+a.id,label:a.name,text:a.content,sensitivity:a.sensitivity}),
+        provenance:{kind:'artifact' as const,resourceId:a.id,revision:a.revision}};
+    }
     const profile=s.kind==='profile'?profiles.find(p=>p.id===s.profileId):undefined;
     const section=s.kind==='profile'?profile?.sections.find(p=>p.id===s.sectionId):undefined;
     const file=s.kind==='file'?files.find(f=>f.id===s.fileId):undefined;

@@ -925,3 +925,11 @@ Implemented for owner review. See the [usage and acceptance report](CW_BRANCHING
 ## Chat Workspace integration acceptance
 
 See [integration acceptance](SMYS_INTEGRATION_ACCEPTANCE.md) for the combined streaming, branching and transfer review. Existing node-property changes remain separate. The focused checks passed. The full browser comparison had 45 passed, 112 failed and 1 skipped, with no passing baseline test regressing.
+
+## CW.3 Markdown artifacts
+
+Implemented for owner review. See [the acceptance report](CW_3_REVIEW.md) and [usage guide](MARKDOWN_ARTIFACTS.md). Node 24 production build passed. Focused Markdown browser scenarios and seven conversation regression tests passed. The full browser run was interrupted after two failures reproduced on the original commit, 17 passes and one skip. The CW.1 baseline comparison timed out. Final `npm run check` results are recorded below.
+
+- Final Node 24 `npm run check` passed lint, typecheck and 165 tests. `npm run build` passed with the existing large-chunk warning.
+- An isolated `npm ci --offline --no-audit --no-fund` passed with 327 packages and install-script warnings.
+- The isolated staged CW.3 snapshot passed clean offline install, `npm run check` with 163 tests, production build and both targeted browser scenarios.

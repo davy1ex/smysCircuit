@@ -96,7 +96,7 @@ export type ParameterPort = {id:string;field:string;key:string;type:string;descr
 export type Manifest = {
   typeId: string; version: string; label: string; category: string; description: string;
   inputs: Port[]; outputs: Port[]; defaults: Record<string, unknown>; fields: Field[];
-  resourceSource?:'profile'|'file'|'profile-snapshot'; profileApproval?:true; profileWrite?:true; loopState?:true; inputPolicy?:'one-active'; renderer?: 'markdown'|'conversation'; promptField?:string; orderedInputs?:boolean; capabilities: ('llm')[]; behavior: 'pure' | 'inference' | 'sink' | 'human'; configSchema: Record<string, unknown>;
+  resourceSource?:'profile'|'file'|'profile-snapshot'|'artifact'; profileApproval?:true; profileWrite?:true; loopState?:true; inputPolicy?:'one-active'; renderer?: 'markdown'|'conversation'; promptField?:string; orderedInputs?:boolean; capabilities: ('llm')[]; behavior: 'pure' | 'inference' | 'sink' | 'human'; configSchema: Record<string, unknown>;
   operator?:OperatorControl[]; parameterPorts?:ParameterPort[];
   presetFields?:string[];
   documentation?:ComponentDocumentation; presentation?:{accent?:ComponentAccent;

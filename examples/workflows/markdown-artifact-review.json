@@ -1,0 +1,78 @@
+{
+  "formatVersion": 1,
+  "name": "Markdown artifact review",
+  "nodes": [
+    {
+      "id": "read",
+      "type": "core.markdown-artifact",
+      "version": "1.0.0",
+      "label": "Read document version",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "artifactId": "replace-with-artifact-id",
+        "revision": 1
+      }
+    },
+    {
+      "id": "viewer",
+      "type": "core.markdown",
+      "version": "1.0.0",
+      "label": "Markdown Viewer",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {},
+      "operator": [
+        {
+          "controlId": "text",
+          "label": "Document",
+          "order": 0
+        }
+      ]
+    },
+    {
+      "id": "proposal",
+      "type": "core.markdown-proposal",
+      "version": "1.0.0",
+      "label": "Prepare proposal",
+      "position": {
+        "x": 340,
+        "y": 220
+      },
+      "config": {
+        "artifactId": "replace-with-artifact-id",
+        "revision": 1
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge0",
+      "source": "read",
+      "sourcePort": "text",
+      "target": "viewer",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "edge1",
+      "source": "read",
+      "sourcePort": "text",
+      "target": "proposal",
+      "targetPort": "text",
+      "enabled": true,
+      "order": 0
+    }
+  ],
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "bindings": []
+}

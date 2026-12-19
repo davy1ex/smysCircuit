@@ -19,7 +19,8 @@ function ResponseMetadata({evidence}:{evidence:ResponseEvidence}) {
   </details>;
 }
 export type ConversationEdit={id:string;text:string;mode:'edit'|'regenerate'};
-export function ConversationView({daily=false,graph,run,viewer,locate,liveReasoning,excluded,onToggleContext,partialIncluded,onPartialContext,onEditMessage,material,onBranch,onSideChat,onReturn,returnModelsOnly,onOpenSource,selection}:{daily?:boolean;graph:Workflow;run?:Run;viewer:string;locate?:(id:string)=>void;liveReasoning?:LiveReasonings;
+export function ConversationView({daily=false,graph,run,viewer,locate,liveReasoning,excluded,onToggleContext,partialIncluded,onPartialContext,onEditMessage,material,onBranch,onSideChat,onReturn,returnModelsOnly,onOpenSource,onArtifact,selection}:{daily?:boolean;graph:Workflow;run?:Run;viewer:string;locate?:(id:string)=>void;liveReasoning?:LiveReasonings;
+  onArtifact?:(kind:'save'|'update',text:string,eventId:string)=>void;
   selection?:{ids:string[];toggle:(id:string)=>void};
   material?:ChatMaterial;onOpenSource?:(id:string)=>void;onBranch?:(id:string)=>void;onSideChat?:(id:string,subject?:string)=>void;onReturn?:(id:string)=>void;returnModelsOnly?:boolean;excluded?:string[];onToggleContext?:(id:string)=>void;partialIncluded?:string;onPartialContext?:(id?:string)=>void;onEditMessage?:(edit:ConversationEdit)=>void}) {
   const [snapshot,setSnapshot]=useState<{runId:string;graph:Workflow}>();
@@ -66,6 +67,8 @@ export function ConversationView({daily=false,graph,run,viewer,locate,liveReason
       <div><button onClick={()=>setExpanded({text,name:sender})}>Expand response</button>
         <button onClick={()=>void navigator.clipboard.writeText(text)}>Copy</button>
         {edit && onEditMessage && <button onClick={()=>onEditMessage(edit)}>{edit.mode==='edit'?'Edit message':'Regenerate response'}</button>}
+        {eventId && onArtifact && <><button onClick={()=>onArtifact('save',passage?.id===eventId?passage.text:text,eventId)}>Save as artifact</button>
+          <button onClick={()=>onArtifact('update',passage?.id===eventId?passage.text:text,eventId)}>Update existing artifact</button></>}
         {eventId && onBranch && <button onClick={()=>onBranch(eventId)}>Branch from here</button>}
         {eventId && onSideChat && <button onClick={()=>onSideChat(eventId,passage?.id===eventId?passage.text:undefined)}>Discuss alongside</button>}
         {eventId && onReturn && allowReturn && <button onClick={()=>onReturn(eventId)}>Return to parent</button>}

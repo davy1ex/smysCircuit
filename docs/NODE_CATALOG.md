@@ -117,3 +117,7 @@ The `layout` field selects `timeline` for chronological messages or
 `participants` for columns grouped by round. The editor provides descriptions
 and layout previews. This setting changes presentation only. See
 [CW.2.3](CW_2_3_REVIEW.md) for usage and acceptance.
+
+## Markdown artifacts
+
+[Markdown Artifact Version and Prepare Markdown Proposal](MARKDOWN_ARTIFACTS.md) read pinned local versions and prepare inert revision-bound changes. Review and apply a proposal in Node Focus.

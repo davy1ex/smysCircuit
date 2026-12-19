@@ -4,6 +4,7 @@ import {conversationComponents} from './conversation.ts';
 export * from './conversation.ts';
 import {profileAcquisitionComponents} from './profile-acquisition.ts';
 export * from './profile-acquisition.ts';
+import {markdownArtifactComponents} from './markdown-artifacts.ts';
 import {knowledgeComponents} from './knowledge.ts';
 export * from './knowledge.ts';
 import {loopComponents} from './loop.ts';
@@ -94,7 +95,7 @@ export const markdownComponent: ComponentDefinition = {
 };
 export function createRegistry() {
   const registry = new ComponentRegistry().register(positionComparator).register(textComponent).register(llmComponent).register(markdownComponent).register(humanInterlock).register(adaptiveInteraction).register(numberComponent).register(booleanComponent).register(samplingComponent).register(inferenceSettingsComponent);
-  for (const component of  [...conversationComponents,...profileAcquisitionComponents,...knowledgeComponents,...contextComponents,...logicComponents,...routingComponents,...loopComponents,...adaptiveDataComponents]) registry.register(component);
+  for (const component of  [...markdownArtifactComponents,...conversationComponents,...profileAcquisitionComponents,...knowledgeComponents,...contextComponents,...logicComponents,...routingComponents,...loopComponents,...adaptiveDataComponents]) registry.register(component);
   return registry;
 }
 

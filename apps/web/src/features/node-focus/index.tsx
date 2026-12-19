@@ -1,3 +1,6 @@
+import {markdownProposalSchema} from '@circuits/contracts';
+import {ArtifactDialog} from '../../shared/markdown-artifacts/index.tsx';
+import type {ArtifactSurface,Pin} from '../../shared/markdown-artifacts/index.tsx';
 import {ChatTransferDialog} from './chat-transfer.tsx';
 import {CollectionReview,CollectionSources} from '../../shared/chat-collection/collection-review.tsx';
 import {useCollection} from '../../shared/chat-collection/context-collection.tsx';
@@ -40,6 +43,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
   onChatRenamed:(id:string,name:string)=>void;
   liveReasoning?:LiveReasonings
 }) {
+  const [artifactSurface,setArtifactSurface]=useState<ArtifactSurface>();
   const configPane=useRef<HTMLElement>(null);
   const [contextHost,setContextHost]=useState<HTMLElement|null>(null);
   const [editing,setEditing]=useState<ConversationEdit>();
@@ -156,6 +160,23 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
     return ()=>{active=false;};
   },[conventional,chatKey,conversationRun?.id,conversationRun?.status,committedRevision,materialKey]);
   const chatContext=useChatPreferences(chatKey,conversationRun,readyMaterial?.state.events.filter(e=>e.contextExcluded).map(e=>e.id));
+  useEffect(()=>{setArtifactSurface(undefined);},[chatKey]);
+  useEffect(()=>{
+    if(!conventional) return;
+    let active=true;
+    void api<Pin[]>('/chats/'+chatKey+'/markdown').then(pins=>{
+      if(!active)return;
+      // The server owns document pins. Preserve the other context preferences.
+      let saved:ChatPreferences;
+      try {saved=JSON.parse(localStorage.getItem('smys.chat.context.v1.'+chatKey) ?? 'null') as ChatPreferences;}
+      catch {saved=null as unknown as ChatPreferences;}
+      const base=saved ?? chatContext.prefs;
+      chatContext.update({...base,knowledge:[...base.knowledge.filter(s=>s.kind!=='artifact'),
+        ...pins.map(p=>({kind:'artifact' as const,...p,allowPrivate:true as const}))]});
+    }).catch(()=>{});
+    return ()=>{active=false;};
+  // Reload pins when the conversation changes.
+  },[conventional,chatKey]);
   useEffect(()=>{
     if(manifest.renderer!=='conversation') return;
     following.current=true;setJumpVisible(false);
@@ -196,6 +217,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
             {runs.map(r=><option key={r.id} value={r.id}>{new Date(r.startedAt).toLocaleString()} · {r.status.replaceAll('_',' ')}</option>)}
           </select></label>}
           {conventional && <button onClick={openModels}>Models</button>}
+          {conventional && <button onClick={()=>setArtifactSurface({kind:'library'})}>Artifacts</button>}
           {conventional && !selecting && <button ref={transferButton} disabled={!readyMaterial?.state.events.length || viewingActive || readOnly} onClick={beginSelection}>Transfer context</button>}
           {conventional && !chatOnly && !run && !canStopWorkflow && <button className="primary" disabled={!canStartWorkflow || readOnly}
             onClick={()=>{setFollow(true);startWorkflow();}}>Run workflow</button>}
@@ -239,6 +261,8 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
             setJumpVisible(!following.current);
           }}><div ref={scrollContent}><ConversationView daily={conventional} graph={graph} run={conversationRun} viewer={node.id} locate={chatOnly?undefined:locate} liveReasoning={liveReasoning}
             material={conventional?readyMaterial:undefined} onOpenSource={openChat}
+            onArtifact={conventional && !readOnly ? (kind,text,eventId)=>setArtifactSurface({kind,text,
+              origin:{chatId:chatKey,...(conversationRun?.id?{runId:conversationRun.id}:{}),eventId}}):undefined}
             selection={selecting?{ids:selectedIds,toggle:toggleSelected}:undefined}
             onBranch={conventional && readyMaterial && !readOnly && !branchOpening ? id=>branch(id):undefined}
             onSideChat={conventional && readyMaterial && !readOnly && !sideMode && !branchOpening ? (id,subject)=>branch(id,true,subject):undefined}
@@ -260,7 +284,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
         {!conventional && composingWhileRunning && <div className="conversation-compose"><HumanInteraction interaction={composingWhileRunning}
           conversationBusy onStop={stopWorkflow} onAction={async()=>{throw new Error('Wait for the next message request');}}/></div>}
         {conventional && !selecting &&
-          <div className="conversation-compose"><DailyChatComposer chatKey={chatKey} graph={graph} run={conversationRun} runs={runs} providers={providers} bindings={bindings} context={chatContext} contextHost={contextHost}
+          <div className="conversation-compose"><DailyChatComposer openArtifact={id=>setArtifactSurface({kind:'view',id})} chatKey={chatKey} graph={graph} run={conversationRun} runs={runs} providers={providers} bindings={bindings} context={chatContext} contextHost={contextHost}
             initialPassage={sideMode ? sideSubject ?? readyMaterial?.parent?.subject : undefined}
             material={readyMaterial} editing={editing} cancelEdit={()=>setEditing(undefined)} selectProvider={selectChatProvider}
             stop={chatOnly && viewingActive?stopWorkflow:undefined}
@@ -294,10 +318,15 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
         returnEvent={transfer.eventId} close={()=>setTransfer(undefined)}
         cancel={()=>setTransfer(undefined)}
         open={id=>{cancelSelection();openChat(id);}}/>}
+      {artifactSurface && <ArtifactDialog key={artifactSurface.kind+(artifactSurface.kind==='view'?artifactSurface.id:'')}
+        surface={artifactSurface} chatId={chatKey} preferences={chatContext.prefs} change={chatContext.update}
+        close={()=>setArtifactSurface(undefined)} openSource={openChat}/>}
       {conventional && <aside className="chat-context-host" ref={setContextHost}/>}
     </section>;
   }
 
+  const proposal=node.type==='core.markdown-proposal' && attempt?.status==='succeeded'
+    ? markdownProposalSchema.safeParse(attempt.outputs?.proposal?.value) : undefined;
   return <SurfaceDialog title={node.label+' · Node Focus'} fullScreen onClose={()=>library?setLibrary(false):onClose()}>
     {compare ? <ResultComparison runs={runs} initialNode={node.id} initialRun={viewed?.id} close={()=>setCompare(false)}/> : <>
     <div className="focus-toolbar"><span>{attempt?.iteration ? 'Attempt '+attempt.iteration+' · ' : ''}{attempt?.status.replaceAll('_',' ') ?? 'No recorded execution'}{viewed?' · '+viewed.id.slice(0,8):''}</span>
@@ -310,6 +339,8 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
       {isModel && <button onClick={()=>setWide(v=>!v)}>{wide?'Show input':'Widen output'}</button>}
       <label><input type="checkbox" checked={follow} onChange={e=>{setFollow(e.target.checked);if(!e.target.checked) setSelectedRun(viewed?.id);}}/> Follow latest</label>
       <button onClick={()=>setCompare(true)}>Compare results</button>
+      {proposal?.success && viewed && <button onClick={()=>setArtifactSurface({kind:'proposal',id:proposal.data.artifactId,
+        revision:proposal.data.revision,text:proposal.data.content,origin:{runId:viewed.id}})}>Review Markdown proposal</button>}
     </div>
     {isModel && <ContextPreview graph={graph} node={node} providers={providers} bindings={bindings}/>}
     {attempt && !pendingHere && <CallMetrics attempt={attempt} showRequest={false}/>}
@@ -382,5 +413,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
     {library && <PromptLibraryDialog initial={String(node.config[manifest.promptField ?? ''] ?? '')}
       onClose={()=>setLibrary(false)} onLoad={text=>{update(node.id,{[manifest.promptField!]:text});setLibrary(false);}}/>}
     </>}
+    {artifactSurface?.kind==='proposal' && <ArtifactDialog surface={artifactSurface} chatId="" preferences={{excluded:[],knowledge:[]}}
+      change={()=>{}} close={()=>setArtifactSurface(undefined)} openSource={()=>{}}/>}
   </SurfaceDialog>;
 }

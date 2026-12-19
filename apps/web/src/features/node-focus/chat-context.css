@@ -279,3 +279,12 @@
 .chat-workspace-surface .composer-expanded textarea {
   min-height:min(35vh,360px);max-height:55vh;
 }
+.artifact-body {padding:16px;overflow:auto;min-height:0}
+.artifact-body label {display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.artifact-columns {display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.artifact-columns textarea {min-height:220px;resize:vertical}
+.artifact-body footer {display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.artifact-body li {display:flex;gap:8px;margin:6px 0}
+.artifact-diff pre {white-space:pre-wrap;overflow-wrap:anywhere;padding:8px}
+.artifact-diff .removed {background:#40252f}
+.artifact-diff .added {background:#183c30}

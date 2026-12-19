@@ -279,3 +279,7 @@ Added independent chat branches, reviewed message transfer, editable local Markd
 ## CW.2.1 — Branching UX Polish
 
 Select messages in the chat history, review fragments on demand, and prepare a summary in the transfer review. Branch names identify the message position. Parent links and return dialogs use a compact presentation. See [CW.2.1 review](docs/CW_2_1_REVIEW.md).
+
+## CW.3 — Markdown artifacts
+
+Added local versioned Markdown documents, explicit conversation pins and reviewed changes. Registered graph operations read versions and prepare proposals for manual application. See [the guide](docs/MARKDOWN_ARTIFACTS.md).

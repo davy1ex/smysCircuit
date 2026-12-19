@@ -628,3 +628,7 @@ Review [CW.2](docs/CW_2_REVIEW.md) and its manual acceptance steps. Local fixtur
 ## CW.2.1 handoff
 
 Review [Branching UX Polish](docs/CW_2_1_REVIEW.md). The local acceptance evidence is in `.data/cw21/`. Run the documented production browser scenario with Node 24. Owner acceptance remains pending.
+
+## CW.3 review
+
+Use Node 24 and run `npm run build` then `npm start`. Review [Markdown artifacts](docs/MARKDOWN_ARTIFACTS.md) and [the acceptance report](docs/CW_3_REVIEW.md). The local recording and fixture requests remain under ignored `.data/cw3/`. Stop for owner acceptance before CW.4.

@@ -427,3 +427,7 @@ Open Chats and create or reopen a conversation. Send a message, exclude its resp
 ## Chat Workspace — Branching and Context Transfer
 
 Follow the [manual acceptance procedure](CW_BRANCHING_CONTEXT_TRANSFER.md#manual-acceptance) for side discussion, reviewed return and cross-chat transfer.
+
+## CW.3 Markdown artifacts
+
+Follow [Markdown artifacts](MARKDOWN_ARTIFACTS.md) to create a document from a response, restart, attach it in an independent chat, inspect the request, discard a proposal, then apply an edited proposal. Check pinned versions in both chats, restore an old version, and test two simultaneous edits. Import the [graph example](../examples/workflows/markdown-artifact-review.json) and replace both IDs with a local document ID. Run and inspect Markdown Viewer and the proposal. Repeat branching, side chat, reviewed return, selective transfer, Stop and conversation switching. The production walkthrough and fixture requests can be recorded locally using the command in the guide.

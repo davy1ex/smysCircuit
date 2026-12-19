@@ -123,6 +123,11 @@ export class ChatWorkspaceService {
     this.store.transaction(()=>{
       const created=this.conversations.create(source,name,{seed,privateState:material.privateState,origins,parent,bindings:this.conversations.bindings(id)});
       createdId=created.id;
+      // A branch inherits the source's explicitly pinned versions. Transfers remain independent.
+      if(input.mode==='branch') this.store.db.prepare(
+        'INSERT INTO conversation_markdown SELECT ?,artifact_id,revision FROM conversation_markdown WHERE conversation_id=?'
+      ).run(created.id,id);
+
       for(const origin of origins) {
         const sourceEvent=material.state.events.find(e=>e.id===origin.sources[0]?.eventId);
         const evidence=origin.sources.length===1 && sourceEvent && !input.edits?.[sourceEvent.id] && !input.summary ? material.responses?.[sourceEvent.id] : undefined;

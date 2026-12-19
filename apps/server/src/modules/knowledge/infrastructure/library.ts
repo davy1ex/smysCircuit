@@ -1,5 +1,6 @@
+import {MarkdownLibrary} from '../../markdown-artifacts/library.ts';
 import {randomUUID,createHash} from 'node:crypto';
-import {profileDataSchema,profileExportSchema,fileDataSchema,profileSourceSchema,fileSourceSchema,profileTargetSchema,profileProposalSchema,suggestedSections} from '@circuits/contracts';
+import {artifactSourceSchema,profileDataSchema,profileExportSchema,fileDataSchema,profileSourceSchema,fileSourceSchema,profileTargetSchema,profileProposalSchema,suggestedSections} from '@circuits/contracts';
 import type {HumanProfile,LocalTextFile,KnowledgeReference,ProfileData,ProfileProposal} from '@circuits/contracts';
 import type {Store} from '../../../shared/store.ts';
 import type {KnowledgeResolver,ResolvedKnowledge} from '../domain/port.ts';
@@ -9,7 +10,8 @@ const hash=(text:string)=>createHash('sha256').update(text).digest('hex');
 type Row={id:string;revision:number;body:string};
 
 export class KnowledgeLibrary implements KnowledgeResolver {
-  constructor(private store:Store) {}
+  readonly markdown:MarkdownLibrary;
+  constructor(private store:Store) {this.markdown=new MarkdownLibrary(store);}
   private rows(table:'human_profiles'|'knowledge_files'):Row[] {
     return this.store.db.prepare('SELECT * FROM '+table+' ORDER BY rowid').all() as Row[];
   }
@@ -110,7 +112,10 @@ export class KnowledgeLibrary implements KnowledgeResolver {
     return this.file(this.save('knowledge_files',fileDataSchema.parse(raw),id,revision));
   }
   deleteFile(id:string,revision:number) {this.remove('knowledge_files',id,revision);}
-  resolve(kind:'profile'|'file'|'profile-snapshot',config:Record<string,unknown>):ResolvedKnowledge {
+  resolve(kind:'profile'|'file'|'profile-snapshot'|'artifact',config:Record<string,unknown>):ResolvedKnowledge {
+    if(kind==='artifact') {
+      const c=artifactSourceSchema.parse(config);return this.markdown.resolve(c.artifactId,c.revision);
+    }
     let reference:KnowledgeReference,content:string;
     if(kind==='profile-snapshot') {
       const c=profileTargetSchema.parse(config),p=this.profile(c.profileId);
