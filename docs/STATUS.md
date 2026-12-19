@@ -898,3 +898,7 @@ The isolated checkpoint passed offline installation, `npm run check` with 158 te
 ## Platform workspace UX
 
 The vertical sidebar remains available in the graph and chat workspaces. Workflows opens the single pipeline library. See [Platform workspace](PLATFORM_WORKSPACE_UX.md) for action semantics and verification results. Owner review remains pending.
+
+## Conversation Viewer UX
+
+See [Conversation Viewer UX](CONVERSATION_VIEWER_UX.md) for the reading surface, manual acceptance and local verification.

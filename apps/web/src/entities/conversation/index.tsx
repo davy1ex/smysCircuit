@@ -20,7 +20,7 @@ function ResponseMetadata({evidence}:{evidence:ResponseEvidence}) {
   </details>;
 }
 export type ConversationEdit={id:string;text:string;mode:'edit'|'regenerate'};
-export function ConversationView({graph,run,viewer,locate,liveReasoning,excluded,onToggleContext,partialIncluded,onPartialContext,onEditMessage,material,onBranch,onReturn,onOpenSource,selection}:{graph:Workflow;run?:Run;viewer:string;locate?:(id:string)=>void;liveReasoning?:LiveReasoning;
+export function ConversationView({daily=false,graph,run,viewer,locate,liveReasoning,excluded,onToggleContext,partialIncluded,onPartialContext,onEditMessage,material,onBranch,onReturn,onOpenSource,selection}:{daily?:boolean;graph:Workflow;run?:Run;viewer:string;locate?:(id:string)=>void;liveReasoning?:LiveReasoning;
   selection?:{ids:string[];toggle:(id:string)=>void};
   material?:ChatMaterial;onOpenSource?:(id:string)=>void;onBranch?:(id:string)=>void;onReturn?:(id:string)=>void;excluded?:string[];onToggleContext?:(id:string)=>void;partialIncluded?:string;onPartialContext?:(id?:string)=>void;onEditMessage?:(edit:ConversationEdit)=>void}) {
   const [snapshot,setSnapshot]=useState<{runId:string;graph:Workflow}>();
@@ -81,9 +81,9 @@ export function ConversationView({graph,run,viewer,locate,liveReasoning,excluded
     const sourceChats=[...new Set(sources.map(s=>s.chatId))].filter(id=>id!==material?.parent?.chatId);
     return <article key={e.id} className={'conversation-message '+(human?'from-human':'from-model')+(selection?' selecting':'')+(selected?' selected':'')}
       style={{'--participant-color':human?'#aabeca':color(e.sender)} as React.CSSProperties}>
-      <header>{selection ? <label className="message-select-label"><input type="checkbox" className="message-select" aria-label={'Select message '+e.sequence+' by '+name(e.sender)}
+      <header>{daily && !selection ? <span className="sr-only">{name(e.sender)}</span> : selection ? <label className="message-select-label"><input type="checkbox" className="message-select" aria-label={'Select message '+e.sequence+' by '+name(e.sender)}
         checked={!!selected} onChange={()=>selection.toggle(e.id)}/><strong>{name(e.sender)}</strong></label> : <strong>{name(e.sender)}</strong>}
-        <small>{e.id.startsWith('partial-')?'Stopped · partial':human?'To '+e.recipients.map(name).join(', '):'Completed · To '+(e.recipients.map(name).join(', ') || 'nobody')}</small>
+        {(!daily || selection) && <small>{e.id.startsWith('partial-')?'Stopped · partial':human?'To '+e.recipients.map(name).join(', '):'Completed · To '+(e.recipients.map(name).join(', ') || 'nobody')}</small>}
         {!selection && (!human || onToggleContext) && actions(e.content,name(e.sender),e.source.nodeId,e.id,isExcluded,edit,e.id)}</header>
       {!!sourceChats.length && <small className="context-excluded">Transferred from {sourceChats.map((id,i)=>
         <button key={id} onClick={()=>onOpenSource?.(id)}>Open source chat {i+1}</button>)}</small>}
@@ -96,7 +96,7 @@ export function ConversationView({graph,run,viewer,locate,liveReasoning,excluded
   function streamCard(a:Attempt) {
     const privateInput=Object.values(a.inputs).flat().some(v=>v.metadata?.sensitivity==='private');
     const body=<>{reasoningSection(reasoningFor(a.id),a.id)}
-      {a.partial!==undefined ? <><strong>Streaming · uncommitted</strong><Markdown text={a.partial}/></> : <strong>Generating</strong>}</>;
+      {a.partial!==undefined ? <>{daily ? <span className="stream-indicator" role="status" aria-label="Response streaming"/> : <strong>Streaming · uncommitted</strong>}<Markdown text={a.partial}/></> : <strong>{daily?'Preparing response…':'Generating'}</strong>}</>;
     return <article className="conversation-message streaming">
       {privateInput?<details><summary>Private stream · reveal</summary>{body}</details>:body}
     </article>;
@@ -110,7 +110,7 @@ export function ConversationView({graph,run,viewer,locate,liveReasoning,excluded
     const edge=topology.edges.find(e=>e.enabled && e.target===a.nodeId && e.targetPort==='input');
     const participant=topology.nodes.find(n=>n.id===edge?.source && ancestors.has(n.id))?.config.participant;
     return <div key={a.id ?? a.nodeId} style={{'--participant-color':color(String(participant))} as React.CSSProperties}>
-      <strong className="conversation-speaker">{name(String(participant ?? a.label ?? a.nodeId))} · Generating</strong>
+      {!daily && <strong className="conversation-speaker">{name(String(participant ?? a.label ?? a.nodeId))} · Generating</strong>}
       {streamCard(a)}</div>;
   });
   const status=run?.status==='waiting_for_human'?'Waiting for human input':
@@ -157,14 +157,14 @@ export function ConversationView({graph,run,viewer,locate,liveReasoning,excluded
         {liveFor(turn)}
       </section>)}
   </div>;
-  return <section className={'conversation-view '+(panels?'round-layout':participants.length===1?'messenger-layout':'discussion-layout')} aria-label="Conversation">
+  return <section className={'conversation-view '+(daily?'daily-conversation ':'')+(panels?'round-layout':participants.length===1?'messenger-layout':'discussion-layout')} aria-label="Conversation">
     {snapshotError && <p role="alert">{snapshotError}</p>}
     {run && !recorded && !snapshotError && <p>Loading recorded conversation…</p>}
-    <p className="conversation-status" role="status">{run?.status==='running' && live.some(a=>reasoningFor(a.id) && a.partial!==undefined)
+    {(!daily || ['failed','limited','interrupted'].includes(run?.status ?? '')) && <p className="conversation-status" role="status">{run?.status==='running' && live.some(a=>reasoningFor(a.id) && a.partial!==undefined)
       ? 'Generating · response stream' : run?.status==='running' && live.some(a=>reasoningFor(a.id) && a.partial===undefined)
         ? 'Generating · reasoning stream' : run?.status==='running' &&
           ((isConventionalChat(topology) && !live.length) || (live.length>0 && live.every(a=>a.partial===undefined)))
-          ? 'Waiting for response' : status}</p>
+          ? 'Waiting for response' : status}</p>}
     {privateState ? <details><summary>Private conversation · reveal</summary>{sessionInfo}{content}</details> : <>{sessionInfo}{content}</>}
     {stoppedAttempt?.id && <article className="conversation-message from-model">
       <header><strong>Assistant</strong><small>Stopped{stoppedAttempt.partial && (partialIncluded===stoppedAttempt.id?' · Included':' · Excluded from context')}</small>

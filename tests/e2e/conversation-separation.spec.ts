@@ -27,7 +27,7 @@ test('new chats share a graph and open independently',async({page,playwright})=>
     await chat.getByRole('textbox',{name:'Message'}).fill('ONE_PRIVATE_TO_CHAT');
     await chat.getByRole('button',{name:'Send',exact:true}).click();
     await expect(chat.getByText('One answer',{exact:true})).toBeVisible();
-    await chat.getByRole('button',{name:'Close chat'}).click();
+    await chat.getByRole('button',{name:'Back to graph'}).click();
     chat=await newChat();
     await chat.getByRole('textbox',{name:'Message'}).fill('TWO_ONLY');
     await chat.getByRole('button',{name:'Send',exact:true}).click();

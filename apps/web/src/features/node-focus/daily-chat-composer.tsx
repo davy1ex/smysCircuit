@@ -5,7 +5,7 @@ import type {ChatMaterial,Context,HumanProfile,LocalTextFile,Provider,Run,Workfl
 import {useHumanDrafts} from '../../entities/human-interaction/index.tsx';
 import {conversationProjection} from '../../entities/conversation/index.tsx';
 import type {ConversationEdit} from '../../entities/conversation/index.tsx';
-import {ContextUsageView} from '../../entities/inference-metrics/index.tsx';
+import {ContextUsageView,RequestEvidence} from '../../entities/inference-metrics/index.tsx';
 import {useSettings} from '../../shared/settings-state/index.ts';
 import {api,message} from '../../shared/api.ts';
 import {chatDocuments,previewChatContext} from './chat-context.ts';
@@ -16,7 +16,7 @@ import './chat-context.css';
 
 export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,context,contextHost,material,editing,cancelEdit,selectProvider,disabled,send,end,stop}:{
   chatKey:string;graph:Workflow;run?:Run;runs:Run[];providers:Provider[];bindings:Record<string,string>;
-  contextHost:HTMLElement|null;initialContextOpen:boolean;
+  contextHost:HTMLElement|null;
   material?:ChatMaterial;editing?:ConversationEdit;cancelEdit:()=>void;
   selectProvider:(id?:string)=>Promise<void>;
   context:ReturnType<typeof useChatPreferences>;disabled:boolean;send:(text:string,retry?:boolean,editId?:string)=>Promise<void>;end?:()=>Promise<void>;stop?:()=>void}) {
@@ -101,6 +101,7 @@ export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,con
     </div>
     <div className="chat-context-bar">
       <button className="chat-context-trigger" onClick={()=>{setInspect(v=>!v);setReveal(false);}} aria-label="Context" aria-expanded={inspect}>
+        <i className="context-indicator" aria-hidden="true" style={{'--usage':(usage?.windowTokens ? Math.min(100,100*usage.estimatedTokens/usage.windowTokens) : 0)+'%'} as React.CSSProperties}/>
         {usage ? '~'+compactTokens(usage.estimatedTokens)+' / '+(usage.windowTokens===undefined?'Unknown limit':compactTokens(usage.windowTokens)+' tokens')+
           (capacity.remaining===undefined?'':' · ~'+compactTokens(capacity.remaining)+' available') : 'Context · Unknown'}
         <span>Context ▸</span>
@@ -124,7 +125,8 @@ export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,con
         {lastCall && <><h3>Previous request</h3>
           <p>Provider input usage · {lastCall.metrics?.usage?.input===undefined?'Unknown':lastCall.metrics.usage.input.toLocaleString()+' tokens'}</p>
           {lastCall.metrics?.usage?.input===undefined && <small>The provider did not report input tokens.</small>}
-          <details><summary>Previous request details</summary><ContextUsageView expanded attempt={lastCall}/></details></>}
+          <details><summary>Previous request details</summary><ContextUsageView expanded attempt={lastCall}/></details>
+          <RequestEvidence key={lastCall.id ?? lastCall.nodeId} attempt={lastCall}/></>}
         <details><summary>Conversation messages</summary>
         <ul>{previewState?.events.map(e=><li key={e.id}>
           {e.sender} · {context.prefs.excluded.includes(e.id)?'Excluded':'Included'}

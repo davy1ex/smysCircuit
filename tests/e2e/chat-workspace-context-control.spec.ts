@@ -30,7 +30,7 @@ test('Chat Workspace controls the next request without opening the graph',async(
     await expect(input()).toBeVisible({timeout:15000});
     await input().fill('First question');await capture(page,'01-draft');await input().press('Enter');
     await expect(chat.getByText('First answer',{exact:true})).toBeVisible({timeout:15000});
-    await expect(chat.getByText('Response complete')).toBeVisible();
+    await expect(chat.locator('.response-metadata').last()).toBeVisible();
     await chat.getByLabel('Actions for Assistant').first().click();
     await chat.getByRole('button',{name:'Exclude from context'}).click();
     await expect(chat.getByText('Excluded from context').first()).toBeVisible();
@@ -42,9 +42,9 @@ test('Chat Workspace controls the next request without opening the graph',async(
     await panel.getByLabel('Notes.md').check();
     await expect(panel.getByText('Next request estimate')).toBeVisible();
     await panel.getByText('Next provider request').click();
-    await expect(panel.locator('pre').first()).toContainText('Selected knowledge fact');
-    await expect(panel.locator('pre').first()).not.toContainText('First answer');
-    const preview=JSON.parse(await panel.locator('pre').first().innerText()) as unknown;
+    await expect(panel.getByText('Next provider request',{exact:true}).locator('..').locator('pre')).toContainText('Selected knowledge fact');
+    await expect(panel.getByText('Next provider request',{exact:true}).locator('..').locator('pre')).not.toContainText('First answer');
+    const preview=JSON.parse(await panel.getByText('Next provider request',{exact:true}).locator('..').locator('pre').innerText()) as unknown;
     await panel.getByText('Next provider request').click();
     await panel.evaluate(el=>{if(el.parentElement) el.parentElement.scrollTop=0;});
     await expect(panel.getByText('Next request estimate')).toBeVisible();
@@ -52,7 +52,7 @@ test('Chat Workspace controls the next request without opening the graph',async(
     await panel.getByRole('button',{name:'Close Context'}).click();
     f.setReasoning();f.setMode('slow');
     await input().press('Enter');
-    await expect(chat.getByText('Streaming · uncommitted')).toBeVisible({timeout:15000});
+    await expect(chat.getByLabel('Response streaming')).toBeVisible({timeout:15000});
     await expect(chat.getByText('Stopped',{exact:true})).toBeVisible();
     expect(f.requests[1]!.body).toEqual(preview);
     await chat.getByRole('button',{name:'Stop',exact:true}).click();
@@ -65,7 +65,7 @@ test('Chat Workspace controls the next request without opening the graph',async(
     f.setMode('stream');
     await input().fill('Correction');await input().press('Enter');
     await expect(chat.getByText('Corrected answer',{exact:true})).toBeVisible({timeout:15000});
-    await expect(chat.getByText('Response complete')).toBeVisible();
+    await expect(chat.locator('.response-metadata').last()).toBeVisible();
     expect(f.requests).toHaveLength(3);
     const correction=JSON.stringify(f.requests[2]!.body);
     expect(correction).toContain('Selected knowledge fact');expect(correction).toContain('Correction');
@@ -75,13 +75,13 @@ test('Chat Workspace controls the next request without opening the graph',async(
     await expect(input()).toBeVisible({timeout:15000});
     await expect(chat.getByText('Corrected answer',{exact:true})).toBeVisible();
     const chatId=await page.evaluate(()=>JSON.parse(localStorage.getItem('thinking-circuits.workspace.v1') ?? '{}').active as string);
-    await chat.getByRole('button',{name:'Close chat'}).click();
+    await chat.getByRole('button',{name:'Back to graph'}).click();
     await openConversation(page,'Chat Reconstructed — Conventional AI Messenger',chatId);
     await expect(input()).toBeVisible();
     await expect(chat.getByText('Corrected answer',{exact:true})).toBeVisible();
     await input().fill('Continue after restart');await input().press('Enter');
     await expect(chat.getByText('After restart',{exact:true})).toBeVisible({timeout:15000});
-    await expect(chat.getByText('Response complete')).toBeVisible();
+    await expect(chat.locator('.response-metadata').last()).toBeVisible();
     const resumed=JSON.stringify(f.requests[3]!.body);
     expect(resumed).toContain('Selected knowledge fact');expect(resumed).not.toContain('First answer');expect(resumed).not.toContain('Stopped');
     await capture(page,'06-restarted');

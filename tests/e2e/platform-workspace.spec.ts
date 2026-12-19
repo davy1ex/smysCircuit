@@ -44,14 +44,14 @@ test('pipeline library, graph and conversation share navigation and durable runs
     const view=page.getByRole('dialog',{name:/Conversation Viewer · Conversation/});
     const input=view.getByRole('textbox',{name:'Message'});
     await input.fill('Plan a script opening');await input.press('Enter');
-    await expect(view.getByText('Streaming · uncommitted')).toBeVisible();
+    await expect(view.getByLabel('Response streaming')).toBeVisible();
     await capture('03-conversation-running');
     await expect(view.getByText('A clear opening.',{exact:true})).toBeVisible();
     await capture('03b-conversation-complete');
     await view.getByLabel('Actions for Assistant').first().click();
     await view.getByRole('button',{name:'Branch from here'}).click();
     await expect(view.getByRole('button',{name:'Open parent chat'})).toBeVisible();
-    await view.getByRole('button',{name:'Close chat'}).click();
+    await view.getByRole('button',{name:'Back to graph'}).click();
     await expect(page.getByRole('button',{name:'Run',exact:true})).toBeVisible();
     await capture('04-back-to-graph');
     await page.getByRole('button',{name:'Workflows',exact:true}).click();

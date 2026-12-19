@@ -42,7 +42,7 @@ test('CW.1 daily chat stops, follows up, restarts and recovers from provider fai
     await expect(input()).toBeVisible({timeout:15000});
     f.setMode('slow');
     await input().fill('SECOND_QUESTION');await input().press('Enter');
-    await expect(chat.getByText('Streaming · uncommitted')).toBeVisible();
+    await expect(chat.getByLabel('Response streaming')).toBeVisible();
     await capture(page,'02-streaming');
     const stoppedId=(await latest(request)).id;
     await chat.getByRole('button',{name:'Stop',exact:true}).click();
@@ -67,7 +67,7 @@ test('CW.1 daily chat stops, follows up, restarts and recovers from provider fai
     await editor.getByRole('button',{name:'Conversation',exact:true}).click();
     await expect(chat.getByText('Corrected response',{exact:false}).first()).toBeVisible();
     await expect(input()).toBeVisible();
-    await expect(chat.getByText('Response complete')).toBeVisible({timeout:15000});
+    await expect(chat.locator('.response-metadata').last()).toBeVisible({timeout:15000});
     await expect(input()).toBeVisible({timeout:15000});
     f.setMode('error');
     await input().fill('FAILURE_QUESTION');await input().press('Enter');

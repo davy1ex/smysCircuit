@@ -30,7 +30,7 @@ test('Stop keeps received reasoning visible without adding it to the next reques
     const runs=await (await api.get('/api/workflows/'+workflows[0]!.id+'/runs')).json() as Run[];
     expect(JSON.stringify(runs)).not.toContain('Visible provider reasoning');
     await input.fill('Correction');await input.press('Enter');
-    await expect(chat.getByText('Streaming · uncommitted')).toBeVisible({timeout:15000});
+    await expect(chat.getByLabel('Response streaming')).toBeVisible({timeout:15000});
     await chat.getByRole('button',{name:'Stop',exact:true}).click();
     await expect(chat.getByText('Generation stopped. You can send a follow-up.')).toBeVisible({timeout:15000});
     await expect(reasoning).toBeVisible();

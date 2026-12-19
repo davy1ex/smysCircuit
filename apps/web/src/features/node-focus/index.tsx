@@ -152,7 +152,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
       }}>
       <div className="conversation-workspace">
         <header className="conversation-toolbar">
-          <button onClick={onClose}>{chatOnly?'Close chat':'Back to graph'}</button>
+          <button onClick={onClose}>Back to graph</button>
           <h2 title={node.label==='Conversation Viewer'?graph.name:node.label}>{node.label==='Conversation Viewer'?graph.name:node.label}</h2>
           {!chatOnly && <label>Session <select aria-label="Conversation session" value={conversationRun?.id ?? ''} onChange={e=>{
             setFollow(false);setSelectedRun(e.target.value);selectConversationSession(e.target.value);
@@ -191,7 +191,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
             const el=e.currentTarget;
             following.current=el.scrollHeight-el.scrollTop-el.clientHeight<80;
             setJumpVisible(!following.current);
-          }}><div ref={scrollContent}><ConversationView graph={graph} run={conversationRun} viewer={node.id} locate={chatOnly?undefined:locate} liveReasoning={liveReasoning}
+          }}><div ref={scrollContent}><ConversationView daily={conventional} graph={graph} run={conversationRun} viewer={node.id} locate={chatOnly?undefined:locate} liveReasoning={liveReasoning}
             material={conventional?readyMaterial:undefined} onOpenSource={openChat}
             selection={selecting?{ids:selectedIds,toggle:toggleSelected}:undefined}
             onBranch={conventional && readyMaterial && !viewingActive && !readOnly && !branchOpening ? id=>{
@@ -219,7 +219,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
         {!conventional && composingWhileRunning && <div className="conversation-compose"><HumanInteraction interaction={composingWhileRunning}
           conversationBusy onStop={stopWorkflow} onAction={async()=>{throw new Error('Wait for the next message request');}}/></div>}
         {conventional && !selecting &&
-          <div className="conversation-compose"><DailyChatComposer chatKey={chatKey} graph={graph} run={conversationRun} runs={runs} providers={providers} bindings={bindings} context={chatContext} contextHost={contextHost} initialContextOpen={!!chatOnly}
+          <div className="conversation-compose"><DailyChatComposer chatKey={chatKey} graph={graph} run={conversationRun} runs={runs} providers={providers} bindings={bindings} context={chatContext} contextHost={contextHost}
             material={readyMaterial} editing={editing} cancelEdit={()=>setEditing(undefined)} selectProvider={selectChatProvider}
             stop={chatOnly && viewingActive?stopWorkflow:undefined}
             disabled={readOnly || (!currentPending && !canStartWorkflow &&
