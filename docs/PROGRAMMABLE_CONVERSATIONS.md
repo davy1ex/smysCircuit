@@ -1,5 +1,7 @@
 # Programmable conversations
 
+See [Conversation streaming](CONVERSATION_STREAMING_REVIEW.md) for live response and reasoning behavior, Stop semantics, and browser verification.
+
 Open New and choose Chat Reconstructed, MultiChat, Intellectual Conference or The Useless Messenger. Select a configured provider in each LLM node or bind the shared demo-model alias in workflow settings. Run, enter a message and select recipients. Send resumes the existing run. End session commits the ending without another model call. Stop cancels the run. The viewer opens from its canvas card or the Operator Dock. Switching views preserves the run.
 
 ## Build a circuit

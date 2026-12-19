@@ -1,7 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {api} from '../../shared/api.ts';
-import type {ResponseEvidence,Attempt,ConversationEvent,ChatMaterial,LiveReasoning,Run,Workflow} from '@circuits/contracts';
-import {baseChatSnapshot,isConventionalChat} from '@circuits/contracts';
+import type {ResponseEvidence,Attempt,ConversationEvent,ChatMaterial,LiveReasonings,Run,Workflow} from '@circuits/contracts';
 import {Markdown} from '../../shared/markdown/index.tsx';
 import {SurfaceDialog} from '../../shared/text-editor/index.tsx';
 import {conversationProjection,participantColor} from './projection.ts';
@@ -20,7 +19,7 @@ function ResponseMetadata({evidence}:{evidence:ResponseEvidence}) {
   </details>;
 }
 export type ConversationEdit={id:string;text:string;mode:'edit'|'regenerate'};
-export function ConversationView({daily=false,graph,run,viewer,locate,liveReasoning,excluded,onToggleContext,partialIncluded,onPartialContext,onEditMessage,material,onBranch,onSideChat,onReturn,returnModelsOnly,onOpenSource,selection}:{daily?:boolean;graph:Workflow;run?:Run;viewer:string;locate?:(id:string)=>void;liveReasoning?:LiveReasoning;
+export function ConversationView({daily=false,graph,run,viewer,locate,liveReasoning,excluded,onToggleContext,partialIncluded,onPartialContext,onEditMessage,material,onBranch,onSideChat,onReturn,returnModelsOnly,onOpenSource,selection}:{daily?:boolean;graph:Workflow;run?:Run;viewer:string;locate?:(id:string)=>void;liveReasoning?:LiveReasonings;
   selection?:{ids:string[];toggle:(id:string)=>void};
   material?:ChatMaterial;onOpenSource?:(id:string)=>void;onBranch?:(id:string)=>void;onSideChat?:(id:string,subject?:string)=>void;onReturn?:(id:string)=>void;returnModelsOnly?:boolean;excluded?:string[];onToggleContext?:(id:string)=>void;partialIncluded?:string;onPartialContext?:(id?:string)=>void;onEditMessage?:(edit:ConversationEdit)=>void}) {
   const [snapshot,setSnapshot]=useState<{runId:string;graph:Workflow}>();
@@ -49,11 +48,13 @@ export function ConversationView({daily=false,graph,run,viewer,locate,liveReason
   },[run?.id]);
   const recorded=run ? (snapshot?.runId===run.id ? snapshot.graph : undefined) : graph;
   const topology=recorded ?? {...graph,nodes:[],edges:[]};
-  const {state,privateState,rounds,participants,attempts,ancestors,nodeFor}=conversationProjection(topology,run,viewer,material && (!run || material.pendingIds.length)?material:undefined);
+  const {state,privateState,rounds,participants,attempts,ancestors,nodeFor,turnFor}=conversationProjection(topology,run,viewer,material && (!run || material.pendingIds.length)?material:undefined);
   const panels=topology.nodes.find(n=>n.id===viewer)?.config.layout==='participants';
   const name=(id:string)=>state?.participants.find(p=>p.id===id)?.name ?? id;
   const color=(id:string)=>participantColor(Math.max(0,participants.findIndex(p=>p.id===id)));
-  const reasoningFor=(attemptId?:string)=>liveReasoning && liveReasoning.runId===run?.id && liveReasoning.attemptId===attemptId ? liveReasoning.text : undefined;
+  const reasoningFor=(attemptId?:string)=>attemptId && liveReasoning?.[attemptId]?.runId===run?.id ? liveReasoning?.[attemptId]?.text : undefined;
+  const privateInput=(a:Attempt)=>Object.values(a.inputs).flat().some(v=>v.metadata?.sensitivity==='private' ||
+    (v.type==='context' && Array.isArray(v.value) && v.value.some(d=>d && typeof d==='object' && d.sensitivity==='private')));
   const reasoningSection=(text:string|undefined,id?:string,stopped=false)=>text && <details className="conversation-reasoning"
     open={stopped && id ? reasoningExpanded.current.has(id) : undefined}
     onToggle={e=>{if(id) {if(e.currentTarget.open) reasoningExpanded.current.add(id);else reasoningExpanded.current.delete(id);}}}>
@@ -113,16 +114,21 @@ export function ConversationView({daily=false,graph,run,viewer,locate,liveReason
     </article>;
   }
   function streamCard(a:Attempt) {
-    const privateInput=Object.values(a.inputs).flat().some(v=>v.metadata?.sensitivity==='private');
     const body=<>{reasoningSection(reasoningFor(a.id),a.id)}
       {a.partial!==undefined ? <>{daily ? <span className="stream-indicator" role="status" aria-label="Response streaming"/> : <strong>Streaming · uncommitted</strong>}<Markdown text={a.partial}/></> : <strong>{daily?'Preparing response…':'Generating'}</strong>}</>;
     return <article className="conversation-message streaming">
-      {privateInput?<details><summary>Private stream · reveal</summary>{body}</details>:body}
+      {privateInput(a)?<details><summary>Private stream · reveal</summary>{body}</details>:body}
     </article>;
   }
+  function stoppedCard(a:Attempt) {
+    const body=<><small>{a.status} · uncommitted</small>
+      {reasoningSection(reasoningFor(a.id),a.id,true)}
+      {a.partial && <Markdown text={a.partial}/>}</>;
+    return <article className="conversation-message">{privateInput(a)
+      ? <details><summary>Private partial response · reveal</summary>{body}</details> : body}</article>;
+  }
   const live=attempts.filter(a=>a.status==='running' && (a.partial!==undefined || !!a.request || !!reasoningFor(a.id)));
-  const base=baseChatSnapshot(topology,run?.scope?.chatKnowledge);
-  const liveTurn=(a:Attempt)=>base && isConventionalChat(base) ? state?.events.at(-1)?.turn ?? a.iteration ?? 1 : a.iteration ?? 1;
+  const liveTurn=turnFor;
   const stoppedAttempt=onPartialContext && ['cancelled','interrupted'].includes(run?.status ?? '')
     ? run?.attempts.findLast(a=>a.nodeId==='model-assistant' && !!a.id && (!!a.partial || !!reasoningFor(a.id))) : undefined;
   const liveFor=(turn:number)=>live.filter(a=>liveTurn(a)===turn).map(a=>{
@@ -157,13 +163,18 @@ export function ConversationView({daily=false,graph,run,viewer,locate,liveReason
             <header><h4>{p.name}</h4>{event && <><button className="conversation-expand" onClick={()=>setExpanded({text:event.content,name:p.name})}>Expand</button>{actions(event.content,p.name,event.source.nodeId)}</>}</header>
             <p className="conversation-status">{status}</p>
             {event && <div className="conversation-reading"><Markdown text={event.content}/></div>}
+            {event && reasoningSection(reasoningFor(event.source.invocationId),event.source.invocationId)}
             {event && evidenceFor(event) && <ResponseMetadata evidence={evidenceFor(event)!}/>}
             {attempt?.status==='running' && (attempt.partial!==undefined || !!attempt.request || !!reasoningFor(attempt.id)) && streamCard(attempt)}
+            {!onPartialContext && attempt && ['cancelled','interrupted','failed','limited'].includes(attempt.status) && (attempt.partial || reasoningFor(attempt.id)) &&
+              stoppedCard(attempt)}
             {status==='Failed' && attempt?.error && <p className="status-error">{attempt.error}</p>}
           </>}
         </section>)}
       </div>
     </section>)}
+    {live.filter(a=>!participants.some(p=>nodeFor(p.id)===a.nodeId)).map(a=>
+      <section key={a.id ?? a.nodeId} className="conversation-panel"><header><h4>{a.label ?? a.nodeId}</h4></header>{streamCard(a)}</section>)}
   </div> : <div className={'conversation-timeline '+(participants.length===1?'single':'shared')}>
     {rounds.map(round=><section className="conversation-timeline-round" key={round.turn}>
       {participants.length>1 && <h3>Round {String(round.turn).padStart(2,'0')}</h3>}
@@ -182,7 +193,7 @@ export function ConversationView({daily=false,graph,run,viewer,locate,liveReason
     {(!daily || ['failed','limited','interrupted'].includes(run?.status ?? '')) && <p className="conversation-status" role="status">{run?.status==='running' && live.some(a=>reasoningFor(a.id) && a.partial!==undefined)
       ? 'Generating · response stream' : run?.status==='running' && live.some(a=>reasoningFor(a.id) && a.partial===undefined)
         ? 'Generating · reasoning stream' : run?.status==='running' &&
-          ((isConventionalChat(topology) && !live.length) || (live.length>0 && live.every(a=>a.partial===undefined)))
+          (live.length>0 && live.every(a=>a.partial===undefined))
           ? 'Waiting for response' : status}</p>}
     {privateState ? <details><summary>Private conversation · reveal</summary>{sessionInfo}{content}</details> : <>{sessionInfo}{content}</>}
     {stoppedAttempt?.id && <article className="conversation-message from-model">

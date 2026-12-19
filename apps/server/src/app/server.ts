@@ -641,15 +641,15 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     reply.hijack();
     const res = reply.raw;
     res.writeHead(200, { 'Content-Type':'text/event-stream', 'Cache-Control':'no-cache', 'Connection':'keep-alive', 'X-Accel-Buffering':'no' });
-    let lastReasoning='';
+    const lastReasoning=new Map<string,string>();
     const tick = () => {
       if (res.destroyed || res.writableEnded) return;
       try {
-        const reasoning=engine.liveReasoning(id);
-        const encoded=reasoning ? JSON.stringify(reasoning) : '';
-        if(encoded && encoded!==lastReasoning) {
+        for(const reasoning of Object.values(engine.liveReasonings(id))) {
+          const encoded=JSON.stringify(reasoning);
+          if(encoded===lastReasoning.get(reasoning.attemptId)) continue;
           res.write('event: transient-reasoning\ndata: '+encoded+'\n\n');
-          lastReasoning=encoded;
+          lastReasoning.set(reasoning.attemptId,encoded);
         }
         const events = engine.events(id,seq);
         for (const ev of events) { res.write('id: ' + ev.seq + '\ndata: ' + JSON.stringify(ev) + '\n\n'); seq = ev.seq; }

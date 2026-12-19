@@ -8,7 +8,7 @@ import {ConversationView,conversationProjection} from '../../entities/conversati
 import type {ConversationEdit} from '../../entities/conversation/index.tsx';
 import {useEffect,useRef,useState} from 'react';
 import type {FocusTarget} from '../../shared/focus-target.ts';
-import type {CircuitNode,HumanAction,Interaction,LiveReasoning,Manifest,Provider,Run,RunScope,Workflow} from '@circuits/contracts';
+import type {CircuitNode,HumanAction,Interaction,LiveReasonings,Manifest,Provider,Run,RunScope,Workflow} from '@circuits/contracts';
 import {SurfaceDialog} from '../../shared/text-editor/index.tsx';
 import {PresentedFields,ProviderLimits} from '../../shared/config-editors/presentation.tsx';
 import {ConfigField} from '../../shared/config-editors/field.tsx';
@@ -38,7 +38,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
   openChat:(id:string)=>void;chatRefresh?:number;
   openSideChat:(id:string,subject?:string)=>void;sideMode?:boolean;sideSubject?:string;
   onChatRenamed:(id:string,name:string)=>void;
-  liveReasoning?:LiveReasoning
+  liveReasoning?:LiveReasonings
 }) {
   const configPane=useRef<HTMLElement>(null);
   const [contextHost,setContextHost]=useState<HTMLElement|null>(null);

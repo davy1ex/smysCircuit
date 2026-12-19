@@ -1,5 +1,20 @@
 # Status
 
+## Conversation Viewer streaming regression
+
+**IMPLEMENTED / LOCAL VERIFICATION.** See [Conversation streaming](CONVERSATION_STREAMING_REVIEW.md) for the cause, event path, scenarios and manual review.
+
+| Command | Actual result |
+|---|---|
+| `npm run check` | PASS, lint, typecheck and 164 tests. |
+| `npm run build` | PASS, existing Vite chunk-size warning. |
+| `npm run test:e2e -- tests/e2e/conversation-streaming.spec.ts tests/e2e/chat-stop-reasoning.spec.ts tests/e2e/chat-context-visibility.spec.ts tests/e2e/conversation-states.spec.ts --workers=1 --global-timeout=150000` | PASS, 12 production browser tests with loopback fixtures. |
+| Original revision, isolated production build | FAIL as expected for MultiChat reasoning and the mismatched-turn text scenario. |
+| `conversation-polish.spec.ts` | TIMEOUT in template navigation. The rail also intercepted the All filter on the original build. |
+
+No external inference was performed.
+
+
 ## C005.2 — Component Workshop
 
 **IMPLEMENTED / OWNER ACCEPTANCE PENDING.** See [Component Workshop](COMPONENT_WORKSHOP.md) and [manual acceptance](ACCEPTANCE.md#c0052--component-workshop). No live inference or provider probe was performed.

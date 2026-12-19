@@ -11,7 +11,9 @@ async function post(request:APIRequestContext,path:string,data:unknown) {
 async function open(page:Page,w:WorkflowRecord) {
   await page.goto('/');
   await page.getByRole('button',{name:'Workflows',exact:true}).click();
-  await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+'] .workflow-open').click();
+  const library=page.getByRole('region',{name:'Workflow library'});
+  await library.getByLabel('Search workspace').fill(w.definition.name);
+  await library.locator('[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
   await page.locator('.document-editor.visible').getByRole('button',{name:'Conversation',exact:true}).click();
   return page.getByRole('dialog',{name:/Conversation Viewer · Conversation/});
 }

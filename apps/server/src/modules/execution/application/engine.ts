@@ -1,7 +1,8 @@
 import {prepareConversationContinuation} from './conversation-continuation.ts';
 import {normalizeUsage,measuredCost,measureContextUsage} from '@circuits/contracts';
 import type {KnowledgeResolver,ResolvedKnowledge} from '../../knowledge/domain/port.ts';
-import {resolveGeneration,manifestForNode,effectiveBudget,defaultSampling,isConventionalChat,baseChatSnapshot} from '@circuits/contracts';
+import {resolveGeneration,manifestForNode,effectiveBudget,defaultSampling} from '@circuits/contracts';
+import type {LiveReasoning,LiveReasonings} from '@circuits/contracts';
 import { createHash, randomUUID } from 'node:crypto';
 import type { ArtifactValue, Attempt, Provider, Run, RunPlan, Authorization, WorkflowRecord, Workflow, RunScope, CircuitNode, Interaction } from '@circuits/contracts';
 import {ComponentError} from '@circuits/component-sdk';
@@ -39,8 +40,9 @@ function hasHumanBoundary(graph:Workflow,registry:RegistryPort,id:string,seen=ne
 }
 export class Engine {
   private active=new Map<string,{id:string;controller:AbortController;waiting?:string;conversationId?:string}>();
-  private reasoningLive=new Map<string,{runId:string;attemptId:string;nodeId:string;text:string}>();
-  liveReasoning(id:string) {return this.reasoningLive.get(id);}
+  private reasoningLive=new Map<string,LiveReasonings>();
+  liveReasonings(id:string):LiveReasonings {return this.reasoningLive.get(id) ?? {};}
+  liveReasoning(id:string):LiveReasoning|undefined {return Object.values(this.liveReasonings(id)).at(-1);}
   constructor(private repo: RunRepository, private registry: RegistryPort, private providers: ProviderGateway, private knowledge?:KnowledgeResolver, private readSettings:()=>Record<string,import('@circuits/contracts').SettingValue>=()=>({}), private prepareChat?:(w:WorkflowRecord,s:RunScope)=>WorkflowRecord, private chatProvider?:(id:string,alias:string,allowDefault:boolean)=>Provider) {
     for (const run of this.repo.unfinished()) {
       if (run.status==='waiting_for_human') {
@@ -308,8 +310,18 @@ export class Engine {
       this.repo.event(run.id,'run.queued',undefined,{});
     });
     for(const id of this.reasoningLive.keys()) {
-      const previous=this.repo.get(id);
-      if(!this.active.has(id) && previous.conversationId===conversationId) this.reasoningLive.delete(id);
+      if(this.active.has(id) || !conversationId) continue;
+      try {
+        if(this.repo.get(id).conversationId===conversationId) this.reasoningLive.delete(id);
+      } catch(error) {
+        if(error instanceof SafeError && error.code==='NOT_FOUND') this.reasoningLive.delete(id);
+        else throw error;
+      }
+    }
+    // Transient presentation data is bounded and never written to run history.
+    for(const id of this.reasoningLive.keys()) {
+      if(this.reasoningLive.size<32) break;
+      if(!this.active.has(id)) this.reasoningLive.delete(id);
     }
     const controller = new AbortController();
     this.launch(run,snapshot,controller,prepared);
@@ -646,11 +658,11 @@ export class Engine {
               }, {context:req.context,memory:req.memory,generation:attempt.generation,structured:req.structured,
                 onModel:model=>{if(!signal.aborted && attempt.status==='running' && attempt.metrics) attempt.metrics.reportedModel=model;},
                 onReasoning:text=>{
-                  const chatGraph=baseChatSnapshot(graph,run.scope?.chatKnowledge);
-                  if(signal.aborted || attempt.status!=='running' || run.status!=='running' || !attempt.id || !chatGraph || !isConventionalChat(chatGraph)) return;
-                  const live=this.reasoningLive.get(run.id);
-                  const previous=live?.attemptId===attempt.id ? live.text : '';
-                  this.reasoningLive.set(run.id,{runId:run.id,attemptId:attempt.id,nodeId:n.id,text:(previous+text).slice(0,65536)});
+                  if(signal.aborted || attempt.status!=='running' || run.status!=='running' || !attempt.id) return;
+                  const live=this.reasoningLive.get(run.id) ?? {};
+                  const previous=live[attempt.id]?.text ?? '';
+                  live[attempt.id]={runId:run.id,attemptId:attempt.id,nodeId:n.id,text:(previous+text).slice(0,65536)};
+                  this.reasoningLive.set(run.id,live);
                 }});
             if(attempt.metrics) attempt.metrics.status='succeeded';
             if(req.structured) { attempt.rawResponse=response; this.repo.save(run); }

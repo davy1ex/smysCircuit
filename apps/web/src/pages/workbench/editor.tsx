@@ -1,3 +1,4 @@
+import type {LiveReasonings} from '@circuits/contracts';
 import {SurfaceDialog} from '../../shared/text-editor/index.tsx';
 import {KnowledgeLibrary,knowledgeDragType,parseKnowledgeSelection,resolveKnowledgeSelection} from '../../features/knowledge/index.tsx';
 import type {KnowledgeSelection} from '../../features/knowledge/index.tsx';
@@ -133,7 +134,7 @@ export function Bench({railMode,setRailMode,initial,active,activeRun,probing,onS
   const [planRevision,setPlanRevision] = useState<number>();
   const [previewOpen,setPreviewOpen]=useState(false);
   const [run,setRun] = useState<Run>();
-  const [liveReasoning,setLiveReasoning]=useState<{runId:string;attemptId:string;nodeId:string;text:string}>();
+  const [liveReasoning,setLiveReasoning]=useState<LiveReasonings>({});
   const viewedRun=useRef<string|undefined>(undefined);
   viewedRun.current=run?.id;
   const [activeWaiting,setActiveWaiting]=useState<Interaction>();
@@ -278,7 +279,8 @@ export function Bench({railMode,setRailMode,initial,active,activeRun,probing,onS
       if(!alive) return;
       try {
         const value=JSON.parse((e as MessageEvent<string>).data) as {runId:string;attemptId:string;nodeId:string;text:string};
-        if(value.runId===runId && typeof value.text==='string') setLiveReasoning(value);
+        if(value.runId===runId && typeof value.attemptId==='string' && typeof value.text==='string')
+          setLiveReasoning(old=>({...Object.fromEntries(Object.entries(old).filter(([,v])=>v.runId===runId)),[value.attemptId]:value}));
       } catch {/* Ignore malformed transient presentation data. */}
     });
     const refresh = () => {
