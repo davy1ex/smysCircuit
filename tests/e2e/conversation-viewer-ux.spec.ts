@@ -26,6 +26,10 @@ test('daily conversation reading, context, streaming and graph navigation',async
     const context=chat.getByRole('button',{name:'Context',exact:true});
     const panel=chat.getByRole('dialog',{name:'Context',exact:true});
     await expect(context).toBeVisible();await expect(panel).toHaveCount(0);
+    const inputBox=await chat.locator('.composer-input').boundingBox();
+    const contextBox=await context.boundingBox();
+    expect(contextBox!.x).toBeGreaterThanOrEqual(inputBox!.x+inputBox!.width);
+    expect(contextBox!.y).toBeLessThan(inputBox!.y+inputBox!.height);
     await expect(chat.locator('.conversation-message')).toHaveCount(56);
     await expect(chat.getByText(/^Completed · To/)).toHaveCount(0);
     await expect(chat.getByText('To Assistant',{exact:true})).toHaveCount(0);
@@ -56,6 +60,9 @@ test('daily conversation reading, context, streaming and graph navigation',async
     await expect(chat).toBeVisible();
     await page.setViewportSize({width:390,height:700});
     await expect(input).toBeVisible();await expect(panel).toHaveCount(0);
+    const narrowInput=await chat.locator('.composer-input').boundingBox();
+    const narrowContext=await context.boundingBox();
+    expect(narrowContext!.y).toBeGreaterThanOrEqual(narrowInput!.y+narrowInput!.height);
     const sizes=await page.evaluate(()=>({width:document.documentElement.scrollWidth,viewport:innerWidth}));
     expect(sizes.width).toBeLessThanOrEqual(sizes.viewport);
     await capture('05-narrow');

@@ -4,7 +4,7 @@ Conventional chat uses a reading surface with cyan and violet accents. The edito
 
 The message menu provides copy, expansion, editing, regeneration, branching, return and context exclusion where the action is available. Transfer context opens the existing review. Stop cancels the active run. A follow-up starts a new turn through the existing execution path.
 
-Context starts closed. Its indicator beside the composer opens the right panel. Select Knowledge to choose sources. Next provider request shows the local preview. Actual provider request shows the recorded request when available and requires a separate reveal for private content. Model, elapsed time and observed throughput appear under responses when evidence exists. Expand the metadata for details.
+Context starts closed. Its indicator sits to the right of the prompt field when space permits and moves below it in narrow layouts. It opens the right panel. Select Knowledge to choose sources. Next provider request shows the local preview. Actual provider request shows the recorded request when available and requires a separate reveal for private content. Model, elapsed time and observed throughput appear under responses when evidence exists. Expand the metadata for details.
 
 ## Acceptance
 
