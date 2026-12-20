@@ -18,7 +18,7 @@ test('chat research opens recorded source evidence',async({browser,playwright})=
     const p=await (await request.post('/api/providers',{data:{alias:'research-fixture',endpoint:model.endpoint,model:'fixture',stream:false}})).json() as Provider;
     await page.goto('/');
     await page.getByRole('button',{name:'Templates',exact:true}).click();
-    await page.getByRole('button',{name:'Inspect Chat with Memory'}).click();
+    await page.getByRole('button',{name:'Inspect Chat with Search'}).click();
     await page.getByRole('button',{name:'Use template'}).click();
     await openWorkflowGuide(page);
     const editor=page.locator('.document-editor.visible');
@@ -31,8 +31,8 @@ test('chat research opens recorded source evidence',async({browser,playwright})=
     const consent=page.getByRole('dialog',{name:'Authorize research access'});
     await expect(consent).toBeVisible();
     await consent.getByRole('button',{name:'Authorize and run'}).click();
-    await expect(chat.getByRole('button',{name:'Research Viewer'})).toBeVisible({timeout:15000});
-    await chat.getByRole('button',{name:'Research Viewer'}).click();
+    await expect(chat.getByRole('button',{name:'Research',exact:true})).toBeVisible({timeout:15000});
+    await chat.getByRole('button',{name:'Research',exact:true}).click();
     const viewer=page.getByRole('dialog',{name:'Research Viewer'});
     await expect(viewer).toBeVisible();
     await expect(viewer.getByRole('link',{name:'Thinking discussion'})).toHaveAttribute('href','https://www.reddit.com/r/learning/comments/example');

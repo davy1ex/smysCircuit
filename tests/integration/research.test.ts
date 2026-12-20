@@ -30,11 +30,12 @@ test('research chat uses committed sources, preserves history and continues afte
   try {
     await listen();
     const p=await api<Provider>('/providers','POST',{alias:'fixture',endpoint:model.endpoint,model:'fixture',stream:false});
-    const graph=JSON.parse(readFileSync('examples/workflows/21-chat-reconstructed.json','utf8'));
+    const file=await api<{id:string}>('/knowledge/files','POST',{name:'Notes.md',content:'LOCAL_KNOWLEDGE_FACT',sensitivity:'normal'});
+    const graph=JSON.parse(readFileSync('examples/workflows/32-chat-with-search.json','utf8'));
     let w=await api<WorkflowRecord>('/workflows','POST',{graph});
     await api('/workflows/'+w.id+'/provider-bindings/demo-model','PUT',{providerId:p.id});
     w=await api<WorkflowRecord>('/workflows/'+w.id);
-    const scope:RunScope={mode:'workflow',usePins:false,chatTurn:true,chatSearch:{domain:'reddit.com',after:'2024-01-01',before:'2026-12-31',limit:5,maxPages:3}};
+    const scope:RunScope={mode:'workflow',usePins:false,chatTurn:true,chatKnowledge:[{kind:'file',fileId:file.id,allowPrivate:false}],chatSearch:{domain:'reddit.com',after:'2024-01-01',before:'2026-12-31',limit:5,maxPages:3}};
     const plan=await api<RunPlan>('/workflows/'+w.id+'/plan','POST',{revision:w.revision,scope});
     assert.equal(plan.webOperations?.length,2);
     const auth={mode:'configured',revision:w.revision,scope,approved:true,planHash:plan.hash,maxCalls:plan.calls};
@@ -46,18 +47,29 @@ test('research chat uses committed sources, preserves history and continues afte
     await api('/workflows/'+w.id+'/runs/'+r.id+'/interactions/'+interaction.id,'POST',
       {action:'choose',id:'send',values:{text:'Find thinking discussions on Reddit',recipients:'["assistant"]'}});
     r=await wait(r.id,'succeeded');
-    const research=r.attempts.find(a=>a.nodeId==='chat-inspect-sources')!.outputs!.research!.value as {sources:{status:string}[]};
+    const research=r.attempts.find(a=>a.nodeId==='research-inspect')!.outputs!.research!.value as {sources:{status:string}[]};
     assert.deepEqual(research.sources.map(s=>s.status),['read','failed']);
     const body=JSON.stringify(model.requests[0]!.body);
-    assert.ok(body.includes('Page text:') && body.includes('Search snippet only') && !body.includes('example.org'));
+    assert.ok(body.includes('Page text:') && body.includes('Search snippet only') && body.includes('LOCAL_KNOWLEDGE_FACT') && !body.includes('example.org'));
     assert.equal(r.webCalls?.search,1);assert.equal(r.webCalls?.read,2);
     await app.engine.stop();await app.app.close();
     app=createApp({directory,researchGateway:researchFixture});await listen();
     const restored=await api<Run>('/runs/'+r.id);
-    assert.deepEqual(restored.attempts.find(a=>a.nodeId==='chat-inspect-sources')?.outputs?.research?.value,research);
+    assert.deepEqual(restored.attempts.find(a=>a.nodeId==='research-inspect')?.outputs?.research?.value,research);
     const nextScope:RunScope={mode:'workflow',usePins:false,chatTurn:true,continueConversationFrom:r.id};
     const nextPlan=await api<RunPlan>('/workflows/'+w.id+'/plan','POST',{revision:w.revision,scope:nextScope});
     assert.equal(nextPlan.webOperations,undefined);
+    let follow=await api<Run>('/workflows/'+w.id+'/runs','POST',{mode:'configured',revision:w.revision,
+      scope:nextScope,approved:true,planHash:nextPlan.hash,maxCalls:nextPlan.calls});
+    follow=await wait(follow.id,'waiting_for_human');
+    const nextInteraction=follow.attempts.find(a=>a.interaction)!.interaction!;
+    await api('/workflows/'+w.id+'/runs/'+follow.id+'/interactions/'+nextInteraction.id,'POST',
+      {action:'choose',id:'send',values:{text:'Continue without search',recipients:'["assistant"]'}});
+    follow=await wait(follow.id,'succeeded');
+    assert.equal(follow.webCalls?.search ?? 0,0);
+    assert.equal(follow.attempts.find(a=>a.nodeId==='research-search')?.status,'inactive');
+    assert.ok(!JSON.stringify(model.requests[1]!.body).includes('Page text:'));
+
     let ordinary=await api<WorkflowRecord>('/workflows','POST',{graph:JSON.parse(readFileSync('examples/workflows/31-web-research.json','utf8'))});
     await api('/workflows/'+ordinary.id+'/provider-bindings/demo-model','PUT',{providerId:p.id});
     ordinary=await api<WorkflowRecord>('/workflows/'+ordinary.id);
@@ -66,7 +78,33 @@ test('research chat uses committed sources, preserves history and continues afte
       approved:true,webApproved:true,planHash:ordinaryPlan.hash,maxCalls:ordinaryPlan.calls});
     const finished=await wait(ordinaryRun.id,'succeeded');
     assert.equal(finished.attempts.find(a=>a.nodeId==='viewer')?.status,'succeeded');
-    assert.ok(JSON.stringify(model.requests[1]!.body).includes('Practice discussions describe feedback'));
+    assert.ok(JSON.stringify(model.requests[2]!.body).includes('Practice discussions describe feedback'));
+    const copy=JSON.parse(readFileSync('examples/workflows/32-chat-with-search.json','utf8'));
+    const removed=new Set(copy.nodes.slice(10).map((n:{id:string})=>n.id));
+    copy.name='Chat without research';
+    copy.nodes=copy.nodes.filter((n:{id:string})=>!removed.has(n.id));
+    copy.edges=copy.edges.filter((e:{source:string;target:string})=>!removed.has(e.source) && !removed.has(e.target));
+    copy.loops[0].members=copy.loops[0].members.filter((id:string)=>!removed.has(id));
+    copy.groups=copy.groups.filter((g:{id:string})=>g.id!=='research-group');
+    copy.description.regions=copy.description.regions.filter((r:{target:{id:string}})=>r.target.id!=='research-group');
+    let plain=await api<WorkflowRecord>('/workflows','POST',{graph:copy});
+    await api('/workflows/'+plain.id+'/provider-bindings/demo-model','PUT',{providerId:p.id});
+    plain=await api<WorkflowRecord>('/workflows/'+plain.id);
+    const plainScope:RunScope={mode:'workflow',usePins:false,chatTurn:true};
+    const plainPlan=await api<RunPlan>('/workflows/'+plain.id+'/plan','POST',{revision:plain.revision,scope:plainScope});
+    assert.equal(plainPlan.webOperations,undefined);
+    let plainRun=await api<Run>('/workflows/'+plain.id+'/runs','POST',{mode:'configured',revision:plain.revision,
+      scope:plainScope,approved:true,planHash:plainPlan.hash,maxCalls:plainPlan.calls});
+    plainRun=await wait(plainRun.id,'waiting_for_human');
+    const plainInteraction=plainRun.attempts.find(a=>a.interaction)!.interaction!;
+    await api('/workflows/'+plain.id+'/runs/'+plainRun.id+'/interactions/'+plainInteraction.id,'POST',
+      {action:'choose',id:'send',values:{text:'A normal chat',recipients:'["assistant"]'}});
+    plainRun=await wait(plainRun.id,'succeeded');
+    assert.equal(plainRun.webCalls?.search ?? 0,0);
+    const rejected=await fetch(base+'/api/workflows/'+plain.id+'/plan',{method:'POST',
+      headers:{origin:base,'content-type':'application/json'},body:JSON.stringify({revision:plain.revision,scope})});
+    assert.equal(rejected.status,422);
+
   } finally {await app.engine.stop();await app.app.close();await model.close();rmSync(directory,{recursive:true,force:true});}
 });
 

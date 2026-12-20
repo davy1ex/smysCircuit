@@ -71,7 +71,7 @@ All components below are registered at version 1.0.0. Their manifest description
 | Comparator | Two numbers → Boolean. Supports equality and numeric ordering. |
 | Boolean Logic | Boolean left and optional right → Boolean. AND and OR require right, NOT uses left. |
 | Numeric Answer Check | Text and expected number → Boolean. Recognizes a leading number or x = number. Reasoning requires separate evaluation. |
-| Conditional Route · text / structured | Data and Boolean → selected true or false output. |
+| Conditional Route · text / structured / context-branch | Data and Boolean → selected true or false output. |
 | Branch Merge · text / structured | Two optional inputs → one active result. Two active inputs fail. |
 | Loop State | Initial structured value → current state, one-based index and index text. Requires a declared feedback scope. |
 
@@ -125,3 +125,5 @@ and layout previews. This setting changes presentation only. See
 ## Web research
 
 [Web Search and Inspect Sources](WEB_RESEARCH.md) provide bounded public search, attributed retrieval and model context in ordinary graphs and opt-in chat turns.
+
+The context-branch route and merge select one context collection using a Boolean. See [Graph-driven chat workspace](GRAPH_DRIVEN_CHAT.md) for wiring and limits.

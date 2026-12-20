@@ -61,7 +61,7 @@ export function ConversationTree({chats,active,query,collapsed,toggle,open,actio
   </div>;
 }
 
-type Navigation={conversations:TreeChat[]};
+type Navigation={conversations:TreeChat[];pipelines?:{id:string}[]};
 type Preferences={open:boolean;collapsed:Record<string,boolean>};
 function read(key:string):Preferences {
   try {const p=JSON.parse(localStorage.getItem(key) ?? '{}') as Partial<Preferences>;
@@ -76,7 +76,7 @@ export function ConversationNavigator({chatId,refresh,openChat,newChat,onRenamed
       .catch(e=>{if(live)setError(message(e));});
     return ()=>{live=false;};
   },[chatId,refresh]);
-  const workflowId=data?.conversations.find(c=>c.id===chatId)?.workflowId;
+  const workflowId=data?.conversations.find(c=>c.id===chatId)?.workflowId ?? data?.pipelines?.find(p=>p.id===chatId)?.id;
   if(!workflowId) return null;
   return <Navigator key={workflowId} workflowId={workflowId} chats={data!.conversations.filter(c=>c.workflowId===workflowId && c.lifecycle==='active')}
     chatId={chatId} openChat={openChat} newChat={newChat} error={error} onRename={async(id,name)=>{

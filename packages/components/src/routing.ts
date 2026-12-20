@@ -1,4 +1,4 @@
-import {BOOLEAN,STRUCTURED} from '@circuits/contracts';
+import {BOOLEAN,STRUCTURED,contextSchema} from '@circuits/contracts';
 import type {ComponentDefinition} from '@circuits/component-sdk';
 import {ComponentError} from '@circuits/component-sdk';
 import {z} from 'zod';
@@ -15,6 +15,7 @@ function routing(type:string,suffix:string):ComponentDefinition[] {
     config,async execute(ctx) {
       const condition=ctx.inputs.condition?.[0], data=ctx.inputs.data?.[0];
       if(condition?.type!==BOOLEAN || typeof condition.value!=='boolean' || data?.type!==type) throw new ComponentError('Invalid route input');
+      if(type==='context' && !contextSchema.safeParse(data.value).success) throw new ComponentError('Invalid context');
       return {[condition.value?'true':'false']:{type,value:data.value}};
     }
   },{
@@ -29,4 +30,4 @@ function routing(type:string,suffix:string):ComponentDefinition[] {
     }
   }];
 }
-export const routingComponents=[...routing('text','text'),...routing(STRUCTURED,'structured')];
+export const routingComponents=[...routing('text','text'),...routing(STRUCTURED,'structured'),...routing('context','context-branch')];

@@ -45,7 +45,7 @@ test('long outline becomes a shared editable document and a real Markdown file',
     await dock.getByRole('button',{name:'Collapse'}).click();
     await chat.getByRole('button',{name:'Back to graph'}).click();await page.getByRole('button',{name:'Chats',exact:true}).click();
     await page.getByRole('dialog',{name:'Chats'}).getByRole('button',{name:'Opening workshop',exact:true}).click();
-    await chat.getByRole('button',{name:'Document workspace'}).click();
+    await chat.getByRole('button',{name:'Artifacts',exact:true}).click();
     dock=page.getByRole('complementary',{name:'Document workspace'});
     await dock.getByRole('button',{name:'Mind training outline · v1'}).click();
     await dock.getByRole('button',{name:'Attach version 1'}).click();

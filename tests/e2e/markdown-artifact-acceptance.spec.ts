@@ -1,3 +1,4 @@
+import {chatAction} from './helpers/chat-actions.ts';
 import {test,expect} from '@playwright/test';
 import type {Page,APIRequestContext} from '@playwright/test';
 import {readFileSync} from 'node:fs';
@@ -18,13 +19,13 @@ test('pinned versions, concurrent edits and restoration in two conversations',as
     await p.getByRole('dialog',{name:'Chats'}).getByRole('button',{name,exact:true}).click();
   }
   async function attach(p:Page,version:number) {
-    await surface(p).getByRole('button',{name:'Artifacts',exact:true}).click();
+    await chatAction(surface(p),'Artifact library');
     const d=p.getByRole('dialog',{name:'Markdown artifacts'});
     await d.getByRole('button',{name:'Attach version '+version,exact:true}).click();
     await expect(d).toBeHidden();
   }
   async function edit(p:Page) {
-    await surface(p).getByRole('button',{name:'Artifacts',exact:true}).click();
+    await chatAction(surface(p),'Artifact library');
     await p.getByRole('button',{name:/Video outline · v/}).click();
     await p.getByRole('button',{name:'Edit document'}).click();
     return p.getByRole('dialog',{name:'Review artifact changes'});
@@ -73,7 +74,7 @@ test('pinned versions, concurrent edits and restoration in two conversations',as
       '# Outline\n\nBeta edit','# Outline\n\nRevised opening','# Outline\n\nOriginal opening']);
     await server.stop();await server.start();await page.reload();
     await open(page,w.id,'Alpha');
-    await surface(page).getByRole('button',{name:'Artifacts',exact:true}).click();
+    await chatAction(surface(page),'Artifact library');
     await page.getByRole('button',{name:/Video outline · v3/}).click();
     const view=page.getByRole('dialog',{name:'Markdown artifact'});
     await view.getByLabel('Document version').selectOption('1');

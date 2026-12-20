@@ -5,7 +5,7 @@ import {searchConfigSchema,searchProviderSchema,searchResultSchema,researchResul
 import {componentDoc} from './documentation.ts';
 
 const config=z.object({provider:z.enum(['default','brave','searxng']).optional(),query:z.string().max(1000),domain:z.string().max(253),after:z.string(),before:z.string(),limit:z.number().int().min(1).max(20)}).strict()
-  .refine(v=>searchConfigSchema.safeParse({...v,domain:v.domain || undefined,after:v.after || undefined,before:v.before || undefined}).success);
+  .refine(v=>searchConfigSchema.safeParse({...v,provider:v.provider==='default'?undefined:v.provider,domain:v.domain || undefined,after:v.after || undefined,before:v.before || undefined}).success);
 export const webSearch:ComponentDefinition={
   manifest:{typeId:'core.web-search',version:'1.0.0',label:'Web Search',category:'Research',behavior:'network',capabilities:['web-search'],
     description:'Search the web with the selected search provider. Connected text overrides the configured query.',

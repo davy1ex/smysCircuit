@@ -2,6 +2,8 @@ import type {TemplateCategory,TemplateStatus,TemplateUseCase} from '@circuits/co
 
 type Entry=[TemplateCategory,TemplateStatus,string,string,string,string[],string,string[],string,string?];
 const entries:Record<string,Entry>={
+  'chat-with-search':['Laboratory','experimental','chat-research','People building research conversations','Continue a conversation with an optional, visible search branch.',
+    ['Model binding','Search provider for research'],'A conversation with recorded source evidence.',['Search is opt-in and requires authorization.','Remove the research branch to retain ordinary chat.'],'Routes each turn through explicit graph nodes.'],
   'web-research':['Laboratory','experimental','web-research','People reviewing public discussions','Search and inspect public sources before drafting a cited answer.',
     ['Brave key or SearXNG server','Model binding'],'A Markdown response with recorded source evidence.',['Search sends the question to the selected search provider.','Public HTTPS reads may fail or omit content.'],'Connects search, source inspection and inference.'],
   'context-usage-laboratory':['Laboratory','experimental','context-usage','Workflow authors','Compare the same question with history and selected Knowledge.',

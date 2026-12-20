@@ -134,6 +134,25 @@ export class Engine {
       if (scope.mode==='node') for (const e of incoming(scope.nodeId!)) pinned(e.source);
     }
     const order=all.filter(n=>selected.has(n.id));
+    // Plan only provably active network branches. Unknown conditions remain
+    // conservative and still require authorization.
+    const staticallyInactive=new Set<string>();
+    const unavailablePorts=new Set<string>();
+    if(scope.mode==='workflow' && !Object.keys(pins).length) for(const n of order) {
+      const edges=incoming(n.id);
+      const missing=edges.filter(e=>staticallyInactive.has(e.source) || unavailablePorts.has(e.source+'/'+e.sourcePort));
+      const oneActive=this.registry.get(n.type,n.version)?.manifest.inputPolicy==='one-active';
+      if(edges.length && (oneActive ? missing.length===edges.length : missing.length>0)) {
+        staticallyInactive.add(n.id);continue;
+      }
+      if(n.type.startsWith('core.route-') && n.version==='1.0.0') {
+        const condition=edges.find(e=>e.targetPort==='condition');
+        const source=condition && nodes.get(condition.source);
+        if(source?.type==='core.boolean' && condition?.sourcePort==='boolean' && typeof source.config.value==='boolean')
+          unavailablePorts.add(n.id+'/'+(source.config.value?'false':'true'));
+      }
+    }
+
     const bindings:Record<string,Provider>={};
     const profiles=new Map<string,Provider>();
     const resolvedKnowledge:Record<string,ResolvedKnowledge>={};
@@ -267,7 +286,7 @@ export class Engine {
     const destinations=[...profiles.values()].sort((a,b)=>a.id.localeCompare(b.id));
     const reuseIdentity=[...reused].map(([id,a])=>[id,a.outputs]);
     const knowledge=Object.values(resolvedKnowledge).map(r=>r.reference);
-    const webOperations=order.filter(n=>!reused.has(n.id)).flatMap(n=>{
+    const webOperations=order.filter(n=>!reused.has(n.id) && !staticallyInactive.has(n.id)).flatMap(n=>{
       const caps=this.registry.get(n.type,n.version)!.manifest.capabilities;
       const provider=n.config.provider==='brave' || n.config.provider==='searxng' ? n.config.provider : undefined;
       const destination=this.research?.describe?.(provider);
@@ -276,7 +295,7 @@ export class Engine {
     });
     const hash=digest({webOperations,workflow,scope,destinations,bindings,calls,sources,derived,requiresPrivateTransfer,reuseIdentity,replay,fingerprints,resolvedKnowledge,budget:graph.budget ?? effectiveBudget(settings),sampling:defaultSampling(settings)});
     const plan:RunPlan={hash,calls,destinations,sources,derived,...(webOperations.length?{webOperations}:{}),...(knowledge.length?{knowledge}:{}),...(requiresPrivateTransfer?{requiresPrivateTransfer:true,privateSources:[...transferLabels]}:{})};
-    return {plan,order,bindings,reused,replay,fingerprints,settings,workflow};
+    return {plan,order,bindings,reused,replay,fingerprints,settings,workflow,staticallyInactive};
   }
   plan(workflow:WorkflowRecord,scope?:RunScope):RunPlan { return this.prepare(workflow,scope).plan; }
   async checkSearchReadiness(workflow:WorkflowRecord,auth:Authorization) {
@@ -299,7 +318,7 @@ export class Engine {
     const prepared=this.prepare(workflow,scope);
     const {plan,order,bindings}=prepared;
     if ('sensitivity' in auth && auth.sensitivity === 'local' && plan.destinations.some(p => !/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(p.endpoint))) throw new SafeError('CONSENT','Local-only input cannot be sent to a remote provider',403);
-    if(order.some(n=>this.registry.get(n.type,n.version)?.manifest.capabilities.includes('web-search') &&
+    if(order.some(n=>!prepared.staticallyInactive.has(n.id) && this.registry.get(n.type,n.version)?.manifest.capabilities.includes('web-search') &&
       this.research?.configured?.(n.config.provider==='brave' || n.config.provider==='searxng' ? n.config.provider : undefined)===false))
       throw new SafeError('WEB_SETUP','Configure and test the selected search provider in Models & Providers before running research.',422);
     if(plan.webOperations?.length && (!('mode' in auth) || !auth.webApproved)) throw new SafeError('CONSENT','Authorize web access for this plan first',403);
@@ -457,7 +476,7 @@ export class Engine {
         run.status='running'; this.repo.save(run);
         this.repo.event(runId,'run.resumed',i.nodeId,{interactionId:i.id});
       });
-      const prepared={...continuation,reused:new Map(continuation.reused),replay:continuation.replay,plan:snap.plan,bindings:snap.bindings,settings:snap.settings ?? {},workflow:snap.workflow};
+      const prepared={...continuation,staticallyInactive:new Set<string>(),reused:new Map(continuation.reused),replay:continuation.replay,plan:snap.plan,bindings:snap.bindings,settings:snap.settings ?? {},workflow:snap.workflow};
       this.launch(run,snap,active.controller,prepared,continuation.index+1);
       return run;
     } catch(e) {

@@ -3,7 +3,7 @@ import {researchResultSchema,searchResultSchema,publicUrlSchema} from '@circuits
 import type {Run} from '@circuits/contracts';
 import {SurfaceDialog} from './text-editor/index.tsx';
 
-export function ResearchViewer({run,nodeId}:{run?:Run;nodeId?:string}) {
+export function ResearchViewer({run,nodeId,label="Research Viewer",responseNodeId}:{run?:Run;nodeId?:string;label?:string;responseNodeId?:string}) {
   const [open,setOpen]=useState(false);
   const attempts=run?.attempts.filter(a=>!nodeId || a.nodeId===nodeId) ?? [];
   const records=attempts.flatMap(a=>Object.values(a.outputs ?? {}).flatMap(v=>{
@@ -20,9 +20,9 @@ export function ResearchViewer({run,nodeId}:{run?:Run;nodeId?:string}) {
   }
   const distinct=[...grouped.values()];
   if(!distinct.length) return null;
-  const response=run?.attempts.findLast(a=>a.nodeId==='model-assistant' && a.status==='succeeded')?.outputs?.response?.value;
+  const response=run?.attempts.findLast(a=>a.nodeId===(responseNodeId ?? 'model-assistant') && a.status==='succeeded')?.outputs?.response?.value;
   const citations=typeof response==='string' ? [...new Map(distinct.flatMap(r=>r.search.hits).filter(h=>response.includes(h.url)).map(h=>[h.url,h])).values()] : [];
-  return <><button onClick={()=>setOpen(true)}>Research Viewer</button>
+  return <><button className="research-open" onClick={()=>setOpen(true)}>{label}</button>
     {!!citations.length && <div aria-label="Cited sources">{citations.map(h=><p key={h.url}><a href={h.url} target="_blank" rel="noreferrer noopener">{h.title}</a></p>)}</div>}
     {open && <SurfaceDialog title="Research Viewer" onClose={()=>setOpen(false)}>
       {distinct.map((r,i)=><section key={i}><h3>{r.search.query}</h3>
@@ -31,9 +31,13 @@ export function ResearchViewer({run,nodeId}:{run?:Run;nodeId?:string}) {
         {!r.search.hits.length && <p>No results.</p>}
         {r.search.hits.map((hit,j)=>{
           const source=r.sources.find(s=>s.hit.url===hit.url);
-          const contextAttempt=run?.attempts.find(a=>Object.values(a.outputs ?? {}).some(v=>v.type==='context' && Array.isArray(v.value) &&
-            v.value.some(d=>typeof d==='object' && d && typeof d.text==='string' && d.text.includes('URL: '+hit.url+'\n'))));
-          const delivered=!!contextAttempt && run?.attempts.some(a=>!!a.request && (a.inputs.context ?? []).some(v=>v.id===contextAttempt.outputs?.context?.id));
+          // Context may pass through a merge before reaching inference.
+          // Compare the committed document hashes with the actual request inputs.
+          const documents=run?.attempts.flatMap(a=>Object.values(a.outputs ?? {}).flatMap(v=>
+            v.type==='context' && Array.isArray(v.value) ? v.value.filter(d=>
+              typeof d==='object' && d && typeof d.text==='string' && d.text.includes('URL: '+hit.url+'\n')) : [])) ?? [];
+          const delivered=!!documents.length && run?.attempts.some(a=>!!a.request && (a.inputs.context ?? []).some(v=>
+            Array.isArray(v.value) && v.value.some(d=>documents.some(doc=>d?.sourceId===doc.sourceId && d?.contentHash===doc.contentHash))));
           return <article key={j}><h4>{publicUrlSchema.safeParse(hit.url).success?<a href={hit.url} target="_blank" rel="noreferrer noopener">{hit.title}</a>:hit.title}</h4>
             <p>{hit.source} · {hit.published ?? (hit.pageDate?'Page date '+hit.pageDate:'Date unknown')} · {source?.status ?? 'Search result'} · {delivered?'Included in model request':'No recorded model request using this source'}</p>
             <details><summary>{source?.status==='read'?'Read page text':'Search snippet'}</summary><pre>{source?.text ?? hit.description}</pre></details>

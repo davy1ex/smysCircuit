@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {api} from '../../shared/api.ts';
 import type {ResponseEvidence,Attempt,ConversationEvent,ChatMaterial,LiveReasonings,Run,Workflow} from '@circuits/contracts';
 import {Markdown} from '../../shared/markdown/index.tsx';
+import {ResearchViewer} from '../../shared/research-viewer.tsx';
 import {SurfaceDialog} from '../../shared/text-editor/index.tsx';
 import {conversationProjection,participantColor} from './projection.ts';
 
@@ -19,10 +20,10 @@ function ResponseMetadata({evidence}:{evidence:ResponseEvidence}) {
   </details>;
 }
 export type ConversationEdit={id:string;text:string;mode:'edit'|'regenerate'};
-export function ConversationView({daily=false,graph,run,viewer,locate,liveReasoning,excluded,onToggleContext,partialIncluded,onPartialContext,onEditMessage,material,onBranch,onSideChat,onReturn,returnModelsOnly,onOpenSource,onArtifact,selection}:{daily?:boolean;graph:Workflow;run?:Run;viewer:string;locate?:(id:string)=>void;liveReasoning?:LiveReasonings;
+export function ConversationView({daily=false,graph,run,researchRuns,viewer,locate,liveReasoning,excluded,onToggleContext,partialIncluded,onPartialContext,onEditMessage,material,onBranch,onSideChat,onReturn,returnModelsOnly,onOpenSource,onArtifact,selection}:{daily?:boolean;graph:Workflow;run?:Run;viewer:string;locate?:(id:string)=>void;liveReasoning?:LiveReasonings;
   onArtifact?:(kind:'save'|'update',text:string,eventId:string)=>void;
   selection?:{ids:string[];toggle:(id:string)=>void};
-  material?:ChatMaterial;onOpenSource?:(id:string)=>void;onBranch?:(id:string)=>void;onSideChat?:(id:string,subject?:string)=>void;onReturn?:(id:string)=>void;returnModelsOnly?:boolean;excluded?:string[];onToggleContext?:(id:string)=>void;partialIncluded?:string;onPartialContext?:(id?:string)=>void;onEditMessage?:(edit:ConversationEdit)=>void}) {
+  researchRuns?:Run[];material?:ChatMaterial;onOpenSource?:(id:string)=>void;onBranch?:(id:string)=>void;onSideChat?:(id:string,subject?:string)=>void;onReturn?:(id:string)=>void;returnModelsOnly?:boolean;excluded?:string[];onToggleContext?:(id:string)=>void;partialIncluded?:string;onPartialContext?:(id?:string)=>void;onEditMessage?:(edit:ConversationEdit)=>void}) {
   const [snapshot,setSnapshot]=useState<{runId:string;graph:Workflow}>();
   const [snapshotError,setSnapshotError]=useState<string>();
   const [expanded,setExpanded]=useState<{text:string;name:string}>();
@@ -112,6 +113,10 @@ export function ConversationView({daily=false,graph,run,viewer,locate,liveReason
         const selection=window.getSelection();
         if(selection && ev.currentTarget.contains(selection.anchorNode) && selection.toString().trim()) setPassage({id:e.id,text:selection.toString().trim()});
       }}><Markdown text={e.content}/></div>
+      {!human && daily && e.source.invocationId && (()=>{
+        const sourceRun=[run,...(researchRuns ?? [])].find(r=>r?.attempts.some(a=>a.id===e.source.invocationId && !!a.request));
+        return sourceRun && <ResearchViewer run={sourceRun} label="Research" responseNodeId={e.source.nodeId}/>;
+      })()}
       {!human && evidence && <ResponseMetadata evidence={evidence}/>}
       {!human && reasoningSection(reasoningFor(e.source.invocationId),e.source.invocationId)}
     </article>;

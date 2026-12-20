@@ -28,14 +28,15 @@ test('long YouTube script history supports selection, review, branch return and 
     await openChatPipeline(page,source.id);
     await page.getByRole('dialog',{name:'Chats'}).getByRole('button',{name:youtubeTitle,exact:true}).click();
     const chat=page.getByRole('dialog',{name:/Conversation Viewer · Conversation/});
+    const menu=chat.getByLabel('Conversation actions');
     const transfer=chat.getByRole('button',{name:'Transfer context'});
-    await transfer.click();
+    await menu.click();await transfer.click();
     await chat.getByRole('checkbox',{name:'Select message 2 by Assistant'}).focus();
     await page.keyboard.press('Space');
     await expect(chat.getByRole('status').filter({hasText:'1 selected'})).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(transfer).toBeFocused();
-    await transfer.click();
+    await expect(menu).toBeFocused();
+    await menu.click();await transfer.click();
     for(const [n,sender] of [[2,'Assistant'],[28,'Assistant'],[55,'Human']] as const)
       await chat.getByRole('checkbox',{name:'Select message '+n+' by '+sender}).check();
     await expect(chat.getByRole('status').filter({hasText:'3 selected'})).toBeVisible();

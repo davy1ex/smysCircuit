@@ -17,7 +17,7 @@ test('configure missing Brave key, correct rejected key and continue research',a
     const p=await (await request.post('/api/providers',{data:{alias:'fixture',endpoint:model.endpoint,model:'fixture',stream:false}})).json() as Provider;
     await page.goto('/');
     await page.getByRole('button',{name:'Templates',exact:true}).click();
-    await page.getByRole('button',{name:'Inspect Chat with Memory'}).click();
+    await page.getByRole('button',{name:'Inspect Chat with Search'}).click();
     await page.getByRole('button',{name:'Use template'}).click();
     await openWorkflowGuide(page);
     const editor=page.locator('.document-editor.visible');
@@ -57,8 +57,8 @@ test('configure missing Brave key, correct rejected key and continue research',a
     await expect(chat.getByText(/Network request failed or timed out/)).toBeVisible({timeout:15000});
     await chat.getByRole('button',{name:'Retry last message'}).click();
     await page.getByRole('dialog',{name:'Authorize research access'}).getByRole('button',{name:'Authorize and run'}).click();
-    await expect(chat.getByRole('button',{name:'Research Viewer'})).toBeVisible({timeout:15000});
-    await chat.getByRole('button',{name:'Research Viewer'}).click();
+    await expect(chat.getByRole('button',{name:'Research',exact:true})).toBeVisible({timeout:15000});
+    await chat.getByRole('button',{name:'Research',exact:true}).click();
     const viewer=page.getByRole('dialog',{name:'Research Viewer'});
     await viewer.getByText('Read page text').click();
     await expect(viewer.getByText('Practice discussions describe feedback and deliberate reflection.')).toBeVisible();

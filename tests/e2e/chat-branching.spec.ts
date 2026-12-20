@@ -1,3 +1,4 @@
+import {chatAction} from './helpers/chat-actions.ts';
 import {openChatPipeline} from './helpers/chat-navigation.ts';
 import {test,expect} from '@playwright/test';
 import type {Page} from '@playwright/test';
@@ -44,7 +45,7 @@ test('production chat branching, reviewed transfer and return survive restart',a
     await capture(page,'03-return-review');
     await returning.getByRole('button',{name:'Confirm and add to parent'}).click();
     await expect(chat.getByText('Reviewed branch result',{exact:true})).toBeVisible();
-    await chat.getByRole('button',{name:'Transfer context'}).click();
+    await chatAction(chat,'Transfer context');
     await chat.getByRole('checkbox',{name:'Select message 1 by Human'}).check();
     await chat.getByRole('checkbox',{name:'Select message 4 by Assistant'}).check();
     await chat.getByRole('button',{name:'Continue'}).click();

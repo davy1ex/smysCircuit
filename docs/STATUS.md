@@ -977,3 +977,9 @@ The local browser fixture covers missing and rejected keys, rate limiting, netwo
 Final verification passed `npm run check` with 175 tests, `npm run build` with the existing large-chunk warning, and both focused research browser tests. The browser uses local fixtures throughout.
 
 The isolated checkpoint also passed 173 tests, production build and both focused browser scenarios.
+
+## Graph-driven chat workspace
+
+Implemented for owner review. The [architecture audit and acceptance guide](GRAPH_DRIVEN_CHAT.md)
+documents the Send path, explicit search branch, compatibility and local verification.
+No live search or inference was performed.

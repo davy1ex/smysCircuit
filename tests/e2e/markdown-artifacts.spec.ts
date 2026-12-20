@@ -1,3 +1,4 @@
+import {chatAction} from './helpers/chat-actions.ts';
 import {test,expect} from '@playwright/test';
 import type {Provider,WorkflowRecord} from '@circuits/contracts';
 import {writeFileSync,mkdirSync} from 'node:fs';
@@ -42,7 +43,7 @@ test('save, attach, review and pin Markdown versions',async({page,playwright})=>
     await chat.getByRole('button',{name:'Back to graph'}).click();
     await page.getByRole('button',{name:'Chats',exact:true}).click();
     await page.getByRole('dialog',{name:'Chats'}).getByRole('button',{name:'Opening review',exact:true}).click();
-    await chat.getByRole('button',{name:'Artifacts',exact:true}).click();
+    await chatAction(chat,'Artifact library');
     dialog=page.getByRole('dialog',{name:'Markdown artifacts'});
     await dialog.getByRole('button',{name:'Attach version 1'}).click();
     await expect(dialog).toBeHidden();
@@ -63,7 +64,7 @@ test('save, attach, review and pin Markdown versions',async({page,playwright})=>
     await dialog.getByRole('button',{name:'Apply changes'}).click();
     await expect(dialog).toBeHidden();
     expect((await (await api.get('/api/markdown-artifacts')).json())[0].revision).toBe(2);
-    await chat.getByRole('button',{name:'Artifacts',exact:true}).click();
+    await chatAction(chat,'Artifact library');
     await page.getByRole('button',{name:/Video outline · v2/}).click();
     dialog=page.getByRole('dialog',{name:'Markdown artifact'});
     await dialog.getByLabel('Document version').selectOption('1');
@@ -73,7 +74,7 @@ test('save, attach, review and pin Markdown versions',async({page,playwright})=>
     expect((await (await api.get('/api/chats/'+other.id+'/markdown')).json())[0].revision).toBe(1);
     await openChatPipeline(page,w.id);
     await page.getByRole('dialog',{name:'Chats'}).getByRole('button',{name:'Opening review',exact:true}).click();
-    await chat.getByRole('button',{name:'Artifacts',exact:true}).click();
+    await chatAction(chat,'Artifact library');
     await page.getByRole('button',{name:/Video outline · v2/}).click();
     const reopened=page.getByRole('dialog',{name:'Markdown artifact'});
     await reopened.getByLabel('Document version').selectOption('1');

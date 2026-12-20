@@ -1,7 +1,7 @@
 import {useEffect,useState,useRef} from 'react';
 import {Icon} from '../../shared/icons.tsx';
 import {createPortal} from 'react-dom';
-import {contextCapacity,chatSearchFromText} from '@circuits/contracts';
+import {contextCapacity,chatSearchFromText,chatResearchBranch,chatSearchSchema} from '@circuits/contracts';
 import type {ChatMaterial,Context,HumanProfile,LocalTextFile,Provider,Run,Workflow} from '@circuits/contracts';
 import {useHumanDrafts} from '../../entities/human-interaction/index.tsx';
 import {conversationProjection} from '../../entities/conversation/index.tsx';
@@ -27,12 +27,28 @@ export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,con
   const drafts=useHumanDrafts(),settings=useSettings();
   const key=chatKey+'/daily-chat',value=drafts.values[key] ?? '';
   const [sending,setSending]=useState(false),[error,setError]=useState(''),[inspect,setInspect]=useState(false);
-  const [expanded,setExpanded]=useState(false),[search,setSearch]=useState(()=>!!run?.scope?.chatSearch);
-  const [searchProvider,setSearchProvider]=useState<'default'|'brave'|'searxng'>('default');
+  const branch=chatResearchBranch(graph);
+  const [filters,setFilters]=useState<Partial<Record<'domain'|'after'|'before'|'limit'|'maxPages',string>>>({});
+  const [expanded,setExpanded]=useState(false),[search,setSearch]=useState(()=>!!branch && (run ? !!run.scope?.chatSearch : branch.enabled.config.value===true));
+  const [searchProvider,setSearchProvider]=useState<'default'|'brave'|'searxng'>(()=>branch?.search.config.provider==='brave' || branch?.search.config.provider==='searxng' ? branch.search.config.provider : 'default');
   const [searchInfo,setSearchInfo]=useState<import('@circuits/contracts').ResearchStatus>();
   const [researchState,setResearchState]=useState<'loading'|'ready'|'missing'|'unavailable'>('loading');
   const [configure,setConfigure]=useState(false),[configuredForRun,setConfiguredForRun]=useState<string>();
+  const [lastOptions,setLastOptions]=useState<ChatSearch>();
   const [pendingSearch,setPendingSearch]=useState<{text:string;options:ChatSearch;retry:boolean;editId?:string}>();
+  const inferred=chatSearchFromText(value);
+  const searchConfig=branch?.search.config;
+  const effective={...inferred,
+    ...(!inferred.domain && typeof searchConfig?.domain==='string' && searchConfig.domain?{domain:searchConfig.domain}:{}),
+    ...(!inferred.after && typeof searchConfig?.after==='string' && searchConfig.after?{after:searchConfig.after}:{}),
+    ...(!inferred.before && typeof searchConfig?.before==='string' && searchConfig.before?{before:searchConfig.before}:{}),
+    ...(typeof searchConfig?.limit==='number'?{limit:searchConfig.limit}:{}),
+    ...(typeof branch?.inspect.config.maxPages==='number'?{maxPages:branch.inspect.config.maxPages}:{}),...(searchProvider!=='default'?{provider:searchProvider}:{}),
+    ...(filters.domain!==undefined?{domain:filters.domain || undefined}:{}),
+    ...(filters.after!==undefined?{after:filters.after || undefined}:{}),
+    ...(filters.before!==undefined?{before:filters.before || undefined}:{}),
+    ...(filters.limit!==undefined?{limit:Number(filters.limit)}:{}),
+    ...(filters.maxPages!==undefined?{maxPages:Number(filters.maxPages)}:{})};
   const failedResearch=run?.status==='failed' && configuredForRun!==run.id ? run.attempts.find(a=>a.status==='failed' && a.diagnostic?.code?.startsWith('WEB_'))?.diagnostic?.code : undefined;
   useEffect(()=>{
     if(!search && failedResearch!=='WEB_KEY' && failedResearch!=='WEB_SETUP') return;
@@ -95,6 +111,7 @@ export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,con
     lock.current=true;setSending(true);setError('');
     try {
       await send(text,retry,editId,options);
+      setLastOptions(options);
       setPendingSearch(undefined);
       if(!retry) drafts.set(key,editing?(previousDraft.current ?? ''):'');
       if(editing) {previousDraft.current=undefined;editRef.current=undefined;}
@@ -104,7 +121,8 @@ export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,con
   async function submit(retry=false) {
     const text=retry ? last?.content : value;
     if(!text?.trim() || disabled || lock.current || !ready) return;
-    const options=retry ? run?.scope?.chatSearch ?? (search?chatSearchFromText(text):undefined) : search?{...chatSearchFromText(text),...(searchProvider!=='default'?{provider:searchProvider}:{})}:undefined;
+    const options=branch ? (retry ? run?.scope?.chatSearch : search?effective:undefined) : undefined;
+    if(options && !chatSearchSchema.safeParse(options).success) {setError('Check the search domain, dates and limits.');return;}
     if(options) {
       lock.current=true;setSending(true);setError('');
       try {
@@ -167,12 +185,26 @@ export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,con
         <button className="human-primary" disabled={disabled || sending || !value.trim() || !ready} onClick={()=>void submit()}>{sending?'Sending…':editing?.mode==='regenerate'?'Regenerate':editing?'Send edit':'Send'}</button>}
     </div>
     <div className="chat-context-bar">
-      <label><input type="checkbox" checked={search} disabled={disabled || sending} onChange={e=>{setSearch(e.target.checked);setPendingSearch(undefined);}}/> Web research</label>
-      {search && <label>Search provider <select aria-label="Chat search provider" value={searchProvider} onChange={e=>{
-        setSearchProvider(e.target.value as typeof searchProvider);setPendingSearch(undefined);
-      }}><option value="default">Application default</option><option value="brave">Brave</option><option value="searxng">SearXNG</option></select></label>}
-      {search && searchInfo && <small>Search destination · {searchDestination(searchInfo,searchProvider==='default'?undefined:searchProvider).endpoint || 'Not configured'}</small>}
-      {search && <small>{(()=>{const o=chatSearchFromText(value);return (o.domain ?? 'All sites')+' · '+(o.after ?? 'Any date')+' · up to '+o.maxPages+' pages';})()}</small>}
+      {branch && <div className="chat-research-controls">
+        <label><input type="checkbox" checked={search} disabled={disabled || sending} onChange={e=>{setSearch(e.target.checked);setPendingSearch(undefined);}}/> Web research</label>
+        {search && <details className="search-options"><summary>Search settings</summary>
+          <div className="search-popover">
+            <label>Provider <select aria-label="Chat search provider" value={searchProvider} onChange={e=>{
+              setSearchProvider(e.target.value as typeof searchProvider);setPendingSearch(undefined);
+            }}><option value="default">Application default</option><option value="brave">Brave</option><option value="searxng">SearXNG</option></select></label>
+            {(['domain','after','before','limit','maxPages'] as const).map(key=><label key={key}>
+              {{domain:'Domain',after:'From',before:'Until',limit:'Result limit',maxPages:'Pages to inspect'}[key]}
+              <input type={key==='after' || key==='before'?'date':key==='limit' || key==='maxPages'?'number':'text'}
+                min={key==='limit' || key==='maxPages'?1:undefined} max={key==='limit'?20:key==='maxPages'?8:undefined}
+                value={filters[key] ?? String(effective[key] ?? '')}
+                onChange={e=>setFilters(f=>({...f,[key]:e.target.value}))}/>
+            </label>)}
+            <button onClick={()=>setFilters({})}>Reset filters</button>
+            {searchInfo && <small>Destination · {searchDestination(searchInfo,searchProvider==='default'?undefined:searchProvider).endpoint || 'Not configured'}</small>}
+          </div>
+        </details>}
+      </div>}
+      {branch && search && <small className="active-search-filters">{(!value.trim() ? lastOptions ?? effective : effective).domain ?? 'All sites'} · {(!value.trim() ? lastOptions ?? effective : effective).after ?? 'Any date'} – {(!value.trim() ? lastOptions ?? effective : effective).before ?? 'Any date'} · {(!value.trim() ? lastOptions ?? effective : effective).maxPages} pages</small>}
       <button className="chat-context-trigger" onClick={()=>{setInspect(v=>!v);setReveal(false);}} aria-label="Context" aria-expanded={inspect}>
         <i className="context-indicator" aria-hidden="true" style={{'--usage':(usage?.windowTokens ? Math.min(100,100*usage.estimatedTokens/usage.windowTokens) : 0)+'%'} as React.CSSProperties}/>
         {usage ? '~'+compactTokens(usage.estimatedTokens)+' / '+(usage.windowTokens===undefined?'Unknown limit':compactTokens(usage.windowTokens)+' tokens')+

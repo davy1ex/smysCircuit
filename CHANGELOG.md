@@ -304,3 +304,10 @@ Added bounded Brave Search, source inspection, a research viewer, a portable wor
 ## C008.1 — First-run research setup
 
 Chat checks Brave configuration before starting research, retains the draft and filters during setup, and supports explicit retries after provider failures.
+
+## Graph-driven chat workspace
+
+- Added a portable chat example with an explicit optional research branch.
+- Chat search configures existing graph nodes and preserves historical snapshots.
+- Simplified conversation actions and opened artifacts beside the conversation.
+- Added local fixture coverage for both routes, source inspection and desktop navigation.

@@ -19,7 +19,7 @@ async function example(request:APIRequestContext,key:string,providerId:string,le
 async function open(page:Page,w:WorkflowRecord) {
   await page.getByRole('button',{name:'Workflows',exact:true}).click();
   await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
-  await expect(visible(page).locator('[role=tab][data-workflow-id='+JSON.stringify(w.id)+']')).toHaveAttribute('aria-selected','true');
+  await expect(visible(page).locator('.workspace-heading > strong')).toHaveText(w.definition.name);
 }
 const visible=(page:Page)=>page.locator('.document-editor.visible');
 const dock=(page:Page)=>visible(page).getByRole('complementary',{name:'Operator dock'});
@@ -48,7 +48,7 @@ test('Brain Gym legacy workflow runs beside the canvas through human response an
     const brain=await example(request,'brain-gym',p.id,true);
     const other=await example(request,'hello-intelligence',p.id);
     await page.goto('/');await open(page,brain);await open(page,other);
-    await visible(page).locator('[role=tab][data-workflow-id='+JSON.stringify(brain.id)+']').click();
+    await open(page,brain);
     const canvas=visible(page).locator('.react-flow');
     const viewport=visible(page).locator('.react-flow__viewport');
     await expect(canvas).toBeVisible();
@@ -78,9 +78,9 @@ test('Brain Gym legacy workflow runs beside the canvas through human response an
     await expect(op.getByRole('heading',{name:'Action required'})).toBeVisible();
     await expect(op.getByRole('button',{name:'Go to waiting node'})).toBeVisible();
     await expect(op.getByRole('textbox',{name:'Your answer'})).toHaveValue('Subtract 5 and divide by 3. x = 5.');
-    await visible(page).locator('[role=tab][data-workflow-id='+JSON.stringify(other.id)+']').click();
+    await open(page,other);
     await expect(toggle(page)).toHaveAttribute('aria-pressed','false');
-    await visible(page).locator('[role=tab][data-workflow-id='+JSON.stringify(brain.id)+']').click();
+    await open(page,brain);
     await expect(op.getByRole('textbox',{name:'Your answer'})).toHaveValue('Subtract 5 and divide by 3. x = 5.');
     await op.getByRole('tab',{name:'Results'}).click();
     await canvas.locator('.react-flow__pane').click({position:{x:10,y:10}});
@@ -115,7 +115,7 @@ test('dock dimensions, visibility, selection and explicit exposure persist indep
   const w=await post(request,'/workflows',{graph}) as WorkflowRecord;
   const second=await post(request,'/workflows',{graph:{...graph,name:'Second circuit'}}) as WorkflowRecord;
   await page.goto('/');await open(page,w);await open(page,second);
-  await visible(page).locator('[role=tab][data-workflow-id='+JSON.stringify(w.id)+']').click();
+  await open(page,w);
   await toggle(page).click();
   const separator=visible(page).getByRole('separator',{name:'Resize operator dock'});
   const before=await separator.getAttribute('aria-valuenow');
@@ -130,11 +130,11 @@ test('dock dimensions, visibility, selection and explicit exposure persist indep
   await dock(page).locator('summary').filter({hasText:'System instructions'}).first().click();
   await expect(dock(page).getByRole('textbox',{name:'System instructions'})).toBeVisible();
   await dock(page).getByRole('tab',{name:'Operate'}).click();
-  await visible(page).locator('[role=tab][data-workflow-id='+JSON.stringify(second.id)+']').click();
+  await open(page,second);
   await expect(toggle(page)).toHaveAttribute('aria-pressed','false');
   await toggle(page).click();
   await dock(page).getByRole('button',{name:'Close operator dock'}).click();
-  await visible(page).locator('[role=tab][data-workflow-id='+JSON.stringify(w.id)+']').click();
+  await open(page,w);
   await expect(separator).toHaveAttribute('aria-valuenow',width!);
   await page.reload();
   await expect(dock(page)).toBeVisible();

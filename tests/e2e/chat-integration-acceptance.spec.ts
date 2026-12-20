@@ -1,3 +1,4 @@
+import {chatAction} from './helpers/chat-actions.ts';
 import {test,expect,type Page,type Locator} from '@playwright/test';
 import type {ChatMaterial,ConversationState,Provider,WorkflowRecord} from '@circuits/contracts';
 import {mkdirSync,writeFileSync} from 'node:fs';
@@ -111,7 +112,7 @@ test('main and side stream independently, return with review and transfer across
     await expect(main.getByText('Structure: a quiet desk opens the story. Then show the experiment.',{exact:true})).toBeVisible();
     await expect.poll(()=>fixture.calls[0]!.closed).toBe(true);
     await expect(main.getByText('Approved opening: silence first.')).toBeVisible();
-    await main.getByRole('button',{name:'Transfer context'}).click();
+    await chatAction(main,'Transfer context');
     await main.getByRole('checkbox',{name:/Select message .* by Human/}).last().check();
     await main.getByRole('button',{name:'Add from another chat'}).click();
     await page.getByRole('dialog',{name:'Add from another chat'}).getByRole('button',{name:/Sponsor research/}).click();
@@ -121,7 +122,7 @@ test('main and side stream independently, return with review and transfer across
     await expect.poll(()=>fixture.calls.length).toBe(3);
     fixture.calls[2]!.advance();fixture.calls[2]!.advance();fixture.calls[2]!.advance();fixture.calls[2]!.advance();
     await expect(other.getByText('Sponsor integration: a ten-second mention. Place it after the experiment.',{exact:true})).toBeVisible();
-    await other.getByRole('button',{name:'Transfer context'}).click();
+    await chatAction(other,'Transfer context');
     await other.getByRole('checkbox',{name:/Select message .* by Assistant/}).last().check();
     await pause();
     await other.getByRole('button',{name:'Add from another chat'}).click();

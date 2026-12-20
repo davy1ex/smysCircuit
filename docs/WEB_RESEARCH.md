@@ -1,12 +1,14 @@
 # C008.1 Web Search and Source Inspection
 
+For the current graph-driven chat example and migration behavior, see [Graph-driven chat workspace](GRAPH_DRIVEN_CHAT.md). The earlier composer inserted a temporary research branch into the run snapshot.
+
 ## Use
 
 In Models & Providers, enter a Brave Search API key under Web Search and trust https://api.search.brave.com. The key is encrypted with the local vault and is excluded from workflow exports. Saving settings makes no request. Brave Search requires an account and may charge for searches. See the [API reference](https://api-dashboard.search.brave.com/api-reference/web/search/get).
 
 Open **Templates → Web Research**. Configure a model binding, edit the question and search filters, and run. Review the research access dialog before authorizing. The Inspect Sources node offers Research Viewer in Node Focus. History retains the search, snippets, read outcomes and source links.
 
-For chat, open **Chat with Memory**, enable **Web research** in the composer, and send a question. The composer recognizes Reddit, explicit domains in common English search phrases, and “last two years” or the corresponding Russian phrase. It shows the effective filters. Authorize the research plan, then open Research Viewer beside the conversation. The submitted message becomes the search query. Turn the option off for ordinary chat. Search is explicit for each turn.
+For chat, open **Chat with Search**, enable **Web research** in the composer, and send a question. The composer recognizes Reddit, explicit domains in common English search phrases, and “last two years” or the corresponding Russian phrase. It shows the effective filters. Authorize the research plan, then open Research Viewer beside the conversation. The submitted message becomes the search query. Turn the option off for ordinary chat. Search is explicit for each turn.
 
 ## Graph contract
 

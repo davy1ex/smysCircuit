@@ -129,7 +129,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
   const [displayName,setDisplayName]=useState(conversationName);
   useEffect(()=>{setDisplayName(conversationName);},[conversationName]);
   const [navigationRevision,setNavigationRevision]=useState(0);
-  const transferButton=useRef<HTMLButtonElement>(null),branchBusy=useRef(false);
+  const transferButton=useRef<HTMLElement>(null),branchBusy=useRef(false);
   const [branchOpening,setBranchOpening]=useState(false);
   const [chatError,setChatError]=useState('');
   function cancelSelection() {
@@ -247,7 +247,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
             <input aria-label="Chat name" autoFocus maxLength={200} value={chatName} onChange={e=>setChatName(e.target.value)}/>
             <button disabled={!chatName.trim()}>Save name</button><button type="button" onClick={()=>setRenaming(false)}>Cancel</button>
           </form>:<h2 title={displayName}>{conventional?displayName:node.label}</h2>}
-          {conventional && !renaming && <button onClick={()=>{setChatName(displayName);setRenaming(true);}}>Rename chat</button>}
+
           {conventional && !sideMode && <ConversationNavigator chatId={chatKey} refresh={(chatRefresh ?? 0)+navigationRevision} openChat={openChat} newChat={newChat}
             onRenamed={(id,name)=>{if(id===chatKey)setDisplayName(name);onChatRenamed(id,name);}}/>}
           {sideMode && <button onClick={()=>openChat(chatKey)}>Open as chat</button>}
@@ -257,16 +257,25 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
               <button onClick={()=>openChatSource(readyMaterial.parent!.chatId,readyMaterial.parent!.runId,readyMaterial.parent!.eventId)}>Go to source message</button>
             </div>
           </details>}
-          {!chatOnly && <label>Session <select aria-label="Conversation session" value={conversationRun?.id ?? ''} onChange={e=>{
+          {!chatOnly && !conventional && <label>Session <select aria-label="Conversation session" value={conversationRun?.id ?? ''} onChange={e=>{
             setFollow(false);setSelectedRun(e.target.value);selectConversationSession(e.target.value);
           }}>
             <option value="" disabled>No session</option>
             {runs.map(r=><option key={r.id} value={r.id}>{new Date(r.startedAt).toLocaleString()} · {r.status.replaceAll('_',' ')}</option>)}
           </select></label>}
-          {conventional && <button onClick={openModels}>Models</button>}
-          {conventional && <button onClick={()=>setArtifactSurface({kind:'library'})}>Artifacts</button>}
-          {conventional && !documentOpen && <button onClick={()=>openDocument(documentId)}>Document workspace</button>}
-          {conventional && !selecting && <button ref={transferButton} disabled={!readyMaterial?.state.events.length || viewingActive || readOnly} onClick={beginSelection}>Transfer context</button>}
+          {conventional && <button onClick={()=>openDocument(documentId)}>Artifacts</button>}
+          {conventional && <details className="chat-action-menu"><summary ref={transferButton} aria-label="Conversation actions"><Icon name="more" size={18}/></summary>
+            <div>
+              <button onClick={e=>{e.currentTarget.closest('details')!.open=false;setChatName(displayName);setRenaming(true);}}>Rename chat</button>
+              {!selecting && <button disabled={!readyMaterial?.state.events.length || viewingActive || readOnly}
+                onClick={e=>{e.currentTarget.closest('details')!.open=false;beginSelection();}}>Transfer context</button>}
+              <button onClick={e=>{e.currentTarget.closest('details')!.open=false;setArtifactSurface({kind:'library'});}}>Artifact library</button>
+              <button onClick={e=>{e.currentTarget.closest('details')!.open=false;openModels();}}>Models</button>
+              {!chatOnly && !!runs.length && <label>Session <select aria-label="Conversation session" value={conversationRun?.id ?? ''} onChange={e=>{
+                setFollow(false);setSelectedRun(e.target.value);selectConversationSession(e.target.value);
+              }}>{runs.map(r=><option key={r.id} value={r.id}>{new Date(r.startedAt).toLocaleString()} · {r.status.replaceAll('_',' ')}</option>)}</select></label>}
+            </div>
+          </details>}
           {conventional && !chatOnly && !run && !canStopWorkflow && <button className="primary" disabled={!canStartWorkflow || readOnly}
             onClick={()=>{setFollow(true);startWorkflow();}}>Run workflow</button>}
           {!conventional && !canStopWorkflow && <button className="primary" disabled={!canStartWorkflow || readOnly} onClick={()=>{setFollow(true);startWorkflow();}}>Run workflow</button>}
@@ -289,13 +298,18 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
         </div>}
         {branchOpening && <p role="status">Opening branch…</p>}
         {chatError && <p role="alert">{chatError}</p>}
+        {conventional && conversationRun?.status==='running' && (()=>{
+          const active=conversationRun.attempts.filter(a=>a.status==='running' &&
+            graph.nodes.some(n=>n.id===a.nodeId && (n.type==='core.web-search' || n.type==='core.inspect-sources')));
+          return active.length ? <p className="chat-research-progress" role="status">{active.map(a=>a.label ?? a.nodeId).join(' · ')} running…</p> : null;
+        })()}
         <div className="conversation-scroll-wrap">
           <div className="conversation-scroll" ref={scrollRef} onScroll={e=>{
             if(selecting) return;
             const el=e.currentTarget;
             following.current=el.scrollHeight-el.scrollTop-el.clientHeight<80;
             setJumpVisible(!following.current);
-          }}><div ref={scrollContent}><ConversationView daily={conventional} graph={graph} run={conversationRun} viewer={node.id} locate={chatOnly?undefined:locate} liveReasoning={liveReasoning}
+          }}><div ref={scrollContent}><ConversationView daily={conventional} graph={graph} run={conversationRun} researchRuns={runs} viewer={node.id} locate={chatOnly?undefined:locate} liveReasoning={liveReasoning}
             material={conventional?readyMaterial:undefined} onOpenSource={openChat}
             onArtifact={conventional && !readOnly ? (kind,text,eventId)=>setArtifactSurface({kind,text,
               origin:{chatId:chatKey,...(conversationRun?.id?{runId:conversationRun.id}:{}),eventId}}):undefined}
@@ -320,7 +334,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
         {!conventional && composingWhileRunning && <div className="conversation-compose"><HumanInteraction interaction={composingWhileRunning}
           conversationBusy onStop={stopWorkflow} onAction={async()=>{throw new Error('Wait for the next message request');}}/></div>}
         {conventional && !selecting &&
-          <div className="conversation-compose"><ResearchViewer run={conversationRun}/><DailyChatComposer openArtifact={id=>setArtifactSurface({kind:'view',id})} chatKey={chatKey} graph={graph} run={conversationRun} runs={runs} providers={providers} bindings={bindings} context={chatContext} contextHost={contextHost}
+          <div className="conversation-compose"><DailyChatComposer openArtifact={id=>setArtifactSurface({kind:'view',id})} chatKey={chatKey} graph={graph} run={conversationRun} runs={runs} providers={providers} bindings={bindings} context={chatContext} contextHost={contextHost}
             initialPassage={sideMode ? sideSubject ?? readyMaterial?.parent?.subject : undefined}
             material={readyMaterial} editing={editing} cancelEdit={()=>setEditing(undefined)} selectProvider={selectChatProvider}
             stop={chatOnly && viewingActive?stopWorkflow:undefined}

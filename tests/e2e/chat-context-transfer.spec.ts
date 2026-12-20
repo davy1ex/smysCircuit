@@ -1,3 +1,4 @@
+import {chatAction} from './helpers/chat-actions.ts';
 import {test,expect} from '@playwright/test';
 import type {Page} from '@playwright/test';
 import type {ChatMaterial,Provider,WorkflowRecord} from '@circuits/contracts';
@@ -46,7 +47,7 @@ test('side discussion returns reviewed text and collects fragments from two chat
     await expect(side.getByText('Discussing',{exact:true})).toBeVisible();
     await expect(main).toBeVisible();
     await expect(side.getByRole('textbox',{name:'Message'})).toHaveValue(/Discuss this passage:/);
-    await side.getByRole('button',{name:'Rename chat'}).click();
+    await chatAction(side,'Rename chat');
     await side.getByRole('textbox',{name:'Chat name'}).fill('Opening discussion');
     await side.getByRole('button',{name:'Save name'}).click();
     await side.getByRole('button',{name:'Context',exact:true}).click();
@@ -69,7 +70,7 @@ test('side discussion returns reviewed text and collects fragments from two chat
     await expect(main.getByText('Approved opening: silence first.')).toBeVisible();
     await expect(main.getByText('Approved opening: silence first.')).toBeInViewport();
     await capture(page,'02b-returned-to-main');
-    await main.getByRole('button',{name:'Transfer context'}).click();
+    await chatAction(main,'Transfer context');
     await main.getByRole('checkbox',{name:/Select message .* by Human/}).last().check();
     await main.getByRole('button',{name:'Add from another chat'}).click();
     await page.getByRole('dialog',{name:'Add from another chat'}).getByRole('button',{name:/Sponsor research/}).click();
@@ -80,7 +81,7 @@ test('side discussion returns reviewed text and collects fragments from two chat
     await other.getByRole('textbox',{name:'Message'}).fill('Find the sponsor integration.');
     await other.getByRole('button',{name:'Send',exact:true}).click();
     await expect(other.getByText('Ad integration: a ten-second sponsor mention.')).toBeVisible();
-    await other.getByRole('button',{name:'Transfer context'}).click();
+    await chatAction(other,'Transfer context');
     await other.getByRole('checkbox',{name:/Select message .* by Assistant/}).last().check();
     await capture(page,'03-second-source');
     // Return to the main chat and add the approved result.

@@ -1,4 +1,4 @@
-import {isConventionalChat,conversationStateSchema,baseChatSnapshot,withChatKnowledge,withChatSearch} from '@circuits/contracts';
+import {isConventionalChat,conversationStateSchema,baseChatSnapshot,withChatKnowledge,chatResearchBranch} from '@circuits/contracts';
 import type {WorkflowRecord,RunScope,ConversationState} from '@circuits/contracts';
 import type {RunRepository} from '../domain/repository.ts';
 import {SafeError} from '../../../shared/errors.ts';
@@ -75,8 +75,26 @@ export function prepareConversationContinuation(workflow:WorkflowRecord,scope:Ru
       workflow=structuredClone(workflow);
       workflow.definition.nodes.find(n=>n.id==='initial')!.config={value:JSON.stringify(state),...(privateState?{sensitivity:'private'}:{})};
     }
+  if(scope.chatTurn) {
+    const branch=chatResearchBranch(workflow.definition);
+    if(scope.chatSearch && !branch) throw new SafeError('SCOPE','This graph has no connected chat research branch',422);
+    if(branch) {
+      // Only configuration changes in the execution snapshot. All nodes and wires
+      // already belong to the saved graph.
+      workflow=structuredClone(workflow);
+      const enabled=workflow.definition.nodes.find(n=>n.id===branch.enabled.id)!;
+      const search=workflow.definition.nodes.find(n=>n.id===branch.search.id)!;
+      const inspect=workflow.definition.nodes.find(n=>n.id===branch.inspect.id)!;
+      enabled.config.value=!!scope.chatSearch;
+      if(scope.chatSearch) {
+        const options=scope.chatSearch;
+        search.config={...search.config,provider:options.provider ?? 'default',
+          domain:options.domain ?? '',after:options.after ?? '',before:options.before ?? '',limit:options.limit};
+        inspect.config={...inspect.config,maxPages:options.maxPages};
+      }
+    }
+  }
   if(scope.chatTurn && scope.chatKnowledge?.length)
     workflow={...workflow,definition:withChatKnowledge(workflow.definition,scope.chatKnowledge)};
-  if(scope.chatTurn && scope.chatSearch) workflow={...workflow,definition:withChatSearch(workflow.definition,scope.chatSearch)};
   return workflow;
 }
