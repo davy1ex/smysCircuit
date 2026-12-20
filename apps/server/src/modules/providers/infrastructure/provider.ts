@@ -219,7 +219,7 @@ export class Providers implements ProviderGateway {
     return this.dto(this.row(keyId));
   }
   async infer(profile: Provider, system: string, input: string, signal: AbortSignal,
-    onDelta: (s: string) => void, onUsage: (u: Record<string,number>, final?:boolean) => void, onSend: (payload: Record<string,unknown>, runtime:RequestRuntimeEvidence) => void, extra?:{context?:Context;memory?:ExplicitMessage[];generation?:GenerationResolution;structured?:{schema:JsonShape;mode:'local'|'native'};onModel?:(model:string)=>void;onReasoning?:(text:string)=>void}): Promise<string> {
+    onDelta: (s: string) => void, onUsage: (u: Record<string,number>, final?:boolean) => void, onSend: (payload: Record<string,unknown>, runtime:RequestRuntimeEvidence) => void, extra?:{tools?:import('@circuits/contracts').ModelTool[];context?:Context;memory?:ExplicitMessage[];generation?:GenerationResolution;structured?:{schema:JsonShape;mode:'local'|'native'};onModel?:(model:string)=>void;onReasoning?:(text:string)=>void}): Promise<string> {
     const row = this.row(profile.id);
     this.requireTrust(this.dto(row));
     if (row.revision !== profile.revision) throw new SafeError('STALE', 'Provider changed since approval', 409);
@@ -235,7 +235,7 @@ export class Providers implements ProviderGateway {
     if(structured?.mode==='native' && !nativeSchemaSupported(structured.schema))
       throw new SafeError('STRUCTURED','Native schema requires an object root and all properties required',422);
     const instructions=structured?.mode==='local' ? '\nReturn only JSON matching this schema. Do not use Markdown fences.\n'+JSON.stringify(structured.schema) : '';
-    const payload = buildChatPayload({model:row.model,stream:!!row.stream,system:system+instructions,input,context:extra?.context,memory:extra?.memory,apiFields:generation.apiFields});
+    const payload = buildChatPayload({model:row.model,stream:!!row.stream,system:system+instructions,input,tools:extra?.tools,context:extra?.context,memory:extra?.memory,apiFields:generation.apiFields});
     if(row.stream && (gp.dialect==='openai' || gp.streamUsage)) Object.assign(payload,{stream_options:{include_usage:true}});
     if(structured?.mode==='native') Object.assign(payload,{response_format:{type:'json_schema',json_schema:{name:'circuit_result',strict:true,schema:structured.schema}}});
     const body = JSON.stringify(payload);
@@ -277,6 +277,17 @@ export class Providers implements ProviderGateway {
       }
       stage = row.stream ? 'streaming' : 'reading';
       let output = '';
+      let toolName='',toolArguments='',toolFinished=false;
+      const toolPart=(index:number,name?:string,args?:string)=>{
+        if(!extra?.tools?.length || index!==0 || toolFinished) throw new SafeError('INVALID_TOOL','Unexpected tool call',502);
+        toolName+=name ?? '';toolArguments+=args ?? '';
+        if(toolName.length>80 || toolArguments.length>8192) throw new SafeError('LIMIT','Tool call exceeds limits',422);
+      };
+      const toolReply=()=>{
+        if(!toolFinished || !extra?.tools?.some(t=>t.name===toolName) || output.trim())
+          throw new SafeError('INVALID_TOOL','Invalid or unsupported tool call',502);
+        return JSON.stringify({kind:'tool',name:toolName,arguments:toolArguments});
+      };
       const add = (s: string) => {
         timing.check();
         if (combined.aborted) throw new Error('Aborted');
@@ -308,10 +319,19 @@ export class Providers implements ProviderGateway {
         const parsed:unknown=JSON.parse(Buffer.concat(chunks).toString('utf8'));
         if (parsed && typeof parsed==='object' && 'error' in parsed) throw new SafeError('PROVIDER_RESPONSE','Provider reported a response error',502);
         modelIdentity(parsed);
-        const data = z.object({ choices: z.array(z.object({ message: z.object({ content: z.string() }), finish_reason: z.string() })).min(1), usage: z.unknown().optional() }).parse(parsed);
+        const data = z.object({choices:z.array(z.object({message:z.object({content:z.string().nullable().optional(),
+          tool_calls:z.array(z.object({type:z.literal('function'),function:z.object({name:z.string(),arguments:z.string()})})).max(1).optional()}),
+          finish_reason:z.string()})).min(1),usage:z.unknown().optional()}).parse(parsed);
         usage(data.usage,true);
-        if (data.choices[0]!.finish_reason !== 'stop') throw new SafeError('INVALID_RESPONSE', 'Provider did not finish normally', 502);
-        add(data.choices[0]!.message.content);
+        const choice=data.choices[0]!;
+        if(choice.finish_reason==='tool_calls' && choice.message.tool_calls?.length===1) {
+          if(choice.message.content?.trim()) throw new SafeError('INVALID_TOOL','Mixed text and tool call',502);
+          const f=choice.message.tool_calls[0]!.function;toolPart(0,f.name,f.arguments);toolFinished=true;
+        }
+        else {
+          if(choice.finish_reason!=='stop' || choice.message.tool_calls?.length) throw new SafeError('INVALID_RESPONSE','Provider did not finish normally',502);
+          add(choice.message.content ?? '');
+        }
       } else {
         const decoder = new TextDecoder();
         let pending = '', done = false, finish = false;
@@ -325,12 +345,19 @@ export class Providers implements ProviderGateway {
           if (parsed && typeof parsed==='object' && 'error' in parsed) throw new SafeError('PROVIDER_RESPONSE','Provider reported a stream error',502);
           modelIdentity(parsed);
           const chunk = z.object({ choices: z.array(z.object({ delta: z.object({
-            content: z.string().nullable().optional(), reasoning_content:z.string().nullable().optional(),
+            content: z.string().nullable().optional(),
+            tool_calls:z.array(z.object({index:z.number().int().min(0),function:z.object({name:z.string().optional(),arguments:z.string().optional()}).optional()})).max(1).optional(),
+            reasoning_content:z.string().nullable().optional(),
             reasoning:z.string().nullable().optional()
           }).optional(), finish_reason: z.string().nullable().optional() })), usage: z.unknown().optional() }).parse(parsed);
           usage(chunk.usage,finish || chunk.choices[0]?.finish_reason==='stop');
           const choice = chunk.choices[0];
           const delta=choice?.delta;
+          if(delta?.tool_calls?.length) {
+            if(finish) throw new SafeError('INVALID_STREAM','Unexpected tool data after finish',502);
+            timing.progress();
+            for(const call of delta.tool_calls) toolPart(call.index,call.function?.name,call.function?.arguments);
+          }
           // Reasoning is a separate transient provider channel.
           if (delta && (delta.content?.length || delta.reasoning_content?.length || delta.reasoning?.length)) {
             if (finish) throw new SafeError('INVALID_STREAM','Unexpected content after finish',502);
@@ -341,8 +368,9 @@ export class Providers implements ProviderGateway {
             if (delta.content) add(delta.content);
           }
           if (choice?.finish_reason) {
-            if (choice.finish_reason !== 'stop') throw new SafeError('INVALID_STREAM', 'Provider did not finish normally', 502);
-            finish = true;
+            if(finish || (choice.finish_reason!=='stop' && !(choice.finish_reason==='tool_calls' && toolName)))
+              throw new SafeError('INVALID_STREAM','Provider did not finish normally',502);
+            toolFinished=choice.finish_reason==='tool_calls';finish=true;
           }
         };
         for await (const chunk of response) {
@@ -357,10 +385,12 @@ export class Providers implements ProviderGateway {
         pending += decoder.decode();
         if (pending.trim() || !done || !finish) throw new SafeError('INVALID_STREAM', 'Incomplete provider stream', 502);
       }
+      if(toolName && !toolFinished) throw new SafeError('INVALID_TOOL','Incomplete tool call',502);
+      if(toolFinished) {timing.check();if(combined.aborted) throw new Error('Aborted');return toolReply();}
       if (!output.trim()) throw new SafeError('INVALID_RESPONSE', 'Provider returned empty text', 502);
       timing.check();
       if (combined.aborted) throw new Error('Aborted');
-      return output;
+      return extra?.tools?.length ? JSON.stringify({kind:'text',text:output}) : output;
     } catch (e) {
       if (signal.aborted) {
         if(signal.reason instanceof SafeError && signal.reason.code==='LIMIT')

@@ -314,10 +314,11 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     return {ok:true};
   });
   app.post('/api/workflows/:id/duplicate', async (req,reply) => {
-    const source=workflow(params.parse(req.params).id);
+    const sourceId=params.parse(req.params).id,c=editorConversation(sourceId);
+    const source=editorGraph(sourceId);
     const {revision,name,allocateName,unbound}=z.object({revision:z.number().int().positive(),name:z.string().min(1).max(200),allocateName:z.boolean().optional(),unbound:z.boolean().optional()}).strict().parse(req.body);
     if(source.revision!==revision) throw new SafeError('STALE','Workflow changed. Reload before duplicating.',409);
-    const bindings=providers.bindings(source.id);
+    const bindings=c?conversations.bindings(c.id):providers.bindings(source.id);
     const id=randomUUID();
     const definition=structuredClone({...source.definition,name:allocateName?library.freeName(name):name});
     if(unbound) for(const n of definition.nodes) {
@@ -333,6 +334,9 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
       store.db.prepare('UPDATE workflow_library SET description=(SELECT description FROM workflow_library WHERE workflow_id=?) WHERE workflow_id=?').run(source.id,id);
       if(!unbound) for(const [alias,providerId] of Object.entries(bindings)) providers.bind(id,alias,providerId);
     });
+    ensureDefaultChat(id);
+    const created=setupChat(id);
+    if(created && !unbound) conversations.setBindings(created.id,bindings);
     return reply.code(201).send(workflow(id));
   });
   app.delete('/api/workflows/:id', async req => {

@@ -1,3 +1,9 @@
+# Model-driven research handoff
+
+Open **Templates → Model-Driven Research** or create a model-driven copy from Workflow actions. Review the [guide](docs/MODEL_DRIVEN_RESEARCH.md) for provider support, limits and fixture evidence. Live inference remains unverified.
+
+---
+
 # Template gallery layout correction
 
 Open Templates from the workspace rail. Verify the gallery fills the area beside the rail, scroll to additional cards, inspect a template and return to the editor. The shared library stylesheet is imported directly by the gallery. See [Status](docs/STATUS.md) for verification.

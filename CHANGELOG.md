@@ -1,5 +1,9 @@
 # Changelog
 
+## Model-driven research
+
+- Added graph-connected model tool selection, bounded search and source inspection, recorded research history and execution time context.
+
 ## Template gallery layout correction
 
 - Load shared library styles explicitly so Templates covers the editor workspace and scrolls independently.

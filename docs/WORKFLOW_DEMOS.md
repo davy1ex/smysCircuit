@@ -287,3 +287,7 @@ Open **Templates → Context Usage Laboratory** to compare one question with exp
 ## CW.1 — Chat Workspace
 
 Open [Chat Reconstructed](../examples/workflows/21-chat-reconstructed.json) and select a configured model. Open Conversation to send directly. Stop an active response and send a correction. The next request includes committed history. Use Back to graph for node inspection. See [CW.1 review](CW_1_REVIEW.md) for the fixture procedure and limitations.
+
+## Model-Driven Research
+
+Open [example 33](../examples/workflows/33-model-driven-research.json) from Templates. See [the guide](MODEL_DRIVEN_RESEARCH.md) for the five-turn dialogue and fixture capture.

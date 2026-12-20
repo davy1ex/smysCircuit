@@ -22,7 +22,7 @@ import { copyFragment, parseFragment, pasteFragment } from '../../features/graph
 import { useWorkflowPersistence } from '../../features/workflow-persistence/index.ts';
 import { PromptLibraryDialog } from '../../features/prompt-library/index.tsx';
 import {useSettings} from '../../shared/settings-state/index.ts';
-import {isConventionalChat,settingsRegistry} from '@circuits/contracts';
+import {isConventionalChat,settingsRegistry,canUpgradeChatResearch,upgradeChatResearch} from '@circuits/contracts';
 import { api, ApiError, message } from '../../shared/api.ts';
 import { MonitorMetrics } from '../../features/monitor/index.tsx';
 import { ExecutionConsole } from '../../features/execution-console/index.tsx';
@@ -672,7 +672,7 @@ export function Bench({railMode,setRailMode,initial,active,activeRun,probing,onS
     }
     finally {launchLock.current=false;setBusy(false);resume();}
   }
-  async function sendConversation(text:string,source?:string,retry=false,context?:ChatPreferences,editId?:string,search?:import('@circuits/contracts').ChatSearch) {
+  async function sendConversation(text:string,source?:string,retry=false,context?:ChatPreferences,editId?:string,search?:import('@circuits/contracts').ChatSearch,modelResearch?:import('@circuits/contracts').ModelResearchControl) {
     if(source) {
       let previous=await api<Run>('/runs/'+source);
       if(!terminal(previous)) {
@@ -687,7 +687,7 @@ export function Bench({railMode,setRailMode,initial,active,activeRun,probing,onS
       releasedChatRun.current=source;onRunFinished(previous);
     }
     const r=await start({mode:'workflow',usePins:false,chatTurn:true,...(source?{continueConversationFrom:source}:{}),
-      ...(retry?{retryConversation:true as const}:{}),...(search?{chatSearch:search}:{}),
+      ...(retry?{retryConversation:true as const}:{}),...(search?{chatSearch:search}:{}),...(modelResearch?{modelResearch}:{}),
       ...(editId?{editConversationEvent:editId}:{}),
       ...(context?{excludedConversationEvents:context.excluded}:{}),
       ...(context?.knowledge.length?{chatKnowledge:context.knowledge}:{}),
@@ -716,6 +716,17 @@ export function Bench({railMode,setRailMode,initial,active,activeRun,probing,onS
     if(!record) return;
     try {setPins(await api<Record<string,string>>('/workflows/'+record.id+'/pins/'+nodeId,'PUT',runId?{runId}:{}));}
     catch(e) {setNotice(message(e));}
+  }
+  async function createResearchCopy() {
+    hold();
+    try {
+      const saved=await flush(true);
+      if(!saved) return;
+      const definition=upgradeChatResearch(saved.definition);
+      const copy=await api<WorkflowRecord>('/workflows/'+saved.id+'/duplicate','POST',{revision:saved.revision,name:definition.name,allocateName:true});
+      const updated=await api<WorkflowRecord>('/workflows/'+copy.id,'PUT',{revision:copy.revision,graph:{...definition,name:copy.definition.name}});
+      onOpen(updated);
+    } catch(e) {setNotice(message(e));} finally {resume();}
   }
   async function importGraph(definition:unknown) {
     try {
@@ -1036,6 +1047,7 @@ export function Bench({railMode,setRailMode,initial,active,activeRun,probing,onS
               <div className="shell-menu" onClick={e=>{e.currentTarget.parentElement?.removeAttribute('open');}}>
                 <button onClick={()=>importFile.current?.click()}>Import</button>
                 <button onClick={()=>setExportDialog(true)}>Export</button>
+                {canUpgradeChatResearch(graph) && <button onClick={()=>void createResearchCopy()}>Create model-driven research copy</button>}
                 <button onClick={()=>setDescriptionEditor(true)}>Edit workflow description</button>
                 <button onClick={()=>{setPreviewOpen(true);void preview();}}>Preview circuit</button>
                 <button onClick={()=>setBudgetEditor(true)}>Execution budgets</button>

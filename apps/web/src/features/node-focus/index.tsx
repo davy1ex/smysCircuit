@@ -25,7 +25,7 @@ import {api,message} from '../../shared/api.ts';
 import {RecordedValues} from './values.tsx';
 import {ResultNavigator,ResultComparison} from './history.tsx';
 import {PromptLibraryDialog} from '../../shared/prompt-library/index.tsx';
-import {isConventionalChat} from '@circuits/contracts';
+import {isConventionalChat,supportsModelTools} from '@circuits/contracts';
 import {DailyChatComposer} from './daily-chat-composer.tsx';
 import {useChatPreferences} from './chat-context-controls.tsx';
 import type {ChatPreferences} from './chat-context-controls.tsx';
@@ -43,7 +43,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
   onClose:()=>void;start:(scope:RunScope)=>void;canRun:boolean;loopRestricted?:boolean;initialTarget?:FocusTarget;
   startWorkflow:()=>void;stopWorkflow:()=>void;canStartWorkflow:boolean;canStopWorkflow:boolean;
   conversationSession?:string;selectConversationSession:(id:string)=>void;locate:(id:string)=>void;activeRunId?:string
-  chatKey:string;chatOnly?:boolean;sendConversation:(text:string,source?:string,retry?:boolean,context?:ChatPreferences,editId?:string,search?:import('@circuits/contracts').ChatSearch)=>Promise<void>;openModels:()=>void;
+  chatKey:string;chatOnly?:boolean;sendConversation:(text:string,source?:string,retry?:boolean,context?:ChatPreferences,editId?:string,search?:import('@circuits/contracts').ChatSearch,modelResearch?:import('@circuits/contracts').ModelResearchControl)=>Promise<void>;openModels:()=>void;
   selectChatProvider:(id?:string)=>Promise<void>
   openChat:(id:string)=>void;chatRefresh?:number;
   openSideChat:(id:string,subject?:string)=>void;sideMode?:boolean;sideSubject?:string;
@@ -342,10 +342,10 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
               !(activeRunId===conversationRun?.id && !!conversationRun && ['succeeded','failed','cancelled','interrupted','limited'].includes(conversationRun.status))) ||
               (!!activeRunId && activeRunId!==conversationRun?.id)}
             end={currentPending?()=>respond(currentPending,{action:'choose',id:'end',values:{}}):undefined}
-            send={async(text,retry,editId,search)=>{
+            send={async(text,retry,editId,search,modelResearch)=>{
               setFollow(true);
               {
-                const partial=conversationRun?.attempts.findLast(a=>a.nodeId==='model-assistant' && !!a.partial);
+                const partial=conversationRun?.attempts.findLast(a=>['model-assistant','research-next','research-final'].includes(a.nodeId) && !!a.partial);
                 const excluded=[...chatContext.prefs.excluded];
                 if(partial?.id && conversationRun?.status==='cancelled' && !retry && !editId && chatContext.prefs.partial!==partial.id)
                   excluded.push('partial-'+partial.id);
@@ -353,7 +353,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
                 const index=editId?events.findIndex(e=>e.id===editId):-1;
                 const allowed=editId?new Set(events.slice(0,Math.max(0,index)).map(e=>e.id)):undefined;
                 const context={...chatContext.prefs,excluded:[...new Set(excluded)].filter(id=>!allowed || allowed.has(id)),...(editId?{partial:undefined}:{})};
-                await sendConversation(text,conversationRun?.id,retry,context,editId,search);
+                await sendConversation(text,conversationRun?.id,retry,context,editId,search,modelResearch);
                 chatContext.update({...context,partial:undefined});
                 if(editId) setEditing(undefined);
               }
@@ -397,6 +397,16 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
       {proposal?.success && viewed && <button onClick={()=>setArtifactSurface({kind:'proposal',id:proposal.data.artifactId,
         revision:proposal.data.revision,text:proposal.data.content,origin:{runId:viewed.id}})}>Review Markdown proposal</button>}
     </div>
+    {node.type==='core.research-step' && <section className="focus-evidence">
+      <h3>Connected research tools</h3>
+      <ul>{graph.edges.filter(e=>e.enabled && e.source===node.id && ['search','index'].includes(e.sourcePort)).map(e=>{
+        const target=graph.nodes.find(n=>n.id===e.target);
+        return <li key={e.id}>{e.sourcePort==='search'?'Web search':'Inspect sources'} → {target?.label ?? e.target} / {e.targetPort}</li>;
+      })}</ul>
+      <p>{supportsModelTools((providers.find(p=>p.id===bindings[String(node.config.profileAlias)]) ?? providers.find(p=>p.isDefault))?.dialect)
+        ? 'Tool calling enabled for this provider dialect. Model support varies.'
+        : 'Tool calling is unavailable for this dialect. Use Research → Manual search in chat.'}</p>
+    </section>}
     {isModel && <ContextPreview graph={graph} node={node} providers={providers} bindings={bindings}/>}
     {attempt && !pendingHere && <CallMetrics attempt={attempt} showRequest={false}/>}
     <ResultNavigator runs={runs} nodeId={node.id} runId={viewed?.id} attemptId={attempt?.id} select={r=>{setFollow(false);setSelectedRun(r.run.id);setSelectedAttempt(r.attempt.id);setSnapshot(undefined);}}/>

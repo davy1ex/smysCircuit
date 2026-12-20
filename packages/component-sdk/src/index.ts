@@ -5,8 +5,9 @@ import type { DataTypeRegistry } from '@circuits/contracts';
 
 export class ComponentError extends Error {}
 export type SafeProgress = { type: 'response.delta'; text: string } | { type: 'usage.reported'; usage: Record<string, number> };
-export type InferenceRequest = { profileAlias: string; system: string; input: string; context?:Context; memory?:ExplicitMessage[]; localGeneration?:Generation; connectedGeneration?:Generation; structured?:{schema:JsonShape;mode:'local'|'native'} };
+export type InferenceRequest = { profileAlias: string; system: string; input: string; context?:Context; memory?:ExplicitMessage[]; localGeneration?:Generation; connectedGeneration?:Generation; structured?:{schema:JsonShape;mode:'local'|'native'}; tools?:import('@circuits/contracts').ModelTool[] };
 export type ComponentContext = {
+  outputConnections?:Record<string,{type:string;port:string;ready:boolean}[]>;
   nodeId?:string;
   iteration?:number;
   interactionId?:string;

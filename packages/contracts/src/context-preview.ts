@@ -6,7 +6,7 @@ import type {Workflow,CircuitNode,Context,ExplicitMessage} from './index.ts';
 // Read only authored values on direct wires. Never execute a component or resolve
 // a Knowledge resource for a preview. Dynamic inputs remain explicitly unknown.
 export function previewContextUsage(graph:Workflow,node:CircuitNode) {
-  if(node.version!=='1.0.0' || !['core.llm','core.structured-llm'].includes(node.type)) return undefined;
+  if(node.version!=='1.0.0' || !['core.llm','core.structured-llm','core.research-step'].includes(node.type)) return undefined;
   let incomplete=false;
   const incoming=(port:string)=>graph.edges.filter(e=>e.enabled && e.target===node.id && e.targetPort===port)
     .sort((a,b)=>a.order-b.order || a.id.localeCompare(b.id));

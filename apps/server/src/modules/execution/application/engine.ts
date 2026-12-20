@@ -1,5 +1,5 @@
 import {prepareConversationContinuation} from './conversation-continuation.ts';
-import {normalizeUsage,measuredCost,measureContextUsage} from '@circuits/contracts';
+import {supportsModelTools,normalizeUsage,measuredCost,measureContextUsage} from '@circuits/contracts';
 import type {ResearchGateway} from '../../research/gateway.ts';
 import type {KnowledgeResolver,ResolvedKnowledge} from '../../knowledge/domain/port.ts';
 import {resolveGeneration,manifestForNode,effectiveBudget,defaultSampling} from '@circuits/contracts';
@@ -700,6 +700,7 @@ export class Engine {
                 run.calls++; attempt.request = payload; attempt.provider=profile; attempt.requestRuntime=runtime; this.repo.save(run);
                 this.repo.event(run.id,'request.sent',n.id,{ payload, runtimeLimits:profile.runtimeLimits,requestRuntime:runtime });
               }, {context:req.context,memory:req.memory,generation:attempt.generation,structured:req.structured,
+                tools:supportsModelTools(profile.dialect) ? req.tools : undefined,
                 onModel:model=>{if(!signal.aborted && attempt.status==='running' && attempt.metrics) attempt.metrics.reportedModel=model;},
                 onReasoning:text=>{
                   if(signal.aborted || attempt.status!=='running' || run.status!=='running' || !attempt.id) return;
@@ -709,8 +710,15 @@ export class Engine {
                   this.reasoningLive.set(run.id,live);
                 }});
             if(attempt.metrics) attempt.metrics.status='succeeded';
+            if(req.tools?.length && supportsModelTools(profile.dialect)) {
+              try {
+                const reply=JSON.parse(response) as {kind:string;name?:string;arguments?:string};
+                if(reply.kind==='tool') this.repo.event(run.id,'model.tool-selected',n.id,{name:reply.name,
+                  ...(Object.values(attempt.inputs).flat().some(privateValue)?{}:{arguments:reply.arguments})});
+              } catch {/* The component validates the reply. */}
+            }
             if(req.structured) { attempt.rawResponse=response; this.repo.save(run); }
-            return response;
+            return req.tools?.length && !supportsModelTools(profile.dialect) ? JSON.stringify({kind:'text',text:response}) : response;
           } catch(e) {
             if(attempt.metrics) attempt.metrics.status=e instanceof SafeError && e.code==='CANCELLED' ? 'cancelled' : 'failed';
             throw e;
@@ -761,7 +769,16 @@ export class Engine {
             this.repo.save(run);return this.research!.read(url,s);
           }} : {})
         } : {};
-        const ctx={nodeId:n.id,iteration:loop ? run.loops?.[loop.id]?.iteration : undefined,config:n.config,inputs:attempt.inputs,signal,services:{...services,...webServices}};
+        const outputConnections:Record<string,{type:string;port:string;ready:boolean}[]>={};
+        for(const e of graph.edges.filter(e=>e.enabled && e.source===n.id)) {
+          const target=graph.nodes.find(t=>t.id===e.target);
+          if(target) {
+            const ready=graph.edges.filter(other=>other.enabled && other.target===target.id && other.source!==n.id)
+              .every(other=>!!outputs.get(other.source)?.[other.sourcePort]);
+            (outputConnections[e.sourcePort] ??= []).push({type:target.type,port:e.targetPort,ready});
+          }
+        }
+        const ctx={outputConnections,nodeId:n.id,iteration:loop ? run.loops?.[loop.id]?.iteration : undefined,config:n.config,inputs:attempt.inputs,signal,services:{...services,...webServices}};
         if (def.requestInteraction) {
           if(def.manifest.behavior!=='human' || !def.resume)
             throw new SafeError('COMPONENT','Component cannot suspend');

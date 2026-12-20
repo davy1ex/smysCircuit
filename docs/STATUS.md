@@ -1,5 +1,9 @@
 # Status
 
+## Model-driven research
+
+Implemented for owner review. See [the guide](MODEL_DRIVEN_RESEARCH.md) and [fixture evidence](MODEL_RESEARCH_EVIDENCE.md). Node 24 `npm run check` passed 186 tests, `npm run build` passed with the existing chunk-size warning, and five focused production Chromium tests passed. Streaming and JSON tool calls were tested against a loopback fixture. LM Studio was unavailable to `lms ps`; live inference and real web search remain unverified.
+
 ## Template gallery layout correction
 
 Shared library styles now load with the gallery. Node 24 verification passed `npm run check` (181 tests), `npm run build` and 16 focused production Chromium tests. Layout was checked at 948×800, 1280×800 and 1920×1080. The build retains the existing Vite chunk-size warning.

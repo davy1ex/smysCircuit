@@ -8,6 +8,10 @@ All node configuration and exposure settings are saved in the workflow definitio
 
 The dock's generic presentations cover declared text, document and message editors and single text results. Selected Node can also show recorded inputs and text outputs. Nontext outputs are available in Inspector → Outputs. Provider and mode fields remain in the editor. Status and human control IDs are valid manifest metadata, but the dock renders run status and pending actions directly. No custom renderer registry exists.
 
+## Model-driven research
+
+See [Model-driven research](MODEL_DRIVEN_RESEARCH.md) for the contract and manual acceptance procedure. Model Research Step exposes connected search and inspection tools through typed output ports. Search Results to Context converts snippets to attributed documents. Research History supplies recorded evidence, and Execution Date and Time supplies the local clock. The portable example is 33. These components use the generic node editor and recorded outputs. Model Research Step shows its connected tools in Node Focus.
+
 ## Capabilities
 
 Each row lists purpose, ports, configuration and operator support. All fields are persisted with the definition. Unless specified, execution is deterministic, has no stream or human action, and only writes local run evidence. Example numbers refer to [portable workflows](../examples/workflows/).

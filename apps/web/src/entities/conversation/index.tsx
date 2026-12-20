@@ -114,8 +114,9 @@ export function ConversationView({daily=false,graph,run,researchRuns,viewer,loca
         if(selection && ev.currentTarget.contains(selection.anchorNode) && selection.toString().trim()) setPassage({id:e.id,text:selection.toString().trim()});
       }}><Markdown text={e.content}/></div>
       {!human && daily && e.source.invocationId && (()=>{
-        const sourceRun=[run,...(researchRuns ?? [])].find(r=>r?.attempts.some(a=>a.id===e.source.invocationId && !!a.request));
-        return sourceRun && <ResearchViewer run={sourceRun} label="Research" responseNodeId={e.source.nodeId}/>;
+        const sourceRun=[run,...(researchRuns ?? [])].find(r=>r?.attempts.some(a=>a.id===e.source.invocationId));
+        if(!sourceRun?.attempts.some(a=>a.status==='succeeded' && ['core.web-search','core.inspect-sources'].includes(a.component?.type ?? ''))) return null;
+        return sourceRun && <ResearchViewer run={sourceRun} label="Research" responseNodeId={e.source.nodeId} responseText={e.content}/>;
       })()}
       {!human && evidence && <ResponseMetadata evidence={evidence}/>}
       {!human && reasoningSection(reasoningFor(e.source.invocationId),e.source.invocationId)}
@@ -138,7 +139,7 @@ export function ConversationView({daily=false,graph,run,researchRuns,viewer,loca
   const live=attempts.filter(a=>a.status==='running' && (a.partial!==undefined || !!a.request || !!reasoningFor(a.id)));
   const liveTurn=turnFor;
   const stoppedAttempt=onPartialContext && ['cancelled','interrupted'].includes(run?.status ?? '')
-    ? run?.attempts.findLast(a=>a.nodeId==='model-assistant' && !!a.id && (!!a.partial || !!reasoningFor(a.id))) : undefined;
+    ? run?.attempts.findLast(a=>['model-assistant','research-next','research-final'].includes(a.nodeId) && !!a.id && (!!a.partial || !!reasoningFor(a.id))) : undefined;
   const liveFor=(turn:number)=>live.filter(a=>liveTurn(a)===turn).map(a=>{
     const edge=topology.edges.find(e=>e.enabled && e.target===a.nodeId && e.targetPort==='input');
     const participant=topology.nodes.find(n=>n.id===edge?.source && ancestors.has(n.id))?.config.participant;

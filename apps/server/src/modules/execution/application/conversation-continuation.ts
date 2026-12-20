@@ -1,10 +1,10 @@
-import {isConventionalChat,conversationStateSchema,baseChatSnapshot,withChatKnowledge,chatResearchBranch} from '@circuits/contracts';
+import {withoutModelResearch,isModelResearchChat,contextSchema,searchResultSchema,isConventionalChat,conversationStateSchema,baseChatSnapshot,withChatKnowledge,chatResearchBranch} from '@circuits/contracts';
 import type {WorkflowRecord,RunScope,ConversationState} from '@circuits/contracts';
 import type {RunRepository} from '../domain/repository.ts';
 import {SafeError} from '../../../shared/errors.ts';
 
 export function prepareConversationContinuation(workflow:WorkflowRecord,scope:RunScope,repo:RunRepository):WorkflowRecord {
-    if((scope.chatSearch || scope.excludedConversationEvents || scope.includedPartialAttempt || scope.chatKnowledge || scope.editConversationEvent) && !scope.chatTurn)
+    if((scope.chatSearch || scope.modelResearch || scope.excludedConversationEvents || scope.includedPartialAttempt || scope.chatKnowledge || scope.editConversationEvent) && !scope.chatTurn)
       throw new SafeError('SCOPE','Chat context controls require a chat turn',422);
     if(scope.chatTurn && (scope.mode!=='workflow' || scope.nodeId || scope.runId || scope.usePins!==false || !isConventionalChat(workflow.definition)))
       throw new SafeError('SCOPE','Chat turns require the conventional chat and no pins',422);
@@ -18,7 +18,8 @@ export function prepareConversationContinuation(workflow:WorkflowRecord,scope:Ru
         throw new SafeError('SCOPE','Conversation continuation requires the conventional chat and no pins',422);
       const source=repo.get(scope.continueConversationFrom);
       const snapshot=repo.snapshot(source.id) as {workflow:WorkflowRecord};
-      const base=baseChatSnapshot(snapshot.workflow.definition,source.scope?.chatKnowledge,source.scope?.chatSearch);
+      const reconstructed=baseChatSnapshot(snapshot.workflow.definition,source.scope?.chatKnowledge,source.scope?.chatSearch);
+      const base=source.scope?.modelResearch?.mode==='off' && isModelResearchChat(workflow.definition) ? workflow.definition : reconstructed;
       if((scope.conversationId ? !repo.belongsToConversation(source.id,scope.conversationId) : source.workflowId!==workflow.id) || ['queued','running','waiting_for_human'].includes(source.status) ||
         !base || !isConventionalChat(base))
         throw new SafeError('SCOPE','Select a completed session of this chat',422);
@@ -52,7 +53,7 @@ export function prepareConversationContinuation(workflow:WorkflowRecord,scope:Ru
         retriedId=state.events.pop()?.id;
       }
       if(scope.chatTurn) {
-        const partial=source.attempts.findLast(a=>a.nodeId==='model-assistant' && !!a.partial && !!a.id);
+        const partial=source.attempts.findLast(a=>['model-assistant','research-next','research-final'].includes(a.nodeId) && !!a.partial && !!a.id);
         const canKeepPartial=!scope.retryConversation && !scope.editConversationEvent && ['cancelled','interrupted'].includes(source.status) &&
           !!partial?.id && state.events.at(-1)?.sender==='human' && state.events.length<1000;
         if(scope.includedPartialAttempt && (!canKeepPartial || partial?.id!==scope.includedPartialAttempt))
@@ -74,7 +75,42 @@ export function prepareConversationContinuation(workflow:WorkflowRecord,scope:Ru
       state.ended=false;
       workflow=structuredClone(workflow);
       workflow.definition.nodes.find(n=>n.id==='initial')!.config={value:JSON.stringify(state),...(privateState?{sensitivity:'private'}:{})};
+      // Research evidence is carried only from the selected preceding turn.
+      // Edits, retries and excluded messages start with no implicit research history.
+      if(isModelResearchChat(workflow.definition)) {
+        const history=workflow.definition.nodes.find(n=>n.id==='research-history')!;
+        if(!scope.editConversationEvent && !scope.retryConversation && !scope.excludedConversationEvents?.length) {
+          const prior=snapshot.workflow.definition.nodes.find(n=>n.id==='research-history')?.config;
+          const previousDocs=contextSchema.safeParse(prior?.documents ?? []);
+          const previousSearches=Array.isArray(prior?.results)?prior.results.filter(r=>searchResultSchema.safeParse(r).success):[];
+          const documents=previousDocs.success?[...previousDocs.data]:[];
+          const results:unknown[]=[...previousSearches];
+          for(const a of source.attempts) {
+            if(a.status!=='succeeded' || !a.id) continue;
+            if(['research-search-1','research-search-2'].includes(a.nodeId)) {
+              const value=searchResultSchema.safeParse(a.outputs?.results?.value);
+              if(value.success) results.push(value.data);
+            }
+            if(['research-snippets-1','research-snippets-2','research-read-history','research-read-1'].includes(a.nodeId)) {
+              const value=contextSchema.safeParse(a.outputs?.context?.value);
+              if(value.success) for(const [i,d] of value.data.entries())
+                documents.push({...d,sourceId:('history:'+source.id+':'+a.id+':'+i).slice(0,256)});
+            }
+          }
+          let size=0;
+          const retained=documents.reverse().filter(d=>{if(size+d.text.length>48000) return false;size+=d.text.length;return true;}).slice(0,40).reverse();
+          history.config={documents:retained,results:results.slice(-5)};
+        } else history.config={documents:[],results:[]};
+      }
+
     }
+  if(scope.modelResearch) {
+    if(!scope.chatTurn || !isModelResearchChat(workflow.definition))
+      throw new SafeError('SCOPE','Model research controls require a model research chat',422);
+    workflow=structuredClone(workflow);
+    if(scope.modelResearch.mode==='off') workflow.definition=withoutModelResearch(workflow.definition);
+    else workflow.definition.nodes.find(n=>n.id==='model-assistant')!.config.manualQuery=scope.modelResearch.query;
+  }
   if(scope.chatTurn) {
     const branch=chatResearchBranch(workflow.definition);
     if(scope.chatSearch && !branch) throw new SafeError('SCOPE','This graph has no connected chat research branch',422);

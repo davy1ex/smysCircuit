@@ -27,6 +27,9 @@ test('chat research opens recorded source evidence',async({browser,playwright})=
     const chat=page.getByRole('dialog',{name:/Conversation Viewer · Conversation/});
     await chat.getByRole('textbox',{name:'Message'}).fill('Search Reddit for thinking discussions over the last two years');
     await chat.getByLabel('Web research').check();
+    await chat.getByText('Search settings',{exact:true}).click();
+    await chat.getByLabel('Domain',{exact:true}).fill('reddit.com');
+    await chat.getByText('Search settings',{exact:true}).click();
     await chat.getByRole('button',{name:'Send',exact:true}).click();
     const consent=page.getByRole('dialog',{name:'Authorize research access'});
     await expect(consent).toBeVisible();

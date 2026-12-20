@@ -28,6 +28,9 @@ test('configure missing Brave key, correct rejected key and continue research',a
     const question='Search Reddit for thinking discussions over the last two years';
     await message.fill(question);
     await chat.getByLabel('Web research').check();
+    await chat.getByText('Search settings',{exact:true}).click();
+    await chat.getByLabel('Domain',{exact:true}).fill('reddit.com');
+    await chat.getByText('Search settings',{exact:true}).click();
     await expect(chat.getByText('Brave Search needs an API key before research can start.')).toBeVisible();
     await chat.getByRole('button',{name:'Send',exact:true}).click();
     await expect(message).toHaveValue(question);

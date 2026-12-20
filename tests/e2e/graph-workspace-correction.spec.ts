@@ -46,7 +46,7 @@ test('graph search, sources, document and navigation at desktop sizes',async({br
     await chat.getByRole('textbox',{name:'Message'}).fill('Search Reddit for thinking discussions over the last two years');
     await chat.getByLabel('Web research').check();
     await chat.getByText('Search settings',{exact:true}).click();
-    await expect(chat.getByLabel('Domain',{exact:true})).toHaveValue('reddit.com');
+    await chat.getByLabel('Domain',{exact:true}).fill('reddit.com');
     await chat.getByText('Search settings',{exact:true}).click();
     await shot('03-compose-1280');
     await chat.getByRole('button',{name:'Send',exact:true}).click();

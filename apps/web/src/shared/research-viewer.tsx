@@ -3,7 +3,7 @@ import {researchResultSchema,searchResultSchema,publicUrlSchema} from '@circuits
 import type {Run} from '@circuits/contracts';
 import {SurfaceDialog} from './text-editor/index.tsx';
 
-export function ResearchViewer({run,nodeId,label="Research Viewer",responseNodeId}:{run?:Run;nodeId?:string;label?:string;responseNodeId?:string}) {
+export function ResearchViewer({run,nodeId,label="Research Viewer",responseNodeId,responseText}:{run?:Run;nodeId?:string;label?:string;responseNodeId?:string;responseText?:string}) {
   const [open,setOpen]=useState(false);
   const attempts=run?.attempts.filter(a=>!nodeId || a.nodeId===nodeId) ?? [];
   const records=attempts.flatMap(a=>Object.values(a.outputs ?? {}).flatMap(v=>{
@@ -20,7 +20,7 @@ export function ResearchViewer({run,nodeId,label="Research Viewer",responseNodeI
   }
   const distinct=[...grouped.values()];
   if(!distinct.length) return null;
-  const response=run?.attempts.findLast(a=>a.nodeId===(responseNodeId ?? 'model-assistant') && a.status==='succeeded')?.outputs?.response?.value;
+  const response=responseText ?? run?.attempts.findLast(a=>a.nodeId===(responseNodeId ?? 'model-assistant') && a.status==='succeeded')?.outputs?.response?.value;
   const citations=typeof response==='string' ? [...new Map(distinct.flatMap(r=>r.search.hits).filter(h=>response.includes(h.url)).map(h=>[h.url,h])).values()] : [];
   return <><button className="research-open" onClick={()=>setOpen(true)}>{label}</button>
     {!!citations.length && <div aria-label="Cited sources">{citations.map(h=><p key={h.url}><a href={h.url} target="_blank" rel="noreferrer noopener">{h.title}</a></p>)}</div>}

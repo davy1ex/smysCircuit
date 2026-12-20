@@ -1,4 +1,5 @@
 import {chatSearchSchema} from './research.ts';
+import {researchQuerySchema} from './model-research.ts';
 import { z } from 'zod';
 import {modelPriceSchema} from './metrics.ts';
 export * from './metrics.ts';
@@ -91,7 +92,7 @@ export const scopeSchema = z.object({
   mode:z.enum(['workflow','node','upstream','replay']), nodeId:id.optional(),
   runId:id.optional(), usePins:z.boolean().optional(), continueConversationFrom:id.optional(), retryConversation:z.literal(true).optional(),
   conversationId:id.optional(), chatTurn:z.literal(true).optional(), excludedConversationEvents:z.array(id).max(1000).optional(),
-  includedPartialAttempt:id.optional(),editConversationEvent:id.optional(),chatKnowledge:z.array(chatKnowledgeSourceSchema).max(10).optional(),chatSearch:chatSearchSchema.optional()
+  includedPartialAttempt:id.optional(),editConversationEvent:id.optional(),chatKnowledge:z.array(chatKnowledgeSourceSchema).max(10).optional(),chatSearch:chatSearchSchema.optional(),modelResearch:z.discriminatedUnion('mode',[z.object({mode:z.literal('off')}).strict(),z.object({mode:z.literal('manual'),query:researchQuerySchema}).strict()]).optional()
 }).strict();
 export type RunScope = z.infer<typeof scopeSchema>;
 export type ParameterPort = {id:string;field:string;key:string;type:string;description?:string;fallback?:string};
@@ -193,3 +194,7 @@ export * from './settings.ts';
 export * from './context-preview.ts';
 
 export * from './chat-workspace.ts';
+
+export * from './model-research.ts';
+
+export type ModelResearchControl=NonNullable<RunScope['modelResearch']>;

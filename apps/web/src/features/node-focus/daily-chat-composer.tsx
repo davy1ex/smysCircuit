@@ -1,7 +1,7 @@
 import {useEffect,useState,useRef} from 'react';
 import {Icon} from '../../shared/icons.tsx';
 import {createPortal} from 'react-dom';
-import {contextCapacity,chatSearchFromText,chatResearchBranch,chatSearchSchema} from '@circuits/contracts';
+import {contextCapacity,chatResearchBranch,chatSearchSchema,isModelResearchChat,supportsModelTools,researchQuerySchema} from '@circuits/contracts';
 import type {ChatMaterial,Context,HumanProfile,LocalTextFile,Provider,Run,Workflow} from '@circuits/contracts';
 import {useHumanDrafts} from '../../entities/human-interaction/index.tsx';
 import {conversationProjection} from '../../entities/conversation/index.tsx';
@@ -23,11 +23,14 @@ export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,con
   contextHost:HTMLElement|null;
   material?:ChatMaterial;initialPassage?:string;editing?:ConversationEdit;cancelEdit:()=>void;
   selectProvider:(id?:string)=>Promise<void>;openArtifact?:(id:string)=>void;
-  context:ReturnType<typeof useChatPreferences>;disabled:boolean;send:(text:string,retry?:boolean,editId?:string,search?:import('@circuits/contracts').ChatSearch)=>Promise<void>;end?:()=>Promise<void>;stop?:()=>void}) {
+  context:ReturnType<typeof useChatPreferences>;disabled:boolean;send:(text:string,retry?:boolean,editId?:string,search?:import('@circuits/contracts').ChatSearch,modelResearch?:import('@circuits/contracts').ModelResearchControl)=>Promise<void>;end?:()=>Promise<void>;stop?:()=>void}) {
   const drafts=useHumanDrafts(),settings=useSettings();
   const key=chatKey+'/daily-chat',value=drafts.values[key] ?? '';
   const [sending,setSending]=useState(false),[error,setError]=useState(''),[inspect,setInspect]=useState(false);
-  const branch=chatResearchBranch(graph);
+  const branch=chatResearchBranch(graph),modelResearch=isModelResearchChat(graph);
+  const [researchMode,setResearchMode]=useState<'auto'|'off'|'manual'>('auto');
+  const [manualQuery,setManualQuery]=useState(''),[manualDomain,setManualDomain]=useState(''),[manualAfter,setManualAfter]=useState(''),[manualBefore,setManualBefore]=useState('');
+  const [modelSearchReady,setModelSearchReady]=useState<boolean>();
   const [filters,setFilters]=useState<Partial<Record<'domain'|'after'|'before'|'limit'|'maxPages',string>>>({});
   const [expanded,setExpanded]=useState(false),[search,setSearch]=useState(()=>!!branch && (run ? !!run.scope?.chatSearch : branch.enabled.config.value===true));
   const [searchProvider,setSearchProvider]=useState<'default'|'brave'|'searxng'>(()=>branch?.search.config.provider==='brave' || branch?.search.config.provider==='searxng' ? branch.search.config.provider : 'default');
@@ -36,7 +39,7 @@ export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,con
   const [configure,setConfigure]=useState(false),[configuredForRun,setConfiguredForRun]=useState<string>();
   const [lastOptions,setLastOptions]=useState<ChatSearch>();
   const [pendingSearch,setPendingSearch]=useState<{text:string;options:ChatSearch;retry:boolean;editId?:string}>();
-  const inferred=chatSearchFromText(value);
+  const inferred={limit:5,maxPages:3} as ChatSearch;
   const searchConfig=branch?.search.config;
   const effective={...inferred,
     ...(!inferred.domain && typeof searchConfig?.domain==='string' && searchConfig.domain?{domain:searchConfig.domain}:{}),
@@ -100,17 +103,37 @@ export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,con
   const model=graph.nodes.find(n=>n.id==='model-assistant');
   const provider=providers.find(p=>p.id===bindings[String(model?.config.profileAlias ?? '')]) ?? providers.find(p=>p.isDefault);
   const binding=bindings[String(model?.config.profileAlias ?? '')];
+  useEffect(()=>{
+    if(!modelResearch) return;
+    let active=true;
+    const refresh=()=>{void researchStatus().then(v=>{if(active)setModelSearchReady(searchDestination(v).configured);})
+      .catch(()=>{if(active)setModelSearchReady(false);});};
+    refresh();window.addEventListener('smys-research-settings-changed',refresh);
+    return ()=>{active=false;window.removeEventListener('smys-research-settings-changed',refresh);};
+  },[modelResearch]);
+
   const partial=editing?undefined:run?.attempts.findLast(a=>a.id===context.prefs.partial && a.nodeId==='model-assistant')?.partial;
   const preview=ready ? previewChatContext(graph,previewState,value,provider,projection.privateState,settings.record.overrides,
     context.prefs.excluded,documents,partial) : undefined;
   const usage=preview?.usage,capacity=usage?contextCapacity(usage):{};
-  const lastCall=run?.attempts.findLast(a=>a.nodeId==='model-assistant' && !!a.request) ??
-    runs.flatMap(r=>r.attempts.filter(a=>a.nodeId==='model-assistant' && !!a.request).reverse())[0];
+  const lastCall=run?.attempts.findLast(a=>['model-assistant','research-next','research-final'].includes(a.nodeId) && !!a.request) ??
+    runs.flatMap(r=>r.attempts.filter(a=>['model-assistant','research-next','research-final'].includes(a.nodeId) && !!a.request).reverse())[0];
   const retryable=!!last && last.sender==='human' && !!run && ['failed','cancelled','interrupted'].includes(run.status);
   async function deliver(text:string,retry:boolean,editId:string|undefined,options?:ChatSearch) {
     lock.current=true;setSending(true);setError('');
     try {
-      await send(text,retry,editId,options);
+      let control:import('@circuits/contracts').ModelResearchControl|undefined;
+      if(modelResearch) {
+        if(researchMode==='manual' && !modelSearchReady) throw new Error('Configure search before sending a manual search.');
+        if(researchMode==='off' || !modelSearchReady || (researchMode==='auto' && !supportsModelTools(provider?.dialect))) control={mode:'off'};
+        else if(researchMode==='manual') {
+          const q=researchQuerySchema.safeParse({query:manualQuery, ...(manualDomain?{domain:manualDomain}:{}),
+            ...(manualAfter?{after:manualAfter}:{}),...(manualBefore?{before:manualBefore}:{})});
+          if(!q.success) throw new Error('Check the manual search query and filters.');
+          control={mode:'manual',query:q.data};
+        }
+      }
+      await send(text,retry,editId,options,control);
       setLastOptions(options);
       setPendingSearch(undefined);
       if(!retry) drafts.set(key,editing?(previousDraft.current ?? ''):'');
@@ -185,6 +208,24 @@ export function DailyChatComposer({chatKey,graph,run,runs,providers,bindings,con
         <button className="human-primary" disabled={disabled || sending || !value.trim() || !ready} onClick={()=>void submit()}>{sending?'Sending…':editing?.mode==='regenerate'?'Regenerate':editing?'Send edit':'Send'}</button>}
     </div>
     <div className="chat-context-bar">
+      {modelResearch && <details className="search-options chat-research-controls">
+        <summary>Research · {researchMode==='off' || !modelSearchReady?'Off':researchMode==='manual'?'Manual':!supportsModelTools(provider?.dialect)?'Manual only':'Auto'}</summary>
+        <div className="search-popover">
+          <label>Research mode<select value={researchMode} onChange={e=>setResearchMode(e.target.value as typeof researchMode)}>
+            <option value="auto">Model chooses</option><option value="off">Off</option><option value="manual">Manual search</option>
+          </select></label>
+          {!supportsModelTools(provider?.dialect) && <small>This provider dialect has no enabled tool calling. Use manual search or select an LM Studio or OpenAI dialect.</small>}
+          {modelSearchReady===false && <><small>Search is not configured. Messages will be sent without research.</small>
+            <button onClick={()=>setConfigure(true)}>Configure search</button></>}
+          {researchMode==='manual' && <>
+            <label>Search query<input value={manualQuery} onChange={e=>setManualQuery(e.target.value)} maxLength={1000}/></label>
+            <label>Domain<input value={manualDomain} onChange={e=>setManualDomain(e.target.value)}/></label>
+            <label>From<input type="date" value={manualAfter} onChange={e=>setManualAfter(e.target.value)}/></label>
+            <label>Until<input type="date" value={manualBefore} onChange={e=>setManualBefore(e.target.value)}/></label>
+          </>}
+          <small>Search and page limits are set on the graph nodes.</small>
+        </div>
+      </details>}
       {branch && <div className="chat-research-controls">
         <label><input type="checkbox" checked={search} disabled={disabled || sending} onChange={e=>{setSearch(e.target.checked);setPendingSearch(undefined);}}/> Web research</label>
         {search && <details className="search-options"><summary>Search settings</summary>

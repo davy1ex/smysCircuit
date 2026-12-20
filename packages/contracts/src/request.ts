@@ -12,7 +12,7 @@ const apiGenerationSchema=samplingConfigSchema.omit({repetition_penalty:true}).e
   max_completion_tokens:z.number().int().min(1).max(131072).optional()
 }).merge(inferenceOptionsSchema.omit({maxOutputTokens:true})).strict();
 export function buildChatPayload(options:{
-  model:string; stream:boolean; system:string; input:string; context?:Context; memory?:ExplicitMessage[]; maxOutputTokens?:number; apiFields?:Record<string,unknown>;
+  tools?:import('./model-research.ts').ModelTool[]; model:string; stream:boolean; system:string; input:string; context?:Context; memory?:ExplicitMessage[]; maxOutputTokens?:number; apiFields?:Record<string,unknown>;
 }) {
   const {model,stream,system,input}=options;
   const context=contextSchema.parse(options.context ?? []);
@@ -20,7 +20,7 @@ export function buildChatPayload(options:{
   // The final user message is plain text without context. With context it is
   // a versioned JSON envelope. JSON escaping preserves arbitrary document text.
   const content=context.length ? 'Context protocol v1\n'+JSON.stringify({request:input,additionalContext:context}) : input;
-  return {model,stream,...(options.maxOutputTokens!==undefined ? {max_tokens:options.maxOutputTokens} : {}),...apiGenerationSchema.parse(options.apiFields ?? {}),messages:[
+  return {model,stream,...(options.tools?.length ? {tools:options.tools.map(t=>({type:'function',function:{name:t.name,description:t.description,parameters:t.parameters}})),tool_choice:'auto'} : {}),...(options.maxOutputTokens!==undefined ? {max_tokens:options.maxOutputTokens} : {}),...apiGenerationSchema.parse(options.apiFields ?? {}),messages:[
     ...(system ? [{role:'system',content:system}] : []),
     ...memory,
     {role:'user',content}
