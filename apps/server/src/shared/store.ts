@@ -128,6 +128,7 @@ export class Store {
           INSERT INTO migrations VALUES (7);`));
       }
       this.db.exec("CREATE TABLE IF NOT EXISTS research_provider (id INTEGER PRIMARY KEY CHECK(id=1), secret TEXT NOT NULL)");
+      this.db.exec("CREATE TABLE IF NOT EXISTS search_settings (id INTEGER PRIMARY KEY CHECK(id=1), body TEXT NOT NULL)");
       migrateConversations(this.db);
       migrateConversationSetup(this.db);
       migrateWorkspace(this.db);

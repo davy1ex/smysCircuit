@@ -6,7 +6,7 @@ In Models & Providers, enter a Brave Search API key under Web Search and trust h
 
 Open **Templates → Web Research**. Configure a model binding, edit the question and search filters, and run. Review the research access dialog before authorizing. The Inspect Sources node offers Research Viewer in Node Focus. History retains the search, snippets, read outcomes and source links.
 
-For chat, open **Chat with Memory**, enable **Web research** in the composer, and send a question. The composer recognizes Reddit, explicit domains in common English search phrases, and “last two years” or the corresponding Russian phrase. It shows the effective filters. Authorize the research plan, then open Research Viewer beside the conversation. The query sent to Brave is the submitted message. Turn the option off for ordinary chat. Search is explicit for each turn.
+For chat, open **Chat with Memory**, enable **Web research** in the composer, and send a question. The composer recognizes Reddit, explicit domains in common English search phrases, and “last two years” or the corresponding Russian phrase. It shows the effective filters. Authorize the research plan, then open Research Viewer beside the conversation. The submitted message becomes the search query. Turn the option off for ordinary chat. Search is explicit for each turn.
 
 ## Graph contract
 

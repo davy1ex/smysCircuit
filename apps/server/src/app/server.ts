@@ -12,7 +12,7 @@ import type { WorkflowRecord, InferenceMetrics,RunScope } from '@circuits/contra
 import { createRegistry } from '@circuits/components';
 import type { RegistryPort } from '@circuits/component-sdk';
 import type {ResearchGateway} from '../modules/research/gateway.ts';
-import {BraveResearchGateway} from '../modules/research/gateway.ts';
+import {SearchProviders} from '../modules/research/providers.ts';
 import { Store } from '../shared/store.ts';
 import {WorkspaceLifecycle} from '../modules/chat-workspace/lifecycle.ts';
 import {ChatWorkspaceService} from '../modules/chat-workspace/service.ts';
@@ -42,7 +42,7 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   const library = new WorkflowLibrary(store,registry);
   const settings=new SettingsLibrary(store);
   const chats=new ChatWorkspaceService(store,runRepository,workflow);
-  const research=new BraveResearchGateway(store);
+  const research=new SearchProviders(store);
   const engine = new Engine(runRepository,registry,providers,knowledge,()=>settings.read().overrides,(w,s)=>chats.prepare(w,s),(id,alias,allowDefault)=>providers.resolveBinding(chats.conversations.bindings(id)[alias],alias,allowDefault),options.researchGateway ?? research);
   const prompts = new PromptLibrary(store);
   const componentPresets=new ComponentPresets(store,registry);
@@ -416,9 +416,25 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   app.get('/api/research/provider',async()=>research.settings());
   app.put('/api/research/provider',async req=>{
     writable();
-    const input=z.object({key:z.string().min(1).max(500).nullable(),trustEndpoint:z.literal(true).optional()}).strict().parse(req.body);
-    if(input.key && !input.trustEndpoint) throw new SafeError('CONSENT','Trust the Brave Search destination first',403);
-    return research.configure(input.key);
+    const input=z.union([
+      z.object({key:z.string().min(1).max(500).nullable(),trustEndpoint:z.literal(true).optional()}).strict(),
+      z.object({provider:z.enum(['brave','searxng']),endpoint:z.string().max(2048).optional(),trustEndpoint:z.literal(true).optional()}).strict()
+    ]).parse(req.body);
+    if('key' in input) {
+      if(input.key && !input.trustEndpoint) throw new SafeError('CONSENT','Trust the Brave Search destination first',403);
+      return research.configureBrave(input.key);
+    }
+    if(input.provider==='brave' && input.endpoint!==undefined) throw new SafeError('WEB_SETUP','Base URL applies only to SearXNG',422);
+    if(input.provider==='searxng' && !input.trustEndpoint) throw new SafeError('CONSENT','Trust the SearXNG destination first',403);
+    return research.select(input.provider,input.endpoint);
+  });
+  app.post('/api/research/provider/test',async req=>{
+    writable();
+    const input=z.object({provider:z.literal('searxng')}).strict().parse(req.body);
+    if(input.provider!=='searxng') throw new SafeError('WEB_SETUP','Unsupported provider',422);
+    probing=true;
+    try {return await research.testSearxng(new AbortController().signal);}
+    finally {probing=false;}
   });
   app.get('/api/providers', async () => providers.list());
   const markdown=knowledge.markdown;
@@ -662,7 +678,11 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
     const auth = authorizationSchema.parse(req.body);
     const input=executionInput(params.parse(req.params).id,'mode' in auth ? auth.scope : undefined);
     if('mode' in auth && input.graph.revision!==auth.revision) throw new SafeError('WORKFLOW_STALE','Workflow changed',409);
-    return reply.code(202).send(engine.start(input.graph,'mode' in auth ? {...auth,scope:input.scope} : auth));
+    const authorization='mode' in auth ? {...auth,scope:input.scope} : auth;
+    await engine.checkSearchReadiness(input.graph,authorization);
+    const latest=executionInput(params.parse(req.params).id,'mode' in auth ? auth.scope : undefined);
+    if(latest.graph.revision!==input.graph.revision) throw new SafeError('WORKFLOW_STALE','Workflow changed during readiness check',409);
+    return reply.code(202).send(engine.start(latest.graph,authorization));
   });
   app.get('/api/workflows/:id/runs', async req => {
     const id = params.parse(req.params).id; const c=editorConversation(id);

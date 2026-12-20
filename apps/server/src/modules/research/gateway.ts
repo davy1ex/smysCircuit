@@ -3,12 +3,14 @@ import {request} from 'node:https';
 import {isIP} from 'node:net';
 import {z} from 'zod';
 import {searchConfigSchema,searchResultSchema,publicUrlSchema} from '@circuits/contracts';
-import type {SearchConfig,SearchResult} from '@circuits/contracts';
+import type {SearchConfig,SearchResult,SearchProvider} from '@circuits/contracts';
 import type {Store} from '../../shared/store.ts';
 import {SafeError} from '../../shared/errors.ts';
 
 export interface ResearchGateway {
-  configured?():boolean;
+  configured?(provider?:SearchProvider):boolean;
+  checkReady?(provider:SearchProvider,signal:AbortSignal):Promise<void>;
+  describe?(provider?:SearchProvider):{provider:SearchProvider;endpoint:string;configured:boolean};
   search(config:SearchConfig,signal:AbortSignal):Promise<SearchResult>;
   read(url:string,signal:AbortSignal):Promise<string>;
 }

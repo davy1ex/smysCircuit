@@ -7,11 +7,11 @@
     "summary": "Search public sources and synthesize an attributed answer.",
     "useCase": "Review discussions with inspectable sources.",
     "resources": [
-      "Brave Search key",
+      "Brave key or SearXNG server",
       "Model binding"
     ],
     "steps": [
-      "Configure the Brave key in Models & Providers.",
+      "Configure a search provider in Models & Providers.",
       "Edit the question and search filters.",
       "Run and open Research Viewer on Inspect Sources."
     ],

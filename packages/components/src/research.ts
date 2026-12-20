@@ -1,25 +1,25 @@
 import {z} from 'zod';
 import {ComponentError} from '@circuits/component-sdk';
 import type {ComponentDefinition} from '@circuits/component-sdk';
-import {searchConfigSchema,searchResultSchema,researchResultSchema,SEARCH_RESULT,RESEARCH_RESULT,makeContextDocument} from '@circuits/contracts';
+import {searchConfigSchema,searchProviderSchema,searchResultSchema,researchResultSchema,SEARCH_RESULT,RESEARCH_RESULT,makeContextDocument} from '@circuits/contracts';
 import {componentDoc} from './documentation.ts';
 
-const config=z.object({query:z.string().max(1000),domain:z.string().max(253),after:z.string(),before:z.string(),limit:z.number().int().min(1).max(20)}).strict()
+const config=z.object({provider:z.enum(['default','brave','searxng']).optional(),query:z.string().max(1000),domain:z.string().max(253),after:z.string(),before:z.string(),limit:z.number().int().min(1).max(20)}).strict()
   .refine(v=>searchConfigSchema.safeParse({...v,domain:v.domain || undefined,after:v.after || undefined,before:v.before || undefined}).success);
 export const webSearch:ComponentDefinition={
   manifest:{typeId:'core.web-search',version:'1.0.0',label:'Web Search',category:'Research',behavior:'network',capabilities:['web-search'],
-    description:'Search the public web with Brave. Connected text overrides the configured query.',
-    documentation:componentDoc(['web','search','research'],['Connect Web Search to Inspect Sources.'],['Brave key required. Unknown dates remain unverified.'],['Sends the query to Brave Search.']),
+    description:'Search the web with the selected search provider. Connected text overrides the configured query.',
+    documentation:componentDoc(['web','search','research'],['Connect Web Search to Inspect Sources.'],['Configure the selected provider in Models & Providers. Unknown dates remain unverified.'],['Sends the query to the configured search endpoint.']),
     inputs:[{id:'query',type:'text',description:'Optional search query override.'}],
     outputs:[{id:'results',type:SEARCH_RESULT,description:'Attributed search snippets and effective filters.'}],
-    defaults:{query:'',domain:'',after:'',before:'',limit:5},
-    fields:[{key:'query',label:'Query',kind:'text',overriddenBy:'query'},{key:'domain',label:'Domain',kind:'text'},{key:'after',label:'From (YYYY-MM-DD)',kind:'text'},{key:'before',label:'Until (YYYY-MM-DD)',kind:'text'},{key:'limit',label:'Result limit',kind:'number',min:1,max:20}],
-    configSchema:{type:'object',properties:{query:{type:'string'},domain:{type:'string'},after:{type:'string'},before:{type:'string'},limit:{type:'integer'}},additionalProperties:false}},
+    defaults:{provider:'default',query:'',domain:'',after:'',before:'',limit:5},
+    fields:[{key:'provider',label:'Search provider',kind:'mode',options:['default','brave','searxng'],help:'Default uses the application search provider.'},{key:'query',label:'Query',kind:'text',overriddenBy:'query'},{key:'domain',label:'Domain',kind:'text'},{key:'after',label:'From (YYYY-MM-DD)',kind:'text'},{key:'before',label:'Until (YYYY-MM-DD)',kind:'text'},{key:'limit',label:'Result limit',kind:'number',min:1,max:20}],
+    configSchema:{type:'object',properties:{provider:{type:'string',enum:['default','brave','searxng']},query:{type:'string'},domain:{type:'string'},after:{type:'string'},before:{type:'string'},limit:{type:'integer'}},additionalProperties:false}},
   config,
   async execute(ctx) {
     if(!ctx.services.webSearch) throw new ComponentError('Web search unavailable');
     const c=config.parse(ctx.config),q=ctx.inputs.query?.[0];
-    const request=searchConfigSchema.parse({query:q ? q.value : c.query,domain:c.domain || undefined,after:c.after || undefined,before:c.before || undefined,limit:c.limit});
+    const request=searchConfigSchema.parse({provider:c.provider && c.provider!=='default'?searchProviderSchema.parse(c.provider):undefined,query:q ? q.value : c.query,domain:c.domain || undefined,after:c.after || undefined,before:c.before || undefined,limit:c.limit});
     return {results:{type:SEARCH_RESULT,value:await ctx.services.webSearch(request,ctx.signal)}};
   }
 };

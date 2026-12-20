@@ -3,7 +3,7 @@ import type {TemplateCategory,TemplateStatus,TemplateUseCase} from '@circuits/co
 type Entry=[TemplateCategory,TemplateStatus,string,string,string,string[],string,string[],string,string?];
 const entries:Record<string,Entry>={
   'web-research':['Laboratory','experimental','web-research','People reviewing public discussions','Search and inspect public sources before drafting a cited answer.',
-    ['Brave Search key','Model binding'],'A Markdown response with recorded source evidence.',['Search sends the question to Brave.','Public HTTPS reads may fail or omit content.'],'Connects search, source inspection and inference.'],
+    ['Brave key or SearXNG server','Model binding'],'A Markdown response with recorded source evidence.',['Search sends the question to the selected search provider.','Public HTTPS reads may fail or omit content.'],'Connects search, source inspection and inference.'],
   'context-usage-laboratory':['Laboratory','experimental','context-usage','Workflow authors','Compare the same question with history and selected Knowledge.',
     ['Shared question','Model binding','Fictional profile section'],'Three responses with separate context measurements.',['Three sequential calls. Explicit use creates fictional local Knowledge.'],'Measures the actual request composition for each branch.'],
   'hello-intelligence':['Core','primary','inference','Workflow beginners','Ask a model one question and inspect its answer.',

@@ -269,7 +269,9 @@ export class Engine {
     const knowledge=Object.values(resolvedKnowledge).map(r=>r.reference);
     const webOperations=order.filter(n=>!reused.has(n.id)).flatMap(n=>{
       const caps=this.registry.get(n.type,n.version)!.manifest.capabilities;
-      return caps.includes('web-search') ? [n.label+' · Brave Search (api.search.brave.com)'] :
+      const provider=n.config.provider==='brave' || n.config.provider==='searxng' ? n.config.provider : undefined;
+      const destination=this.research?.describe?.(provider);
+      return caps.includes('web-search') ? [n.label+' · '+(destination ? destination.provider+' ('+(destination.endpoint || 'not configured')+')' : 'Brave Search (https://api.search.brave.com)')] :
         caps.includes('web-read') ? [n.label+' · up to '+String(n.config.maxPages)+' public HTTPS pages'] : [];
     });
     const hash=digest({webOperations,workflow,scope,destinations,bindings,calls,sources,derived,requiresPrivateTransfer,reuseIdentity,replay,fingerprints,resolvedKnowledge,budget:graph.budget ?? effectiveBudget(settings),sampling:defaultSampling(settings)});
@@ -277,6 +279,18 @@ export class Engine {
     return {plan,order,bindings,reused,replay,fingerprints,settings,workflow};
   }
   plan(workflow:WorkflowRecord,scope?:RunScope):RunPlan { return this.prepare(workflow,scope).plan; }
+  async checkSearchReadiness(workflow:WorkflowRecord,auth:Authorization) {
+    if(!this.research?.checkReady || !('mode' in auth) || !auth.webApproved) return;
+    const prepared=this.prepare(workflow,auth.scope);
+    if(auth.planHash!==prepared.plan.hash || auth.maxCalls!==prepared.plan.calls) return;
+    const providers=new Set<import('@circuits/contracts').SearchProvider>();
+    for(const n of prepared.order) {
+      if(prepared.reused.has(n.id) || !this.registry.get(n.type,n.version)?.manifest.capabilities.includes('web-search')) continue;
+      const provider=n.config.provider==='brave' || n.config.provider==='searxng' ? n.config.provider : this.research.describe?.().provider;
+      if(provider && this.research.configured?.(provider)) providers.add(provider);
+    }
+    for(const provider of providers) await this.research.checkReady(provider,AbortSignal.timeout(15000));
+  }
   start(workflow: WorkflowRecord, auth: Authorization): Run {
     const scope='mode' in auth ? auth.scope : undefined;
     const conversationId=scope?.chatTurn ? scope.conversationId : undefined;
@@ -285,8 +299,9 @@ export class Engine {
     const prepared=this.prepare(workflow,scope);
     const {plan,order,bindings}=prepared;
     if ('sensitivity' in auth && auth.sensitivity === 'local' && plan.destinations.some(p => !/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(p.endpoint))) throw new SafeError('CONSENT','Local-only input cannot be sent to a remote provider',403);
-    if(order.some(n=>this.registry.get(n.type,n.version)?.manifest.capabilities.includes('web-search')) && this.research?.configured?.()===false)
-      throw new SafeError('WEB_SETUP','Configure Brave Search before running research.',422);
+    if(order.some(n=>this.registry.get(n.type,n.version)?.manifest.capabilities.includes('web-search') &&
+      this.research?.configured?.(n.config.provider==='brave' || n.config.provider==='searxng' ? n.config.provider : undefined)===false))
+      throw new SafeError('WEB_SETUP','Configure and test the selected search provider in Models & Providers before running research.',422);
     if(plan.webOperations?.length && (!('mode' in auth) || !auth.webApproved)) throw new SafeError('CONSENT','Authorize web access for this plan first',403);
     if(plan.requiresPrivateTransfer && !auth.privateTransferApproved)
       throw new SafeError('CONSENT','Authorize private data transfer to the configured external destination first',403);

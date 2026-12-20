@@ -4,8 +4,10 @@ export const publicUrlSchema=z.string().max(2048).url().refine(s=>{
   try {const u=new URL(s);return u.protocol==='https:' && !u.username && !u.password && (!u.port || u.port==='443');} catch {return false;}
 },'Expected an HTTPS URL without credentials');
 export const domainSchema=z.string().max(253).regex(/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}$/i);
+export const searchProviderSchema=z.enum(['brave','searxng']);
+export type SearchProvider=z.infer<typeof searchProviderSchema>;
 export const searchConfigSchema=z.object({
-  query:z.string().max(1000),domain:z.string().max(253).refine(v=>!v || domainSchema.safeParse(v).success).optional(),
+  provider:searchProviderSchema.optional(),query:z.string().max(1000),domain:z.string().max(253).refine(v=>!v || domainSchema.safeParse(v).success).optional(),
   after:z.iso.date().optional(),before:z.iso.date().optional(),limit:z.number().int().min(1).max(20)
 }).strict().refine(v=>!v.after || !v.before || v.after<=v.before,'Invalid date range');
 export const searchHitSchema=z.object({
@@ -14,7 +16,7 @@ export const searchHitSchema=z.object({
 }).strict();
 export const searchResultSchema=z.object({
   query:z.string().max(1000),domain:domainSchema.optional(),after:z.iso.date().optional(),before:z.iso.date().optional(),
-  limit:z.number().int().min(1).max(20),provider:z.literal('brave'),warnings:z.array(z.string().max(500)).max(20),
+  limit:z.number().int().min(1).max(20),provider:searchProviderSchema,warnings:z.array(z.string().max(500)).max(20),
   hits:z.array(searchHitSchema).max(20)
 }).strict();
 export const inspectedSourceSchema=z.object({
@@ -29,6 +31,7 @@ export type SearchResult=z.infer<typeof searchResultSchema>;
 export type ResearchResult=z.infer<typeof researchResultSchema>;
 export const SEARCH_RESULT='core.web-search-result@1.0.0', RESEARCH_RESULT='core.research-result@1.0.0';
 export const chatSearchSchema=z.object({
+  provider:searchProviderSchema.optional(),
   domain:domainSchema.optional(),after:z.iso.date().optional(),before:z.iso.date().optional(),
   limit:z.number().int().min(1).max(20),maxPages:z.number().int().min(1).max(8)
 }).strict().refine(v=>!v.after || !v.before || v.after<=v.before,'Invalid date range');
@@ -40,3 +43,18 @@ export function chatSearchFromText(text:string,now=new Date()):ChatSearch {
   return {limit:5,maxPages:3,...(domain && domainSchema.safeParse(domain).success?{domain}:{}),
     ...(/(?:last|past)\s+(?:two|2)\s+years|(?:последни[ехе]|за)\s+(?:два|2)\s+года/i.test(text)?{after:after.toISOString().slice(0,10),before:now.toISOString().slice(0,10)}:{})};
 }
+
+// A configured search endpoint may be local. Page URLs use the separate publicUrlSchema.
+export const searchEndpointSchema=z.string().max(2048).transform((value,ctx)=>{
+  try {
+    const url=new URL(value.trim());
+    if(!['http:','https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash)
+      throw new Error();
+    return url.href.replace(/\/+$/,'');
+  } catch {
+    ctx.addIssue({code:'custom',message:'Enter an HTTP or HTTPS base URL without credentials, query or fragment.'});
+    return z.NEVER;
+  }
+});
+export type ResearchStatus={provider:SearchProvider;endpoint:string;configured:boolean;
+  brave:{configured:boolean};searxng:{endpoint:string;configured:boolean;jsonStatus:'untested'|'available'|'disabled'|'unavailable'|'invalid';message?:string}};

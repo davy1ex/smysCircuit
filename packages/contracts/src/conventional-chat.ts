@@ -61,7 +61,7 @@ export function withChatSearch(graph:Workflow,options:import('./research.ts').Ch
   if(model) model.config.systemPrompt=String(model.config.systemPrompt ?? '')+researchInstruction;
   g.nodes.push(
     {id:ids[0]!,type:'core.web-search',version:'1.0.0',label:'Chat Web Search',position:{x:0,y:900},
-      config:{query:'',domain:options.domain ?? '',after:options.after ?? '',before:options.before ?? '',limit:options.limit}},
+      config:{...(options.provider?{provider:options.provider}:{}),query:'',domain:options.domain ?? '',after:options.after ?? '',before:options.before ?? '',limit:options.limit}},
     {id:ids[1]!,type:'core.inspect-sources',version:'1.0.0',label:'Chat Research Sources',position:{x:300,y:900},config:{maxPages:options.maxPages}}
   );
   for(const [id,source,sourcePort,target,targetPort] of [

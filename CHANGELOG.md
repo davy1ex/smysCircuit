@@ -1,5 +1,9 @@
 # Changelog
 
+## C008.1 — SearXNG Search Provider
+
+- Added explicit SearXNG selection, JSON readiness checks and an opt-in local Compose setup.
+
 ## CW.2.3
 
 - Added project and pipeline navigation, conversation lifecycle actions and response metadata.

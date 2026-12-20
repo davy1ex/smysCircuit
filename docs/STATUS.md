@@ -1,5 +1,9 @@
 # Status
 
+## C008.1 — SearXNG Search Provider
+
+Implemented for owner review. See the [verification report](C008_1_SEARXNG_REVIEW.md) and [setup guide](SEARXNG_SEARCH.md). Local fixture checks passed. Docker was unavailable, so real SearXNG execution remains unverified.
+
 ## Conversation Viewer streaming regression
 
 **IMPLEMENTED / LOCAL VERIFICATION.** See [Conversation streaming](CONVERSATION_STREAMING_REVIEW.md) for the cause, event path, scenarios and manual review.

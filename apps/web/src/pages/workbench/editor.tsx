@@ -1385,7 +1385,7 @@ export function Bench({railMode,setRailMode,initial,active,activeRun,probing,onS
     {descriptionEditor && <DescriptionEditor graph={graph} onClose={()=>setDescriptionEditor(false)}
       onSave={description=>{edit(g=>({...g,description}));setDescriptionEditor(false);}}/>}
     {transferPlan && <SurfaceDialog title={transferPlan.webOperations?.length?"Authorize research access":"Authorize private context transfer"} onClose={()=>decideTransfer(false)}>
-      {transferPlan.webOperations?.length ? <><p>This run can send queries to Brave and request public HTTPS pages. Maximum 5 searches and 20 page requests per run. Private inputs cannot be searched.</p>
+      {transferPlan.webOperations?.length ? <><p>This run can send queries to the listed search endpoint and request public HTTPS pages. Maximum 5 searches and 20 page requests per run. Private inputs cannot be searched.</p>
         {transferPlan.webOperations.map((op,i)=><p key={i}>{op}</p>)}</> : null}
       {transferPlan.requiresPrivateTransfer && <p>This run may send private context to the following external destinations. Review the sources and destinations before authorizing.</p>}
       <h3>Private sources</h3>

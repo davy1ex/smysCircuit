@@ -26,7 +26,7 @@ export function ResearchViewer({run,nodeId}:{run?:Run;nodeId?:string}) {
     {!!citations.length && <div aria-label="Cited sources">{citations.map(h=><p key={h.url}><a href={h.url} target="_blank" rel="noreferrer noopener">{h.title}</a></p>)}</div>}
     {open && <SurfaceDialog title="Research Viewer" onClose={()=>setOpen(false)}>
       {distinct.map((r,i)=><section key={i}><h3>{r.search.query}</h3>
-        <p>Brave · {r.search.domain ?? 'All sites'} · {r.search.after ?? 'Any date'} – {r.search.before ?? 'Any date'} · limit {r.search.limit}</p>
+        <p>{r.search.provider==='brave'?'Brave':'SearXNG'} · {r.search.domain ?? 'All sites'} · {r.search.after ?? 'Any date'} – {r.search.before ?? 'Any date'} · limit {r.search.limit}</p>
         {r.search.warnings.map(w=><p role="status" key={w}>{w}</p>)}
         {!r.search.hits.length && <p>No results.</p>}
         {r.search.hits.map((hit,j)=>{
