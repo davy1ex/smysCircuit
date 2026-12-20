@@ -9,6 +9,8 @@ import {useCollection} from '../../shared/chat-collection/context-collection.tsx
 import type {ChatMaterial} from '@circuits/contracts';
 import {ContextPreview} from '../../shared/context-preview.tsx';
 import {CallMetrics,RequestEvidence} from '../../entities/inference-metrics/index.tsx';
+import {projectNode} from '../../shared/node-projection.ts';
+import {NodeProvenance} from '../../shared/node-provenance.tsx';
 import {ConversationView,conversationProjection} from '../../entities/conversation/index.tsx';
 import type {ConversationEdit} from '../../entities/conversation/index.tsx';
 import {useEffect,useRef,useState} from 'react';
@@ -23,14 +25,17 @@ import {api,message} from '../../shared/api.ts';
 import {RecordedValues} from './values.tsx';
 import {ResultNavigator,ResultComparison} from './history.tsx';
 import {PromptLibraryDialog} from '../../shared/prompt-library/index.tsx';
-
 import {isConventionalChat} from '@circuits/contracts';
 import {DailyChatComposer} from './daily-chat-composer.tsx';
 import {useChatPreferences} from './chat-context-controls.tsx';
 import type {ChatPreferences} from './chat-context-controls.tsx';
+import {ConversationNavigator} from '../../shared/conversation-tree/index.tsx';
+import type {ConversationTarget} from '../../shared/conversation-target.ts';
+import './conversation-navigation.css';
+import {Icon} from '../../shared/icons.tsx';
 export type {ChatPreferences} from './chat-context-controls.tsx';
 
-export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,update,rename,selectProvider,exposeParameters,respond,pending,readOnly,onClose,start,canRun,loopRestricted,initialTarget,startWorkflow,stopWorkflow,canStartWorkflow,canStopWorkflow,conversationSession,selectConversationSession,locate,activeRunId,chatKey,chatOnly,sendConversation,openModels,selectChatProvider,liveReasoning,openChat,openSideChat,onChatRenamed,sideMode,sideSubject,chatRefresh}:{
+export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,update,rename,selectProvider,exposeParameters,respond,pending,readOnly,onClose,start,canRun,loopRestricted,initialTarget,startWorkflow,stopWorkflow,canStartWorkflow,canStopWorkflow,conversationSession,selectConversationSession,locate,activeRunId,chatKey,chatOnly,sendConversation,openModels,selectChatProvider,liveReasoning,openChat,openSideChat,onChatRenamed,sideMode,sideSubject,chatRefresh,newChat,openChatSource,conversationTarget,conversationName}:{
   node:CircuitNode;manifest:Manifest;graph:Workflow;run?:Run;runs:Run[];providers:Provider[];bindings:Record<string,string>;
   update:(id:string,config:Record<string,unknown>)=>void;selectProvider:(id:string,key:string,provider:string)=>void;
   rename:(id:string,label:string)=>void;exposeParameters:(id:string,ports:string[])=>void;
@@ -43,6 +48,9 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
   openChat:(id:string)=>void;chatRefresh?:number;
   openSideChat:(id:string,subject?:string)=>void;sideMode?:boolean;sideSubject?:string;
   onChatRenamed:(id:string,name:string)=>void;
+  newChat:(workflowId:string)=>void;openChatSource:(id:string,runId:string|undefined,eventId:string)=>void;
+  conversationTarget?:ConversationTarget;
+  conversationName:string;
   liveReasoning?:LiveReasonings
 }) {
   const [artifactSurface,setArtifactSurface]=useState<ArtifactSurface>();
@@ -63,6 +71,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
   const viewed=follow ? runs[0] ?? run : runs.find(r=>r.id===selectedRun) ?? (run?.id===selectedRun?run:undefined);
   const matching=viewed?.attempts.filter(a=>a.nodeId===node.id && a.component?.type===node.type && a.component?.version===node.version) ?? [];
   const attempt=(!follow && selectedAttempt ? matching.find(a=>a.id===selectedAttempt) : undefined) ?? matching.filter(a=>a.request || a.outputs || a.partial!==undefined || a.interaction).at(-1) ?? matching.at(-1);
+  const projection=projectNode(graph,node,manifest,attempt);
   const [snapshot,setSnapshot]=useState<{runId:string;config:Record<string,unknown>}>();
   const [error,setError]=useState('');
   const [wide,setWide]=useState(false);
@@ -116,8 +125,10 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
   const selecting=collection.active && conventional;
   const selectedIds=collection.fragments.filter(f=>f.chatId===chatKey).map(f=>f.eventId);
   const [sourcePicker,setSourcePicker]=useState(false);
-  const [renaming,setRenaming]=useState(false),[chatName,setChatName]=useState(graph.name);
-  const [displayName,setDisplayName]=useState(graph.name);
+  const [renaming,setRenaming]=useState(false),[chatName,setChatName]=useState(conversationName);
+  const [displayName,setDisplayName]=useState(conversationName);
+  useEffect(()=>{setDisplayName(conversationName);},[conversationName]);
+  const [navigationRevision,setNavigationRevision]=useState(0);
   const transferButton=useRef<HTMLButtonElement>(null),branchBusy=useRef(false);
   const [branchOpening,setBranchOpening]=useState(false);
   const [chatError,setChatError]=useState('');
@@ -135,7 +146,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
       sequence:event.sequence,text:event.content,privateState:readyMaterial.privateState});
   }
   async function saveChatName() {
-    try {await api('/chats/'+chatKey,'PATCH',{name:chatName.trim()});setDisplayName(chatName.trim());onChatRenamed(chatKey,chatName.trim());setRenaming(false);setChatError('');}
+    try {await api('/chats/'+chatKey,'PATCH',{name:chatName.trim()});setDisplayName(chatName.trim());setNavigationRevision(n=>n+1);onChatRenamed(chatKey,chatName.trim());setRenaming(false);setChatError('');}
     catch(e) {setChatError(message(e));}
   }
   function branch(id:string,side=false,subject?:string) {
@@ -148,7 +159,31 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
   }
   const materialKey=chatKey+'/'+(conversationRun?.id ?? '')+'/'+(chatRefresh ?? 0);
   const readyMaterial=material?.key===materialKey?material.data:undefined;
+  const [parentName,setParentName]=useState<{id:string;name:string}>();
+  const parentId=readyMaterial?.parent?.chatId;
+  useEffect(()=>{
+    if(!parentId) return;
+    let live=true;
+    void api<{id:string;name:string}[]>('/chats').then(chats=>{
+      const parent=chats.find(c=>c.id===parentId);
+      if(live && parent) setParentName(parent);
+    }).catch(()=>{});
+    return ()=>{live=false;};
+  },[parentId]);
   const committedRevision=conversationRun?.attempts.filter(a=>a.status==='succeeded').length ?? 0;
+  const scrolledTarget=useRef<number>(0);
+  useEffect(()=>{
+    if(!conversationTarget) return;
+    if(conversationTarget.runId) {
+      setFollow(false);setSelectedRun(conversationTarget.runId);selectConversationSession(conversationTarget.runId);
+    }
+  },[conversationTarget,selectConversationSession]);
+  useEffect(()=>{
+    if(!conversationTarget || scrolledTarget.current===conversationTarget.request ||
+      (conversationTarget.runId && conversationRun?.id!==conversationTarget.runId) || !readyMaterial) return;
+    const el=scrollRef.current?.querySelector<HTMLElement>('[data-event-id="'+CSS.escape(conversationTarget.eventId)+'"]');
+    if(el) {scrolledTarget.current=conversationTarget.request;following.current=false;el.scrollIntoView({block:'center'});el.focus({preventScroll:true});}
+  },[conversationTarget,conversationRun?.id,readyMaterial]);
   useEffect(()=>{
     if(!readyMaterial?.pendingIds.length || selecting) return;
     following.current=true;setJumpVisible(false);
@@ -211,9 +246,17 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
           {renaming?<form className="chat-name-form" onSubmit={e=>{e.preventDefault();void saveChatName();}}>
             <input aria-label="Chat name" autoFocus maxLength={200} value={chatName} onChange={e=>setChatName(e.target.value)}/>
             <button disabled={!chatName.trim()}>Save name</button><button type="button" onClick={()=>setRenaming(false)}>Cancel</button>
-          </form>:<h2 title={displayName}>{sideMode?(displayName.startsWith('Branch at message ')?'Side chat':displayName):node.label==='Conversation Viewer'?displayName:node.label}</h2>}
+          </form>:<h2 title={displayName}>{conventional?displayName:node.label}</h2>}
           {conventional && !renaming && <button onClick={()=>{setChatName(displayName);setRenaming(true);}}>Rename chat</button>}
+          {conventional && !sideMode && <ConversationNavigator chatId={chatKey} refresh={(chatRefresh ?? 0)+navigationRevision} openChat={openChat} newChat={newChat}
+            onRenamed={(id,name)=>{if(id===chatKey)setDisplayName(name);onChatRenamed(id,name);}}/>}
           {sideMode && <button onClick={()=>openChat(chatKey)}>Open as chat</button>}
+          {conventional && readyMaterial?.parent && <details className="conversation-origin-menu">
+            <summary><Icon name="more" size={18}/><span>Conversation menu</span></summary><div>
+              <span>Branch from {parentName && parentName.id===parentId?parentName.name:readyMaterial.parent.name}</span>
+              <button onClick={()=>openChatSource(readyMaterial.parent!.chatId,readyMaterial.parent!.runId,readyMaterial.parent!.eventId)}>Go to source message</button>
+            </div>
+          </details>}
           {!chatOnly && <label>Session <select aria-label="Conversation session" value={conversationRun?.id ?? ''} onChange={e=>{
             setFollow(false);setSelectedRun(e.target.value);selectConversationSession(e.target.value);
           }}>
@@ -229,18 +272,6 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
           {!conventional && !canStopWorkflow && <button className="primary" disabled={!canStartWorkflow || readOnly} onClick={()=>{setFollow(true);startWorkflow();}}>Run workflow</button>}
           {viewingActive && !chatOnly && (!composingWhileRunning || conventional) && <button className="stop" onClick={stopWorkflow}>{conventional?'Stop':'Stop run'}</button>}
         </header>
-        {conventional && readyMaterial?.parent && <div className="chat-lineage">
-          <span>Branch from</span>
-          <button className="parent-chat-link" aria-label="Open parent chat" title={readyMaterial.parent.name} onClick={()=>openChat(readyMaterial.parent!.chatId)}>
-            <span>{readyMaterial.parent.name}</span><small>{readyMaterial.parent.sequence?' · message '+readyMaterial.parent.sequence:''}</small>
-          </button>
-          <details className="chat-lineage-details"><summary>Details</summary>
-            <dl><dt>Source chat ID</dt><dd>{readyMaterial.parent.chatId}</dd>
-              <dt>Message ID</dt><dd>{readyMaterial.parent.eventId}</dd>
-              {readyMaterial.parent.runId && <><dt>Run ID</dt><dd>{readyMaterial.parent.runId}</dd></>}</dl>
-            {readyMaterial.parent.subject && <p>Discussion passage · {readyMaterial.parent.subject}</p>}
-          </details>
-        </div>}
         {sideMode && <div className="side-chat-context">
           <strong>Discussing</strong>
           <p>{sideSubject ?? readyMaterial?.parent?.subject ?? readyMaterial?.state.events[(readyMaterial?.parent?.sequence ?? 1)-1]?.content ?? 'Selected message'}</p>
@@ -330,7 +361,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
       {artifactSurface && <ArtifactDialog key={artifactSurface.kind+(artifactSurface.kind==='view'?artifactSurface.id:'')}
         surface={artifactSurface} chatId={chatKey} preferences={chatContext.prefs} change={chatContext.update}
         onSaved={openDocument} openWorkspace={openDocument}
-        close={()=>setArtifactSurface(undefined)} openSource={openChat}/>}
+        close={()=>setArtifactSurface(undefined)} openSource={(id,runId,eventId)=>eventId?openChatSource(id,runId,eventId):openChat(id)}/>}
       {conventional && <aside className="chat-context-host" ref={setContextHost}/>}
     </section>;
   }
@@ -371,8 +402,11 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
         {attempt?.generation && <details><summary>Resolved generation configuration</summary><pre>{JSON.stringify(attempt.generation,null,2)}</pre></details>}
         {attempt?.request && <RequestEvidence key={attempt.id ?? attempt.nodeId} attempt={attempt}/>}
       </section>}
-      {manifest.renderer!=='markdown' && !!manifest.fields.length && <section className="focus-pane focus-config" ref={configPane} tabIndex={-1}>
-        <h2>{isModel?'Current configuration':'Editable configuration'}</h2>
+      {<section className="focus-pane focus-config" ref={configPane} tabIndex={-1}>
+        <h2>Current configuration</h2>
+        <NodeProvenance projection={projection} locate={locate}/>
+        {!manifest.fields.length && <p>No editable configuration. Values come from connected inputs.</p>}
+        {manifest.behavior==='human' && manifest.inputs.some(p=>p.id==='spec') && <p>Task and actions come from the connected specification. Visible state fields and progress settings control the display.</p>}
         {!!manifest.parameterPorts?.length && <details className="parameter-exposure">
           <summary>Expose parameter inputs</summary>
           <small>Enable a port to wire a typed source. Removing a port removes its wires.</small>
@@ -384,15 +418,10 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
               <span>{p.key} · {p.type.includes('boolean')?'Boolean':'Number'} {edge?'· connected':enabled?'· exposed':'· local'}</span></label>;
           })}</div>
         </details>}
-        {node.exposedInputs?.map(id=>{
-          const edge=connected(id);
-          return edge && <p className="connected-source" key={id}>{id} · connected to {graph.nodes.find(n=>n.id===edge.source)?.label ?? edge.source} · local value is fallback</p>;
-        })}
         <PresentedFields node={node} manifest={manifest} provider={connected('model')?undefined:providers.find(p=>p.id===bindings[String(node.config.profileAlias ?? '')])} connected={Object.fromEntries(
           graph.edges.filter(e=>e.enabled && e.target===node.id).map(e=>[e.targetPort,e.source]))} render={f=>{
           const edge=connected(f.overriddenBy);
-          if(edge && f.kind!=='sampling' && f.kind!=='inference') return <p className="connected-source" key={f.key}>{f.label} · connected to {graph.nodes.find(n=>n.id===edge.source)?.label ?? edge.source}</p>;
-          if(f.kind==='text' && f.multiline && !readOnly) return <label className="focus-text-field" key={f.key}>{f.label}
+          if(!edge && f.kind==='text' && f.multiline && !readOnly) return <label className="focus-text-field" key={f.key}>{f.label}
             <textarea aria-label={node.label+' '+f.label} value={String(node.config[f.key] ?? '')} maxLength={f.maxLength} onChange={e=>update(node.id,{[f.key]:e.target.value})}/></label>;
           return <ConfigField key={f.key} node={node} field={f}
             connected={edge ? graph.nodes.find(n=>n.id===edge.source)?.label ?? edge.source : undefined}

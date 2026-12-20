@@ -30,7 +30,8 @@ test('production chat branching, reviewed transfer and return survive restart',a
     await chat.getByLabel('Actions for Assistant').first().click();
     await capture(page,'01-branch-menu');
     await chat.getByRole('button',{name:'Branch from here'}).click();
-    await expect(chat.getByRole('button',{name:'Open parent chat'})).toBeVisible();
+    await chat.getByText('Conversation menu', {exact:true}).click();
+    await expect(chat.getByRole('button',{name:'Go to source message'})).toBeVisible();
     await expect(chat.getByText('Later secret',{exact:true})).toHaveCount(0);
     await capture(page,'02-branch');
     await input.fill('Branch question');await input.press('Enter');

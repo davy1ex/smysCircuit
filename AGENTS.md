@@ -38,6 +38,9 @@ Inspect existing examples and the registry before adding code. Keep type IDs, ve
 - Show observed data. No fabricated token metrics, inner thoughts, successful executions or mock results represented as real.
 
 ## UX and product gates
+
+Если пользователь вынужден читать инструкцию, чтобы выполнить элементарное действие, сначала рассмотри возможность изменить само взаимодействие.
+
 Follow the dark neon instrument-bench visual direction and shared theme tokens in docs/UX.md from C001. Keep color and animation subordinate to real execution state and legibility. Canvas is the primary UI. Use the existing screenshot as a warning against admin-form UX. Autosave edits with revision checks and preserve failures visibly. Run must use the latest editor state without requiring manual save or routine consent. Keep ports, node controls, inline inputs, output viewers and observable states central; inspector supplements rather than replaces them. Test keyboard and mouse interaction, manual trackpad behavior on actual hardware, and real demo assembly. Do not require a separate chat screen for core workflows.
 
 ## Verification and delivery
@@ -62,6 +65,12 @@ The current architecture references describe C002.2 at f611a62. Consult docs/ARC
 ## C003 checkpoint
 
 C003 is owner-approved for implementation and awaits owner acceptance. Human interaction uses the registered component contract, durable SQLite continuation and single-use actions. Keep the global sequential slot occupied while waiting. Partial runs and pins cannot reuse an interlock or its descendants to authorize new work. See docs/HUMAN_INTERACTION.md. C004 requires separate owner approval.
+
+## Local visual evidence
+
+Screenshots, photos, screen recordings and visual acceptance captures are local development evidence for agents and the developer on this machine. Store them in the ignored `.data/` directory or outside the repository. Never stage, commit, push or publish them to GitHub. Keep them out of shared documentation and review commits. Record verification results in text instead.
+
+Before committing, check the staged file list for visual evidence. Keep intentional application assets such as approved icons and branding separate from local captures.
 
 ## User-facing acceptance and recording
 

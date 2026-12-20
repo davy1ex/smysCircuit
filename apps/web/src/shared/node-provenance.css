@@ -1,0 +1,11 @@
+
+.node-provenance { font-size: .9rem; overflow-wrap: anywhere; }
+.node-provenance h3 { margin: .75rem 0 .25rem; font-size: .9rem; }
+.node-provenance ul { list-style: none; padding: 0; margin: .25rem 0; }
+.node-provenance li { border-bottom: 1px solid var(--border, #34434a); padding: .3rem 0; }
+.node-provenance small, .connection-state, .port-description { display: block; color: #a7b9c2; }
+.connection-list { display: flex; flex-wrap: wrap; gap: .25rem; }
+.node-provenance button { font-size: .8rem; }
+.card-purpose { font-size: .85rem; color: #a7b9c2; }
+.card-structured { overflow: auto; max-height: 100%; }
+.card-structured pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem; }

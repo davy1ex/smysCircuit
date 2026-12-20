@@ -11,7 +11,11 @@ export function ConfigField({node,field,connected,parameterConnections,readOnly,
 }) {
   const f=field, value=node.config[f.key];
   const change=(v:unknown)=>update(node.id,{[f.key]:v});
-  if(connected && f.kind!=='sampling' && f.kind!=='inference') return <p className="connected-source">{f.label} · connected to {connected}</p>;
+  if(connected && f.kind!=='sampling' && f.kind!=='inference') return <div className="connected-source">
+    <p>{f.label} · connected to {connected} · connection takes precedence</p>
+    <details><summary>Saved local fallback</summary><ConfigField node={node} field={field} readOnly={readOnly}
+      providers={providers} bindings={bindings} update={update} selectProvider={selectProvider}/></details>
+  </div>;
   if(readOnly) return <p>{f.label} · Read-only</p>;
   if(f.kind==='sampling' || f.kind==='inference') return <section><h3>{f.label}</h3>
     <GenerationEditor kind={f.kind} value={value} onChange={change} connected={parameterConnections} groupConnected={connected}/></section>;
@@ -33,6 +37,8 @@ export function ConfigField({node,field,connected,parameterConnections,readOnly,
     {f.optionHelp && <details><summary>Presentation preview</summary>
       {(f.options ?? []).map(v=><div key={v}><p><strong>{v}</strong> · {f.optionHelp?.[v]}</p>
         {f.optionPreview?.[v] && <span aria-hidden="true" className={'field-layout-preview '+f.optionPreview[v]}><i/><i/><i/><i/></span>}</div>)}</details>}</div>;
+  if(!f.multiline) return <label className="field-stack">{f.label}<input aria-label={node.label+' '+f.label} value={String(value ?? '')}
+    maxLength={f.maxLength} onChange={e=>change(e.target.value)}/></label>;
   return <label className="field-stack">{f.label}<TextAreaField label={node.label+' '+f.label} value={String(value ?? '')}
     maxLength={f.maxLength} onChange={change}/></label>;
 }

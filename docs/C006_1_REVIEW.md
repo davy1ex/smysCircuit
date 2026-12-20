@@ -29,7 +29,20 @@ The same three Hello Intelligence graphs and search were used on both versions. 
 |---|---|---|
 | 1280 × 800 | [Before](images/c0061/before-search-1280.png) | [After](images/c0061/after-search-1280.png) |
 | 1920 × 1080 | [Before](images/c0061/before-search-1920.png) | [After](images/c0061/after-search-1920.png) |
+**C006.1 реализован и проверен.** C006.2 не начат.
 
+- Библиотека с миниатюрами, поиском, избранным и управлением проектами.
+- Повторное открытие фокусирует существующую вкладку.
+- New создаёт пустой холст, Templates открывает каталог.
+- Создание Knowledge-ресурсов атомарно.
+
+**Проверки:** Node 24.24.0, 136 тестов и 110 браузерных тестов прошли. Один сценарий записи пропущен. При 100 проектах объём ответа уменьшился на 71,2%.
+
+[Отчёт, замеры и снимки до/после](/Users/davy1ex/01_projects/smysCircuit/docs/C006_1_REVIEW.md)
+
+**Локальные коммиты:** `3310c09`, `8073eac`.
+
+Изменения AGENTS.md сохранены. Push, релиза и live inference не было. Ручная приёмка остаётся за владельцем.
 ![Before at 1280 × 800](images/c0061/before-search-1280.png)
 
 ![After at 1280 × 800](images/c0061/after-search-1280.png)

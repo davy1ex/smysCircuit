@@ -95,7 +95,7 @@ export function ConversationView({daily=false,graph,run,viewer,locate,liveReason
     const selected=selection?.ids.includes(e.id);
     const sources=material?.origins.find(o=>o.eventId===e.id)?.sources ?? [];
     const sourceChats=[...new Set(sources.map(s=>s.chatId))].filter(id=>id!==material?.parent?.chatId);
-    return <article key={e.id} className={'conversation-message '+(human?'from-human':'from-model')+(selection?' selecting':'')+(selected?' selected':'')}
+    return <article key={e.id} data-event-id={e.id} tabIndex={-1} className={'conversation-message '+(human?'from-human':'from-model')+(selection?' selecting':'')+(selected?' selected':'')}
       style={{'--participant-color':human?'#aabeca':color(e.sender)} as React.CSSProperties}>
       <header>{daily && !selection ? <span className="sr-only">{name(e.sender)}</span> : selection ? <label className="message-select-label"><input type="checkbox" className="message-select" aria-label={'Select message '+e.sequence+' by '+name(e.sender)}
         checked={!!selected} onChange={()=>selection.toggle(e.id)}/><strong>{name(e.sender)}</strong></label> : <strong>{name(e.sender)}</strong>}

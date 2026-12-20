@@ -127,7 +127,7 @@ test('dock dimensions, visibility, selection and explicit exposure persist indep
   await page.mouse.down();await page.mouse.move(box.x-50,box.y+40,{steps:5});await page.mouse.up();
   const width=await separator.getAttribute('aria-valuenow');
   await select(page,'llm');
-  await dock(page).getByText('System instructions',{exact:false}).first().click();
+  await dock(page).locator('summary').filter({hasText:'System instructions'}).first().click();
   await expect(dock(page).getByRole('textbox',{name:'System instructions'})).toBeVisible();
   await dock(page).getByRole('tab',{name:'Operate'}).click();
   await visible(page).locator('[role=tab][data-workflow-id='+JSON.stringify(second.id)+']').click();

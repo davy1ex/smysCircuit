@@ -1,3 +1,4 @@
+import '../../shared/node-provenance.css';
 import { createContext, useContext, useEffect, useRef } from 'react';
 import { Handle, Position, NodeResizer, useUpdateNodeInternals } from '@xyflow/react';
 import type { NodeProps, Node } from '@xyflow/react';
@@ -13,7 +14,7 @@ import {useSemanticZoom} from '../../shared/semantic-zoom/index.ts';
 import type {FocusTarget} from '../../shared/focus-target.ts';
 import {componentAccent,portClass,portHelp,compactTypeLabel} from '../../shared/component-presentation/index.ts';
 
-export type CircuitFlowNode = Node<{node:CircuitNode; manifest:Manifest; attempt?:Attempt; preview?:string; connected?:Record<string,string>; pinned?:boolean; earlier?:boolean; executionStatus?:NodeStatus; stale?:boolean; canRespond?:boolean; readOnly?:boolean; connectedOutputs?:string[]}, 'circuit'>;
+export type CircuitFlowNode = Node<{node:CircuitNode; manifest:Manifest; attempt?:Attempt; preview?:string; connected?:Record<string,string>; pinned?:boolean; earlier?:boolean; executionStatus?:NodeStatus; stale?:boolean; canRespond?:boolean; readOnly?:boolean; connectedOutputs?:string[]; loopSummary?:string}, 'circuit'>;
 export const NodeControls = createContext<{
   update:(id:string, config:Record<string,unknown>)=>void; resize:(id:string,size:{width:number;height:number})=>void;
   inspect:(id:string)=>void; focus:(id:string,target?:FocusTarget)=>void; providers:Provider[]; bindings:Record<string,string>;
@@ -66,17 +67,19 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
   const output=artifact?.metadata?.sensitivity==='private' ? undefined : artifact?.value;
   const outputText=typeof output==='string'?output:undefined;
   const partial=attempt?.partial ?? (isViewer?preview:undefined);
-  const resultLabel=partial!==undefined ? 'Partial · uncommitted' :
+  const structured=output!==undefined && typeof output!=='string';
+  const resultLabel=partial!==undefined ? status==='failed' ? 'Failed · uncommitted' : 'Partial · uncommitted' :
     stale || earlier ? 'Historical · committed' : pinned ? 'Reused · committed' : 'Committed';
   const elapsed=attempt?.startedAt && attempt.endedAt ?
     ((Date.parse(attempt.endedAt)-Date.parse(attempt.startedAt))/1000).toFixed(2)+'s' : '—';
   const providerField=manifest.fields.find(f=>f.kind==='provider' && !f.overriddenBy);
   const provider=providerField && providers.find(p=>p.id===bindings[String(config[providerField.key] ?? '')]);
 
-  function fieldControl(f:Manifest['fields'][number]) {
+  function fieldControl(f:Manifest['fields'][number],fallback=false) {
     const change=(value:unknown)=>update(node.id,{[f.key]:value});
-    if(f.overriddenBy && connected?.[f.overriddenBy] && f.kind!=='sampling' && f.kind!=='inference')
-      return <div key={f.key} className="connected-source">{f.label} · {connected[f.overriddenBy]}</div>;
+    if(!fallback && f.overriddenBy && connected?.[f.overriddenBy] && f.kind!=='sampling' && f.kind!=='inference')
+      return <div key={f.key} className="connected-source">{f.label} · {connected[f.overriddenBy]} · connected
+        <details><summary>Saved local fallback</summary>{fieldControl(f,true)}</details></div>;
     if(f.kind==='sampling' || f.kind==='inference') return <details key={f.key} className="model-config">
       <summary>{f.label} · {f.overriddenBy && connected?.[f.overriddenBy] ? 'Connected · local fallback' : generationSummary(config[f.key],Object.fromEntries((manifest.parameterPorts ?? []).filter(p=>p.field===f.key && connected?.[p.id]).map(p=>[p.key,connected![p.id]!])))}</summary>
       <GenerationEditor kind={f.kind} value={config[f.key]} onChange={change}
@@ -143,22 +146,30 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
           {manifest.category==='Unresolved' && <p className="status-error">Unsupported {node.type} @ {node.version}. Register the reviewed component and restart, or remove this node.</p>}
           {attempt?.error && <p className="status-error">{attempt.error}</p>}
           {!showResult && partial!==undefined && status==='running' && <div className="monitor-text"><small>Streaming · uncommitted</small><pre>{partial}</pre></div>}
+          {!showResult && !textSource && !manifest.fields.length && !data.readOnly &&
+            <div className="card-purpose"><p>{manifest.description}</p>
+              {manifest.loopState && <><p>Initial · {connected?.initial ?? 'Missing input'}</p>
+                {data.loopSummary && <p>{data.loopSummary}</p>}</>}
+            </div>}
+          {manifest.behavior==='human' && manifest.inputs.some(p=>p.id==='spec') && status==='idle' &&
+            <p className="card-purpose">Task and actions from specification</p>}
           {textSource && textField && (data.readOnly ?
             <div className="card-text-read">{String(config[textField.key] ?? '')}</div> :
             <textarea className="card-text-editor" aria-label={node.label+' '+textField.label} maxLength={textField.maxLength}
               value={String(config[textField.key] ?? '')} onChange={e=>update(node.id,{[textField.key]:e.target.value})}/>)}
           {showResult && <>
-            <div className={'card-caption'+(partial!==undefined?' partial-label':'')}>{resultText!==undefined?resultLabel:status==='failed'?'Failed':status==='running'?'Streaming':'No result yet'}</div>
+            <div className={'card-caption'+(partial!==undefined?' partial-label':'')}>{resultText!==undefined || structured?resultLabel:status==='failed'?'Failed':status==='running'?'Streaming':'No result yet'}</div>
             {data.readOnly && partial!==undefined ? <StreamingPreview text={partial}/> :
               resultText!==undefined ? <div className={(isViewer?'viewer-scroll ':'')+'card-markdown'+(partial!==undefined?' live-output':'')}><Markdown text={resultText}/></div> :
+              structured ? <div className="card-structured"><small>Structured result</small><pre>{JSON.stringify(output,null,2).slice(0,2000)}</pre></div> :
               <div className="card-empty">{artifact?.metadata?.sensitivity==='private'?'Private output':status==='running'?'Awaiting response':isViewer?'No output yet':'Run to produce a response'}</div>}
           </>}
           {(node.type==='core.number' || node.type==='core.boolean') && !data.readOnly && <>
-            {manifest.fields.filter(f=>f.key==='value').map(fieldControl)}
+            {manifest.fields.filter(f=>f.key==='value').map(f=>fieldControl(f))}
             {node.type==='core.number' && <NumberSlider node={{...node,config}} change={v=>update(node.id,{value:v})}/>}
-            <details className="model-config"><summary>Control range</summary>{manifest.fields.filter(f=>f.key!=='value').map(fieldControl)}</details>
+            <details className="model-config"><summary>Control range</summary>{manifest.fields.filter(f=>f.key!=='value').map(f=>fieldControl(f))}</details>
           </>}
-          {!textSource && !showResult && manifest.behavior!=='human' && !data.readOnly && node.type!=='core.number' && node.type!=='core.boolean' && manifest.fields.map(fieldControl)}
+          {!textSource && !showResult && manifest.behavior!=='human' && !data.readOnly && node.type!=='core.number' && node.type!=='core.boolean' && manifest.fields.map(f=>fieldControl(f))}
           {manifest.behavior==='human' && data.canRespond && attempt?.interaction &&
             <HumanInteraction key={attempt.interaction.id} inline interaction={attempt.interaction} onAction={a=>respond(attempt.interaction!,a)}/>}
           {manifest.behavior==='human' && !data.canRespond && status==='waiting_for_human' && attempt?.interaction &&
@@ -166,7 +177,7 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
               <Markdown text={attempt.interaction.request.profileReview ? 'Open profile review in Operator Dock.' : attempt.interaction.request.specification?.task ?? (typeof attempt.interaction.request.value.value==='string' ? attempt.interaction.request.value.value :
                 JSON.stringify(attempt.interaction.request.value.value,null,2))}/></div>}
           {manifest.behavior==='human' && !data.canRespond && status==='waiting_for_human' && <p>Waiting for human input</p>}
-          {status==='failed' && attempt?.partial && <div className="monitor-text"><small>Failed · partial</small><pre>{attempt.partial}</pre></div>}
+          {!showResult && status==='failed' && attempt?.partial && <div className="monitor-text"><small>Failed · partial</small><pre>{attempt.partial}</pre></div>}
           {data.readOnly && !textSource && !showResult && output!==undefined &&
             <div className="card-text-read">{typeof output==='string'?output:JSON.stringify(output,null,2)}</div>}
         </div>
@@ -175,7 +186,7 @@ export function CircuitCard({data,selected}: NodeProps<CircuitFlowNode>) {
           <span aria-hidden="true">↗</span><span className="card-expand-label">{expandLabel}</span>
         </button>
         <div className="card-secondary">
-          {!data.readOnly && isModel && manifest.fields.filter(f=>f.kind==='provider').map(fieldControl)}
+          {!data.readOnly && isModel && manifest.fields.filter(f=>f.kind==='provider').map(f=>fieldControl(f))}
           {!data.readOnly && isModel && manifest.fields.filter(f=>f.kind!=='provider').map(f=>
             f.kind==='sampling' || f.kind==='inference' ? fieldControl(f) : <details className="model-config" key={f.key}><summary>{f.label}</summary>{fieldControl(f)}</details>)}
           {!data.readOnly && textSource && manifest.promptField && <button onClick={()=>promptLibrary(node.id)}>Prompt Library</button>}

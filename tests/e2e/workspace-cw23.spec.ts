@@ -45,7 +45,8 @@ test('workspace navigation and lifecycle with a YouTube production discussion',a
     }
     await view.getByLabel('Actions for Assistant').first().click();
     await view.getByRole('button',{name:'Branch from here'}).click();
-    await expect(view.getByRole('button',{name:'Open parent chat'})).toBeVisible();
+    await view.getByText('Conversation menu', {exact:true}).click();
+    await expect(view.getByRole('button',{name:'Go to source message'})).toBeVisible();
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
     await nav.locator('.nav-row').filter({hasText:'YouTube · Attention economy'}).first().locator('summary').click();
     await nav.locator('.nav-actions[open]').getByRole('button',{name:'Archive',exact:true}).click();

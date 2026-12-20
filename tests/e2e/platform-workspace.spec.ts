@@ -50,7 +50,8 @@ test('pipeline library, graph and conversation share navigation and durable runs
     await capture('03b-conversation-complete');
     await view.getByLabel('Actions for Assistant').first().click();
     await view.getByRole('button',{name:'Branch from here'}).click();
-    await expect(view.getByRole('button',{name:'Open parent chat'})).toBeVisible();
+    await view.getByText('Conversation menu', {exact:true}).click();
+    await expect(view.getByRole('button',{name:'Go to source message'})).toBeVisible();
     await view.getByRole('button',{name:'Back to graph'}).click();
     await expect(page.getByRole('button',{name:'Run',exact:true})).toBeVisible();
     await capture('04-back-to-graph');

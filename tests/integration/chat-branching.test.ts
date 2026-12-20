@@ -57,7 +57,7 @@ test('branch, selective transfer, summary and reviewed return persist and constr
       {sourceRunId:second.id,mode:'branch',eventIds:[point.id]});
     const sibling=await request<WorkflowRecord>('/chats/'+w.id+'/create','POST',
       {sourceRunId:second.id,mode:'branch',eventIds:[point.id]});
-    assert.match(branch.definition.name,/Branch at message 2/);
+    assert.match(branch.definition.name,/^Branch(?: \(\d+\))?$/);
     assert.notEqual(sibling.definition.name,branch.definition.name);
     const branchSeed=await material(branch.id);
     assert.deepEqual(branchSeed.state.events.map(e=>e.content),['FIRST_QUESTION','ANSWER_ONE']);

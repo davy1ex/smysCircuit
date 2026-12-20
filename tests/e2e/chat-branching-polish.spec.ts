@@ -73,11 +73,9 @@ test('long YouTube script history supports selection, review, branch return and 
     await openConversation(page,youtubeTitle);
     await chat.getByLabel('Actions for Assistant').first().click();
     await chat.getByRole('button',{name:'Branch from here'}).click();
-    await expect(chat.getByRole('button',{name:'Open parent chat'})).toBeVisible();
-    const lineage=chat.locator('.chat-lineage-details');
-    await lineage.locator('summary').click();
-    await expect(lineage.getByText('Source chat ID')).toBeVisible();
-    await lineage.locator('summary').click();
+    await chat.getByText('Conversation menu', {exact:true}).click();
+    await expect(chat.getByRole('button',{name:'Go to source message'})).toBeVisible();
+    await chat.getByText('Conversation menu',{exact:true}).click();
     await expect(chat.getByText('Draft marker 28',{exact:false})).toHaveCount(0);
     await capture(page,'04-branch');
     await chat.getByRole('textbox',{name:'Message',exact:true}).fill('Explore an alternate opening.');

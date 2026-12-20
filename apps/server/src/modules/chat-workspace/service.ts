@@ -110,8 +110,7 @@ export class ChatWorkspaceService {
       origins.push({eventId,sources:selected.map(e=>ref(e.id))});
     }
     const seed=copyEvents(material.state,events);
-    const prefix=input.mode==='branch'?'Branch at message '+selected.at(-1)!.sequence+' · ':'Transfer · ';
-    const base=prefix+localSource.name.slice(0,200-prefix.length);
+    const base=input.mode==='branch'?'Branch':('Transfer · '+localSource.name).slice(0,200);
     const names=new Set(this.conversations.list().map(c=>c.name));
     let name=base;
     for(let i=2;names.has(name);i++) name=base.slice(0,195)+' ('+i+')';
@@ -127,7 +126,6 @@ export class ChatWorkspaceService {
       if(input.mode==='branch') this.store.db.prepare(
         'INSERT INTO conversation_markdown SELECT ?,artifact_id,revision FROM conversation_markdown WHERE conversation_id=?'
       ).run(created.id,id);
-
       for(const origin of origins) {
         const sourceEvent=material.state.events.find(e=>e.id===origin.sources[0]?.eventId);
         const evidence=origin.sources.length===1 && sourceEvent && !input.edits?.[sourceEvent.id] && !input.summary ? material.responses?.[sourceEvent.id] : undefined;
@@ -192,6 +190,7 @@ export class ChatWorkspaceService {
     this.store.transaction(()=>{
       const created=this.conversations.create(graph,name,{seed,privateState,origins,bindings});
       createdId=created.id;
+
       for(const [eventId,body] of Object.entries(evidence))
         this.store.db.prepare('INSERT INTO conversation_response_evidence VALUES (?,?,?)').run(created.id,eventId,JSON.stringify(body));
     });

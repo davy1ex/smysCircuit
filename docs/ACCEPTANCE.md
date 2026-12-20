@@ -400,6 +400,27 @@ Follow the [C006.1 review](C006_1_REVIEW.md#manual-acceptance) to check project 
 
 Follow the [C006.2 review](C006_2_REVIEW.md) for manual acceptance at both viewport sizes. Verify browsing has no side effects, resource selection is explicit, and repeated intentional use produces separate projects without starting a run.
 
+## Node properties P1 owner review
+
+1. Open Chat Reconstructed. Select Conversation state and compare Inspect with
+   Node Focus. Check the initial source, outputs, feedback, stop condition and
+   limit. Select Human message and check the specification and display settings.
+2. Connect a text source to an LLM system input. Inspect its source and open
+   Saved local fallback. Edit the fallback in Focus, then disable the wire and
+   check the local setting. Check multiple and disabled connections.
+3. Edit a text field from Canvas, Inspect and Focus. Wait for Saved and reload.
+   Verify the same value in each surface.
+4. Run Structured Inference with an authorized local provider or the deterministic
+   browser fixture. Inspect committed JSON and a failed attempt. Browse loop
+   attempts in Results and Focus. Reveal private values only when intended.
+5. On a legacy workflow change one Operator control. Check other default controls
+   remain available in Operate. Repeat with an explicitly empty exposure list.
+6. While a human request waits, enter a draft, navigate between views and return.
+   Check the draft remains and submit only through an explicit action.
+
+Automated fixture coverage and visual evidence are listed in the
+[P1 review](NODE_PROPERTIES_P1_REVIEW.md). Owner review remains pending.
+
 ## C006.3 — Settings
 
 Follow the [Settings review](C006_3_REVIEW.md) to check search, persistence, reset, precedence, workflow compatibility, Models navigation and safe export at both desktop sizes.

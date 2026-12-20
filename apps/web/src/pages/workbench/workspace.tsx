@@ -14,6 +14,7 @@ import {useSettings} from '../../shared/settings-state/index.ts';
 import {PromptLibraryDialog} from '../../features/prompt-library/index.tsx';
 import {ChatLibrary} from '../../features/chat-workspace/index.tsx';
 import {CollectionProvider} from '../../shared/chat-collection/context-collection.tsx';
+import type {ConversationTarget} from '../../shared/conversation-target.ts';
 
 export type EditorHandle={flush:()=>Promise<WorkflowRecord|undefined>;rename:(name:string)=>Promise<WorkflowRecord|undefined>};
 export type EditorProps={
@@ -27,6 +28,8 @@ export type EditorProps={
   onChats:()=>void;onOpenChat:(id:string)=>void;chatRequest:number;onChatClosed:(id:string)=>void;
   onSideChat:(id:string,subject?:string)=>void;sideSubject?:string;sideMode?:boolean;
   onChatRenamed:(id:string,name:string)=>void;
+  onNewChat:(workflowId:string)=>void;onChatSource:(id:string,runId:string|undefined,eventId:string)=>void;
+  conversationTarget?:ConversationTarget;
 };
 const storageKey='thinking-circuits.workspace.v1';
 import type {DockPreference} from '../../features/operator-workspace/index.tsx';
@@ -80,6 +83,9 @@ function WorkspaceContent() {
   const [navRevision,setNavRevision]=useState(0);
   const refreshNav=useCallback(()=>setNavRevision(n=>n+1),[]);
   const [chatViews,setChatViews]=useState<Record<string,number>>(()=>Object.fromEntries((readPreferences()?.chats ?? []).map(id=>[id,1])));
+  const [targets,setTargets]=useState<Record<string,ConversationTarget>>({});
+  const targetSequence=useRef(0);
+  const chatRequestSequence=useRef(1);
   const [side,setSide]=useState<{id:string;subject?:string}>();
   const sideRef=useRef(side);sideRef.current=side;
   const closeSide=useCallback(()=>{
@@ -90,7 +96,10 @@ function WorkspaceContent() {
       setSide(undefined);
     }
   },[]);
-  const requestChat=useCallback((id:string)=>{setChatViews(old=>({...old,[id]:(old[id] ?? 0)+1}));refreshNav();},[refreshNav]);
+  const requestChat=useCallback((id:string)=>{
+    const request=++chatRequestSequence.current;
+    setChatViews(old=>({...old,[id]:request}));refreshNav();
+  },[refreshNav]);
   const closeChat=useCallback((id:string)=>{
     setChatViews(old=>{const next={...old};delete next[id];return next;});
   },[]);
@@ -189,6 +198,11 @@ function WorkspaceContent() {
     if(tabs.includes(id)) {setActive(id);setLibrary(false);requestChat(id);setChatLibrary(false);return;}
     try {const chat=await api<WorkflowRecord>('/chats/'+id+'/workspace');opened(chat);requestChat(chat.id);setChatLibrary(false);} catch(e) {setNotice(message(e));}
   }
+  function openChatSource(id:string,runId:string|undefined,eventId:string) {
+    const request=++targetSequence.current;
+    setTargets(old=>({...old,[id]:{runId,eventId,request}}));
+    void openChat(id);
+  }
   async function openSideChat(id:string,subject?:string) {
     try {
       const chat=await api<WorkflowRecord>('/chats/'+id+'/workspace');
@@ -285,6 +299,7 @@ function WorkspaceContent() {
           onSaved={saved} onOpen={opened} onNew={openNew} onWorkflows={openWorkflows} onTemplates={openTemplates} workflowLibrary={library} templatesOpen={templates} onRunStarted={r=>started({...r,workspaceId:id})} onRunFinished={finished}
           onChats={()=>setChatLibrary(true)} onOpenChat={id=>void openChat(id)} chatRequest={isSide?1:chatViews[id] ?? 0} onChatClosed={isSide?closeSide:closeChat}
           onSideChat={(id,subject)=>void openSideChat(id,subject)} sideMode={isSide} sideSubject={isSide?side?.subject:undefined}
+          onNewChat={id=>void createChat(id)} onChatSource={openChatSource} conversationTarget={targets[id]}
           onChatRenamed={(chatId,name)=>{setRecords(old=>old.map(r=>r.id===chatId?{...r,definition:{...r.definition,name}}:r));refreshNav();}}
           tabBar={active===id?tabBar:null} onStatus={statusChanged} clipboard={clipboard} editorRef={handle=>{if(handle) editors.current.set(id,handle);else editors.current.delete(id);}}/>
         </ReactFlowProvider>

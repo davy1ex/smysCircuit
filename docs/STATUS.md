@@ -4,6 +4,12 @@
 
 Implemented for owner review. See the [verification report](C008_1_SEARXNG_REVIEW.md) and [setup guide](SEARXNG_SEARCH.md). Local fixture checks passed. Docker was unavailable, so real SearXNG execution remains unverified.
 
+## Conversation navigation
+
+Implemented for owner review. The [navigation guide](CONVERSATION_NAVIGATION.md) covers the shared tree, source jumps, deletion review and manual acceptance.
+
+Node 24.24.0 verification used isolated SQLite and a loopback streaming fixture. `npm run check` passed lint, type checking and 164 tests. `npm run build` passed with the existing large-chunk warning. Five focused production browser scenarios passed, including nested navigation, background generation, Side Chat, restart and deletion cancellation. No external inference was used.
+
 ## Conversation Viewer streaming regression
 
 **IMPLEMENTED / LOCAL VERIFICATION.** See [Conversation streaming](CONVERSATION_STREAMING_REVIEW.md) for the cause, event path, scenarios and manual review.
@@ -17,7 +23,6 @@ Implemented for owner review. See the [verification report](C008_1_SEARXNG_REVIE
 | `conversation-polish.spec.ts` | TIMEOUT in template navigation. The rail also intercepted the All filter on the original build. |
 
 No external inference was performed.
-
 
 ## C005.2 — Component Workshop
 
@@ -816,6 +821,17 @@ Independent owner acceptance remains pending. C006.1 is outside this slice.
 
 The implementation checkpoint is `3310c09`. C006.2 has not started.
 
+## Node properties P1
+
+**Implemented · owner acceptance pending.** See the [P1 review](NODE_PROPERTIES_P1_REVIEW.md).
+
+- Clean isolated installation with Node 24.24.0 and `npm ci --offline` passed. npm reported unapproved esbuild and fsevents install scripts.
+- `npm run check` passed lint, typecheck and 140 unit, integration and architecture tests.
+- `npm run build` passed with the existing Vite large-chunk warning.
+- The initial full browser run passed 111 tests, failed one and skipped one opt-in capture. The failing test selected a text match instead of the disclosure summary. The selector was corrected and the focused operator and P1 run passed 9 tests.
+- The final production browser run `npm run test:e2e -- --workers=1 --max-failures=5` passed 114 tests and skipped one opt-in branding capture. The final focused P1 run passed 2 tests and captured the production images.
+- A capture attempt encountered a canvas target covered by the navigation rail. The test now fits the canvas before selecting the result. A final lint pass also removed an unused test variable. All final gates passed. No live inference or provider probe was performed.
+
 ## C006.2 — Visual Template Gallery and Core Workflows
 
 Node 24.24.0 clean offline install, lint, typecheck, 138 unit/integration/architecture tests and production build passed. The clean production Playwright run passed 112 tests with one opt-in recording test skipped. The test server used port 4500 in a temporary copy because 4399 was occupied. Build retains the Vite large-chunk warning. No live inference was performed. Owner visual acceptance and hardware trackpad review remain pending. See [C006.2 review](C006_2_REVIEW.md).
@@ -937,6 +953,7 @@ Implemented for owner review. See [the acceptance report](CW_3_REVIEW.md) and [u
 - Final Node 24 `npm run check` passed lint, typecheck and 165 tests. `npm run build` passed with the existing large-chunk warning.
 - An isolated `npm ci --offline --no-audit --no-fund` passed with 327 packages and install-script warnings.
 - The isolated staged CW.3 snapshot passed clean offline install, `npm run check` with 163 tests, production build and both targeted browser scenarios.
+
 ## CW.3 acceptance audit
 
 See [CW.3 audit](CW_3_REVIEW.md#acceptance-audit-after-cd1c5a1). The working tree passed 165 tests, the production build and three focused CW.3 browser tests. The full browser run reached 17 passes, two baseline failures and one skip before the global timeout. The remaining 143 tests did not run. Stale document pins now fail with 409 during planning and launch.

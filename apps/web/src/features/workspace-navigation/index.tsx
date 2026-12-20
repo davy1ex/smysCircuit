@@ -4,6 +4,7 @@ import {SurfaceDialog} from '../../shared/text-editor/index.tsx';
 import './navigation.css';
 import type {WorkflowCard} from '@circuits/contracts';
 import {GraphThumbnail} from '../../shared/graph-thumbnail.tsx';
+import {ConversationTree} from '../../shared/conversation-tree/index.tsx';
 
 type Navigation={
   projects:{id:string;name:string}[];
@@ -61,17 +62,11 @@ export function WorkspaceNavigation({visible,close,cards,favorite,duplicate,remo
   const menu=(children:React.ReactNode)=><details className="nav-actions"><summary aria-label="Actions">⋯</summary><div>{children}</div></details>;
   const chatTree=(workflowId:string)=>{
     const all=data?.conversations.filter(c=>c.workflowId===workflowId && c.lifecycle===(archive?'archived':'active')) ?? [];
-    const visible=new Set(all.filter(c=>matches(c.name) || matches(data?.pipelines.find(w=>w.id===workflowId)?.name ?? '')).map(c=>c.id));
-    if(query) for(let changed=true;changed;) {changed=false;for(const c of all) if(visible.has(c.id) && c.parentId && !visible.has(c.parentId)) {visible.add(c.parentId);changed=true;}}
-    const tree=(parent:string|null,seen:Set<string>):React.ReactNode=>all.filter(c=>(all.some(p=>p.id===c.parentId)?c.parentId:null)===parent && visible.has(c.id) && !seen.has(c.id)).map(c=>
-      <div key={c.id} className="nav-chat" data-conversation-id={c.id}><div className="nav-row">
-        {all.some(x=>x.parentId===c.id) && <button className="nav-fold" aria-label={'Toggle branches of '+c.name} onClick={()=>toggle(c.id)}>{collapsed[c.id]?'▸':'▾'}</button>}
-        <button className={'nav-label '+(active===c.id?'nav-current':'')} onClick={()=>{openChat(c.id);}}>{c.name}</button>
-        {menu(<><button onClick={()=>edit('rename-chat',c.id,c.name)}>Rename</button>
+    return <ConversationTree chats={all} active={active} query={matches(data?.pipelines.find(w=>w.id===workflowId)?.name ?? '')?'':query}
+      collapsed={collapsed} toggle={toggle} open={openChat} actions={c=>
+        menu(<><button onClick={()=>edit('rename-chat',c.id,c.name)}>Rename</button>
           <button onClick={()=>void changeChat(c.id,archive?'active':'archived')}>{archive?'Restore':'Archive'}</button>
-          <button onClick={()=>edit('delete',c.id,c.name)}>Delete</button></>)}
-      </div>{!collapsed[c.id] && <div className="nav-branches">{tree(c.id,new Set([...seen,c.id]))}</div>}</div>);
-    return tree(null,new Set());
+          <button onClick={()=>edit('delete',c.id,c.name)}>Delete</button></>)}/>;
   };
   const [project,setProject]=useState<string>('all');
   const [expanded,setExpanded]=useState<string>();
@@ -152,7 +147,7 @@ export function WorkspaceNavigation({visible,close,cards,favorite,duplicate,remo
     {error && !dialog && <p role="alert">{error}<button onClick={()=>setError('')}>Dismiss</button></p>}
     {dialog && <SurfaceDialog title={dialog.kind==='delete'?'Delete conversation':dialog.kind==='storage'?'SQLite storage':dialog.kind==='project'?'New project':dialog.kind==='details'?'Edit project details':'Rename'} onClose={()=>{setDialog(undefined);setError('');}}>
       {dialog.kind==='delete'? <><p>The following conversations and their run history will be permanently deleted. Shared pipelines remain.</p>
-        {deletion && <><ul>{deletion.items.map(c=><li key={c.id}>{c.name}</li>)}</ul><p>{deletion.runCount} runs · {deletion.counts.events} events · {deletion.counts.artifacts} artifacts · {deletion.counts.interactions} interactions</p>
+        {deletion && <><p>{Math.max(0,deletion.items.length-1)} branches will also be deleted.</p><ul>{deletion.items.map(c=><li key={c.id}>{c.name}</li>)}</ul><p>{deletion.runCount} runs · {deletion.counts.events} events · {deletion.counts.artifacts} artifacts · {deletion.counts.interactions} interactions</p>
           {deletion.active && <p role="alert">Stop active turns before deleting.</p>}</>}</> :
         dialog.kind==='storage'? storage && <><p>Database pages · {storage.database.bytes.toLocaleString()} bytes</p>
           {(['events','artifacts'] as const).map(k=><section key={k}><h3>{k}</h3><table><thead><tr><th>Type</th><th>Count</th><th>Bytes</th></tr></thead>

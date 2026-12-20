@@ -1,4 +1,5 @@
 import type {LiveReasonings} from '@circuits/contracts';
+import {applyExposureEdit,projectNode} from '../../shared/node-projection.ts';
 import {SurfaceDialog} from '../../shared/text-editor/index.tsx';
 import {KnowledgeLibrary,knowledgeDragType,parseKnowledgeSelection,resolveKnowledgeSelection} from '../../features/knowledge/index.tsx';
 import type {KnowledgeSelection} from '../../features/knowledge/index.tsx';
@@ -55,7 +56,7 @@ function reuseAttempts(previous:Run|undefined,next:Run):Run {
 }
 const id = () => crypto.randomUUID();
 
-export function Bench({railMode,setRailMode,initial,active,activeRun,probing,onSaved,onOpen,onWorkflows,onTemplates,workflowLibrary,templatesOpen,onRunStarted,onRunFinished,onStatus,tabBar,clipboard,editorRef,dock,onDock,monitor,onMonitor,onChats,onOpenChat,chatRequest,onChatClosed,onSideChat,sideMode,sideSubject,onChatRenamed}:EditorProps) {
+export function Bench({railMode,setRailMode,initial,active,activeRun,probing,onSaved,onOpen,onWorkflows,onTemplates,workflowLibrary,templatesOpen,onRunStarted,onRunFinished,onStatus,tabBar,clipboard,editorRef,dock,onDock,monitor,onMonitor,onChats,onOpenChat,chatRequest,onChatClosed,onSideChat,sideMode,sideSubject,onChatRenamed,onNewChat,onChatSource,conversationTarget}:EditorProps) {
   const preferences=useSettings();
   const flow = useReactFlow();
   const zoom = useStore(s=>s.transform[2]);
@@ -102,7 +103,6 @@ export function Bench({railMode,setRailMode,initial,active,activeRun,probing,onS
   },[focusId]);
   const [focusTarget,setFocusTarget]=useState<FocusTarget>();
   const openFocus=useCallback((id:string,target?:FocusTarget)=>{setFocusTarget(target);setFocusId(id);},[]);
-  useEffect(()=>{if(!active) setFocusId(undefined);},[active]);
   const handledChat=useRef(0);
   const [selectedIds,setSelectedIds]=useState<string[]>([]);
   const [selectedGroups,setSelectedGroups]=useState<string[]>([]);
@@ -166,7 +166,8 @@ export function Bench({railMode,setRailMode,initial,active,activeRun,probing,onS
   const persistence=useWorkflowPersistence(onSaved);
   const {record,graph,bindings,contentDirty,state:saveState,error:saveError,graphRef,viewport,edit,editBindings,changed,load,flush,hold,resume,keepLocal,markConflict}=persistence;
   useEffect(()=>{
-    if(!active || !chatRequest) {handledChat.current=0;return;}
+    if(!active) {handledChat.current=0;setFocusId(undefined);return;}
+    if(!chatRequest) {handledChat.current=0;return;}
     if(chatRequest && chatRequest!==handledChat.current && graph && isConventionalChat(graph) &&
       catalog.some(m=>m.typeId==='core.conversation-viewer')) {
       handledChat.current=chatRequest;openFocus('viewer');
@@ -418,7 +419,8 @@ export function Bench({railMode,setRailMode,initial,active,activeRun,probing,onS
       const ins=incoming.get(n.id) ?? [], outs=outgoing.get(n.id) ?? [];
       return [n.id,{manifest:manifestForNode(base,n),connectedOutputs:outs.map(e=>e.sourcePort),
         connected:Object.fromEntries(ins.map(e=>[e.targetPort,(labels.get(e.source) ?? e.source)+' / '+e.sourcePort])),
-        textSource:ins.find(e=>e.targetPort==='text')?.source}];
+        textSource:ins.find(e=>e.targetPort==='text')?.source,
+        loopSummary:base.loopState ? projectNode(graph!,n,base).loops.map(l=>l.label+' · max '+l.maxIterations).join(' · ') : undefined}];
     }));
   },[graph,manifest]);
   const attemptsByNode=useMemo(()=>new Map(run?.attempts.map(a=>[a.nodeId,a])),[run?.attempts]);
@@ -441,7 +443,7 @@ export function Bench({railMode,setRailMode,initial,active,activeRun,probing,onS
       data:{node:n,manifest:m,readOnly:monitor,attempt:a,canRespond:!dock.open && !!pending && pending.nodeId===n.id && a?.interaction?.id===pending.id && a?.component?.type===n.type && a?.component?.version===n.version,pinned:!!pins[n.id],earlier,
         executionStatus:execution?.runId===run?.id ? execution?.nodes[n.id] : currentAttempt?.status,
         stale:!!currentAttempt && (contentDirty || run?.revision!==record?.revision),
-        connectedOutputs:presentation.connectedOutputs,connected:presentation.connected,
+        connectedOutputs:presentation.connectedOutputs,connected:presentation.connected,loopSummary:presentation.loopSummary,
         preview:upstream?.status==='running' ? upstream.partial : undefined}}];
   }).map(n=>{
     const previous=nodeCache.current.get(n.id);
@@ -1322,9 +1324,9 @@ export function Bench({railMode,setRailMode,initial,active,activeRun,probing,onS
             selectedEdge ? 'Connection' : selectedNode?.label ?? selectedFrame?.title ?? graph.name}
           contextInspector={<ContextInspector key={selectionKey+'/'+(run?.id ?? '')} graph={graph} catalog={catalog} ids={selectedIds} groups={selectedGroups} edgeId={edgeSelected} run={run}
             stale={stale} historical={!!run && run.id!==runs[0]?.id} providers={providers} bindings={bindings} readOnly={monitor}
-            update={update} selectProvider={selectProvider} openFocus={openFocus} focusGroup={focusGroup}
+            update={update} selectProvider={selectProvider} openFocus={openFocus} locate={navigateNode} focusGroup={focusGroup}
             editGroup={()=>selectedIds.length>1 ? groupSelection() : setGroupEditor(true)}
-            expose={node=>edit(g=>({...g,nodes:g.nodes.map(n=>n.id===node.id?{...n,operator:node.operator}:n)}))}
+            expose={node=>edit(g=>applyExposureEdit(g,catalog,node))}
             remove={removeSelected} toggleWire={toggleEdge}/>}
           openFocus={openFocus} readOnly={monitor} graph={graph} catalog={catalog} run={run} runs={runs} pending={pending}
           dock={dock} change={patch=>onDock(initial.id,patch)} stale={stale} historical={!!run && run.id!==runs[0]?.id}
@@ -1375,10 +1377,11 @@ export function Bench({railMode,setRailMode,initial,active,activeRun,probing,onS
         rename={(id,label)=>edit(g=>({...g,nodes:g.nodes.map(x=>x.id===id?{...x,label}:x)}))}
         update={update} selectProvider={selectProvider} exposeParameters={exposeParameters} respond={respond} pending={pending} readOnly={monitor}
         conversationSession={conversationSessions[n.id]} selectConversationSession={selectConversationSession} activeRunId={activeRun?.id}
+        openChat={onOpenChat} openSideChat={onSideChat} onChatRenamed={onChatRenamed} sideMode={sideMode} sideSubject={sideSubject} chatRefresh={chatRequest} chatKey={initial.id} chatOnly={!!chatRequest && n.id==='viewer'} selectChatProvider={selectChatProvider} sendConversation={sendConversation} openModels={()=>preferences.open('models',graph.budget)}
+        newChat={onNewChat} openChatSource={onChatSource} conversationTarget={conversationTarget} conversationName={initial.definition.name}
+        liveReasoning={liveReasoning}
         locate={id=>{setFocusId(undefined);navigateNode(id);}}
         onClose={()=>{setFocusId(undefined);if(n.id==='viewer' && chatRequest) onChatClosed(initial.id);}} start={scope=>{setFocusId(undefined);void start(scope);}}
-        openChat={onOpenChat} openSideChat={onSideChat} onChatRenamed={onChatRenamed} sideMode={sideMode} sideSubject={sideSubject} chatRefresh={chatRequest} chatKey={initial.id} chatOnly={!!chatRequest && n.id==='viewer'} selectChatProvider={selectChatProvider} sendConversation={sendConversation} openModels={()=>preferences.open('models',graph.budget)}
-        liveReasoning={liveReasoning}
         startWorkflow={()=>void start()} stopWorkflow={()=>void stop()} canStartWorkflow={!busy && !activeRun && !probing}
         canStopWorkflow={activeRun?.workflowId===initial.id}
         canRun={!busy && !activeRun && !probing && !dependsOnLoop(graph,n.id)} loopRestricted={dependsOnLoop(graph,n.id)}/> : null;})()}

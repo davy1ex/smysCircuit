@@ -1,0 +1,46 @@
+.conversation-navigator {
+  position:absolute;left:0;top:0;bottom:0;width:250px;z-index:4;
+  display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:14px 10px;
+  background:#171c2b;border-right:1px solid #343c55;overflow:auto;
+}
+.conversation-navigator header {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:0 6px 12px;color:var(--muted,#a2aec3);font-size:13px;
+}
+.conversation-navigator header strong {font-weight:500}
+.conversation-navigator header button,
+.conversation-navigator .navigator-new {
+  background:transparent;border:0;color:var(--muted,#a2aec3);
+}
+.conversation-navigator header button {padding:4px 8px}
+.conversation-navigator .navigator-new,
+.conversation-navigator .navigator-search {
+  display:flex;align-items:center;justify-content:flex-start;gap:10px;
+  min-height:36px;padding:6px 10px;border-radius:9px;
+  font-size:14px;color:var(--muted,#a2aec3);
+}
+.conversation-navigator .navigator-new:hover,
+.conversation-navigator .navigator-search:focus-within {background:#ffffff0b}
+.conversation-navigator .navigator-search svg {flex:none}
+.conversation-navigator input {
+  min-width:0;width:100%;padding:0;background:transparent;border:0;
+  font:inherit;color:var(--text);outline:none;
+}
+.conversation-navigator .conversation-tree {margin-top:10px}
+.conversation-surface:has(.conversation-navigator) .conversation-workspace {margin-left:250px}
+.conversations-toggle[aria-expanded=true] {color:var(--signal-cyan,#55e5f5);border-color:currentColor}
+.conversation-origin-menu {position:relative}
+.conversation-origin-menu summary {
+  display:flex;align-items:center;gap:6px;list-style:none;
+  cursor:pointer;color:var(--muted);padding:6px;
+}
+.conversation-origin-menu summary::-webkit-details-marker {display:none}
+.conversation-origin-menu > div {
+  position:absolute;right:0;top:100%;z-index:5;display:grid;gap:8px;min-width:180px;
+  padding:12px;background:#202638;border:1px solid #343c55;border-radius:6px;
+}
+.conversation-message:focus {outline:2px solid var(--signal-cyan,#55e5f5);outline-offset:3px}
+@media (max-width:999px) {
+  .conversation-surface:has(.conversation-navigator) .conversation-workspace {margin-left:0}
+  .conversation-navigator {width:min(280px,90%);box-shadow:8px 0 24px #0007}
+}

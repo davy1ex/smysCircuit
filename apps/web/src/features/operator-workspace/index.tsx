@@ -1,4 +1,5 @@
 import {CallMetrics,WorkflowMetrics} from '../../entities/inference-metrics/index.tsx';
+import {effectiveExposures} from '../../shared/node-projection.ts';
 import {ConversationView} from '../../entities/conversation/index.tsx';
 import {useEffect,useId,useState} from 'react';
 import type {ArtifactValue,Attempt,CircuitNode,HumanAction,Interaction,Manifest,Run,Workflow} from '@circuits/contracts';
@@ -57,11 +58,9 @@ export function OperatorDock({guide,contextInspector,inspectionTitle,hasSelectio
   const tabPrefix=useId();
   const [filter,setFilter]=useState<'all'|'inference'>('all');
   const manifestFor=(n:CircuitNode)=>catalog.find(m=>m.typeId===n.type && m.version===n.version);
-  const legacy=graph.nodes.every(n=>n.operator===undefined);
   const entries=graph.nodes.flatMap(node=>{
     const manifest=manifestFor(node);if(!manifest) return [];
-    const exposures=node.operator ?? (legacy ? (manifest.operator ?? []).filter(c=>
-      (c.kind==='input' || c.kind==='result' || c.kind==='conversation') && c.defaultExposure).map((c,i)=>({controlId:c.id,label:node.label,order:i*10})) : []);
+    const exposures=effectiveExposures(graph,node,manifest);
     return exposures.flatMap(e=>{
       const control=manifest.operator?.find(c=>c.id===e.controlId);
       return control ? [{node,manifest,control,label:e.label,order:e.order,collapsed:'collapsed' in e && e.collapsed===true}] : [];

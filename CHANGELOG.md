@@ -4,6 +4,10 @@
 
 - Added explicit SearXNG selection, JSON readiness checks and an opt-in local Compose setup.
 
+## Conversation navigation
+
+- Added a pipeline-scoped conversation tree, source-message navigation and deletion branch counts.
+
 ## CW.2.3
 
 - Added project and pipeline navigation, conversation lifecycle actions and response metadata.

@@ -172,6 +172,30 @@ Select a node, group or wire to open its properties. Selecting another object up
 
 Use **Open Node Focus** for detailed editing and recorded evidence. The **Operator** control opens the separate Operate view for author-exposed inputs and results. The top bar owns Run and Stop. See the [C005.3.2 review](C005_3_2_REVIEW.md) for the action changes and acceptance procedure.
 
+## Node properties and connections
+
+Inspect and Node Focus show the current component purpose, ordered input sources,
+output destinations and loop limits. Disabled wires remain visible in the summary.
+Select a source button to locate it on the canvas. A local fallback is used when
+its override is disconnected or disabled. Open **Saved local fallback** to
+inspect or edit it. Sampling and generation settings remain collapsed initially.
+
+Human message takes its task and actions from the connected specification.
+Its state and progress fields control presentation. Loop State has no editable
+configuration. Its initial source, outputs and loop scope appear in the
+connection summary. Recorded run configuration remains available separately in
+Node Focus. Structured inference displays committed JSON on the canvas, and
+Results and Focus provide recorded evidence. Private values retain their reveal
+controls.
+
+The first edit to legacy Operator controls preserves the other nodes' effective
+defaults in the workflow. Explicit empty exposure lists continue to hide
+controls. See the [P1 review](NODE_PROPERTIES_P1_REVIEW.md).
+
 ## Chat branching and context transfer
 
 Use a message menu to branch or discuss alongside. Select fragments across chats and review them before creating a new conversation. See [Branching and Context Transfer](CW_BRANCHING_CONTEXT_TRANSFER.md).
+
+## Conversation navigation
+
+For the in-view conversation tree, source-message navigation and deletion review, see [Conversation navigation](CONVERSATION_NAVIGATION.md).
