@@ -1,5 +1,9 @@
 # Status
 
+## Template gallery layout correction
+
+Shared library styles now load with the gallery. Node 24 verification passed `npm run check` (181 tests), `npm run build` and 16 focused production Chromium tests. Layout was checked at 948×800, 1280×800 and 1920×1080. The build retains the existing Vite chunk-size warning.
+
 ## C008.1 — SearXNG Search Provider
 
 Implemented for owner review. See the [verification report](C008_1_SEARXNG_REVIEW.md) and [setup guide](SEARXNG_SEARCH.md). Local fixture checks passed. Docker was unavailable, so real SearXNG execution remains unverified.

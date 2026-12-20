@@ -1,5 +1,9 @@
 # Changelog
 
+## Template gallery layout correction
+
+- Load shared library styles explicitly so Templates covers the editor workspace and scrolls independently.
+
 ## C008.1 — SearXNG Search Provider
 
 - Added explicit SearXNG selection, JSON readiness checks and an opt-in local Compose setup.

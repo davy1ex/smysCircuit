@@ -9,8 +9,8 @@ for(const [width,height] of [[1280,800],[1920,1080]] as const) {
     const initial=await counts();
     const existing=await (await request.get('/api/workflows')).json() as {definition:{name:string}}[];
     const multiCount=existing.filter(w=>w.definition.name.startsWith('MultiChat')).length;
-    await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toBeVisible();
-    const tabs=await page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab').count();
+    await expect(page.locator('.document-editor.visible')).toBeVisible();
+    const editors=await page.locator('.document-editor').count();
     await page.getByRole('button',{name:'Templates',exact:true}).click();
     const gallery=page.getByRole('region',{name:'Template gallery'});
     await gallery.getByRole('button',{name:'Core',exact:true}).click();
@@ -27,7 +27,7 @@ for(const [width,height] of [[1280,800],[1920,1080]] as const) {
     await page.keyboard.press('Escape');
     await expect(detail).toBeHidden();
     expect(await counts()).toEqual(initial);
-    expect(await page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab').count()).toBe(tabs);
+    expect(await page.locator('.document-editor').count()).toBe(editors);
     await gallery.getByRole('button',{name:'Inspect MultiChat'}).click();
     await detail.getByRole('button',{name:'Use template'}).dblclick();
     await expect(gallery).toBeHidden();
@@ -38,7 +38,7 @@ for(const [width,height] of [[1280,800],[1920,1080]] as const) {
     await expect(gallery).toBeHidden();
     expect(await counts()).toEqual([initial[0]!+2,initial[1],initial[2]]);
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
-    await expect(page.locator('.workflow-row').filter({hasText:'MultiChat'})).toHaveCount(multiCount+2);
+    await expect(page.locator('.platform-card-title').filter({hasText:/^MultiChat/})).toHaveCount(multiCount+2);
   });
 }
 

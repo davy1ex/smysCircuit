@@ -1,6 +1,7 @@
 import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import type {WorkflowCard} from '@circuits/contracts';
 import {Icon} from '../../shared/icons.tsx';
+import '../../shared/library-view.css';
 import './styles.css';
 
 import {GraphThumbnail} from '../../shared/graph-thumbnail.tsx';

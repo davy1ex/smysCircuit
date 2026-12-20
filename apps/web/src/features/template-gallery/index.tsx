@@ -5,6 +5,7 @@ import {TemplateVisualPreview} from './visual-preview.tsx';
 import {GraphThumbnail} from '../../shared/graph-thumbnail.tsx';
 import {Icon} from '../../shared/icons.tsx';
 import {api,message} from '../../shared/api.ts';
+import '../../shared/library-view.css';
 import './styles.css';
 
 export type TemplateCard={id:string;name:string;category:TemplateCategory;useCase:TemplateUseCase;description:string;exampleResult:string;

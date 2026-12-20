@@ -1,3 +1,9 @@
+# Template gallery layout correction
+
+Open Templates from the workspace rail. Verify the gallery fills the area beside the rail, scroll to additional cards, inspect a template and return to the editor. The shared library stylesheet is imported directly by the gallery. See [Status](docs/STATUS.md) for verification.
+
+---
+
 # C006.2.2 Template Catalog handoff
 
 Open Templates, filter Core, inspect a result or graph and use the template to create an editable workflow. Browse archive for historical demonstrations. See the [catalog guide](docs/TEMPLATE_CATALOG.md), [audit](docs/C006_2_2_CATALOG_AUDIT.md) and [review](docs/C006_2_2_REVIEW.md). Launch with Node 24 using `npm ci && npm run build && npm start`. Live inference requires separate owner authorization. Stop before C006.3.
