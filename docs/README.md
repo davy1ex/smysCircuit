@@ -4,6 +4,7 @@ Start here for the current project state. The code and tests linked from these d
 
 | Question | Current source |
 |---|---|
+| How do I hand off project context? | [Project context](PROJECT_CONTEXT.md) |
 | What are we building and for whom? | [Product vision](PRD.md) |
 | How does the platform work? | [Architecture](ARCHITECTURE.md), [execution](EXECUTION.md), [data protocol](DATA_PROTOCOL.md), [persistence](PERSISTENCE.md) |
 | What actually exists? | [Feature inventory](FEATURE_MATRIX.md), [status and verification](STATUS.md) |

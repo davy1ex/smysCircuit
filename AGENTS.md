@@ -2,9 +2,11 @@
 
 ## Current orientation and documentation upkeep
 
-Read [documentation map](docs/README.md), [product vision](docs/PRD.md), [architecture](docs/ARCHITECTURE.md), [feature inventory](docs/FEATURE_MATRIX.md), [status](docs/STATUS.md) and [roadmap](docs/ROADMAP.md) before substantial changes. Consult [decisions](docs/DECISIONS.md), [backlog](docs/BACKLOG.md) and the relevant contracts and acceptance guides for the active slice. Check Git status and HEAD first.
+Read [project context](docs/PROJECT_CONTEXT.md) and [documentation map](docs/README.md), [product vision](docs/PRD.md), [architecture](docs/ARCHITECTURE.md), [feature inventory](docs/FEATURE_MATRIX.md), [status](docs/STATUS.md) and [roadmap](docs/ROADMAP.md) before substantial changes. Consult [decisions](docs/DECISIONS.md), [backlog](docs/BACKLOG.md) and the relevant contracts and acceptance guides for the active slice. Check Git status and HEAD first.
 
 SMYS Circuits is a composable visual platform. Chat Workspace is one supported view of graph-driven workflows. Verify capabilities through the registry, graph connections and executor. Check whether a UI control changes only snapshot configuration or introduces execution behavior. Preserve independent graph use.
+
+At the end of each significant stage, update [PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md) alongside the main documentation. Refresh its date, baseline commit, acceptance evidence, open issues and recommended next step. Keep it short enough for a Codex or ChatGPT handoff.
 
 After changing behavior, update the affected contract, node catalog, usage guide, examples, tests and acceptance evidence. Update the inventory, decisions and roadmap when their claims change. Label evidence as code inspection, automated test, live run or owner acceptance. Keep old reports as dated checkpoint history and link to current sources. Record skipped checks and unresolved decisions. Never run live inference without owner approval.
 
