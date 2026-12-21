@@ -2,7 +2,7 @@
 
 **Snapshot date** 2026-12-21
 
-**Baseline** `783f3a3` on `main` before stage 5 implementation. Check Git HEAD for the review checkpoint.
+**Baseline** `6eeb68a` on `main` before stage 6 implementation. Check Git HEAD for the review checkpoint.
 
 ## Product vision
 
@@ -30,7 +30,7 @@ Canvas, Operator Dock and conversation views share run state. Chat controls reco
 
 ## Stage and acceptance
 
-Stage 5 of 8 isolates [Conversation graph operations](CONVERSATION_PREPARATION.md) behind a browser-safe module and retains the legacy facade. Stages 3–4 were accepted after diff review. Node 24 checks passed 202 tests, build and six focused production browser tests. A temporary comparison matched 132 baseline cases. Stage 5 awaits owner acceptance. No live services were used.
+Stage 6 of 8 separates [Conversation View actions](CONVERSATION_PREPARATION.md#view-actions-and-the-editor) from generic editor controls. Stages 1–5 were accepted after diff review. Node 24.24.0 check passed 202 tests and the production build passed with the existing chunk warning. Six focused production browser tests passed with local fixtures. Evidence is recorded in [Status](STATUS.md). Stage 6 awaits owner acceptance. No live services were used.
 
 C006.1–5 release preparation, C007.1–2.1 instrumentation, CW.1–3 workspace features and C008.1 bounded research have implementation evidence. CW.4 overlaps research and remains partial. Owner acceptance and publication are separate from implementation.
 
@@ -46,7 +46,7 @@ The baseline audit passed Node 24 lint, typecheck, 195 deterministic tests, prod
 
 ## Recommended next step
 
-Review the [Conversation graph boundary](CONVERSATION_PREPARATION.md) and its manual checks. Obtain owner approval before stage 6. Other product tracks remain outside this checkpoint.
+Review the [View action boundary](CONVERSATION_PREPARATION.md#view-actions-and-the-editor) and its manual checks. Obtain owner approval before stage 7. Other product tracks remain outside this checkpoint.
 
 ## Sources
 

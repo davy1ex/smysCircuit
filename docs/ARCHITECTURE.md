@@ -229,3 +229,7 @@ Canvas selection opens contextual inspection. Explicit canvas clicks switch the 
 ## C006.3 settings boundary
 
 The browser-safe settings registry describes scalar preferences, categories, defaults and validation. The local settings service persists validated overrides with revision checks. The application shell presents Settings alongside the existing provider editor. Workflow and node configuration remain in the existing contracts. The executor captures resolved preference inputs in its run snapshot and includes execution defaults in the plan hash. See [Settings](SETTINGS.md).
+
+## Pipeline-first View actions
+
+The [Conversation action adapter](../apps/web/src/features/node-focus/conversation-actions.ts) uses the Bench's shared start and human response handlers. It prepares the existing conversation scope and local provider binding. [Conversation Focus](../apps/web/src/features/node-focus/conversation-focus.tsx) owns presentation state and uses the workspace's shared human drafts. Generic [Node Focus](../apps/web/src/features/node-focus/index.tsx) retains configuration and result inspection. The Bench remains responsible for persistence, execution state and consent. See [Conversation preparation](CONVERSATION_PREPARATION.md) for review steps.

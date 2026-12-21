@@ -1,5 +1,13 @@
 # Status
 
+## Pipeline-first View actions — stage 6, 2026-12-21
+
+[View actions](CONVERSATION_PREPARATION.md#view-actions-and-the-editor) are implemented for owner review. The Bench retains the shared start, consent and human response paths. Conversation presentation and actions are separate from generic Node Focus.
+
+- Node 24.24.0 `npm run check` passed lint, typecheck and 202 tests. `npm run build` passed with the existing Vite chunk-size warning.
+- Six focused production browser tests passed with isolated local fixtures, covering canvas Run, human actions, chat send and Stop, history, branching, consent cancellation and planning errors. See the [review procedure](CONVERSATION_PREPARATION.md#view-actions-and-the-editor) for manual checks.
+- Full browser regression, clean install and manual owner acceptance remain open. No live inference, external search or provider probes were run. Stage 7 requires separate approval.
+
 ## Pipeline-first Conversation graph boundary — stage 5, 2026-12-21
 
 [Conversation graph modules](CONVERSATION_PREPARATION.md) are implemented for owner review. The legacy contracts facade remains available. No API, UI behavior, storage or graph format changes were introduced.

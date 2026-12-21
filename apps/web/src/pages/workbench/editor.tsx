@@ -35,8 +35,8 @@ import type { ExecutionView } from '../../shared/execution-view/index.ts';
 import { SignalWire } from '../../features/signal-wire/index.tsx';
 import {LoopFrame,LoopEditor,BudgetEditor} from '../../features/loop-scopes/index.tsx';
 import type {LoopFlowNode} from '../../features/loop-scopes/index.tsx';
-import {NodeFocus} from '../../features/node-focus/index.tsx';
-import type {ChatPreferences} from '../../features/node-focus/index.tsx';
+import {NodeFocus,ConversationFocus,createConversationActions} from '../../features/node-focus/index.tsx';
+import {isTerminalRun as terminal,reconcileRun} from '../../shared/run-state.ts';
 import type {FocusTarget} from '../../shared/focus-target.ts';
 import type { SignalEdge } from '../../features/signal-wire/index.tsx';
 import {ComponentLibrary,SaveComponentPreset,componentDragType,presetDragType,compatibleCandidates,matchesComponent} from '../../features/component-library/index.tsx';
@@ -46,9 +46,6 @@ import {WorkspaceRail} from '../../features/workspace-shell/index.tsx';
 type BenchFlowNode=CircuitFlowNode|FrameFlowNode|LoopFlowNode;
 const nodeTypes: NodeTypes = { circuit:CircuitCard, frame:FrameCard, loop:LoopFrame };
 const edgeTypes = { signal:SignalWire };
-const terminal = (r?: Run) => !!r && !['queued','running','waiting_for_human'].includes(r.status);
-const reconcileRun = (runs:Run[],run:Run) => runs.some(r=>r.id===run.id)
-  ? runs.map(r=>r.id===run.id ? run : r) : [run,...runs];
 // Completed attempts are immutable within a run. Keep their references during streaming.
 function reuseAttempts(previous:Run|undefined,next:Run):Run {
   if(previous?.id!==next.id) return next;
@@ -212,7 +209,6 @@ export function Bench({railMode,setRailMode,initial,active,activeRun,probing,onS
   },[active,record?.id,graph?.viewport.x,graph?.viewport.y,graph?.nodes.length,nodesInitialized,newKey,flow]);
   useEffect(()=>{onStatus(initial.id,saveState);},[initial.id,onStatus,saveState]);
   const launchLock=useRef(false);
-  const releasedChatRun=useRef<string|undefined>(undefined);
   const manifest = useCallback((type:string,version:string)=>catalog.find(m=>m.typeId===type && m.version===version),[catalog]);
   const loadProviders = useCallback(async()=>setProviders(await api<Provider[]>('/providers')),[]);
   const loadRuns = useCallback(async(workflowId:string)=>{
@@ -648,9 +644,9 @@ export function Bench({railMode,setRailMode,initial,active,activeRun,probing,onS
         'Document source added. Enable private content in Node Focus if needed.');
     } catch(e) {setNotice(message(e));}
   }
-  async function start(scope?:RunScope,propagate=false) {
-    if(launchLock.current || (activeRun && activeRun.id!==releasedChatRun.current) || probing ||
-      (run && !terminal(run) && run.id!==releasedChatRun.current)) return;
+  async function start(scope?:RunScope,propagate=false,releasedRunId?:string) {
+    if(launchLock.current || (activeRun && activeRun.id!==releasedRunId) || probing ||
+      (run && !terminal(run) && run.id!==releasedRunId)) return;
     launchLock.current=true;hold();setBusy(true);setNotice('');setProviderSetupNeeded(false);
     try {
       const saved=await flush(true);
@@ -673,46 +669,11 @@ export function Bench({railMode,setRailMode,initial,active,activeRun,probing,onS
     }
     finally {launchLock.current=false;setBusy(false);resume();}
   }
-  async function sendConversation(text:string,source?:string,retry=false,context?:ChatPreferences,editId?:string,search?:import('@circuits/contracts').ChatSearch,modelResearch?:import('@circuits/contracts').ModelResearchControl) {
-    if(source) {
-      let previous=await api<Run>('/runs/'+source);
-      if(!terminal(previous)) {
-        previous=await api<Run>('/runs/'+source+'/cancel','POST',{});
-        for(let i=0;!terminal(previous) && i<300;i++) {
-          await new Promise(resolve=>setTimeout(resolve,100));
-          previous=await api<Run>('/runs/'+source);
-        }
-        if(!terminal(previous)) throw new Error('The previous chat turn is still stopping.');
-        setRun(previous);setRuns(old=>reconcileRun(old,previous));
-      }
-      releasedChatRun.current=source;onRunFinished(previous);
-    }
-    const r=await start({mode:'workflow',usePins:false,chatTurn:true,...(source?{continueConversationFrom:source}:{}),
-      ...(retry?{retryConversation:true as const}:{}),...(search?{chatSearch:search}:{}),...(modelResearch?{modelResearch}:{}),
-      ...(editId?{editConversationEvent:editId}:{}),
-      ...(context?{excludedConversationEvents:context.excluded}:{}),
-      ...(context?.knowledge.length?{chatKnowledge:context.knowledge}:{}),
-      ...(context?.partial?{includedPartialAttempt:context.partial}:{})},true);
-    if(!r) throw new Error('Chat could not be started. Check the workflow and model settings.');
-    // Wait for the existing durable interaction before submitting the user's message.
-    for(let i=0;i<300;i++) {
-      const current=await api<Run>('/runs/'+r.id);
-      const interaction=current.attempts.find(a=>a.status==='waiting_for_human')?.interaction;
-      if(current.status==='waiting_for_human' && interaction) {
-        await respond(interaction,{action:'choose',id:'send',values:{text,recipients:JSON.stringify(['assistant'])}});
-        return;
-      }
-      if(terminal(current)) throw new Error(current.error ?? 'Chat stopped before accepting the message.');
-      await new Promise(resolve=>setTimeout(resolve,100));
-    }
-    throw new Error('The chat is still starting. Open the active session to continue.');
-  }
-  async function selectChatProvider(providerId?:string) {
-    const alias=String(graphRef.current?.nodes.find(n=>n.id==='model-assistant')?.config.profileAlias ?? '');
-    if(!alias) throw new Error('This chat has no model binding.');
-    editBindings(old=>{const next={...old};if(providerId) next[alias]=providerId;else delete next[alias];return next;});
-    if(!await flush(true)) throw new Error('Model selection could not be saved. Check the workflow save status.');
-  }
+  const conversationActions=createConversationActions({
+    start,respond,getGraph:()=>graphRef.current,editBindings,flush,
+    recordStopped:previous=>{setRun(previous);setRuns(old=>reconcileRun(old,previous));},
+    finishPrevious:onRunFinished
+  });
   async function pinNode(nodeId:string,runId?:string) {
     if(!record) return;
     try {setPins(await api<Record<string,string>>('/workflows/'+record.id+'/pins/'+nodeId,'PUT',runId?{runId}:{}));}
@@ -1386,18 +1347,23 @@ export function Bench({railMode,setRailMode,initial,active,activeRun,probing,onS
       <div className="actions"><button onClick={()=>setExportDialog(false)}>Cancel</button><button className="primary" onClick={exportGraph}>Download JSON</button></div>
     </section></div>}
     {focusId && (()=>{const n=graph.nodes.find(n=>n.id===focusId);const m=n && manifest(n.type,n.version);
-      return n && m ? <NodeFocus key={n.id} initialTarget={focusTarget} node={n} manifest={m} graph={graph} run={run} runs={runs} providers={providers} bindings={bindings}
-        rename={(id,label)=>edit(g=>({...g,nodes:g.nodes.map(x=>x.id===id?{...x,label}:x)}))}
-        update={update} selectProvider={selectProvider} exposeParameters={exposeParameters} respond={respond} pending={pending} readOnly={monitor}
+      if(!n || !m) return null;
+      const common={node:n,manifest:m,graph,run,runs,providers,bindings,respond,pending,readOnly:monitor,
+        onClose:()=>{setFocusId(undefined);if(n.id==='viewer' && chatRequest) onChatClosed(initial.id);},
+        locate:(id:string)=>{setFocusId(undefined);navigateNode(id);}};
+      if(m.renderer==='conversation') return <ConversationFocus key={n.id} {...common}
         conversationSession={conversationSessions[n.id]} selectConversationSession={selectConversationSession} activeRunId={activeRun?.id}
-        openChat={onOpenChat} openSideChat={onSideChat} onChatRenamed={onChatRenamed} sideMode={sideMode} sideSubject={sideSubject} chatRefresh={chatRequest} chatKey={initial.id} chatOnly={!!chatRequest && n.id==='viewer'} selectChatProvider={selectChatProvider} sendConversation={sendConversation} openModels={()=>preferences.open('models',graph.budget)}
-        newChat={onNewChat} openChatSource={onChatSource} conversationTarget={conversationTarget} conversationName={initial.definition.name}
-        liveReasoning={liveReasoning}
-        locate={id=>{setFocusId(undefined);navigateNode(id);}}
-        onClose={()=>{setFocusId(undefined);if(n.id==='viewer' && chatRequest) onChatClosed(initial.id);}} start={scope=>{setFocusId(undefined);void start(scope);}}
+        openChat={onOpenChat} openSideChat={onSideChat} onChatRenamed={onChatRenamed} sideMode={sideMode} sideSubject={sideSubject}
+        chatRefresh={chatRequest} chatKey={initial.id} chatOnly={!!chatRequest && n.id==='viewer'} actions={conversationActions}
+        openModels={()=>preferences.open('models',graph.budget)} newChat={onNewChat} openChatSource={onChatSource}
+        conversationTarget={conversationTarget} conversationName={initial.definition.name} liveReasoning={liveReasoning}
         startWorkflow={()=>void start()} stopWorkflow={()=>void stop()} canStartWorkflow={!busy && !activeRun && !probing}
-        canStopWorkflow={activeRun?.workflowId===initial.id}
-        canRun={!busy && !activeRun && !probing && !dependsOnLoop(graph,n.id)} loopRestricted={dependsOnLoop(graph,n.id)}/> : null;})()}
+        canStopWorkflow={activeRun?.workflowId===initial.id}/>;
+      return <NodeFocus key={n.id} {...common} initialTarget={focusTarget}
+        rename={(id,label)=>edit(g=>({...g,nodes:g.nodes.map(x=>x.id===id?{...x,label}:x)}))}
+        update={update} selectProvider={selectProvider} exposeParameters={exposeParameters}
+        start={scope=>{setFocusId(undefined);void start(scope);}}
+        canRun={!busy && !activeRun && !probing && !dependsOnLoop(graph,n.id)} loopRestricted={dependsOnLoop(graph,n.id)}/>;})()}
     {descriptionEditor && <DescriptionEditor graph={graph} onClose={()=>setDescriptionEditor(false)}
       onSave={description=>{edit(g=>({...g,description}));setDescriptionEditor(false);}}/>}
     {transferPlan && <SurfaceDialog title={transferPlan.webOperations?.length?"Authorize research access":"Authorize private context transfer"} onClose={()=>decideTransfer(false)}>

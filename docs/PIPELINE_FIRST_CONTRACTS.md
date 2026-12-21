@@ -190,3 +190,7 @@ Each stage requires owner approval before the next. Stage 3 risks include prepar
 Code inspection checked the linked implementation paths, current scope and authorization types, graph validation, snapshot construction, loop behavior and SQLite continuation. The proposed TypeScript block compiled against the existing exported types with Node 24.24.0 and the TypeScript compiler. A local file-existence check passed for 294 relative links across this proposal and the linked documentation map, audit, context and status. Anchor targets were not checked.
 
 This stage changes documentation only. Runtime tests, production build, browser tests, clean install, live inference, search and provider probes were not run for this design review. Stage 1 results remain in the [audit](PIPELINE_FIRST_ARCHITECTURE_AUDIT.md). Owner approval is pending.
+
+## Stage 6 implementation checkpoint
+
+The [View action boundary](CONVERSATION_PREPARATION.md#view-actions-and-the-editor) separates client presentation and conversation actions while retaining the shared Bench start and human response handlers. Server contracts, topology recognition and run policy are unchanged. Stage 7 remains subject to separate owner approval.

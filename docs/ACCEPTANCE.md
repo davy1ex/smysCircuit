@@ -464,3 +464,7 @@ Follow the [Document Workspace acceptance procedure](CW_3_DOCUMENT_WORKSPACE.md#
 ## C008.1 Web research
 
 Follow the [Web research acceptance procedure](WEB_RESEARCH.md) for the ordinary graph, chat, source inspection, filters, errors, cancellation and history.
+
+## Pipeline-first stage 6 review
+
+Use the [View action review procedure](CONVERSATION_PREPARATION.md#view-actions-and-the-editor) with a local fixture or an owner-authorized provider. Verify canvas execution on an ordinary graph, then draft retention, send, stop, history and consent cancellation in Conversation. Opening a view must not start a run. Automated coverage and remaining manual acceptance are recorded in [Status](STATUS.md).
