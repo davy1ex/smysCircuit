@@ -166,4 +166,4 @@ Keep graph construction and direct expansion on the canvas, global execution in 
 
 ## Optional local project board
 
-If `.project-board/README.md` exists, consult it for local project coordination. Keep its contents private and outside Git.
+If `.project-board/CURRENT.md` exists, read it before local project work. Consult `.project-board/README.md` for coordination rules. Keep the workspace private and outside Git.
