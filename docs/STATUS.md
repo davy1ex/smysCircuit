@@ -1,5 +1,9 @@
 # Status
 
+## Pipeline-first design — stage 2, 2026-12-21
+
+The [contract proposal](PIPELINE_FIRST_CONTRACTS.md) documents responsibility boundaries, compatibility decisions and revised stages 3–8. No runtime or stored data changed. Owner approval is required before stage 3. Documentation and signature checks are recorded in the proposal.
+
 ## Pipeline-first audit — stage 1, 2026-12-21
 
 Documentation and characterization assertions only, based on `865bf07`. See the [audit](PIPELINE_FIRST_ARCHITECTURE_AUDIT.md) for source references, proposed stages and owner decisions.

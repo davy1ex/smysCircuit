@@ -1,5 +1,7 @@
 # Pipeline-first architecture audit
 
+The [stage 2 contract design](PIPELINE_FIRST_CONTRACTS.md) refines the proposed boundaries and stages 3–8. The findings below retain their stage 1 evidence.
+
 ## Scope and evidence
 
 Stage 1 of 8, 2026-12-21. Inspected clean baseline `865bf074b4e21a9babc610eb03161f749572ebed` on `main`. This stage adds characterization assertions and documentation only. Pipeline is the product term for the persisted workflow graph. The existing code and storage continue to use Workflow. No runtime, schema or UI behavior changes are proposed for this checkpoint.
