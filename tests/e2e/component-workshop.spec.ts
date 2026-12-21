@@ -1,3 +1,4 @@
+import {expectActiveWorkflow} from './helpers/workflow-navigation.ts';
 import {useTemplate} from './helpers/library.ts';
 import {openWorkflowGuide as openOperator} from './helpers/library.ts';
 import {createNamedCircuit} from './helpers/library.ts';
@@ -24,7 +25,7 @@ test('component discovery, presets and detector use the ordinary workspace',asyn
     const provider=await response.json() as Provider;
     await page.goto('/');
     await createNamedCircuit(page,'Workshop test circuit');
-    await expect(page.getByRole('tab',{name:'Workshop test circuit'})).toBeVisible();
+    await expectActiveWorkflow(page,'Workshop test circuit');
     const editor=page.locator('.document-editor.visible');
     await editor.getByRole('button',{name:'Components',exact:true}).click();
     const library=page.getByRole('complementary',{name:'Node library'});
@@ -108,7 +109,7 @@ test('unavailable imported component remains visible and blocks execution',async
   await page.goto('/');
   const editor=page.locator('.document-editor.visible');
   await editor.locator('input[type=file]').setInputFiles({name:'unavailable.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(graph))});
-  await expect(page.getByRole('tab',{name:'Unavailable component example'})).toBeVisible();
+  await expectActiveWorkflow(page,'Unavailable component example');
   await editor.getByRole('button',{name:'Fit View'}).click();
   await expect(editor.getByText(/Unsupported missing.comparator/)).toBeAttached();
   await editor.getByRole('button',{name:'Run',exact:true}).click();

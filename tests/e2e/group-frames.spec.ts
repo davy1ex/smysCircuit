@@ -1,3 +1,4 @@
+import {activeWorkflowId,expectActiveWorkflow} from './helpers/workflow-navigation.ts';
 import {openActions,openWorkflowActions} from './helpers.ts';
 import {test,expect} from '@playwright/test';
 import type {Workflow,WorkflowRecord} from '@circuits/contracts';
@@ -18,7 +19,7 @@ test('group editing, persistence and cross-workflow clipboard',async({page,reque
     await page.getByRole('region',{name:'Workflow library'}).getByRole('button',{name:new RegExp('^'+name+'(?: · Open)?$')}).click();
   };
   await open(a.definition.name);
-  await expect(page.getByRole('tab',{name:a.definition.name,selected:true})).toBeVisible();
+  await expectActiveWorkflow(page,a.definition.name);
   await page.getByRole('button',{name:'Fit View'}).click();
   const editor=page.locator('.document-editor.visible');
   const headers=editor.locator('.node-header');
@@ -52,7 +53,7 @@ test('group editing, persistence and cross-workflow clipboard',async({page,reque
   await openActions(editor);
   await editor.getByRole('button',{name:'Copy group'}).click();
   await open(b.definition.name);
-  await expect(page.getByRole('tab',{name:b.definition.name,selected:true})).toBeVisible();
+  await expectActiveWorkflow(page,b.definition.name);
   await page.keyboard.press('Control+v');
   await expect(editor.locator('.group-header')).toContainText('Input section');
   await expect.poll(async()=>((await (await request.get('/api/workflows/'+b.id)).json()) as WorkflowRecord).definition.groups?.length).toBe(1);
@@ -78,7 +79,7 @@ test('group editing, persistence and cross-workflow clipboard',async({page,reque
   await expect(editor.locator('.node-header')).toHaveCount(template.nodes.length+2);
   await editor.locator('input[type=file]').setInputFiles({name:'grouped.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(exported))});
   await expect(editor.locator('.group-header')).toContainText('Input section');
-  const importedId=await page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true}).getAttribute('data-workflow-id');
+  const importedId=await activeWorkflowId(page);
   expect(importedId).not.toBe(b.id);
   const imported=await (await request.get('/api/workflows/'+importedId)).json() as WorkflowRecord;
   expect(imported.definition.groups).toEqual(exported.groups);
@@ -91,7 +92,7 @@ test('empty frames support membership, resizing and fit',async({page,request})=>
   await page.goto('/');
   await page.getByRole('button',{name:'Workflows',exact:true}).click();
   await page.getByRole('region',{name:'Workflow library'}).locator('.platform-card-title').filter({hasText:w.definition.name}).click();
-  await expect(page.getByRole('tab',{name:w.definition.name,selected:true})).toBeVisible();
+  await expectActiveWorkflow(page,w.definition.name);
   const editor=page.locator('.document-editor.visible');
   await editor.getByRole('button',{name:'Components',exact:true}).click();
   await editor.getByRole('button',{name:'＋ Group Frame'}).click();

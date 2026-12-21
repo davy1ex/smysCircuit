@@ -1,3 +1,4 @@
+import {expectActiveWorkflowId} from './helpers/workflow-navigation.ts';
 import {useTemplate} from './helpers/library.ts';
 import {openHistory} from './helpers.ts';
 import {test,expect} from '@playwright/test';
@@ -10,7 +11,7 @@ test('direct expansion and header shortcut edit the shared canvas state',async({
   const created=page.waitForResponse(r=>r.url().endsWith('/instantiate') && r.request().method()==='POST');
   await useTemplate(page,'Hello Intelligence');
   const workflow=await (await created).json() as {id:string};
-  await expect(page.locator('.document-editor.visible [role=tab][data-workflow-id='+JSON.stringify(workflow.id)+']')).toHaveAttribute('aria-selected','true');
+  await expectActiveWorkflowId(page,workflow.id);
   const editor=page.locator('.document-editor.visible');
   const field=editor.getByRole('textbox',{name:'Task Text'});
   await expect(field).toBeVisible();
@@ -40,7 +41,7 @@ test('canvas actions open response, output, context and human request directly',
       await page.goto('/');
       await page.getByRole('button',{name:'Workflows',exact:true}).click();
       await page.locator('.platform-card[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
-      await expect(page.locator('.document-editor.visible [role="tab"][aria-selected="true"][data-workflow-id='+JSON.stringify(w.id)+']')).toBeVisible();
+      await expectActiveWorkflowId(page,w.id);
       return {graph,id:w.id,editor:page.locator('.document-editor.visible')};
     }
     const {editor}=await open('hello-intelligence');

@@ -1,3 +1,4 @@
+import {activeWorkflowId,expectActiveWorkflowId} from './helpers/workflow-navigation.ts';
 import {openHistory,setPresentation} from './helpers.ts';
 import {test,expect} from '@playwright/test';
 import type {Page,APIRequestContext} from '@playwright/test';
@@ -14,7 +15,7 @@ async function openGraph(page:Page,request:APIRequestContext,example:string,prep
   await page.goto('/');
   await page.getByRole('button',{name:'Workflows',exact:true}).click();
   await page.locator('.platform-card[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
-  await expect(page.locator('.document-editor.visible [role="tab"][aria-selected="true"][data-workflow-id='+JSON.stringify(w.id)+']')).toBeVisible();
+  await expectActiveWorkflowId(page,w.id);
   return page.locator('.document-editor.visible');
 }
 
@@ -101,8 +102,8 @@ for(const example of ['intellectual-department','brain-gym','chatgpt-disassemble
         const first=g.nodes[0]!;
         g.viewport={x:180-first.position.x*zoom,y:120-first.position.y*zoom,zoom};
       });
-      await expect(editor.locator('.circuit-card')).toHaveCount(await editor.locator('.react-flow__node-circuit').count());
       await expect(editor.locator('.circuit-card').first()).toBeVisible();
+      await expect(editor.locator('.circuit-card')).toHaveCount(await editor.locator('.react-flow__node-circuit').count());
       await page.waitForTimeout(300);
       await assertGeometry(editor);
       if(zoom===1) {
@@ -130,7 +131,9 @@ test('Intellectual Department visual review at six zoom levels',async({page,requ
     await assertGeometry(editor);
     if(process.env.CAPTURE_LAYOUT_AFTER)
       await page.screenshot({path:'docs/images/layout-department-'+Math.round(zoom*100)+'.png'});
-    await editor.locator('.workspace-tab.current .tab-close').click();
+    const id=await activeWorkflowId(page);
+    await page.reload();
+    await expectActiveWorkflowId(page,id);
   }
 });
 
@@ -142,7 +145,7 @@ test('streaming, historical, failed and waiting states retain card geometry',asy
     const p=await (await request.post('/api/providers',{headers,data:{alias:'layout-fixture',endpoint:f.endpoint,model:'fixture',stream:true}})).json() as Provider;
     for(const example of ['chatgpt-disassembled','brain-gym','intellectual-department','genesis-machine']) {
       const editor=await openGraph(page,request,example,()=>{});
-      const id=await page.locator('.document-editor.visible [role="tab"][aria-selected="true"][data-workflow-id]').getAttribute('data-workflow-id');
+      const id=await activeWorkflowId(page);
       expect(id).toBeTruthy();
       await request.put('/api/workflows/'+id+'/provider-bindings/demo-model',{headers,data:{providerId:p.id}});
       // Reload the mounted editor to pick up the local provider binding.
@@ -190,7 +193,7 @@ test('completed and stale content in constrained cards',async({page,request})=>{
       viewer.position={x:670,y:0};viewer.size={width:340,height:300};
       g.viewport={x:180,y:160,zoom:1};
     },p.id);
-    const id=await page.locator('.document-editor.visible [role="tab"][aria-selected="true"][data-workflow-id]').getAttribute('data-workflow-id');
+    const id=await activeWorkflowId(page);
     await expect(editor.locator('.circuit-card')).toHaveCount(3);
     await expect(editor.getByLabel('LLM Inference provider')).toHaveValue(p.id);
     await editor.getByRole('button',{name:'Run',exact:true}).click();

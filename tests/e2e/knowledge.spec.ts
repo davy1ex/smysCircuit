@@ -1,3 +1,4 @@
+import {workflowTitle,openWorkflow,expectActiveWorkflow} from './helpers/workflow-navigation.ts';
 import {useTemplate} from './helpers/library.ts';
 import {test,expect} from '@playwright/test';
 import type {Page} from '@playwright/test';
@@ -17,7 +18,7 @@ async function shot(page:Page,name:string) {
 async function openDemo(page:Page,label:string) {
   await page.getByRole('button',{name:'Templates',exact:true}).click();
   await useTemplate(page,label);
-  await expect(page.getByRole('tab',{name:label,selected:true,exact:true})).toBeVisible();
+  await expectActiveWorkflow(page,label);
   await editor(page).getByRole('button',{name:'Fit View'}).click();
   await page.waitForTimeout(500);
 }
@@ -34,7 +35,7 @@ test('knowledge library browses, edits, reads and inserts explicit resources',as
   await page.goto('/');
   await page.getByRole('button',{name:'Workflows',exact:true}).click();
   await page.getByRole('region',{name:'Workflow library'}).getByRole('button',{name:'Knowledge UX review',exact:true}).click();
-  await expect(page.getByRole('tab',{name:'Knowledge UX review',selected:true})).toBeVisible();
+  await expectActiveWorkflow(page,'Knowledge UX review');
   await expect(editor(page).locator('.react-flow__node')).toHaveCount(3);
   await page.getByRole('button',{name:'Knowledge',exact:true}).click();
   const library=page.getByRole('complementary',{name:'Knowledge library'});
@@ -166,7 +167,7 @@ test('portable knowledge demonstrations expose independent sources and recorded 
     const p=await (await request.post('/api/providers',{headers,data:{alias:'knowledge-browser',endpoint:f.endpoint,model:'fixture',stream:false}})).json() as Provider;
     await page.goto('/');
     await openDemo(page,'Personal Context Laboratory');
-    const tab=page.getByRole('tab',{name:'Personal Context Laboratory',selected:true});
+    const tab=workflowTitle(page,'Personal Context Laboratory');
     await expect(tab).toBeVisible();
     const workflows=await (await request.get('/api/workflows')).json() as WorkflowRecord[];
     const w=workflows.find(w=>w.definition.name==='Personal Context Laboratory')!;
@@ -245,7 +246,7 @@ test('portable knowledge demonstrations expose independent sources and recorded 
     await page.getByRole('dialog',{name:/Node Focus/}).getByText(/Preview selected content/).click();
     await shot(page,'file-source');
     await page.getByRole('dialog',{name:/Node Focus/}).getByRole('button',{name:'Close expanded view'}).click();
-    await page.getByRole('tab',{name:'Personal Context Laboratory',exact:true}).click();
+    await openWorkflow(page,'Personal Context Laboratory');
     const profiles=await (await request.get('/api/knowledge/profiles')).json() as HumanProfile[];
     const profileId=w.definition.nodes.find(n=>n.id==='occupation')!.config.profileId;
     const profile=profiles.find(p=>p.id===profileId)!;

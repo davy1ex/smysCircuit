@@ -1,3 +1,4 @@
+import {expectActiveWorkflow} from './helpers/workflow-navigation.ts';
 import {test,expect} from '@playwright/test';
 import type {Page,APIRequestContext} from '@playwright/test';
 import type {Provider,Run,Workflow,WorkflowRecord} from '@circuits/contracts';
@@ -8,7 +9,7 @@ async function open(page:Page,w:WorkflowRecord) {
   await page.goto('/');
   await page.getByRole('button',{name:'Workflows',exact:true}).click();
   await page.getByRole('region',{name:'Workflow library'}).locator('.platform-card[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
-  await expect(page.getByRole('tab',{name:w.definition.name,selected:true,exact:true})).toBeVisible();
+  await expectActiveWorkflow(page,w.definition.name);
   await page.locator('.document-editor.visible').getByRole('button',{name:'Fit View'}).click();
   await page.waitForTimeout(500);
 }

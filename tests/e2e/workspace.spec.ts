@@ -1,3 +1,4 @@
+import {activeWorkflowId,expectActiveWorkflow,expectActiveWorkflowId,openCardMenu,openWorkflow} from './helpers/workflow-navigation.ts';
 import {useTemplate} from './helpers/library.ts';
 import {openActions,openWorkflowActions} from './helpers.ts';
 import { test, expect } from '@playwright/test';
@@ -17,15 +18,8 @@ async function create(request:APIRequestContext,name:string,full=false) {
   if(!full) {definition.nodes=definition.nodes.slice(0,1);definition.edges=[];definition.bindings=[];}
   return await post(request,'/workflows',{graph:definition}) as WorkflowRecord;
 }
-async function open(page:Page,name:string) {
-  await page.getByRole('button',{name:'Workflows',exact:true}).click();
-  await page.getByRole('region',{name:'Workflow library'}).getByRole('button',{name:new RegExp('^'+name+'(?: · Open)?$')}).click();
-  await expect(page.getByRole('tab',{name,exact:true})).toHaveAttribute('aria-selected','true');
-}
-async function select(page:Page,name:string) {
-  await page.getByRole('tab',{name,exact:true}).click();
-  await expect(page.getByRole('tab',{name,exact:true})).toHaveAttribute('aria-selected','true');
-}
+async function open(page:Page,name:string) {await openWorkflow(page,name);}
+async function select(page:Page,name:string) {await openWorkflow(page,name);}
 const editor=(page:Page)=>page.locator('.document-editor.visible');
 async function saved(page:Page) {
   await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
@@ -55,7 +49,7 @@ test('independent edits, delayed autosave, viewport and reload recovery',async({
   await select(page,b.definition.name);await saved(page);
   await expect(editor(page).locator('.zoom-readout')).toHaveText(zoom!);
   await page.reload();
-  await expect(page.getByRole('tab',{name:b.definition.name,selected:true})).toBeVisible();
+  await expectActiveWorkflow(page,b.definition.name,b.id);
   await expect(editor(page).locator('.zoom-readout')).toHaveText(zoom!);
   await expect(editor(page).getByRole('textbox',{name:'Task Text'})).toHaveValue('B independent');
   await select(page,c.definition.name);
@@ -78,7 +72,7 @@ test('background run stays with its document and connected nodes paste into anot
     await page.getByRole('button',{name:'Run',exact:true}).click();
     await expect(editor(page).locator('.circuit-card.running')).toHaveCount(1);
     await select(page,b.definition.name);
-    await expect(page.getByRole('button',{name:'Background run'})).toBeVisible();
+    await expect(page.locator('.background-run')).toContainText('running');
     await expect(page.getByRole('button',{name:'Stop',exact:true})).toBeDisabled();
     await expect(editor(page).locator('.circuit-card.running')).toHaveCount(0);
     if(process.env.CAPTURE_C0023) await page.screenshot({path:'docs/images/c0023-background.png'});
@@ -119,46 +113,49 @@ test('background run stays with its document and connected nodes paste into anot
 test('library lifecycle and independent example instantiation',async({page,request})=>{
   const source=await create(request,'WS lifecycle source');
   await page.goto('/');await open(page,source.definition.name);
-  await page.getByRole('button',{name:'Close '+source.definition.name}).click();
+  await page.getByRole('button',{name:'Workflows',exact:true}).click();
+  await page.getByRole('button',{name:'Return to editor'}).click();
   await open(page,source.definition.name);
   await page.getByRole('button',{name:'Workflows',exact:true}).click();
-  const row=page.locator('.workflow-row[data-workflow-id="'+source.id+'"]');
-  await row.getByRole('button',{name:/Actions for/}).click();
+  const row=page.locator('.platform-card[data-workflow-id="'+source.id+'"]');
+  await openCardMenu(row);
   await row.getByRole('button',{name:'Edit details'}).click();
   const details=page.getByRole('dialog',{name:'Edit project details'});
   await details.getByLabel('Name',{exact:true}).fill('WS renamed');
   await details.getByRole('button',{name:'Save details'}).click();
-  await row.getByRole('button',{name:/Actions for/}).click();
+  await expect(details).toBeHidden();
+  const search=page.getByRole('region',{name:'Workflow library'}).getByLabel('Search workspace');
+  await search.fill('WS renamed');
+  await expect(search).toHaveValue('WS renamed');
+  await expect(row.getByRole('button',{name:'WS renamed',exact:true})).toBeVisible();
+  await openCardMenu(row);
   await row.getByRole('button',{name:'Duplicate'}).click();
-  await expect(page.getByRole('tab',{name:'WS renamed (2)',selected:true})).toBeVisible();
+  await expectActiveWorkflow(page,'WS renamed (2)');
   await editor(page).getByRole('textbox',{name:'Task Text'}).fill('Copy only');
   await saved(page);
   expect((await (await request.get('/api/workflows/'+source.id)).json()).definition.nodes[0].config.text).not.toBe('Copy only');
   await page.getByRole('button',{name:'Workflows',exact:true}).click();
-  const copyRow=page.locator('.workflow-row').filter({has:page.getByRole('button',{name:'WS renamed (2)',exact:true})});
-  await copyRow.getByRole('button',{name:/Actions for/}).click();
+  const copyRow=page.locator('.platform-card').filter({has:page.getByRole('button',{name:'WS renamed (2)',exact:true})});
+  await openCardMenu(copyRow);
   page.once('dialog',d=>void d.accept());
-  await copyRow.getByRole('button',{name:'Delete'}).click();
-  await expect(page.getByRole('tab',{name:'WS renamed (2)'})).toHaveCount(0);
+  await copyRow.getByRole('button',{name:'Delete pipeline'}).click();
+  await expect(copyRow).toHaveCount(0);
   await page.getByRole('button',{name:'Return to editor'}).click();
   for(const example of ['Controlled Amnesia','Internet Argument Machine','Broken Telephone']) {
     await page.getByRole('button',{name:'Templates',exact:true}).click();
     await useTemplate(page,example);
-    const firstTab=page.getByRole('tab',{name:new RegExp('^'+example+'(?: \\(\\d+\\))?$'),selected:true});
-    await expect(firstTab).toBeVisible();
-    const id=await firstTab.getAttribute('data-workflow-id');
+    await expect(page.locator('.workspace-heading > strong')).toHaveText(new RegExp('^'+example+'(?: \\(\\d+\\))?$'));
+    const id=await activeWorkflowId(page);
     const first=await (await request.get('/api/workflows/'+id)).json() as WorkflowRecord;
     await page.getByRole('button',{name:'Templates',exact:true}).click();
     const created=page.waitForResponse(r=>r.url().endsWith('/instantiate') && r.request().method()==='POST');
     await useTemplate(page,example);
     const createdRecord=await (await created).json() as WorkflowRecord;
-    const secondTab=page.locator('[role=tab][data-workflow-id="'+createdRecord.id+'"][aria-selected=true]');
-    await expect(secondTab).toBeVisible();
-    const secondId=await secondTab.getAttribute('data-workflow-id');
+    await expectActiveWorkflowId(page,createdRecord.id);
+    const secondId=await activeWorkflowId(page);
     expect(secondId).not.toBe(id);
     const second=await (await request.get('/api/workflows/'+secondId)).json() as WorkflowRecord;
     expect({...second.definition,name:first.definition.name}).toEqual(first.definition);
-    await secondTab.locator('..').getByRole('button',{name:/Close/}).click();
   }
 });
 
@@ -177,8 +174,8 @@ test('export and import open a new unbound document without history',async({page
   await editor(page).locator('input[type=file]').setInputFiles({
     name:'portable.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(exported))
   });
-  await expect.poll(()=>page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true}).getAttribute('data-workflow-id')).not.toBe(source.id);
-  const id=await page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true}).getAttribute('data-workflow-id');
+  await expect.poll(()=>activeWorkflowId(page)).not.toBe(source.id);
+  const id=await activeWorkflowId(page);
   const imported=await (await request.get('/api/workflows/'+id)).json() as WorkflowRecord;
   expect(imported.definition).toEqual(source.definition);
   expect(await (await request.get('/api/workflows/'+id+'/provider-bindings')).json()).toEqual({});

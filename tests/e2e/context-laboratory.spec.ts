@@ -1,3 +1,4 @@
+import {expectActiveWorkflow} from './helpers/workflow-navigation.ts';
 import {useTemplate} from './helpers/library.ts';
 import {openActions,openWorkflowActions,openRecordedEvidence} from './helpers.ts';
 import { test, expect } from '@playwright/test';
@@ -19,7 +20,7 @@ test('Context Laboratory edits documents, orders sources, isolates and exports',
     await settings.getByRole('button',{name:'Close settings'}).click();
     await page.getByRole('button',{name:'Templates',exact:true}).click();
     await useTemplate(page,'Context Laboratory');
-    await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toHaveText('Context Laboratory');
+    await expectActiveWorkflow(page,'Context Laboratory');
     const card=(label:string)=>page.locator('.document-editor.visible .react-flow__node').filter({has:page.locator('.node-header strong',{hasText:label})});
     await card('Shared model').hover();
     await card('Shared model').getByRole('combobox').selectOption({label:'context-fixture · fixture-model'});
@@ -103,7 +104,7 @@ test('Context Laboratory edits documents, orders sources, isolates and exports',
     if(!path) throw new Error('Missing download');
     const graph=JSON.parse(readFileSync(path,'utf8'));
     await page.locator('.document-editor.visible input[type=file]').setInputFiles({name:'lab.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(graph))});
-    await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toHaveText('Context Laboratory');
+    await expectActiveWorkflow(page,'Context Laboratory');
     expect(f.requests).toHaveLength(3);
   } finally {await f.close();}
 });

@@ -1,3 +1,4 @@
+import {expectActiveWorkflowId} from './helpers/workflow-navigation.ts';
 import {test,expect} from '@playwright/test';
 import type {Workflow,WorkflowRecord} from '@circuits/contracts';
 
@@ -10,9 +11,8 @@ test('Text Input is editable immediately in Inspect and survives reload',async({
   await page.goto('/');
   await page.getByRole('button',{name:'Workflows',exact:true}).click();
   await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(workflow.id)+']')
-    .locator('.workflow-open, .card-open').click();
-  await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true}))
-    .toHaveAttribute('data-workflow-id',workflow.id);
+    .getByRole('button',{name:workflow.definition.name,exact:true}).click();
+  await expectActiveWorkflowId(page,workflow.id);
   const editor=page.locator('.document-editor.visible');
   const selectInput=()=>editor.locator('.node-header strong').getByText(source.label,{exact:true}).click();
   const dock=editor.getByRole('complementary',{name:'Operator dock'});

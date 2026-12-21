@@ -1,3 +1,4 @@
+import {activeWorkflowId,expectActiveWorkflow} from './helpers/workflow-navigation.ts';
 import {productionServer} from './helpers/production-server.ts';
 import {useTemplate} from './helpers/library.ts';
 import {openWorkflowGuide as openOperator} from './helpers/library.ts';
@@ -30,7 +31,7 @@ test('first user discovers, configures and runs the introductory workflow',async
     await openOperator(page);
     await expect(guide).toBeVisible();
     await capture(page,'launch');
-    const selected=()=>page.locator('[role=tab][data-workflow-id][aria-selected=true]').getAttribute('data-workflow-id');
+    const selected=()=>activeWorkflowId(page);
     const previous=await selected();
     await page.getByRole('button',{name:'Templates',exact:true}).click();
     const dialog=page.getByRole('region',{name:'Template gallery'});
@@ -74,7 +75,7 @@ test('first user discovers, configures and runs the introductory workflow',async
 test('blank circuit explains construction and discovers compatible nodes',async({page})=>{
   await page.goto('/');
   await createNamedCircuit(page,'First circuit');
-  await expect(page.getByRole('tab',{name:'First circuit'})).toHaveAttribute('aria-selected','true');
+  await expectActiveWorkflow(page,'First circuit');
   const editor=page.locator('.document-editor.visible');
   await expect(editor.getByText('Build your first circuit')).toBeVisible();
   await capture(page,'construction');

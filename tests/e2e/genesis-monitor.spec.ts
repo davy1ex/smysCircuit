@@ -1,3 +1,4 @@
+import {expectActiveWorkflow} from './helpers/workflow-navigation.ts';
 import {setPresentation} from './helpers.ts';
 import {test,expect} from '@playwright/test';
 import type {Workflow,WorkflowRecord,Provider} from '@circuits/contracts';
@@ -16,7 +17,7 @@ test('Genesis monitoring shows real fixture streaming, stable inspection and com
     await page.goto('/');
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
     await page.getByRole('region',{name:'Workflow library'}).locator('.platform-card-title').filter({hasText:graph.name}).click();
-    await expect(page.getByRole('tab',{name:graph.name,selected:true,exact:true})).toBeVisible();
+    await expectActiveWorkflow(page,graph.name);
     const editor=page.locator('.document-editor.visible');
     await setPresentation(editor,'monitor');
     await expect(editor.getByLabel('Canvas presentation')).toHaveValue('monitor');

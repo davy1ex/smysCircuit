@@ -1,3 +1,4 @@
+import {expectActiveWorkflow,openWorkflow} from './helpers/workflow-navigation.ts';
 import {setPresentation} from './helpers.ts';
 import {test,expect} from '@playwright/test';
 import type {Workflow,WorkflowRecord,Provider} from '@circuits/contracts';
@@ -15,7 +16,7 @@ test('monitoring preserves the running workflow and prevents graph edits',async(
     await page.goto('/');
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
     await page.getByRole('region',{name:'Workflow library'}).locator('.platform-card-title').filter({hasText:'Monitor test'}).click();
-    await expect(page.getByRole('tab',{name:'Monitor test',selected:true})).toBeVisible();
+    await expectActiveWorkflow(page,'Monitor test');
     const editor=page.locator('.document-editor.visible');
     await expect(editor.locator('.group-header')).toHaveCount(5);
     await page.getByRole('button',{name:'Run',exact:true}).click();
@@ -26,10 +27,10 @@ test('monitoring preserves the running workflow and prevents graph edits',async(
     await expect(editor.locator('.monitor-status')).toContainText('running');
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
     await page.getByRole('region',{name:'Workflow library'}).locator('.platform-card-title').filter({hasText:'Monitor other'}).click();
-    await expect(page.getByRole('tab',{name:'Monitor other',selected:true})).toBeVisible();
+    await expectActiveWorkflow(page,'Monitor other');
     await expect(page.locator('select[aria-label="Canvas presentation"]:visible')).toHaveValue('graph');
     await expect(page.getByRole('button',{name:'Stop',exact:true})).toBeDisabled();
-    await page.getByRole('tab',{name:'Monitor test',exact:true}).click();
+    await openWorkflow(page,'Monitor test');
     await expect(editor.locator('.monitor-status')).toContainText('running');
     await setPresentation(page,'graph');
     await page.getByRole('button',{name:'Toggle operator dock'}).click();
@@ -54,7 +55,7 @@ test('monitoring exposes human waiting and failure through the existing dock',as
     await page.goto('/');
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
     await page.getByRole('region',{name:'Workflow library'}).locator('.platform-card-title').filter({hasText:'Monitor human'}).click();
-    await expect(page.getByRole('tab',{name:'Monitor human',selected:true})).toBeVisible();
+    await expectActiveWorkflow(page,'Monitor human');
     const editor=page.locator('.document-editor.visible');
     await setPresentation(editor,'monitor');
     await editor.getByRole('button',{name:'Run',exact:true}).click();

@@ -1,3 +1,4 @@
+import {expectActiveWorkflowId} from './helpers/workflow-navigation.ts';
 import { test, expect } from '@playwright/test';
 import { fixture } from '../fixtures/provider.ts';
 import type { Workflow, WorkflowRecord } from '@circuits/contracts';
@@ -57,7 +58,7 @@ test('reload and remount leave the server-owned stream running',async({page,requ
     await page.goto('/');
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
     await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
-    await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toHaveAttribute('data-workflow-id',w.id);
+    await expectActiveWorkflowId(page,w.id);
     await page.getByRole('button',{name:'Run',exact:true}).click();
     await expect.poll(()=>calls).toBe(1);
     const runs=async()=>await (await request.get('/api/workflows/'+w.id+'/runs')).json() as Run[];
@@ -89,7 +90,7 @@ test('inactivity is visible in the dock, inspector and events',async({page,reque
     await page.goto('/');
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
     await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
-    await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toHaveAttribute('data-workflow-id',w.id);
+    await expectActiveWorkflowId(page,w.id);
     const editor=page.locator('.document-editor.visible');
     await page.getByRole('button',{name:'Toggle operator dock'}).click();
     await page.getByRole('button',{name:'Run',exact:true}).click();

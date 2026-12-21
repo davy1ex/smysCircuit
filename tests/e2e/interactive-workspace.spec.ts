@@ -1,3 +1,4 @@
+import {openWorkflow} from './helpers/workflow-navigation.ts';
 import {setPresentation} from './helpers.ts';
 import {test,expect} from '@playwright/test';
 import type {APIRequestContext,Page} from '@playwright/test';
@@ -15,9 +16,7 @@ async function create(request:APIRequestContext,example:string,endpoint:string,a
 }
 async function open(page:Page,w:WorkflowRecord) {
   await page.goto('/');
-  await page.getByRole('button',{name:'Workflows',exact:true}).click();
-  await page.getByRole('region',{name:'Workflow library'}).locator('.platform-card[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
-  await expect(page.getByRole('tab',{name:w.definition.name,selected:true,exact:true})).toBeVisible();
+  await openWorkflow(page,w.definition.name,w.id);
 }
 const editor=(page:Page)=>page.locator('.document-editor.visible');
 const card=(page:Page,id:string)=>editor(page).locator('.react-flow__node[data-id='+JSON.stringify(id)+']');

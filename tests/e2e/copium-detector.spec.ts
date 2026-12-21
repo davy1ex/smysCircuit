@@ -1,3 +1,4 @@
+import {workflowTitle,activeWorkflowId} from './helpers/workflow-navigation.ts';
 import {useTemplate} from './helpers/library.ts';
 import {openWorkflowGuide as openOperator} from './helpers/library.ts';
 import {test,expect} from '@playwright/test';
@@ -40,9 +41,9 @@ test('Copium Detector binds local sections, runs, disconnects and compares recor
     await page.goto('/');
     await page.getByRole('button',{name:'Templates',exact:true}).click();
     await useTemplate(page,'Copium Detector — Artificial Conscience');
-    const tab=page.getByRole('tab',{name:'Copium Detector — Artificial Conscience',selected:true});
+    const tab=workflowTitle(page,'Copium Detector — Artificial Conscience');
     await expect(tab).toBeVisible();
-    workflowId=await tab.getAttribute('data-workflow-id') ?? '';
+    workflowId=await activeWorkflowId(page);
     const editor=page.locator('.document-editor.visible');
     const card=(id:string)=>editor.locator('.react-flow__node[data-id="'+id+'"]');
     for(const id of ['principles','goals','constraints']) {

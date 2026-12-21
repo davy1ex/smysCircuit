@@ -1,3 +1,4 @@
+import {expectActiveWorkflowId} from './helpers/workflow-navigation.ts';
 import {test,expect,type Page,type APIRequestContext} from '@playwright/test';
 import type {Workflow,WorkflowRecord,Provider,Run} from '@circuits/contracts';
 import {fixture} from '../fixtures/provider.ts';
@@ -15,8 +16,8 @@ async function create(request:APIRequestContext,graph:Workflow) {
 async function open(page:Page,w:WorkflowRecord) {
   await page.goto('/');
   await page.getByRole('button',{name:'Workflows',exact:true}).click();
-  await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+']').locator('.workflow-open, .card-open').click();
-  await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toHaveAttribute('data-workflow-id',w.id);
+  await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+']').getByRole('button',{name:w.definition.name,exact:true}).click();
+  await expectActiveWorkflowId(page,w.id);
 }
 async function shot(page:Page,name:string) {
   if(process.env.CAPTURE_P1) {

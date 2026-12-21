@@ -1,3 +1,4 @@
+import {expectActiveWorkflow} from './helpers/workflow-navigation.ts';
 import {test,expect} from '@playwright/test';
 import {mkdirSync} from 'node:fs';
 import {fixture} from '../fixtures/provider.ts';
@@ -17,7 +18,7 @@ test('Results shows recorded call and workflow metrics',async({page,request})=>{
     await page.goto('/');
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
     await page.getByRole('region',{name:'Workflow library'}).locator('.platform-card[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
-    await expect(page.getByRole('tab',{name:w.definition.name,selected:true,exact:true})).toBeVisible();
+    await expectActiveWorkflow(page,w.definition.name);
     await page.locator('.document-editor.visible').getByRole('button',{name:'Run',exact:true}).click();
     await expect.poll(async()=>((await (await request.get('/api/workflows/'+w.id+'/runs')).json()) as Run[]).filter(r=>r.status==='succeeded').length).toBe(1);
     await page.getByRole('button',{name:'Toggle operator dock'}).click();

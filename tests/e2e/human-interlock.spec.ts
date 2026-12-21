@@ -1,3 +1,4 @@
+import {expectActiveWorkflow,openWorkflow} from './helpers/workflow-navigation.ts';
 import {test,expect} from '@playwright/test';
 import type {APIRequestContext,Page} from '@playwright/test';
 import type {Run,WorkflowRecord} from '@circuits/contracts';
@@ -18,7 +19,7 @@ async function example(request:APIRequestContext,id:string,providerId:string) {
 async function open(page:Page,w:WorkflowRecord) {
   await page.getByRole('button',{name:'Workflows',exact:true}).click();
   await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
-  await expect(page.getByRole('tab',{name:w.definition.name,exact:true})).toHaveAttribute('aria-selected','true');
+  await expectActiveWorkflow(page,w.definition.name);
 }
 const editor=(page:Page)=>page.locator('.document-editor.visible');
 async function pending(request:APIRequestContext,id:string) {
@@ -66,7 +67,7 @@ test('Human Interlock pauses, survives workspace changes and forwards only the e
     const w=await example(request,'human-interlock',p.id);
     const other=await example(request,'brain-gym',p.id);
     await page.goto('/');await open(page,w);await open(page,other);
-    await page.getByRole('tab',{name:w.definition.name,exact:true}).click();
+    await openWorkflow(page,w.definition.name,w.id);
     if(process.env.CAPTURE_C003) await prepareCapture(page);
     await page.getByRole('button',{name:'Run',exact:true}).click();
     const waiting=await pending(request,w.id);
@@ -74,12 +75,11 @@ test('Human Interlock pauses, survives workspace changes and forwards only the e
     expect(f.requests).toHaveLength(1);
     expect(waiting.attempts.find(a=>a.nodeId==='executor')?.status).toBe('queued');
     if(process.env.CAPTURE_C003) await capture(page,'docs/images/c003-human-interlock.png');
-    await page.getByRole('tab',{name:other.definition.name,exact:true}).click();
-    await expect(page.getByRole('button',{name:'Waiting for human'})).toBeVisible();
+    await openWorkflow(page,other.definition.name,other.id);
+    await expect(page.locator('.background-run')).toContainText('waiting for human');
     await expect(page.getByRole('button',{name:'Stop',exact:true})).toBeDisabled();
     await expect(page.getByRole('button',{name:'Run',exact:true})).toBeDisabled();
-    await page.getByRole('button',{name:'Close '+w.definition.name}).click();
-    await page.getByRole('button',{name:'Waiting for human'}).click();
+    await openWorkflow(page,w.definition.name,w.id);
     await expect(editor(page).getByRole('region',{name:'Human interaction'}).getByRole('paragraph').filter({hasText:proposal})).toBeVisible();
     await page.reload();
     await expect(editor(page).getByRole('region',{name:'Human interaction'}).getByRole('paragraph').filter({hasText:proposal})).toBeVisible();
@@ -110,9 +110,9 @@ test('Human Interlock pauses, survives workspace changes and forwards only the e
     expect((f.requests[4]!.body.messages as {content:string}[]).at(-1)?.content).toBe(proposal);
     await page.getByRole('button',{name:'Run',exact:true}).click();
     await pending(request,w.id);
-    await page.getByRole('tab',{name:other.definition.name,exact:true}).click();
+    await openWorkflow(page,other.definition.name,other.id);
     await expect(page.getByRole('button',{name:'Stop',exact:true})).toBeDisabled();
-    await page.getByRole('tab',{name:w.definition.name,exact:true}).click();
+    await openWorkflow(page,w.definition.name,w.id);
     await page.getByRole('button',{name:'Stop',exact:true}).click();
     await expect(editor(page).locator('.run-state')).toContainText('cancelled');
     expect(f.requests).toHaveLength(6);

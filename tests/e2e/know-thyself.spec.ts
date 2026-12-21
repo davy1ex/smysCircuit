@@ -1,3 +1,4 @@
+import {expectActiveWorkflow,expectActiveWorkflowId} from './helpers/workflow-navigation.ts';
 import {createNamedCircuit} from './helpers/library.ts';
 import {test,expect} from '@playwright/test';
 import type {Page} from '@playwright/test';
@@ -44,7 +45,7 @@ test('Know Thyself opens from Knowledge, reviews edits and saves reusable sectio
     expect((await (await request.get('/api/workflows/'+w.id+'/provider-bindings')).json() as Record<string,string>)['demo-model']).toBe(provider.id);
     await page.reload();
     const editor=page.locator('.document-editor.visible');
-    await expect(page.getByRole('tab',{name:/Know Thyself/,selected:true})).toBeVisible();
+    await expect(page.locator('.workspace-heading > strong')).toHaveText(/Know Thyself/);
     await editor.getByRole('button',{name:'Fit View'}).click();await page.waitForTimeout(500);await shot(page,'02-overview');
     await page.setViewportSize({width:1920,height:1080});await editor.getByRole('button',{name:'Fit View'}).click();
     await page.waitForTimeout(500);await shot(page,'02-desktop-overview');await page.setViewportSize({width:1280,height:800});
@@ -83,7 +84,12 @@ test('Know Thyself opens from Knowledge, reviews edits and saves reusable sectio
     const updateCreated=page.waitForResponse(r=>r.url().endsWith('/api/workflows') && r.request().method()==='POST');
     await updateSetup.getByRole('button',{name:'Open interview circuit'}).click();
     const updateWorkflow=await (await updateCreated).json() as WorkflowRecord;workflowId=updateWorkflow.id;
-    await expect(page.getByRole('tab',{name:/Know Thyself/})).toHaveCount(2);
+    await expectActiveWorkflowId(page,updateWorkflow.id);
+    await page.getByRole('button',{name:'Workflows',exact:true}).click();
+    const libraryView=page.getByRole('region',{name:'Workflow library'});
+    await libraryView.getByLabel('Search workspace').fill('Know Thyself');
+    await expect(libraryView.locator('.platform-card')).toHaveCount(2);
+    await libraryView.locator('[data-workflow-id='+JSON.stringify(updateWorkflow.id)+']').getByRole('button',{name:updateWorkflow.definition.name,exact:true}).click();
     const updateEditor=page.locator('.document-editor.visible');
     await page.getByRole('button',{name:'Run',exact:true}).click();
     const updateDock=page.getByRole('complementary',{name:'Operator dock'});
@@ -92,7 +98,7 @@ test('Know Thyself opens from Knowledge, reviews edits and saves reusable sectio
     await page.getByRole('button',{name:'Stop',exact:true}).first().click();
     await expect(updateEditor.locator('.run-state')).toContainText('cancelled');
     await createNamedCircuit(page,'Fictional reuse circuit');
-    await expect(page.getByRole('tab',{name:'Fictional reuse circuit',selected:true})).toBeVisible();
+    await expectActiveWorkflow(page,'Fictional reuse circuit');
     await page.getByRole('button',{name:'Knowledge',exact:true}).click();
     const reuseLibrary=page.getByRole('complementary',{name:'Knowledge library'});
     const card=reuseLibrary.locator('.knowledge-card').filter({hasText:'Fictional interview profile'});

@@ -1,3 +1,4 @@
+import {activeWorkflowId,expectActiveWorkflow} from './helpers/workflow-navigation.ts';
 import {createNamedCircuit} from './helpers/library.ts';
 import { test, expect } from '@playwright/test';
 import {openRecordedEvidence} from './helpers.ts';
@@ -7,7 +8,7 @@ test('production canvas configures, runs and inspects a real fixture stream',asy
   const f=await fixture('stream');
   try {
     await page.goto('/');
-    await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toHaveText('Hello Intelligence');
+    await expectActiveWorkflow(page,'Hello Intelligence');
     await expect(page.locator('.document-editor.visible .react-flow__node')).toHaveCount(3);
     await expect(page.locator('.document-editor.visible .react-flow__edge')).toHaveCount(2);
     await page.getByRole('button',{name:'Providers',exact:true}).click();
@@ -71,7 +72,7 @@ test('editing and dragging do not execute, and blank circuits can be assembled',
     return saved[0].definition.nodes.find((n:{id:string})=>n.id==='input').size?.width ?? 0;
   }).toBeGreaterThan(260);
   await createNamedCircuit(page,'Blank assembly');
-  await expect(page.getByRole('tab',{name:'Blank assembly',exact:true})).toHaveAttribute('aria-selected','true');
+  await expectActiveWorkflow(page,'Blank assembly');
   await page.getByRole('button',{name:'Components',exact:true}).click();
   await page.locator('.document-editor.visible .library-item').filter({hasText:'Text Input'}).click();
   await page.locator('.document-editor.visible .library-item').filter({hasText:'LLM Inference'}).click();
@@ -199,7 +200,7 @@ test('save failure and revision conflict preserve edits and offer recovery',asyn
   await page.getByRole('button',{name:'Retry save'}).click();
   await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
   const workflows=await (await page.request.get('/api/workflows')).json();
-  const selected=await page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true}).getAttribute('data-workflow-id').then(v=>v!);
+  const selected=await activeWorkflowId(page);
   const remote=workflows.find((w:{id:string})=>w.id===selected);
   remote.definition.nodes[0].config.text='Other editor';
   const response=await page.request.put('/api/workflows/'+selected,{

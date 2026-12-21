@@ -1,3 +1,4 @@
+import {expectActiveWorkflowId} from './helpers/workflow-navigation.ts';
 import {test,expect,type Page,type APIRequestContext} from '@playwright/test';
 import type {Workflow,WorkflowRecord,Provider} from '@circuits/contracts';
 import {clickWire} from './helpers.ts';
@@ -18,8 +19,8 @@ async function create(request:APIRequestContext,providerId?:string) {
 async function open(page:Page,w:WorkflowRecord) {
   await page.goto('/');
   await page.getByRole('button',{name:'Workflows',exact:true}).click();
-  await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+']').locator('.platform-card-title, .card-open').click();
-  await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toHaveAttribute('data-workflow-id',w.id);
+  await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+']').getByRole('button',{name:w.definition.name,exact:true}).click();
+  await expectActiveWorkflowId(page,w.id);
 }
 async function capture(page:Page,name:string) {
   if(process.env.CAPTURE_C00532) await page.screenshot({path:'docs/images/c00532/'+name+'.png'});
@@ -35,8 +36,8 @@ test('contextual panel follows selection and shares edits with the canvas',async
   await expect(dock.locator('.operator-heading')).toContainText('Task');
   const inline=node(page,'input').getByRole('textbox',{name:'Task Text'});
   await inline.fill('Edited on canvas');
-  await dock.locator('summary').filter({hasText:/^Text\b/}).click();
   const field=dock.getByRole('textbox',{name:'Task Text'});
+  await expect(field).toBeVisible();
   await expect(field).toHaveValue('Edited on canvas');
   await field.fill('Edited in panel');
   await expect(inline).toHaveValue('Edited in panel');

@@ -1,3 +1,4 @@
+import {expectActiveWorkflowId} from './helpers/workflow-navigation.ts';
 import {test,expect} from '@playwright/test';
 import type {Workflow,WorkflowRecord,Provider,Run} from '@circuits/contracts';
 import {fixture} from '../fixtures/provider.ts';
@@ -18,7 +19,7 @@ test('canvas follow tracks a second loop interaction and stops on termination',a
     expect((await request.put('/api/workflows/'+w.id+'/provider-bindings/demo-model',{headers,data:{providerId:p.id}})).ok()).toBeTruthy();
     await page.goto('/');await page.getByRole('button',{name:'Workflows',exact:true}).click();
     await page.locator('.platform-card[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
-    await expect(page.locator('.document-editor.visible [role=tab][data-workflow-id='+JSON.stringify(w.id)+']')).toBeVisible();
+    await expectActiveWorkflowId(page,w.id);
     const editor=page.locator('.document-editor.visible');
     await editor.getByRole('button',{name:'Run',exact:true}).click();
     const dock=editor.getByRole('complementary',{name:'Operator dock'});
@@ -60,7 +61,7 @@ test('temporary viewport save failure can be retried without changing the execut
   const w=await (await request.post('/api/workflows',{headers,data:{graph:{...graph,name:'Viewport retry review'}}})).json() as WorkflowRecord;
   await page.goto('/');await page.getByRole('button',{name:'Workflows',exact:true}).click();
   await page.locator('.platform-card[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
-  await expect(page.locator('.document-editor.visible [role=tab][data-workflow-id='+JSON.stringify(w.id)+']')).toBeVisible();
+  await expectActiveWorkflowId(page,w.id);
   const editor=page.locator('.document-editor.visible');
   await page.route('**/api/workflows/*/viewport',route=>route.abort('failed'));
   await editor.getByRole('button',{name:'Zoom out'}).click();

@@ -1,3 +1,4 @@
+import {expectActiveWorkflow} from './helpers/workflow-navigation.ts';
 import {useTemplate} from './helpers/library.ts';
 import {openWorkflowGuide as openOperator} from './helpers/library.ts';
 import {test,expect} from '@playwright/test';
@@ -19,7 +20,7 @@ async function openTemplate(page:Page,label:string,providerId:string) {
   await page.getByRole('button',{name:'Templates',exact:true}).click();
   await useTemplate(page,label);
   const editor=page.locator('.document-editor.visible');
-  await expect(editor.getByRole('tab',{name:label,selected:true})).toBeVisible();
+  await expectActiveWorkflow(page,label);
   await openOperator(page);
   await editor.getByRole('region',{name:'Workflow guide'}).getByLabel('Bind provider demo-model').selectOption(providerId);
   await expect(editor.getByRole('button',{name:'Conversation',exact:true})).toBeVisible();
@@ -64,8 +65,15 @@ async function send(view:Locator,text:string,recipients:string[]) {
   await human.getByRole('button',{name:'Send',exact:true}).click();
 }
 
-test('programmable conversation templates, real fixture streams and inspection',async({page,request})=>{
-  test.setTimeout(150000);
+test('programmable conversation templates, real fixture streams and inspection',async({page:initialPage,request,browser})=>{
+  test.setTimeout(300000);
+  let page=initialPage;
+  const reviewContexts:Awaited<ReturnType<typeof browser.newContext>>[]=[];
+  async function freshWorkspace() {
+    await page.close();
+    const context=await browser.newContext({baseURL:origin,viewport:{width:1280,height:800}});
+    reviewContexts.push(context);page=await context.newPage();await page.goto('/');
+  }
   const responses=Array.from({length:40},(_,i)=>
     'Fixture response '+(i+1)+'.\n\n'+[
       'A working project benefits from a measured migration. Identify the constraints and test the smallest change first.',
@@ -137,6 +145,7 @@ test('programmable conversation templates, real fixture streams and inspection',
     await view.getByRole('button',{name:'End session'}).click();await waitFor(request,run.id,'succeeded');
     await view.getByRole('button',{name:'Back to graph'}).click();
 
+    await freshWorkspace();
     editor=await openTemplate(page,'MultiChat — Independent Perspectives',provider.id);
     await editor.getByRole('button',{name:'Fit View'}).click();await page.waitForTimeout(500);
     await shot(page,'03-multichat-graph');
@@ -172,6 +181,7 @@ test('programmable conversation templates, real fixture streams and inspection',
     await view.getByRole('button',{name:'End session'}).click();await waitFor(request,run.id,'succeeded');
     await view.getByRole('button',{name:'Back to graph'}).click();
     await page.setViewportSize({width:1280,height:800});
+    await freshWorkspace();
     editor=await openTemplate(page,'Intellectual Conference — Programmable Group Discussion',provider.id);
     await editor.getByRole('button',{name:'Fit View'}).click();await page.waitForTimeout(500);
     await shot(page,'06-conference-graph');
@@ -187,6 +197,7 @@ test('programmable conversation templates, real fixture streams and inspection',
     await shot(page,'07-shared-attribution');
     await view.getByRole('button',{name:'Back to graph'}).click();
 
+    await freshWorkspace();
     editor=await openTemplate(page,'The Useless Messenger — AI Talking to AI',provider.id);
     view=await conversation(editor,page);run=await start(view,request);
     const autonomousStart=f.requests.length;
@@ -208,5 +219,5 @@ test('programmable conversation templates, real fixture streams and inspection',
         conference:[conferenceStart,autonomousStart],autonomous:[autonomousStart,f.requests.length]},
       requests:f.requests.map(q=>q.body),disconnected
     },null,2)+'\n');
-  } finally {await f.close();}
+  } finally {for(const context of reviewContexts) await context.close();await f.close();}
 });

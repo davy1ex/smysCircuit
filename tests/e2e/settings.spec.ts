@@ -1,3 +1,4 @@
+import {expectActiveWorkflowId} from './helpers/workflow-navigation.ts';
 import {test,expect} from '@playwright/test';
 import type {SettingsRecord,WorkflowRecord} from '@circuits/contracts';
 import {readFile} from 'node:fs/promises';
@@ -63,7 +64,7 @@ test('workflow budget override remains visible and independent',async({page,requ
     await page.goto('/');
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
     await page.locator('[data-workflow-id='+JSON.stringify(created.id)+'] .platform-card-title').click();
-    await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toHaveAttribute('data-workflow-id',created.id);
+    await expectActiveWorkflowId(page,created.id);
     await page.getByRole('button',{name:'Settings',exact:true}).click();
     const dialog=page.getByRole('dialog',{name:'Settings'});
     await dialog.getByRole('button',{name:'Execution',exact:true}).click();

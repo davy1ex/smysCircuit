@@ -1,3 +1,4 @@
+import {expectActiveWorkflow} from './helpers/workflow-navigation.ts';
 import {useTemplate} from './helpers/library.ts';
 import {openWorkflowGuide as openOperator} from './helpers/library.ts';
 import {test,expect} from '@playwright/test';
@@ -17,7 +18,7 @@ async function open(page:Page,label:string,provider:string) {
   await page.getByRole('button',{name:'Templates',exact:true}).click();
   await useTemplate(page,label);
   const editor=page.locator('.document-editor.visible');
-  await expect(editor.getByRole('tab',{name:label,selected:true})).toBeVisible();
+  await expectActiveWorkflow(page,label);
   await openOperator(page);
   await editor.getByRole('region',{name:'Workflow guide'}).getByLabel('Bind provider demo-model').selectOption(provider);
   await editor.getByRole('button',{name:'Conversation',exact:true}).click();

@@ -1,3 +1,4 @@
+import {activeWorkflowId} from './helpers/workflow-navigation.ts';
 import {useTemplate} from './helpers/library.ts';
 import {test,expect} from '@playwright/test';
 import type {Workflow,WorkflowRecord} from '@circuits/contracts';
@@ -22,15 +23,14 @@ test('recording examples open independently with one local model selection and n
     expect(profile.ok()).toBeTruthy();
     if(process.env.CAPTURE_C0034) await page.setViewportSize({width:1920,height:1080});
     await page.goto('/');
-    await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toBeVisible();
+    await expect(page.locator('.workspace-heading > strong')).toBeVisible();
     for(const [id,name] of examples) {
       const template=await (await request.get('/api/examples/'+id)).json() as Workflow;
       await page.getByRole('button',{name:'Templates',exact:true}).click();
       await useTemplate(page,name);
       await expect(page.getByRole('dialog',{name:'Templates'})).toHaveCount(0);
-      const selected=page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{name:new RegExp('^'+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?: \\(\\d+\\))?$'),selected:true});
-      await expect(selected).toBeVisible();
-      const workflowId=await selected.getAttribute('data-workflow-id');
+      await expect(page.locator('.workspace-heading > strong')).toHaveText(new RegExp('^'+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?: \\(\\d+\\))?$'));
+      const workflowId=await activeWorkflowId(page);
       const editor=page.locator('.document-editor.visible');
       await expect(editor.locator('.react-flow__node-circuit')).toHaveCount(template.nodes.length);
       await expect(editor.locator('.react-flow__edge')).toHaveCount(template.edges.length);
@@ -59,7 +59,6 @@ test('recording examples open independently with one local model selection and n
       const current=await (await request.get('/api/workflows/'+workflowId)).json() as WorkflowRecord;
       expect(current.definition.name).toMatch(new RegExp('^'+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?: \\(\\d+\\))?$'));
       expect(await (await request.get('/api/examples/'+id)).json()).toEqual(template);
-      await selected.locator('..').getByRole('button',{name:/Close/}).click();
     }
     expect(f.requests).toHaveLength(0);
   } finally {await f.close();}

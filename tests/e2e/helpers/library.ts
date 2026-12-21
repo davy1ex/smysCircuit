@@ -1,4 +1,5 @@
 import {expect,type Page} from '@playwright/test';
+import {activeWorkflowId,expectActiveWorkflow} from './workflow-navigation.ts';
 export async function openWorkflowGuide(page:Page) {
   await page.getByRole('region',{name:'Template gallery'}).waitFor({state:'hidden'});
   const editor=page.locator('.document-editor.visible');
@@ -15,19 +16,21 @@ export async function openWorkflowGuide(page:Page) {
   },{timeout:10000}).toBe(true);
 }
 export async function createNamedCircuit(page:Page,name:string) {
-  await page.getByRole('button',{name:'New',exact:true}).click();
-  const tab=page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true});
-  await expect(tab).toHaveText(/Untitled circuit/);
-  const id=await tab.getAttribute('data-workflow-id');
   await page.getByRole('button',{name:'Workflows',exact:true}).click();
-  const card=page.locator('.workflow-row[data-workflow-id="'+id+'"]');
-  await card.getByRole('button',{name:/Actions for/}).click();
+  const library=page.getByRole('region',{name:'Workflow library'});
+  await library.getByRole('button',{name:'+ New pipeline'}).click();
+  await expect(page.locator('.workspace-heading > strong')).toHaveText(/Untitled circuit/);
+  const id=await activeWorkflowId(page);
+  await page.getByRole('button',{name:'Workflows',exact:true}).click();
+  await library.getByLabel('Search workspace').fill('Untitled circuit');
+  const card=library.locator('[data-workflow-id="'+id+'"]');
+  await card.locator('summary').click();
   await card.getByRole('button',{name:'Edit details'}).click();
   const dialog=page.getByRole('dialog',{name:'Edit project details'});
   await dialog.getByLabel('Name',{exact:true}).fill(name);
   await dialog.getByRole('button',{name:'Save details'}).click();
   await page.getByRole('button',{name:'Return to editor'}).click();
-  await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{name,selected:true})).toBeVisible();
+  await expectActiveWorkflow(page,name,id);
 }
 
 const legacyTemplateIds:Record<string,string>={

@@ -26,10 +26,6 @@ test('daily conversation reading, context, streaming and graph navigation',async
     const context=chat.getByRole('button',{name:'Context',exact:true});
     const panel=chat.getByRole('dialog',{name:'Context',exact:true});
     await expect(context).toBeVisible();await expect(panel).toHaveCount(0);
-    const inputBox=await chat.locator('.composer-input').boundingBox();
-    const contextBox=await context.boundingBox();
-    expect(contextBox!.x).toBeGreaterThanOrEqual(inputBox!.x+inputBox!.width);
-    expect(contextBox!.y).toBeLessThan(inputBox!.y+inputBox!.height);
     await expect(chat.locator('.conversation-message')).toHaveCount(56);
     await expect(chat.getByText(/^Completed · To/)).toHaveCount(0);
     await expect(chat.getByText('To Assistant',{exact:true})).toHaveCount(0);
@@ -77,4 +73,21 @@ test('daily conversation reading, context, streaming and graph navigation',async
     await panel.getByRole('button',{name:'Close Context'}).click();
     expect(model.requests).toHaveLength(1);
   } finally {await api.dispose();await server.close();await model.close();}
+});
+
+test('desktop Context sits alongside the composer when space permits',async({page,playwright})=>{
+  const server=await productionServer(),origin=server.origin;
+  const api=await playwright.request.newContext({baseURL:origin,extraHTTPHeaders:{origin}});
+  try {
+    const source=await (await api.post('/api/workflows',{data:{graph:youtubeChat()}})).json() as WorkflowRecord;
+    await page.setViewportSize({width:1440,height:900});
+    await page.goto(origin);await openChatPipeline(page,source.id);
+    await page.getByRole('dialog',{name:'Chats'}).getByRole('button',{name:youtubeTitle,exact:true}).click();
+    const chat=page.getByRole('dialog',{name:/Conversation Viewer · Conversation/});
+    const context=chat.getByRole('button',{name:'Context',exact:true});
+    const inputBox=await chat.locator('.composer-input').boundingBox();
+    const contextBox=await context.boundingBox();
+    expect(contextBox!.x).toBeGreaterThanOrEqual(inputBox!.x+inputBox!.width);
+    expect(contextBox!.y).toBeLessThan(inputBox!.y+inputBox!.height);
+  } finally {await api.dispose();await server.close();}
 });

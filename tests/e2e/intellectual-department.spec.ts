@@ -1,3 +1,4 @@
+import {expectActiveWorkflow} from './helpers/workflow-navigation.ts';
 import {test,expect} from '@playwright/test';
 import type {Workflow,WorkflowRecord,Provider} from '@circuits/contracts';
 import {fixture} from '../fixtures/provider.ts';
@@ -17,7 +18,7 @@ test('department runs with visible frames and the shared Operator Dock',async({p
     await page.goto('/');
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
     await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
-    await expect(page.getByRole('tab',{name:'Intellectual Department',selected:true})).toBeVisible();
+    await expectActiveWorkflow(page,'Intellectual Department');
     const editor=page.locator('.document-editor.visible');
     await expect(editor.locator('.group-header')).toHaveCount(5);
     await expect(page.getByRole('button',{name:'Saved',exact:true})).toBeVisible();
@@ -55,7 +56,7 @@ test('group summaries distinguish human waiting, cancellation and failure',async
     await page.goto('/');
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
     await page.getByRole('region',{name:'Workflow library'}).locator('.platform-card-title').filter({hasText:'Group states'}).click();
-    await expect(page.getByRole('tab',{name:'Group states',selected:true})).toBeVisible();
+    await expectActiveWorkflow(page,'Group states');
     const editor=page.locator('.document-editor.visible');
     await page.getByRole('button',{name:'Run',exact:true}).click();
     await expect(editor.locator('.group-frame.waiting_for_human')).toHaveCount(1);

@@ -1,3 +1,4 @@
+import {expectActiveWorkflowId} from './helpers/workflow-navigation.ts';
 import {test,expect,type APIRequestContext} from '@playwright/test';
 import type {Workflow,WorkflowRecord,Provider,Run} from '@circuits/contracts';
 import {fixture} from '../fixtures/provider.ts';
@@ -32,7 +33,7 @@ test('browse committed and streaming results without changing the execution',asy
     await page.goto('/');
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
     await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
-    await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toHaveAttribute('data-workflow-id',w.id);
+    await expectActiveWorkflowId(page,w.id);
     const editor=page.locator('.document-editor.visible');
     await editor.getByRole('button',{name:'Toggle operator dock'}).click();
     const dock=editor.getByRole('complementary',{name:'Operator dock'});
@@ -97,7 +98,7 @@ test('historical results stay selected while a newer run waits for a human',asyn
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
     await page.getByRole('region',{name:'Workflow library'}).locator('[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
     const editor=page.locator('.document-editor.visible');
-    await expect(page.getByRole('tablist',{name:'Open workflows'}).getByRole('tab',{selected:true})).toHaveAttribute('data-workflow-id',w.id);
+    await expectActiveWorkflowId(page,w.id);
     await editor.getByRole('button',{name:'Toggle operator dock'}).click();
     const dock=editor.getByRole('complementary',{name:'Operator dock'});
     await editor.getByRole('button',{name:'Run',exact:true}).click();

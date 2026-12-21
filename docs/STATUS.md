@@ -1,5 +1,29 @@
 # Status
 
+## PF-006.1 browser regression repair — 2026-12-22
+
+Test and helper updates target the current workspace navigation. Runtime, API, SQLite and graph definitions are unchanged. PF-006 remains in Review and stage 7 is unapproved.
+
+### Automated evidence
+
+- Node 24.24.0 `npm run build` passed with the existing Vite chunk-size warning.
+- `npm run test:e2e -- --workers=1` completed twice. The first run had 170 passed, 6 failed and 1 skipped. Three test timeouts were addressed by isolating heavy browser workspaces and allowing the streaming scenario to finish. The repeat had 173 passed, 3 failed and 1 skipped out of 177, with no infrastructure errors reported and no tests left unrun.
+- The three focused heavy scenarios passed after the test changes. `npm run check` passed lint, typecheck and all 202 tests after the repeat.
+- The skipped test is the existing opt-in recording capture. No captures were enabled. The clean-install and manual owner-acceptance gates remain open.
+- The isolated original `--max-failures=5` reproduction reported the global message “Testing stopped early after 5 maximum allowed failures.” It had 18 passed, 5 failed, 1 skipped and 151 unrun. The message explains the earlier error outside a test. A complete JSON-reporter run reported zero global errors.
+
+### Application findings
+
+The following assertions remain active. Each failure also reproduced against an isolated production build of `6eeb68a`.
+
+| Browser check | Observed behavior | Proposed owner decision |
+|---|---|---|
+| Project description search | A saved description does not match the workspace search. | Include the card description in the pipeline filter and retain the description-search test. |
+| Card menu Escape | Escape closes the library and loses focus on the menu summary. | Handle Escape in the open card menu first, close it and restore focus before handling library dismissal. |
+| Desktop Context placement | At 1440 × 900 the Context control appears below the composer. | Restore the intended grid layout for wide composers and retain the narrow container layout. The later flex rule currently overrides the grid layout. |
+
+These are application findings from automated browser checks and code inspection. Runtime fixes require separate owner authorization. No live inference, external search or provider probes were run.
+
 ## Pipeline-first View actions — stage 6, 2026-12-21
 
 [View actions](CONVERSATION_PREPARATION.md#view-actions-and-the-editor) are implemented for owner review. The Bench retains the shared start, consent and human response paths. Conversation presentation and actions are separate from generic Node Focus.

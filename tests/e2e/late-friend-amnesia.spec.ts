@@ -1,3 +1,4 @@
+import {expectActiveWorkflow} from './helpers/workflow-navigation.ts';
 import {useTemplate} from './helpers/library.ts';
 import {test,expect} from '@playwright/test';
 import {fixture} from '../fixtures/provider.ts';
@@ -13,7 +14,7 @@ test('Late Friend demonstrates opposite opinions and disconnected context',async
     await page.goto('/');
     await page.getByRole('button',{name:'Templates',exact:true}).click();
     await useTemplate(page,'Controlled Amnesia — Late Friend');
-    await expect(page.getByRole('tab',{name:'Controlled Amnesia — Late Friend',selected:true})).toBeVisible();
+    await expectActiveWorkflow(page,'Controlled Amnesia — Late Friend');
     const editor=page.locator('.document-editor.visible');
     const model=editor.locator('.react-flow__node').filter({has:page.locator('.node-header strong',{hasText:'Shared model'})});
     await model.hover();

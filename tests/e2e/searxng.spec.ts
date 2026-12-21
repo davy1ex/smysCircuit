@@ -5,6 +5,7 @@ import type {Provider} from '@circuits/contracts';
 import {fixture} from '../fixtures/provider.ts';
 import {productionServer} from './helpers/production-server.ts';
 import {openWorkflowGuide} from './helpers/library.ts';
+import {useTemplate} from './helpers/library.ts';
 
 test('configure SearXNG, verify JSON and search from chat',async({browser,playwright})=>{
   test.setTimeout(60000);
@@ -40,8 +41,7 @@ test('configure SearXNG, verify JSON and search from chat',async({browser,playwr
     await expect(settings.getByText('JSON API · available')).toBeVisible();
     await settings.getByRole('button',{name:'Close settings'}).click();
     await page.getByRole('button',{name:'Templates',exact:true}).click();
-    await page.getByRole('button',{name:'Inspect Chat with Memory'}).click();
-    await page.getByRole('button',{name:'Use template'}).click();
+    await useTemplate(page,'Chat with Search');
     await openWorkflowGuide(page);
     const editor=page.locator('.document-editor.visible');
     await editor.getByRole('region',{name:'Workflow guide'}).getByLabel('Bind provider demo-model').selectOption(p.id);
@@ -49,8 +49,9 @@ test('configure SearXNG, verify JSON and search from chat',async({browser,playwr
     const chat=page.getByRole('dialog',{name:/Conversation Viewer · Conversation/});
     await chat.getByRole('textbox',{name:'Message'}).fill('Find evidence');
     await chat.getByLabel('Web research').check();
+    await chat.getByText('Search settings',{exact:true}).click();
     await chat.getByLabel('Chat search provider').selectOption('searxng');
-    await expect(chat.getByText('Search destination · '+endpoint)).toBeVisible();
+    await expect(chat.getByText('Destination · '+endpoint)).toBeVisible();
     disabled=true;
     await chat.getByRole('button',{name:'Send',exact:true}).click();
     const consent=page.getByRole('dialog',{name:'Authorize research access'});
@@ -61,7 +62,7 @@ test('configure SearXNG, verify JSON and search from chat',async({browser,playwr
     disabled=false;
     await chat.getByRole('button',{name:'Send',exact:true}).click();
     await consent.getByRole('button',{name:'Authorize and run'}).click();
-    await chat.getByRole('button',{name:'Research Viewer'}).click();
+    await chat.getByRole('button',{name:'Research',exact:true}).click();
     const viewer=page.getByRole('dialog',{name:'Research Viewer'});
     await expect(viewer.getByRole('link',{name:'Local test source'})).toBeVisible();
     await expect(viewer.getByText(/SearXNG ·/)).toBeVisible();

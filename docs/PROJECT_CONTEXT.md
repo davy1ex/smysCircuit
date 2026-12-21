@@ -1,8 +1,8 @@
 # Project context
 
-**Snapshot date** 2026-12-21
+**Snapshot date** 2026-12-22
 
-**Baseline** `6eeb68a` on `main` before stage 6 implementation. Check Git HEAD for the review checkpoint.
+**Baseline** `7b5ea9f` before PF-006.1 browser regression repair. Check Git HEAD for the review checkpoint.
 
 ## Product vision
 
@@ -30,13 +30,15 @@ Canvas, Operator Dock and conversation views share run state. Chat controls reco
 
 ## Stage and acceptance
 
-Stage 6 of 8 separates [Conversation View actions](CONVERSATION_PREPARATION.md#view-actions-and-the-editor) from generic editor controls. Stages 1–5 were accepted after diff review. Node 24.24.0 check passed 202 tests and the production build passed with the existing chunk warning. Six focused production browser tests passed with local fixtures. Evidence is recorded in [Status](STATUS.md). Stage 6 awaits owner acceptance. No live services were used.
+Stage 6 separates [Conversation View actions](CONVERSATION_PREPARATION.md#view-actions-and-the-editor) from generic editor controls. Stages 1–5 were accepted after diff review. PF-006.1 updated browser checks for the current workspace. Node 24 build and check passed, including 202 tests. The full browser repeat had 173 passed, 3 failed and 1 skipped. All three failures also reproduced at `6eeb68a`. See [Status](STATUS.md) for evidence and proposed fixes. Stage 6 awaits owner acceptance. No live services were used.
 
 C006.1–5 release preparation, C007.1–2.1 instrumentation, CW.1–3 workspace features and C008.1 bounded research have implementation evidence. CW.4 overlaps research and remains partial. Owner acceptance and publication are separate from implementation.
 
 The baseline audit passed Node 24 lint, typecheck, 195 deterministic tests, production build and four focused production browser tests using local fixtures. The build retains a Vite chunk-size warning. The full browser suite and clean install were not repeated in that audit. The [historical live report](C008_1_FINAL_LIVE_ACCEPTANCE.md) records successful public-page reads and a local model dialogue, with limits on independent discussion retrieval. No new live inference or owner sign-off is established.
 
 ## Open issues
+
+- Workspace description search, card menu Escape focus and desktop Context placement fail their browser checks. Runtime fixes need owner authorization.
 
 - Chat controls depend on recognized topology. Unrecognized graphs remain usable in the editor.
 - Search results, dates and page access depend on upstream services. Reddit access and reliable independent discussion retrieval remain limited. Video transcripts are unavailable.
@@ -46,7 +48,7 @@ The baseline audit passed Node 24 lint, typecheck, 195 deterministic tests, prod
 
 ## Recommended next step
 
-Review the [View action boundary](CONVERSATION_PREPARATION.md#view-actions-and-the-editor) and its manual checks. Obtain owner approval before stage 7. Other product tracks remain outside this checkpoint.
+Review PF-006.1 browser evidence and decide whether to authorize fixes for the remaining application defects. Review the [View action boundary](CONVERSATION_PREPARATION.md#view-actions-and-the-editor) before accepting stage 6. Stage 7 requires separate approval.
 
 ## Sources
 

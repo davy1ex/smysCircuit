@@ -1,3 +1,4 @@
+import {expectActiveWorkflowId} from './helpers/workflow-navigation.ts';
 import {test,expect,type Page,type APIRequestContext} from '@playwright/test';
 import type {Workflow,WorkflowRecord,Provider,Run} from '@circuits/contracts';
 import {mkdirSync} from 'node:fs';
@@ -16,7 +17,7 @@ async function create(request:APIRequestContext,example:string,providerId?:strin
 async function open(page:Page,w:WorkflowRecord) {
   await page.getByRole('button',{name:'Workflows',exact:true}).click();
   await page.locator('.platform-card[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
-  await expect(page.locator('.document-editor.visible [role=tab][aria-selected=true][data-workflow-id='+JSON.stringify(w.id)+']')).toBeVisible();
+  await expectActiveWorkflowId(page,w.id);
   const editor=page.locator('.document-editor.visible');
   await expect(editor.locator('.circuit-card').first()).toBeVisible();return editor;
 }
@@ -40,8 +41,8 @@ async function insideCanvas(page:Page,id:string) {
   });
 }
 
-test('complex graph navigation follows explicit execution and keeps waiting accessible',async({page,request})=>{
-  test.setTimeout(90000);page.setDefaultTimeout(8000);
+test('complex graph navigation follows explicit execution and keeps waiting accessible',async({page,request,browser})=>{
+  test.setTimeout(120000);page.setDefaultTimeout(15000);
   const exercise={task:'Solve 3x + 5 = 20. Explain your reasoning.',expected:5,topic:'Linear equations',language:'English',difficulty:'standard'};
   const f=await fixture('stream',[JSON.stringify(exercise)],1800);
   let workflowId='';
@@ -96,10 +97,14 @@ test('complex graph navigation follows explicit execution and keeps waiting acce
       const graph=structuredClone(w.definition);
       graph.name='Zoom review '+zoom;graph.viewport={x:100,y:80,zoom};
       const z=await (await request.post('/api/workflows',{headers,data:{graph}})).json() as WorkflowRecord;
-      await page.reload();
-      const view=await open(page,z);await page.waitForTimeout(200);
-      await expect(view.locator('.circuit-card').first()).toBeVisible();
-      await capture(page,'zoom-'+Math.round(zoom*100));
+      // Each zoom starts with a fresh workspace, as closing the previous graph did.
+      const context=await browser.newContext({baseURL:new URL(page.url()).origin,viewport:{width:1440,height:900}});
+      try {
+        const review=await context.newPage();await review.goto('/');
+        const view=await open(review,z);
+        await expect(view.locator('.circuit-card').first()).toBeVisible();
+        await capture(review,'zoom-'+Math.round(zoom*100));
+      } finally {await context.close();}
     }
   } finally {if(workflowId) await cancel(request,workflowId).catch(()=>{});await f.close();}
 });

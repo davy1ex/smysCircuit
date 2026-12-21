@@ -1,3 +1,4 @@
+import {expectActiveWorkflow} from './helpers/workflow-navigation.ts';
 import {test,expect} from '@playwright/test';
 import {mkdirSync} from 'node:fs';
 import {fixture,fixtureUsage} from '../fixtures/provider.ts';
@@ -17,7 +18,7 @@ test('production Context Usage Laboratory exposes recorded composition in Result
     await page.goto('/');
     await page.getByRole('button',{name:'Workflows',exact:true}).click();
     await page.getByRole('region',{name:'Workflow library'}).locator('.platform-card[data-workflow-id='+JSON.stringify(w.id)+'] .platform-card-title').click();
-    await expect(page.getByRole('tab',{name:w.definition.name,selected:true,exact:true})).toBeVisible();
+    await expectActiveWorkflow(page,w.definition.name);
     await page.locator('.document-editor.visible .react-flow__node[data-id="baseline"] .node-header').dblclick();
     const draft=page.getByRole('dialog',{name:/Node Focus/});
     await expect(draft.getByText(/draft context/i)).toBeVisible();

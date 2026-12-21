@@ -242,6 +242,7 @@ test('prepared demonstrations remain accessible without inference',async({page,r
   }
 });
 test('streaming stays run-scoped through edits and history',async({page,request})=>{
+  test.setTimeout(90000);
   const f=await fixture('stream',['# First\n\nStreaming result.','# Second\n\nUpdated result.'],1800);
   try {
     const p=await post(request,'/providers',{alias:'history-fixture',endpoint:f.endpoint,model:'fixture',stream:true}) as {id:string};

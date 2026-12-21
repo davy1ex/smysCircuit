@@ -2,13 +2,11 @@ import {test,expect} from '@playwright/test';
 import type {Page} from '@playwright/test';
 import type {Workflow,WorkflowRecord,Provider} from '@circuits/contracts';
 import {fixture} from '../fixtures/provider.ts';
+import {openWorkflow as openPipeline} from './helpers/workflow-navigation.ts';
 
 const headers={origin:'http://127.0.0.1:4399'};
 async function openWorkflow(page:Page,name:string) {
-  await page.getByRole('button',{name:'Workflows',exact:true}).click();
-  await page.getByLabel('Search workflows').fill(name);
-  await page.getByRole('region',{name:'Workflow library'}).locator('.platform-card-title').filter({hasText:name}).click();
-  await expect(page.getByRole('tab',{name,selected:true})).toBeVisible();
+  await openPipeline(page,name);
 }
 test('registry library previews, search, details, bookmarks and view preferences',async({page})=>{
   await page.goto('/');
@@ -119,9 +117,15 @@ test('desktop shell, overflow, contextual actions and presentation preserve the 
   await editor.getByLabel('Canvas presentation').selectOption('graph');
   expect(await viewport.getAttribute('style')).toBe(before);
   for(const name of longNames) await openWorkflow(page,name);
-  await expect(page.getByRole('button',{name:'Open tab list'})).toBeVisible();
-  await page.getByRole('button',{name:'Open tab list'}).click();
-  await expect(page.locator('.tab-overflow .shell-menu')).toBeVisible();
+  await page.getByRole('button',{name:'Workflows',exact:true}).click();
+  const library=page.getByRole('region',{name:'Workflow library'});
+  await library.getByLabel('Search workspace').fill('Long workflow tab');
+  for(const name of longNames) await expect(library.getByRole('button',{name,exact:true})).toBeVisible();
+  const last=library.getByRole('button',{name:longNames.at(-1)!,exact:true});
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport();
+  await last.click();
+  await expect(page.locator('.workspace-heading > strong')).toHaveText(longNames.at(-1)!);
 });
 test('capture recording views with a loopback fixture',async({page,request})=>{
   test.skip(!process.env.CAPTURE_SMYS_SHELL,'Set CAPTURE_SMYS_SHELL to refresh recording captures');

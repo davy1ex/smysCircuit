@@ -1,3 +1,4 @@
+import {activeWorkflowId} from './helpers/workflow-navigation.ts';
 import {productionServer} from './helpers/production-server.ts';
 import {useTemplate} from './helpers/library.ts';
 import {openWorkflowGuide as openOperator} from './helpers/library.ts';
@@ -26,13 +27,13 @@ test('first use discovers a template, configures it and reads its result',async(
     const guide=editor.getByRole('region',{name:'Workflow guide'});
     await openOperator(page);
     await expect(guide).toBeVisible();
-    const previous=await editor.locator('[role=tab][data-workflow-id][aria-selected=true]').getAttribute('data-workflow-id');
+    const previous=await activeWorkflowId(page);
     await page.getByRole('button',{name:'Templates',exact:true}).click();
     const dialog=page.getByRole('region',{name:'Template gallery'});
     await expect(dialog.locator('.template-card').filter({hasText:'MultiChat'}).first()).toContainText('independent participants');
     await capture(page,'01-template-discovery');
     await useTemplate(page,'Hello Intelligence');
-    await expect.poll(()=>editor.locator('[role=tab][data-workflow-id][aria-selected=true]').getAttribute('data-workflow-id')).not.toBe(previous);
+    await expect.poll(()=>activeWorkflowId(page)).not.toBe(previous);
     await openOperator(page);
     await expect(guide).toContainText('Configuration required');
     await guide.getByRole('button',{name:'Configure providers'}).click();
@@ -96,7 +97,7 @@ test('MultiChat stacks in the dock and preserves top-aligned columns in the conv
     const dock=editor.getByRole('complementary',{name:'Operator dock'});
     await openOperator(page);
     await expect(dock.getByRole('heading',{name:'MultiChat',exact:true})).toBeVisible();
-    workflowId=await editor.locator('[role=tab][data-workflow-id][aria-selected=true]').getAttribute('data-workflow-id') ?? undefined;
+    workflowId=await activeWorkflowId(page) ?? undefined;
     await dock.getByLabel('Bind provider demo-model').selectOption(provider.id);
     await expect(dock).toContainText('Ready to run');
     await page.getByRole('button',{name:'Run',exact:true}).click();
