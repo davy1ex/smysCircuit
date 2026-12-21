@@ -45,6 +45,7 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   const chats=new ChatWorkspaceService(store,runRepository,workflow);
   const research=new SearchProviders(store);
   const conversationPreparation=new ServerConversationPreparation(runRepository,(w,s)=>chats.prepare(w,s),
+    (w,id,recovering)=>{const c=chats.conversations.get(id);if(c.workflowId!==w.id || (!recovering && c.revision!==w.revision)) throw new SafeError('SCOPE','Conversation graph does not match',422);return c.id;},
     (id,alias,allowDefault)=>providers.resolveBinding(chats.conversations.bindings(id)[alias],alias,allowDefault));
   const engine = new Engine(runRepository,registry,providers,knowledge,()=>settings.read().overrides,conversationPreparation,options.researchGateway ?? research);
   const prompts = new PromptLibrary(store);

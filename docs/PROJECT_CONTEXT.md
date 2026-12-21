@@ -2,7 +2,7 @@
 
 **Snapshot date** 2026-12-21
 
-**Baseline** `0087114` on `main` before stage 3 implementation. Check Git HEAD for the review checkpoint.
+**Baseline** `c8784be` on `main` before stage 4 implementation. Check Git HEAD for the review checkpoint.
 
 ## Product vision
 
@@ -30,7 +30,7 @@ Canvas, Operator Dock and conversation views share run state. Chat controls reco
 
 ## Stage and acceptance
 
-Stage 3 of 8 isolates server-side [Conversation preparation](CONVERSATION_PREPARATION.md) through the existing composition root. The Engine retains chat turn limits, admission and loop termination. Node 24.24.0 checks passed 196 tests, build and five focused production browser tests with local fixtures. The build retains the Vite chunk warning. Owner acceptance remains pending. Stage 4 requires separate approval. No live services were used.
+Stage 4 of 8 implements [server run policy](RUN_POLICY.md). The Engine applies validated loop bounds and admission without chat-specific execution branches. The conversation adapter supplies verified keys and one-iteration limits. Node 24 checks passed 198 tests, build and five focused production browser tests. Owner acceptance remains pending. Stage 5 requires separate approval. No live services were used.
 
 C006.1–5 release preparation, C007.1–2.1 instrumentation, CW.1–3 workspace features and C008.1 bounded research have implementation evidence. CW.4 overlaps research and remains partial. Owner acceptance and publication are separate from implementation.
 
@@ -46,7 +46,7 @@ The baseline audit passed Node 24 lint, typecheck, 195 deterministic tests, prod
 
 ## Recommended next step
 
-Review the stage 3 preparation boundary and [acceptance steps](CONVERSATION_PREPARATION.md). Obtain owner approval before stage 4 policy extraction. Other product tracks remain outside this checkpoint.
+Review [run policy](RUN_POLICY.md) and its manual checks. Obtain owner approval before stage 5 topology recognition work. Other product tracks remain outside this checkpoint.
 
 ## Sources
 

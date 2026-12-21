@@ -4,7 +4,7 @@
 
 Stage 2 of 8, 2026-12-21. Design review based on `9cd8b22` and the [stage 1 audit](PIPELINE_FIRST_ARCHITECTURE_AUDIT.md). The contracts below are proposals. No runtime, API, UI, SQLite or portable format changes are implemented. The owner must approve the decisions listed below before implementation begins.
 
-Stage 3 extraction is implemented for owner review. See [the preparation guide](CONVERSATION_PREPARATION.md). Stage 4 policy changes remain unapproved. The descriptions below preserve the stage 2 design baseline.
+Stage 3 was accepted by the owner. Stage 4 is implemented for review in [server run policy](RUN_POLICY.md). See [the preparation guide](CONVERSATION_PREPARATION.md). Stage 4 policy changes remain unapproved. The descriptions below preserve the stage 2 design baseline.
 
 ## Confirmed current behavior
 
@@ -121,7 +121,7 @@ A conversation service first loads the pinned revision and selected history, ver
 
 For stage 3, preserve the current order of `prepareConversationContinuation` followed by `ChatWorkspaceService.prepare`, including binding precedence and the existing start-time search readiness check. Resolve selections again on start so a detached document or changed binding cannot reuse an old plan. The adapter may wrap these functions initially. Its prepared graph is validated by the same graph validator used for ordinary runs.
 
-The signatures describe a target separation. The server derives policy from trusted application rules, validates every loop ID and cap, and rejects unknown or excessive limits. Views cannot choose admission keys or raise limits. Stage 3 retains the current authorization and execution policies, including the legacy scope, while extracting preparation. Stage 4 is where generic effective limits and admission may replace the existing policy branches, subject to owner approval and parity tests. Until then `chatTurn`, `prepareChat` and `chatProvider` retain their current behavior. No generic field may be named or interpreted as a hidden chat flag.
+The signatures describe a target separation. The server derives policy from trusted application rules, validates every loop ID and cap, and rejects unknown or excessive limits. Views cannot choose admission keys or raise limits. Stage 3 retained the existing policies while extracting preparation. Stage 4 implements generic effective limits and admission through the server policy, preserving the legacy scope and evidence. No generic field may be named or interpreted as a hidden chat flag.
 
 ### Provenance and plan binding
 

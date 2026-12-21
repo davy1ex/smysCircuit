@@ -2,7 +2,7 @@
 
 ## Scope
 
-Pipeline-first stage 3 extracts the server preparation boundary. Owner acceptance remains pending. The [stage 2 contracts](PIPELINE_FIRST_CONTRACTS.md) describe the proposed later policy work.
+Pipeline-first stage 3 extracts the server preparation boundary. Stage 3 was accepted by the owner after diff review. The [stage 2 contracts](PIPELINE_FIRST_CONTRACTS.md) describe the proposed later policy work.
 
 ## Operation
 
@@ -12,7 +12,7 @@ The [server adapter](../apps/server/src/modules/execution/application/conversati
 
 ## Extension and limits
 
-Keep conversation transformations in the adapter or its existing services. Preserve preparation order, provider precedence and explicit Knowledge selection. Resolve again at start so changed bindings and detached pins invalidate earlier plans. Do not mutate the saved definition. The executor retains authorization, hashing, snapshot storage, sequential scheduling, human continuation and the existing chat policy branches. No API, SQLite or graph format changes are introduced.
+Keep conversation transformations in the adapter or its existing services. Preserve preparation order, provider precedence and explicit Knowledge selection. Resolve again at start so changed bindings and detached pins invalidate earlier plans. Do not mutate the saved definition. The executor retains authorization, hashing, snapshot storage, sequential scheduling and human continuation. Stage 4 moves admission and loop limits into [server run policy](RUN_POLICY.md). No API, SQLite or graph format changes are introduced.
 
 ## Verification
 
@@ -20,4 +20,4 @@ The [binding characterization test](../tests/integration/conversation-preparatio
 
 For manual review, run an ordinary example, open a supported conversation and send a turn with search disabled. Continue from the completed turn, inspect the earlier run graph, then branch or edit a message. Check that the saved graph and earlier snapshots remain unchanged. Review a pinned document selection and detach it before launching a previously planned turn. Verify rejection. Use local fixtures for any model or search checks unless the owner separately authorizes live services.
 
-Automated results are in [Status](STATUS.md). Full browser regression and manual owner acceptance remain open. Stage 4 admission, call counting and loop policy changes require separate approval.
+Automated results are in [Status](STATUS.md). Full browser regression and manual owner acceptance remain open. Stage 5 topology recognition requires separate approval.

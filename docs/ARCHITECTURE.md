@@ -1,6 +1,6 @@
 # Platform architecture
 
-The [conversation preparation adapter](CONVERSATION_PREPARATION.md) isolates snapshot preparation while the existing Engine retains execution policies.
+The [conversation preparation adapter](CONVERSATION_PREPARATION.md) isolates snapshot preparation. The [server run policy](RUN_POLICY.md) supplies validated admission and loop bounds to the existing Engine.
 
 The [pipeline-first audit](PIPELINE_FIRST_ARCHITECTURE_AUDIT.md) maps current chat dependencies and proposes future boundaries. Its proposals have no runtime effect.
 

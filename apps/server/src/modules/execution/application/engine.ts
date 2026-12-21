@@ -1,3 +1,6 @@
+import {issueRunPolicy,verifyRunPolicy,effectiveLoopLimit,admits,plannedCalls} from './run-policy.ts';
+import type {RunPolicy} from './run-policy.ts';
+import {requiresConversationPreparation} from './conversation-preparation.ts';
 import type {ConversationPreparation} from './conversation-preparation.ts';
 import {supportsModelTools,normalizeUsage,measuredCost,measureContextUsage} from '@circuits/contracts';
 import type {ResearchGateway} from '../../research/gateway.ts';
@@ -40,7 +43,7 @@ function hasHumanBoundary(graph:Workflow,registry:RegistryPort,id:string,seen=ne
     graph.edges.filter(e=>e.target===id).some(e=>hasHumanBoundary(graph,registry,e.source,seen)));
 }
 export class Engine {
-  private active=new Map<string,{id:string;controller:AbortController;waiting?:string;conversationId?:string}>();
+  private active=new Map<string,{id:string;controller:AbortController;waiting?:string;policy:RunPolicy}>();
   private reasoningLive=new Map<string,LiveReasonings>();
   liveReasonings(id:string):LiveReasonings {return this.reasoningLive.get(id) ?? {};}
   liveReasoning(id:string):LiveReasoning|undefined {return Object.values(this.liveReasonings(id)).at(-1);}
@@ -49,13 +52,19 @@ export class Engine {
       if (run.status==='waiting_for_human') {
         const interaction=run.attempts.find(a=>a.status==='waiting_for_human')?.interaction;
         if (!interaction) throw new SafeError('RECOVERY','Invalid waiting execution state',500);
-        this.active.set(run.id,{id:run.id,controller:new AbortController(),waiting:interaction.id,conversationId:run.conversationId ?? run.scope?.conversationId});
+        const snap=this.repo.snapshot(run.id) as Snapshot;
+        const policy=this.recoverPolicy(snap.workflow,run);
+        this.active.set(run.id,{id:run.id,controller:new AbortController(),waiting:interaction.id,policy});
         continue;
       }
       run.status = 'interrupted'; run.endedAt = now(); run.error = 'Server stopped before execution finished';
       for (const a of run.attempts) if (a.status === 'running' || a.status === 'queued') { a.status = 'interrupted'; a.endedAt = now(); if(a.metrics) a.metrics.status='interrupted'; }
       this.repo.transaction(() => { this.repo.save(run); this.repo.event(run.id, 'run.terminal', undefined, { status: run.status }); });
     }
+  }
+  private recoverPolicy(workflow:WorkflowRecord,run:Run):RunPolicy {
+    if(run.scope && this.conversation) return verifyRunPolicy(this.conversation.policy(workflow,{...run.scope,...(run.conversationId?{conversationId:run.conversationId}:{})},run.id));
+    return issueRunPolicy(workflow.definition,{kind:'exclusive'});
   }
   get busy() { return this.active.size>0; }
   get waiting() { return this.busy && [...this.active.values()].every(a=>!!a.waiting); }
@@ -89,13 +98,13 @@ export class Engine {
     this.repo.setPin(workflow.id,nodeId,runId);
   }
   private prepare(workflow:WorkflowRecord, scope:RunScope = {mode:'workflow'}) {
-    const needsConversation=!!(scope.chatTurn || scope.chatSearch || scope.modelResearch || scope.excludedConversationEvents ||
-      scope.includedPartialAttempt || scope.chatKnowledge || scope.editConversationEvent || scope.continueConversationFrom || scope.retryConversation);
+    const needsConversation=requiresConversationPreparation(scope);
     if(needsConversation) {
       if(!this.conversation) throw new SafeError('SCOPE','Conversation preparation is unavailable',422);
       workflow=this.conversation.prepare(workflow,scope);
     }
-    const bound=(alias:string,allowDefault=false)=>scope.conversationId && this.conversation?.provider ? this.conversation.provider(scope.conversationId,alias,allowDefault) : this.providers.bound(workflow.id,alias,allowDefault);
+    const bound=(alias:string,allowDefault=false)=>this.conversation?.provider?.(scope,alias,allowDefault) ?? this.providers.bound(workflow.id,alias,allowDefault);
+    const policy=verifyRunPolicy(this.conversation?.policy(workflow,scope) ?? issueRunPolicy(workflow.definition,{kind:'exclusive'}));
     const settings=this.readSettings();
     const {graph,order:all} = validateGraph(workflow.definition,this.registry,false);
     if(all.some(n=>this.registry.get(n.type,n.version)?.manifest.loopState && !graph.loops?.some(l=>l.stateNode===n.id)))
@@ -223,7 +232,7 @@ export class Engine {
       const isDerived=edges.some(e=>ancestors.has(e.source));
       if (def.manifest.capabilities.includes('llm')) {
         const loop=graph.loops?.find(l=>l.members.includes(n.id));
-        calls+=scope.chatTurn ? 1 : loop?.maxIterations ?? 1; if(isDerived) derived=true; ancestors.add(n.id); }
+        calls+=plannedCalls(policy,loop); if(isDerived) derived=true; ancestors.add(n.id); }
       else if(isDerived) ancestors.add(n.id);
       fingerprints[n.id]=replay ? digest({node:n,replay}) : fingerprint(n);
       for (const f of def.manifest.fields) {
@@ -299,7 +308,7 @@ export class Engine {
     });
     const hash=digest({webOperations,workflow,scope,destinations,bindings,calls,sources,derived,requiresPrivateTransfer,reuseIdentity,replay,fingerprints,resolvedKnowledge,budget:graph.budget ?? effectiveBudget(settings),sampling:defaultSampling(settings)});
     const plan:RunPlan={hash,calls,destinations,sources,derived,...(webOperations.length?{webOperations}:{}),...(knowledge.length?{knowledge}:{}),...(requiresPrivateTransfer?{requiresPrivateTransfer:true,privateSources:[...transferLabels]}:{})};
-    return {plan,order,bindings,reused,replay,fingerprints,settings,workflow,staticallyInactive};
+    return {plan,order,bindings,reused,replay,fingerprints,settings,workflow,staticallyInactive,policy};
   }
   plan(workflow:WorkflowRecord,scope?:RunScope):RunPlan { return this.prepare(workflow,scope).plan; }
   async checkSearchReadiness(workflow:WorkflowRecord,auth:Authorization) {
@@ -316,10 +325,11 @@ export class Engine {
   }
   start(workflow: WorkflowRecord, auth: Authorization): Run {
     const scope='mode' in auth ? auth.scope : undefined;
-    const conversationId=scope?.chatTurn ? scope.conversationId : undefined;
-    if([...this.active.values()].some(a=>!conversationId || !a.conversationId || a.conversationId===conversationId))
+    const admission=this.conversation?.policy(workflow,scope ?? {mode:'workflow'}) ?? issueRunPolicy(workflow.definition,{kind:'exclusive'});
+    if(!admits(admission,[...this.active.values()].map(a=>a.policy)))
       throw new SafeError('BUSY', 'An execution is already active for this conversation or workspace', 409);
     const prepared=this.prepare(workflow,scope);
+    const {conversationId}=prepared.policy.association;
     const {plan,order,bindings}=prepared;
     if ('sensitivity' in auth && auth.sensitivity === 'local' && plan.destinations.some(p => !/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(p.endpoint))) throw new SafeError('CONSENT','Local-only input cannot be sent to a remote provider',403);
     if(order.some(n=>!prepared.staticallyInactive.has(n.id) && this.registry.get(n.type,n.version)?.manifest.capabilities.includes('web-search') &&
@@ -376,7 +386,7 @@ export class Engine {
     return structuredClone(run);
   }
   private launch(run:Run,snap:Snapshot,controller:AbortController,prepared:ReturnType<Engine['prepare']>,index=0) {
-    const owner={id:run.id,controller,conversationId:run.conversationId,waiting:undefined as string|undefined};
+    const owner={id:run.id,controller,policy:prepared.policy,waiting:undefined as string|undefined};
     this.active.set(run.id,owner);
     setImmediate(() => {
       void this.execute(run,snap,controller,prepared,index).finally(() => {
@@ -480,7 +490,7 @@ export class Engine {
         run.status='running'; this.repo.save(run);
         this.repo.event(runId,'run.resumed',i.nodeId,{interactionId:i.id});
       });
-      const prepared={...continuation,staticallyInactive:new Set<string>(),reused:new Map(continuation.reused),replay:continuation.replay,plan:snap.plan,bindings:snap.bindings,settings:snap.settings ?? {},workflow:snap.workflow};
+      const prepared={...continuation,policy:active.policy,staticallyInactive:new Set<string>(),reused:new Map(continuation.reused),replay:continuation.replay,plan:snap.plan,bindings:snap.bindings,settings:snap.settings ?? {},workflow:snap.workflow};
       this.launch(run,snap,active.controller,prepared,continuation.index+1);
       return run;
     } catch(e) {
@@ -563,8 +573,9 @@ export class Engine {
           const state=outputs.get(ending.stateSource.nodeId)?.[ending.stateSource.port];
           if(done?.type!=='core.boolean@1.0.0' || typeof done.value!=='boolean' || state?.type!=='core.structured-json@1.0.0')
             throw new SafeError('LOOP','Loop condition or state is inactive or invalid');
-          if(done.value || run.scope?.chatTurn || progress.iteration>=ending.maxIterations || ending.stopOnModelBudget && run.calls>=budget.maxModelCalls) {
-            progress.reason=done.value?'condition':run.scope?.chatTurn?'chat_turn':progress.iteration>=ending.maxIterations?'iteration_limit':'model_budget';
+          const limit=effectiveLoopLimit(prepared.policy,ending.id,ending.maxIterations);
+          if(done.value || progress.iteration>=limit.iterations || ending.stopOnModelBudget && run.calls>=budget.maxModelCalls) {
+            progress.reason=done.value?'condition':progress.iteration>=limit.iterations?limit.reason:'model_budget';
             progress.previous=state;
             this.repo.event(run.id,'loop.terminal',undefined,{loopId:ending.id,iteration:progress.iteration,reason:progress.reason});
             this.repo.save(run);

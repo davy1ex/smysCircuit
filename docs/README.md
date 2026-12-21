@@ -9,6 +9,7 @@ Start here for the current project state. The code and tests linked from these d
 | How does the platform work? | [Architecture](ARCHITECTURE.md), [execution](EXECUTION.md), [data protocol](DATA_PROTOCOL.md), [persistence](PERSISTENCE.md) |
 | Where are pipeline and chat responsibilities coupled? | [Pipeline-first architecture audit](PIPELINE_FIRST_ARCHITECTURE_AUDIT.md) |
 | How is conversation preparation isolated? | [Conversation preparation](CONVERSATION_PREPARATION.md) |
+| How are runs admitted and bounded? | [Server run policy](RUN_POLICY.md) |
 | What boundaries are proposed for Pipeline, Run, View and Conversation? | [Pipeline-first contracts](PIPELINE_FIRST_CONTRACTS.md) |
 | What actually exists? | [Feature inventory](FEATURE_MATRIX.md), [status and verification](STATUS.md) |
 | Why was it designed this way? | [Decision register](DECISIONS.md), [architecture audit](ARCHITECTURE_AUDIT.md) |

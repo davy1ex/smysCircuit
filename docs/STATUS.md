@@ -1,5 +1,9 @@
 # Status
 
+## Pipeline-first run policy — stage 4, 2026-12-21
+
+[Run policy](RUN_POLICY.md) is implemented for owner review. Node 24.24.0 `npm run check` passed lint, typecheck and 198 tests. `npm run build` passed with the existing Vite chunk-size warning. Five focused production browser tests passed with local fixtures. A temporary comparison against `c8784be` matched ordinary and chat plans, hashes, snapshots, stale authorization rejection and cancellation status. The first restart test exposed an initialization-order error, fixed before the successful full check. Full browser regression, clean install, manual owner acceptance, live inference, external search and provider probes were not run. Stage 5 remains unapproved.
+
 ## Pipeline-first preparation — stage 3, 2026-12-21
 
 Implemented for owner review. [Conversation preparation](CONVERSATION_PREPARATION.md) documents the boundary and manual checks. Node 24.24.0 `npm run check` passed lint, typecheck and 196 tests. `npm run build` passed with the existing Vite chunk-size warning. Five focused production browser tests passed with local fixtures. The initial check encountered ESLint errors in private local board files, which are now excluded from repository lint. Full browser regression, clean install, live inference, external search and provider probes were not run. Stage 4 and owner acceptance remain open.

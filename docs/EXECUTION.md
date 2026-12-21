@@ -1,6 +1,6 @@
 # Execution lifecycle
 
-Implementation lives in apps/server/src/modules/execution/application/engine.ts, workflows/domain/graph.ts and providers/infrastructure/provider.ts. The server is the scheduling authority.
+Implementation lives in apps/server/src/modules/execution/application/engine.ts, workflows/domain/graph.ts and providers/infrastructure/provider.ts. The server is the scheduling authority. [Run policy](RUN_POLICY.md) supplies admission and effective loop bounds.
 
 ```mermaid
 sequenceDiagram

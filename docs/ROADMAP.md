@@ -16,7 +16,7 @@ C006, C007, C008 and CW are overlapping tracks, not a single release sequence. C
 
 ## Pipeline-first track
 
-Stages 1–3 cover the audit, contract design and [conversation preparation extraction](CONVERSATION_PREPARATION.md). Stage 3 awaits owner acceptance. Stage 4 policy extraction and subsequent stages require separate approval. See [contracts](PIPELINE_FIRST_CONTRACTS.md).
+Stages 1–4 cover the audit, contract design, [conversation preparation](CONVERSATION_PREPARATION.md) and [run policy](RUN_POLICY.md). Stage 3 was accepted after diff review. Stage 4 awaits owner acceptance. Stage 5 requires separate approval. See [contracts](PIPELINE_FIRST_CONTRACTS.md).
 
 ## Proposed order
 
