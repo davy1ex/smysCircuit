@@ -11,6 +11,8 @@ export function ResearchViewer({run,nodeId,label="Research Viewer",responseNodeI
     const research=researchResultSchema.safeParse(v.value);
     if(research.success) return [research.data];
     const search=searchResultSchema.safeParse(v.value);
+    if(a.component?.type==='core.research-history' && Array.isArray(v.value))
+      return v.value.flatMap(item=>{const parsed=searchResultSchema.safeParse(item);return parsed.success?[{search:parsed.data,sources:[]}]:[];});
     return search.success ? [{search:search.data,sources:[]}] : [];
   }));
   const grouped=new Map<string,(typeof records)[number]>();

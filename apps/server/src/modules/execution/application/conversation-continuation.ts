@@ -85,11 +85,19 @@ export function prepareConversationContinuation(workflow:WorkflowRecord,scope:Ru
           const previousSearches=Array.isArray(prior?.results)?prior.results.filter(r=>searchResultSchema.safeParse(r).success):[];
           const documents=previousDocs.success?[...previousDocs.data]:[];
           const results:unknown[]=[...previousSearches];
+          const priorIndex=typeof prior?.activeIndex==='number'?prior.activeIndex:results.length-1;
+          let activeIndex=priorIndex;
+          let lastSearchIndex=-1;
+          let lastUsefulIndex=-1;
           for(const a of source.attempts) {
             if(a.status!=='succeeded' || !a.id) continue;
             if(['research-search-1','research-search-2'].includes(a.nodeId)) {
               const value=searchResultSchema.safeParse(a.outputs?.results?.value);
-              if(value.success) results.push(value.data);
+              if(value.success) {
+                results.push(value.data);
+                lastSearchIndex=results.length-1;
+                if(value.data.hits.length) lastUsefulIndex=lastSearchIndex;
+              }
             }
             if(['research-snippets-1','research-snippets-2','research-read-history','research-read-1'].includes(a.nodeId)) {
               const value=contextSchema.safeParse(a.outputs?.context?.value);
@@ -99,7 +107,9 @@ export function prepareConversationContinuation(workflow:WorkflowRecord,scope:Ru
           }
           let size=0;
           const retained=documents.reverse().filter(d=>{if(size+d.text.length>48000) return false;size+=d.text.length;return true;}).slice(0,40).reverse();
-          history.config={documents:retained,results:results.slice(-5)};
+          if(lastSearchIndex>=0) activeIndex=lastUsefulIndex>=0?lastUsefulIndex:lastSearchIndex;
+          const removed=Math.max(0,results.length-5);
+          history.config={documents:retained,results:results.slice(removed),...(activeIndex>=removed?{activeIndex:activeIndex-removed}:{})};
         } else history.config={documents:[],results:[]};
       }
 

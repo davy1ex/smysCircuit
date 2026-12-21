@@ -991,3 +991,9 @@ The isolated checkpoint also passed 173 tests, production build and both focused
 Implemented for owner review. The [architecture audit and acceptance guide](GRAPH_DRIVEN_CHAT.md)
 documents the Send path, explicit search branch, compatibility and local verification.
 No live search or inference was performed.
+
+## C008.1 live search diagnostics
+
+Node 24.24.0: an isolated `npm ci --offline --no-audit --no-fund` passed with install-script warnings. `npm run check` passed lint, typecheck and 192 tests. `npm run build` passed with the existing large-chunk warning. The focused production browser run of `model-research.spec.ts` and `research.spec.ts` passed three tests using fixtures.
+
+See [live diagnostics](C008_1_SEARCH_DIAGNOSTICS.md) for the authorized local model and search results, evidence and limitations. Owner acceptance remains open.

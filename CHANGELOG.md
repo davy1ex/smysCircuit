@@ -319,3 +319,9 @@ Chat checks Brave configuration before starting research, retains the draft and 
 - Chat search configures existing graph nodes and preserves historical snapshots.
 - Simplified conversation actions and opened artifacts beside the conversation.
 - Added local fixture coverage for both routes, source inspection and desktop navigation.
+
+# C008.1 search diagnostics
+
+- Decode conversation envelopes for search and model requests, and present source URLs without internal IDs.
+- Add optional query word matching and explicit previous-result reuse to the model-driven example.
+- Keep source follow-ups tied to the latest search and handle unavailable source indices.

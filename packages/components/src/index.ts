@@ -30,7 +30,7 @@ export * from './adaptive-data.ts';
 export {humanInterlock} from './human-interlock.ts';
 import { ComponentError, ComponentRegistry } from '@circuits/component-sdk';
 import type { ComponentDefinition, ComponentContext } from '@circuits/component-sdk';
-import { messagesSchema, contextConfigSchema, contextSchema, makeContextDocument, sensitivitySchema, serializeContext, SAMPLING_CONFIG, INFERENCE_OPTIONS, generationSchema, samplingConfigSchema, inferenceOptionsSchema } from '@circuits/contracts';
+import { messagesSchema, contextConfigSchema, contextSchema, makeContextDocument, sensitivitySchema, serializeContext, SAMPLING_CONFIG, INFERENCE_OPTIONS, generationSchema, samplingConfigSchema, inferenceOptionsSchema,resolveResearchCitations } from '@circuits/contracts';
 import type { Manifest, ExplicitMessage } from '@circuits/contracts';
 
 const textConfig = z.object({ text: z.string().max(200_000) }).strict();
@@ -86,7 +86,7 @@ export const llmComponent: ComponentDefinition = {
     const value = await ctx.services.infer({ profileAlias: model ? String(model.value) : String(ctx.config.profileAlias), system, input: textInput(ctx, 'input'),
       ...(ctx.config.sampling!==undefined || ctx.config.options!==undefined ? {localGeneration} : {}),
       ...(sampling || options ? {connectedGeneration} : {}), ...(context.length ? {context} : {}), ...(memory.length ? {memory} : {}) });
-    return { response: { type: 'text', value } };
+    return { response: { type: 'text', value:resolveResearchCitations(value,context) } };
   }
 };
 export const markdownComponent: ComponentDefinition = {

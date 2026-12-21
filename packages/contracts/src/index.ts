@@ -9,6 +9,7 @@ import {profileReviewActionSchema,profileRefreshActionSchema,chatKnowledgeSource
 import {choiceActionSchema} from './adaptive.ts';
 export * from './adaptive.ts';
 export * from './research.ts';
+export * from './research-presentation.ts';
 export * from './data.ts';
 export * from './knowledge.ts';
 export * from './structured.ts';

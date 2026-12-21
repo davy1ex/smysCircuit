@@ -149,7 +149,7 @@ export function withModelResearch(base:Workflow):Workflow {
   g.edges=g.edges.filter(e=>!(e.source==='model-assistant' && e.target==='append-assistant' && e.targetPort==='message'));
   add('research-clock','core.execution-clock','Execution Date and Time',0,1450);
   add('research-history','core.research-history','Recorded Research',380,1450,{documents:[],results:[]});
-  const searchConfig={provider:'default',query:'',domain:'',after:'',before:'',limit:5};
+  const searchConfig={provider:'default',query:'',domain:'',after:'',before:'',limit:5,matchQuery:true};
   add('research-search-1','core.web-search','Web Search',760,2100,searchConfig);
   add('research-snippets-1','core.search-context','Search Snippets',1140,2100);
   add('research-read-history','core.inspect-sources','Read Previous Sources',760,2750,{maxPages:3});
@@ -175,6 +175,7 @@ export function withModelResearch(base:Workflow):Workflow {
   wire('research-read-history','context','research-first-context','second');
   wire('research-first-context','result','research-next','context',2);
   wire('research-next','search','research-search-2','request');
+  wire('research-search-1','results','research-search-2','previous');
   wire('research-search-2','results','research-snippets-2','results');
   wire('research-search-1','results','research-read-1','results');
   wire('research-next','index','research-read-1','selection');
@@ -213,7 +214,9 @@ export function isModelResearchChat(graph:Workflow):boolean {
   try {expected=withModelResearch(base);} catch {return false;}
   const signature=(g:Workflow)=>({
     nodes:g.nodes.map(n=>[n.id,n.type,n.version]).sort(),
-    edges:g.edges.map(e=>[e.source,e.sourcePort,e.target,e.targetPort,e.enabled,e.order]).sort(),
+    edges:g.edges.filter(e=>!(e.source==='research-search-1' && e.sourcePort==='results' &&
+      e.target==='research-search-2' && e.targetPort==='previous' && e.enabled && e.order===0))
+      .map(e=>[e.source,e.sourcePort,e.target,e.targetPort,e.enabled,e.order]).sort(),
     loops:g.loops?.map(l=>[l.id,l.members,l.stateNode,l.stateSource,l.condition])
   });
   return JSON.stringify(signature(graph))===JSON.stringify(signature(expected));
@@ -245,7 +248,7 @@ export function upgradeChatResearch(graph:Workflow):Workflow {
   const upgraded=withModelResearch(base);
   if(branch) {
     for(const n of upgraded.nodes.filter(n=>['research-search-1','research-search-2'].includes(n.id)))
-      n.config={...branch.search.config};
+      n.config={...branch.search.config,matchQuery:true};
     for(const n of upgraded.nodes.filter(n=>['research-read-history','research-read-1'].includes(n.id)))
       n.config={...branch.inspect.config};
   }

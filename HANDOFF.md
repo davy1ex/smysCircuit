@@ -648,3 +648,7 @@ Use Node 24 and run `npm run build` then `npm start`. Review [Markdown artifacts
 ## C008.1 review
 
 See [Web Research](docs/WEB_RESEARCH.md) for setup, graph usage, security limits and manual acceptance. Search and model access remain unverified against live services.
+
+# C008.1 search diagnostics
+
+Review [the diagnostic report](docs/C008_1_SEARCH_DIAGNOSTICS.md) and [model-driven research](docs/MODEL_DRIVEN_RESEARCH.md). Existing graphs and conversations remain unchanged. Create an independent model-driven copy to use the updated graph. Local live traces stay under ignored `.data/`.

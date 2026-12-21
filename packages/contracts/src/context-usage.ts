@@ -1,5 +1,6 @@
 import {contextSchema} from './data.ts';
 import type {Context, ExplicitMessage} from './index.ts';
+import {modelContext,serializeModelContext,isResearchContext,researchRequestPrefix,researchRequestSeparator} from './research-presentation.ts';
 
 export const contextCategories=['system','input','history','knowledge','connected','protocol'] as const;
 export type ContextCategory=typeof contextCategories[number];
@@ -49,20 +50,35 @@ export function measureContextUsage(payload:Record<string,unknown>, options:{
   for(let i=0;i<memory.length;i++) add('history',messages[offset+i].content,ref('memory',i),options.sources?.memory?.[0]?.private);
   const inputRef=ref('input',0);
   if(context.length) {
+    if(isResearchContext(context)) {
+      const separator=final.content.indexOf(researchRequestSeparator,researchRequestPrefix.length);
+      if(!final.content.startsWith(researchRequestPrefix) || separator<0) return undefined;
+      const input=final.content.slice(separator+researchRequestSeparator.length);
+      if(final.content!==serializeModelContext(input,context)) return undefined;
+      add('input',input,inputRef,options.sources?.input?.[0]?.private);
+      const projected=modelContext(context);
+      for(const [i,doc] of context.entries()) {
+        const src=options.sources?.context?.[i];
+        add(doc.provenance?'knowledge':'connected',JSON.stringify(projected[i]),{port:'context',index:i,...(src?.nodeId?{nodeId:src.nodeId}:{})},doc.sensitivity==='private' || src?.private);
+      }
+      add('protocol',researchRequestPrefix+'['+','.repeat(Math.max(0,context.length-1))+']'+researchRequestSeparator);
+    } else {
     // Match the exact compact serialization used by buildChatPayload.
     const prefix='Context protocol v1\n';
     if(!final.content.startsWith(prefix)) return undefined;
     let input:unknown;
     try {input=JSON.parse(final.content.slice(prefix.length)).request;} catch {return undefined;}
-    if(typeof input!=='string' || final.content!==prefix+JSON.stringify({request:input,additionalContext:context})) return undefined;
+    const projected=modelContext(context);
+    if(typeof input!=='string' || final.content!==serializeModelContext(input,context)) return undefined;
     add('input',JSON.stringify(input).slice(1,-1),inputRef,options.sources?.input?.[0]?.private);
     let docIndex=0;
     for(const doc of context) {
       const src=options.sources?.context?.[docIndex];
-      add(doc.provenance?'knowledge':'connected',JSON.stringify(doc),src?{port:'context',index:docIndex,...(src.nodeId?{nodeId:src.nodeId}:{})}:{port:'context',index:docIndex},doc.sensitivity==='private' || src?.private);
+      add(doc.provenance?'knowledge':'connected',JSON.stringify(projected[docIndex]),src?{port:'context',index:docIndex,...(src.nodeId?{nodeId:src.nodeId}:{})}:{port:'context',index:docIndex},doc.sensitivity==='private' || src?.private);
       docIndex++;
     }
     add('protocol',prefix+'{"request":"","additionalContext":['+','.repeat(Math.max(0,context.length-1))+']}');
+    }
   } else add('input',final.content,inputRef,options.sources?.input?.[0]?.private);
   const categories=Object.fromEntries(contextCategories.map(c=>[c,0])) as Record<ContextCategory,number>;
   for(const f of fragments) categories[f.category]+=f.bytes;

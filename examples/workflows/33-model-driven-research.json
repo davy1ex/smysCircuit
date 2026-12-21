@@ -220,7 +220,8 @@
         "domain": "",
         "after": "",
         "before": "",
-        "limit": 5
+        "limit": 5,
+        "matchQuery": true
       }
     },
     {
@@ -289,7 +290,8 @@
         "domain": "",
         "after": "",
         "before": "",
-        "limit": 5
+        "limit": 5,
+        "matchQuery": true
       }
     },
     {
@@ -742,6 +744,15 @@
       "sourcePort": "result",
       "target": "append-assistant",
       "targetPort": "message",
+      "enabled": true,
+      "order": 0
+    },
+    {
+      "id": "research-reuse-previous",
+      "source": "research-search-1",
+      "sourcePort": "results",
+      "target": "research-search-2",
+      "targetPort": "previous",
       "enabled": true,
       "order": 0
     }

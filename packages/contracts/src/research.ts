@@ -30,6 +30,21 @@ export type SearchConfig=z.infer<typeof searchConfigSchema>;
 export type SearchResult=z.infer<typeof searchResultSchema>;
 export type ResearchResult=z.infer<typeof researchResultSchema>;
 export const SEARCH_RESULT='core.web-search-result@1.0.0', RESEARCH_RESULT='core.research-result@1.0.0';
+
+// A conservative lexical check for workflows that explicitly enable it.
+// It preserves provider order and never fabricates or rewrites a result.
+export function matchSearchTerms(result:SearchResult):SearchResult {
+  const terms=(s:string)=>new Set((s.normalize('NFKC').toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])
+    .filter(t=>t.length>=2 && /\p{L}/u.test(t)));
+  const query=terms(result.query),minimum=Math.max(1,Math.ceil(query.size/2));
+  const hits=result.hits.filter(hit=>{
+    const words=terms(hit.title+' '+hit.description);
+    return query.size>0 && [...query].filter(t=>words.has(t)).length>=minimum;
+  });
+  const removed=result.hits.length-hits.length;
+  return removed?{...result,hits,warnings:[...result.warnings.slice(0,19),
+    removed+' results omitted by the configured word-match check.']} : result;
+}
 export const chatSearchSchema=z.object({
   provider:searchProviderSchema.optional(),
   domain:domainSchema.optional(),after:z.iso.date().optional(),before:z.iso.date().optional(),

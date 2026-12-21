@@ -6,8 +6,8 @@ export const researchFixture:ResearchGateway={
     signal.throwIfAborted();
     if(config.query==='provider failure') throw new Error('Fixture provider unavailable');
     return normalizeSearch(config,{web:{results:[
-      {title:'Thinking discussion',url:'https://www.reddit.com/r/learning/comments/example',description:'Discussion of practice',page_age:'2025-05-01'},
-      {title:'Unavailable discussion',url:'https://www.reddit.com/r/learning/comments/unavailable',description:'Snippet only'},
+      {title:'Thinking discussion',url:'https://www.reddit.com/r/learning/comments/example',description:'Discussion of practice about '+config.query,page_age:'2025-05-01'},
+      {title:'Unavailable discussion',url:'https://www.reddit.com/r/learning/comments/unavailable',description:'Snippet only about '+config.query},
       {title:'Other site',url:'https://example.org/article',description:'Other text',page_age:'2020-01-01'}
     ]}});
   },

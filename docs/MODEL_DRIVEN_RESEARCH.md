@@ -14,7 +14,7 @@ The new graph uses Model Research Step, Web Search, Inspect Sources, Search Resu
 
 The first model can answer, search, or inspect a recorded previous search. The second can answer, search again, or inspect the first search when available. A final inference receives the resulting attributed context. Each turn allows at most two tool choices and three inference calls. Existing run-wide search, page, time and model budgets still apply. The adapter returns tool selections to graph routing. Subsequent requests carry results in the Context protocol envelope and explicit conversation messages. The graph does not send OpenAI tool-role messages.
 
-Research History carries bounded recorded evidence from the selected preceding turn. Edits, retries and excluded conversation messages clear that carried evidence. It retains up to five searches and 40 documents within 48,000 characters. Search results and page reads remain inspectable in Research Viewer. The execution clock supplies the server's current local date, time zone and UTC timestamp.
+Research History carries bounded recorded evidence from the selected preceding turn. Edits, retries and excluded conversation messages clear that carried evidence. It retains up to five searches and 40 documents within 48,000 characters. The latest search determines which sources are available for ordinal follow-ups. Search results and page reads remain inspectable in Research Viewer. The execution clock supplies the server's current local date, time zone and UTC timestamp.
 
 ## Provider support
 
@@ -28,4 +28,4 @@ Run `npm run check`, `npm run build` and `npm run test:e2e -- tests/e2e/model-re
 
 The integration scenario checks the five Russian dialogue turns, both streaming and JSON responses, a second search, manual search, a disabled branch and an unsupported dialect. It checks the final request for history, date and time zone. The browser test checks the compact controls and the independent copy. Existing research browser tests cover source viewing and configuration.
 
-For manual review, send the five questions in order and inspect each recorded request and Research Viewer. Verify the model chooses the expected tools and cites available sources. Live model quality and actual web search require separate owner authorization for coding agents. On this machine `lms ps` could not connect to a running LM Studio installation, so no live model ID or inference result was established.
+For manual review, send the questions in order and inspect each recorded request and Research Viewer. Verify the model chooses the expected tools and cites available sources. Live model quality and actual web search require separate owner authorization for coding agents. See [C008.1 diagnostics](C008_1_SEARCH_DIAGNOSTICS.md) for the authorized local run and its limitations.
