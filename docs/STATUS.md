@@ -1,5 +1,18 @@
 # Status
 
+## Pipeline-first audit — stage 1, 2026-12-21
+
+Documentation and characterization assertions only, based on `865bf07`. See the [audit](PIPELINE_FIRST_ARCHITECTURE_AUDIT.md) for source references, proposed stages and owner decisions.
+
+| Evidence | Result |
+|---|---|
+| Automated, Node 24.24.0 | `npm run check` passed lint, typecheck and 195 tests. |
+| Build | `npm run build` passed with the existing Vite chunk-size warning. |
+| Production browser | Three focused tests passed with local fixtures: conversation separation, graph workspace correction and Markdown artifact graph. |
+| Not run | Full browser suite, clean install, physical review, live inference, external search and live provider probes. Owner acceptance remains open. |
+
+The initial restricted loopback test failed with EPERM. The authorized local fixture run passed.
+
 ## Repository audit — 2026-12-21
 
 Baseline 8caac5b on main. The initial Git worktree was clean. This audit changes documentation only. Current product scope is in [PRD](PRD.md), [architecture](ARCHITECTURE.md), [inventory](FEATURE_MATRIX.md) and [roadmap](ROADMAP.md).

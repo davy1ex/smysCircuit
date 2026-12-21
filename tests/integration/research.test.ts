@@ -4,7 +4,7 @@ import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import type {AddressInfo} from 'node:net';
-import type {Run,RunPlan,RunScope,WorkflowRecord,Provider} from '@circuits/contracts';
+import type {Run,RunPlan,RunScope,WorkflowRecord,Workflow,Provider} from '@circuits/contracts';
 import {createApp} from '../../apps/server/src/app/server.ts';
 import {fixture} from '../fixtures/provider.ts';
 import {researchFixture} from '../fixtures/research.ts';
@@ -47,6 +47,13 @@ test('research chat uses committed sources, preserves history and continues afte
     await api('/workflows/'+w.id+'/runs/'+r.id+'/interactions/'+interaction.id,'POST',
       {action:'choose',id:'send',values:{text:'Find thinking discussions on Reddit',recipients:'["assistant"]'}});
     r=await wait(r.id,'succeeded');
+    const turnGraph=await api<Workflow>('/runs/'+r.id+'/graph');
+    const savedGraph=(await api<WorkflowRecord>('/workflows/'+w.id)).definition;
+    assert.deepEqual(savedGraph,w.definition);
+    assert.equal(turnGraph.nodes.find(n=>n.id==='research-enabled')?.config.value,true);
+    assert.equal(turnGraph.nodes.find(n=>n.type==='core.web-search')?.config.domain,'reddit.com');
+    assert.equal(turnGraph.nodes.filter(n=>n.type==='core.human-profile' || n.type==='core.local-text-file').length,1);
+    assert.ok(!savedGraph.nodes.some(n=>n.id.startsWith('chat-knowledge-')));
     const research=r.attempts.find(a=>a.nodeId==='research-inspect')!.outputs!.research!.value as {sources:{status:string}[]};
     assert.deepEqual(research.sources.map(s=>s.status),['read','failed']);
     const body=JSON.stringify(model.requests[0]!.body);
@@ -66,6 +73,10 @@ test('research chat uses committed sources, preserves history and continues afte
     await api('/workflows/'+w.id+'/runs/'+follow.id+'/interactions/'+nextInteraction.id,'POST',
       {action:'choose',id:'send',values:{text:'Continue without search',recipients:'["assistant"]'}});
     follow=await wait(follow.id,'succeeded');
+    const followGraph=await api<Workflow>('/runs/'+follow.id+'/graph');
+    assert.equal(followGraph.nodes.find(n=>n.id==='research-enabled')?.config.value,false);
+    assert.ok(!followGraph.nodes.some(n=>n.id.startsWith('chat-knowledge-')));
+    assert.deepEqual(await api<Workflow>('/runs/'+r.id+'/graph'),turnGraph);
     assert.equal(follow.webCalls?.search ?? 0,0);
     assert.equal(follow.attempts.find(a=>a.nodeId==='research-search')?.status,'inactive');
     assert.ok(!JSON.stringify(model.requests[1]!.body).includes('Page text:'));

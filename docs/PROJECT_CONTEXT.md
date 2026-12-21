@@ -2,7 +2,7 @@
 
 **Snapshot date** 2026-12-21
 
-**Baseline** `5aa845d` on `main`, documentation audit of application state at `8caac5b`. This summary is a handoff for Codex and ChatGPT. Check Git status and newer commits before relying on it.
+**Baseline** `865bf074b4e21a9babc610eb03161f749572ebed` on `main`, before the pipeline-first audit checkpoint. Check Git status and newer commits before relying on this handoff.
 
 ## Product vision
 
@@ -29,6 +29,8 @@ Definitions, run snapshots, artifacts, conversations, Knowledge and provider bin
 Canvas, Operator Dock and conversation views share run state. Chat controls recognize supported graph shapes and can adjust per-turn snapshot configuration. Search nodes belong to the saved research graphs. Different conversations may run concurrently, with one active turn each; ordinary workflow runs are exclusive. Node scheduling remains sequential.
 
 ## Stage and acceptance
+
+Stage 1 of 8 records the [pipeline-first architecture audit](PIPELINE_FIRST_ARCHITECTURE_AUDIT.md). Only documentation and characterization assertions changed. Node 24.24.0 passed `npm run check` (195 tests), `npm run build` (existing Vite chunk warning) and three focused production browser tests with local fixtures. Full browser regression, clean install, physical review and live services were not checked. Owner acceptance remains open. Review the proposed boundary and policy decisions before authorizing stage 2.
 
 C006.1–5 release preparation, C007.1–2.1 instrumentation, CW.1–3 workspace features and C008.1 bounded research have implementation evidence. CW.4 overlaps research and remains partial. Owner acceptance and publication are separate from implementation.
 
