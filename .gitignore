@@ -36,3 +36,6 @@ docs/images/**/*.jpeg
 docs/images/**/*.gif
 docs/images/**/*.webp
 docs/images/**/*.avif
+
+# Private local project board
+.project-board/

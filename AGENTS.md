@@ -163,3 +163,7 @@ Use the existing registry and generic presentation for reviewed source extension
 ## C005.3.1 workspace responsibilities
 
 Keep graph construction and direct expansion on the canvas, global execution in the Run bar, and selected properties in the shared right panel. Use Node Focus for detailed editing, Results for recorded output, History for earlier runs and Console for technical events. Preserve human drafts and manually selected results across navigation. Prefer declarative field presentation and progressive disclosure. See the workspace responsibility matrix in docs/ARCHITECTURE.md.
+
+## Optional local project board
+
+If `.project-board/README.md` exists, consult it for local project coordination. Keep its contents private and outside Git.
