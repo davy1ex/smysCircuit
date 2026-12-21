@@ -1,5 +1,16 @@
 # Status
 
+## Pipeline-first Conversation graph boundary — stage 5, 2026-12-21
+
+[Conversation graph modules](CONVERSATION_PREPARATION.md) are implemented for owner review. The legacy contracts facade remains available. No API, UI behavior, storage or graph format changes were introduced.
+
+- Node 24.24.0 `npm run check` passed lint, typecheck and 202 tests, including integration and architecture checks.
+- `npm run build` passed with the existing Vite chunk-size warning.
+- Six focused production browser tests passed across ordinary graphs, conversation separation, search and model research using local fixtures.
+- A temporary comparison with the previous implementation matched 132 function results, errors and input states across three example graphs and variants.
+- The first check exposed a missing test fixture field, then sandbox loopback restrictions. Both were resolved before the passing check with local socket permission.
+- Full browser regression, clean install and manual owner acceptance were not run. No live inference, external search or provider probes were performed. Stage 6 requires separate approval.
+
 ## Pipeline-first run policy — stage 4, 2026-12-21
 
 [Run policy](RUN_POLICY.md) is implemented for owner review. Node 24.24.0 `npm run check` passed lint, typecheck and 198 tests. `npm run build` passed with the existing Vite chunk-size warning. Five focused production browser tests passed with local fixtures. A temporary comparison against `c8784be` matched ordinary and chat plans, hashes, snapshots, stale authorization rejection and cancellation status. The first restart test exposed an initialization-order error, fixed before the successful full check. Full browser regression, clean install, manual owner acceptance, live inference, external search and provider probes were not run. Stage 5 remains unapproved.

@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
-import {conversationStateSchema,isConventionalChat} from '@circuits/contracts';
+import {conversationStateSchema} from '@circuits/contracts';
+import {isConventionalChat} from '@circuits/contracts/conversation-graph';
 import type {WorkflowRecord,Workflow,ConversationState,ChatWorkspaceInfo} from '@circuits/contracts';
 import type {Store} from '../../shared/store.ts';
 import {SafeError} from '../../shared/errors.ts';

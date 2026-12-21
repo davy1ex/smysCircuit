@@ -2,7 +2,7 @@
 
 **Snapshot date** 2026-12-21
 
-**Baseline** `c8784be` on `main` before stage 4 implementation. Check Git HEAD for the review checkpoint.
+**Baseline** `783f3a3` on `main` before stage 5 implementation. Check Git HEAD for the review checkpoint.
 
 ## Product vision
 
@@ -30,7 +30,7 @@ Canvas, Operator Dock and conversation views share run state. Chat controls reco
 
 ## Stage and acceptance
 
-Stage 4 of 8 implements [server run policy](RUN_POLICY.md). The Engine applies validated loop bounds and admission without chat-specific execution branches. The conversation adapter supplies verified keys and one-iteration limits. Node 24 checks passed 198 tests, build and five focused production browser tests. Owner acceptance remains pending. Stage 5 requires separate approval. No live services were used.
+Stage 5 of 8 isolates [Conversation graph operations](CONVERSATION_PREPARATION.md) behind a browser-safe module and retains the legacy facade. Stages 3–4 were accepted after diff review. Node 24 checks passed 202 tests, build and six focused production browser tests. A temporary comparison matched 132 baseline cases. Stage 5 awaits owner acceptance. No live services were used.
 
 C006.1–5 release preparation, C007.1–2.1 instrumentation, CW.1–3 workspace features and C008.1 bounded research have implementation evidence. CW.4 overlaps research and remains partial. Owner acceptance and publication are separate from implementation.
 
@@ -46,7 +46,7 @@ The baseline audit passed Node 24 lint, typecheck, 195 deterministic tests, prod
 
 ## Recommended next step
 
-Review [run policy](RUN_POLICY.md) and its manual checks. Obtain owner approval before stage 5 topology recognition work. Other product tracks remain outside this checkpoint.
+Review the [Conversation graph boundary](CONVERSATION_PREPARATION.md) and its manual checks. Obtain owner approval before stage 6. Other product tracks remain outside this checkpoint.
 
 ## Sources
 

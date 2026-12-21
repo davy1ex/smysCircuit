@@ -22,7 +22,8 @@ import { copyFragment, parseFragment, pasteFragment } from '../../features/graph
 import { useWorkflowPersistence } from '../../features/workflow-persistence/index.ts';
 import { PromptLibraryDialog } from '../../features/prompt-library/index.tsx';
 import {useSettings} from '../../shared/settings-state/index.ts';
-import {isConventionalChat,settingsRegistry,canUpgradeChatResearch,upgradeChatResearch} from '@circuits/contracts';
+import {settingsRegistry} from '@circuits/contracts';
+import {isConventionalChat,canUpgradeChatResearch,upgradeChatResearch} from '@circuits/contracts/conversation-graph';
 import { api, ApiError, message } from '../../shared/api.ts';
 import { MonitorMetrics } from '../../features/monitor/index.tsx';
 import { ExecutionConsole } from '../../features/execution-console/index.tsx';

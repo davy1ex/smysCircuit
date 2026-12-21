@@ -1,6 +1,7 @@
 import type {DatabaseSync} from 'node:sqlite';
 import {randomUUID} from 'node:crypto';
-import {isConventionalChat,conversationStateSchema} from '@circuits/contracts';
+import {conversationStateSchema} from '@circuits/contracts';
+import {isConventionalChat} from '@circuits/contracts/conversation-graph';
 import type {Workflow,ConversationState} from '@circuits/contracts';
 
 type Row={id:string;revision:number;definition:string};

@@ -10,7 +10,8 @@ Start here for the current project state. The code and tests linked from these d
 | Where are pipeline and chat responsibilities coupled? | [Pipeline-first architecture audit](PIPELINE_FIRST_ARCHITECTURE_AUDIT.md) |
 | How is conversation preparation isolated? | [Conversation preparation](CONVERSATION_PREPARATION.md) |
 | How are runs admitted and bounded? | [Server run policy](RUN_POLICY.md) |
-| What boundaries are proposed for Pipeline, Run, View and Conversation? | [Pipeline-first contracts](PIPELINE_FIRST_CONTRACTS.md) |
+| What boundaries are defined for Pipeline, Run, View and Conversation? | [Pipeline-first contracts](PIPELINE_FIRST_CONTRACTS.md) |
+| How are Conversation graphs recognized and reconstructed? | [Conversation preparation and graph modules](CONVERSATION_PREPARATION.md) |
 | What actually exists? | [Feature inventory](FEATURE_MATRIX.md), [status and verification](STATUS.md) |
 | Why was it designed this way? | [Decision register](DECISIONS.md), [architecture audit](ARCHITECTURE_AUDIT.md) |
 | What comes next? | [Roadmap](ROADMAP.md), [deferred backlog](BACKLOG.md), [technical debt](TECHNICAL_DEBT.md) |

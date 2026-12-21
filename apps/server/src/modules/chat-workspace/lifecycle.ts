@@ -1,4 +1,4 @@
-import {isConventionalChat} from '@circuits/contracts';
+import {isConventionalChat} from '@circuits/contracts/conversation-graph';
 import {randomUUID,createHash} from 'node:crypto';
 import type {Store} from '../../shared/store.ts';
 import {SafeError} from '../../shared/errors.ts';

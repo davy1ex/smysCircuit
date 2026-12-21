@@ -12,7 +12,7 @@ The [server adapter](../apps/server/src/modules/execution/application/conversati
 
 ## Extension and limits
 
-Keep conversation transformations in the adapter or its existing services. Preserve preparation order, provider precedence and explicit Knowledge selection. Resolve again at start so changed bindings and detached pins invalidate earlier plans. Do not mutate the saved definition. The executor retains authorization, hashing, snapshot storage, sequential scheduling and human continuation. Stage 4 moves admission and loop limits into [server run policy](RUN_POLICY.md). No API, SQLite or graph format changes are introduced.
+Keep conversation transformations in the adapter or its existing services. Preserve preparation order, provider precedence and explicit Knowledge selection. Resolve again at start so changed bindings and detached pins invalidate earlier plans. Do not mutate the saved definition. The executor retains authorization, hashing, snapshot storage, sequential scheduling and human continuation. Stage 4 moved admission and loop limits into [server run policy](RUN_POLICY.md). Stage 5 isolates browser-safe graph recognition and transformations. No API, SQLite or graph format changes are introduced.
 
 ## Verification
 
@@ -20,4 +20,18 @@ The [binding characterization test](../tests/integration/conversation-preparatio
 
 For manual review, run an ordinary example, open a supported conversation and send a turn with search disabled. Continue from the completed turn, inspect the earlier run graph, then branch or edit a message. Check that the saved graph and earlier snapshots remain unchanged. Review a pinned document selection and detach it before launching a previously planned turn. Verify rejection. Use local fixtures for any model or search checks unless the owner separately authorizes live services.
 
-Automated results are in [Status](STATUS.md). Full browser regression and manual owner acceptance remain open. Stage 5 topology recognition requires separate approval.
+Automated results are in [Status](STATUS.md). Full browser regression and manual owner acceptance remain open. Stage 6 requires separate approval.
+
+## Conversation graph module
+
+Import graph-specific operations from `@circuits/contracts/conversation-graph`. The existing `@circuits/contracts` exports and the `conventional-chat.ts` compatibility entry remain available. The [module entry](../packages/contracts/src/conversation-graph.ts) exposes these operations.
+
+- [Topology recognition](../packages/contracts/src/chat-topology.ts) checks the conventional graph and connected research branch. Branch IDs may vary within the existing rules.
+- [Model research graph](../packages/contracts/src/chat-model-graph.ts) builds and recognizes the portable model research topology and produces its per-turn off path.
+- [Search graph](../packages/contracts/src/chat-search-graph.ts) preserves the historical temporary search transformation and its checked reverse.
+- [Knowledge graph](../packages/contracts/src/chat-knowledge-graph.ts) adds explicitly selected sources to a cloned graph.
+- [Snapshot reader](../packages/contracts/src/chat-snapshots.ts) checks and removes recorded temporary additions. [Research upgrade](../packages/contracts/src/chat-research-upgrade.ts) creates an explicit copy.
+
+Keep recognition and these transforms in the Conversation boundary. Generic graph validation and execution do not require recognition. Preserve IDs, edge order, loop settings and historical comparison rules. The reader does not migrate stored data or authorize a new action. Unrecognized graphs remain available in the ordinary editor.
+
+[Characterization tests](../tests/unit/conversation-graph-contract.test.ts) cover facade identity, renamed branches, changed edges, extra nodes, historical search and Knowledge, and input immutability. Existing integration tests cover planning, consent, waiting and restart. For manual review, open the plain, search and model research examples, inspect their Conversation availability, and edit a research wire in a copy. Check that the unsupported copy remains editable. Use local fixtures for execution unless the owner approves live inference.

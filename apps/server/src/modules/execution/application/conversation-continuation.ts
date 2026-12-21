@@ -1,4 +1,5 @@
-import {withoutModelResearch,isModelResearchChat,contextSchema,searchResultSchema,isConventionalChat,conversationStateSchema,baseChatSnapshot,withChatKnowledge,chatResearchBranch} from '@circuits/contracts';
+import {contextSchema,searchResultSchema,conversationStateSchema} from '@circuits/contracts';
+import {withoutModelResearch,isModelResearchChat,isConventionalChat,baseChatSnapshot,withChatKnowledge,chatResearchBranch} from '@circuits/contracts/conversation-graph';
 import type {WorkflowRecord,RunScope,ConversationState} from '@circuits/contracts';
 import type {RunRepository} from '../domain/repository.ts';
 import {SafeError} from '../../../shared/errors.ts';

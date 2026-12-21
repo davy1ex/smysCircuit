@@ -1,7 +1,8 @@
 import {useEffect,useState,useRef} from 'react';
 import {Icon} from '../../shared/icons.tsx';
 import {createPortal} from 'react-dom';
-import {contextCapacity,chatResearchBranch,chatSearchSchema,isModelResearchChat,supportsModelTools,researchQuerySchema} from '@circuits/contracts';
+import {contextCapacity,chatSearchSchema,supportsModelTools,researchQuerySchema} from '@circuits/contracts';
+import {chatResearchBranch,isModelResearchChat} from '@circuits/contracts/conversation-graph';
 import type {ChatMaterial,Context,HumanProfile,LocalTextFile,Provider,Run,Workflow} from '@circuits/contracts';
 import {useHumanDrafts} from '../../entities/human-interaction/index.tsx';
 import {conversationProjection} from '../../entities/conversation/index.tsx';

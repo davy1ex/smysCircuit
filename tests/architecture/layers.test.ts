@@ -9,7 +9,7 @@ function files(dir:string):string[] {
 const root=resolve('.');
 const layers=['shared','entities','features','widgets','pages','app'];
 function violation(from:string,spec:string):boolean {
-  if(spec.startsWith('@circuits/')) return (from.startsWith('apps/web/') && spec!=='@circuits/contracts') || (from.startsWith('packages/contracts/') || (from.startsWith('packages/component-sdk/') && spec!=='@circuits/contracts'));
+  if(spec.startsWith('@circuits/')) return (from.startsWith('apps/web/') && !['@circuits/contracts','@circuits/contracts/conversation-graph'].includes(spec)) || (from.startsWith('packages/contracts/') || (from.startsWith('packages/component-sdk/') && spec!=='@circuits/contracts'));
   if(!spec.startsWith('.')) return false;
   const target=relative(root,resolve(root,dirname(from),spec));
   if(from.startsWith('apps/web/')) {
