@@ -22,6 +22,7 @@ import { Providers } from '../modules/providers/infrastructure/provider.ts';
 import type { RuntimeClock } from '../modules/providers/infrastructure/runtime-limits.ts';
 import { validateGraph, migrateWorkflow } from '../modules/workflows/domain/graph.ts';
 import { Engine } from '../modules/execution/application/engine.ts';
+import {ServerConversationPreparation} from '../modules/execution/application/conversation-preparation.ts';
 import { SqliteRunRepository } from '../modules/execution/infrastructure/sqlite.ts';
 import { clearExecutionData, previewExecutionData } from '../modules/execution/infrastructure/clear-data.ts';
 import {KnowledgeLibrary} from '../modules/knowledge/infrastructure/library.ts';
@@ -43,7 +44,9 @@ export function createApp(options: { directory: string; devOrigin?: string; webR
   const settings=new SettingsLibrary(store);
   const chats=new ChatWorkspaceService(store,runRepository,workflow);
   const research=new SearchProviders(store);
-  const engine = new Engine(runRepository,registry,providers,knowledge,()=>settings.read().overrides,(w,s)=>chats.prepare(w,s),(id,alias,allowDefault)=>providers.resolveBinding(chats.conversations.bindings(id)[alias],alias,allowDefault),options.researchGateway ?? research);
+  const conversationPreparation=new ServerConversationPreparation(runRepository,(w,s)=>chats.prepare(w,s),
+    (id,alias,allowDefault)=>providers.resolveBinding(chats.conversations.bindings(id)[alias],alias,allowDefault));
+  const engine = new Engine(runRepository,registry,providers,knowledge,()=>settings.read().overrides,conversationPreparation,options.researchGateway ?? research);
   const prompts = new PromptLibrary(store);
   const componentPresets=new ComponentPresets(store,registry);
   const app = Fastify({ logger: false, bodyLimit: 1048576 });

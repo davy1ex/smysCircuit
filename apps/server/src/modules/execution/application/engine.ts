@@ -1,4 +1,4 @@
-import {prepareConversationContinuation} from './conversation-continuation.ts';
+import type {ConversationPreparation} from './conversation-preparation.ts';
 import {supportsModelTools,normalizeUsage,measuredCost,measureContextUsage} from '@circuits/contracts';
 import type {ResearchGateway} from '../../research/gateway.ts';
 import type {KnowledgeResolver,ResolvedKnowledge} from '../../knowledge/domain/port.ts';
@@ -44,7 +44,7 @@ export class Engine {
   private reasoningLive=new Map<string,LiveReasonings>();
   liveReasonings(id:string):LiveReasonings {return this.reasoningLive.get(id) ?? {};}
   liveReasoning(id:string):LiveReasoning|undefined {return Object.values(this.liveReasonings(id)).at(-1);}
-  constructor(private repo: RunRepository, private registry: RegistryPort, private providers: ProviderGateway, private knowledge?:KnowledgeResolver, private readSettings:()=>Record<string,import('@circuits/contracts').SettingValue>=()=>({}), private prepareChat?:(w:WorkflowRecord,s:RunScope)=>WorkflowRecord, private chatProvider?:(id:string,alias:string,allowDefault:boolean)=>Provider,private research?:ResearchGateway) {
+  constructor(private repo: RunRepository, private registry: RegistryPort, private providers: ProviderGateway, private knowledge?:KnowledgeResolver, private readSettings:()=>Record<string,import('@circuits/contracts').SettingValue>=()=>({}), private conversation?:ConversationPreparation,private research?:ResearchGateway) {
     for (const run of this.repo.unfinished()) {
       if (run.status==='waiting_for_human') {
         const interaction=run.attempts.find(a=>a.status==='waiting_for_human')?.interaction;
@@ -89,9 +89,13 @@ export class Engine {
     this.repo.setPin(workflow.id,nodeId,runId);
   }
   private prepare(workflow:WorkflowRecord, scope:RunScope = {mode:'workflow'}) {
-    workflow=prepareConversationContinuation(workflow,scope,this.repo);
-    if(this.prepareChat) workflow=this.prepareChat(workflow,scope);
-    const bound=(alias:string,allowDefault=false)=>scope.conversationId && this.chatProvider ? this.chatProvider(scope.conversationId,alias,allowDefault) : this.providers.bound(workflow.id,alias,allowDefault);
+    const needsConversation=!!(scope.chatTurn || scope.chatSearch || scope.modelResearch || scope.excludedConversationEvents ||
+      scope.includedPartialAttempt || scope.chatKnowledge || scope.editConversationEvent || scope.continueConversationFrom || scope.retryConversation);
+    if(needsConversation) {
+      if(!this.conversation) throw new SafeError('SCOPE','Conversation preparation is unavailable',422);
+      workflow=this.conversation.prepare(workflow,scope);
+    }
+    const bound=(alias:string,allowDefault=false)=>scope.conversationId && this.conversation?.provider ? this.conversation.provider(scope.conversationId,alias,allowDefault) : this.providers.bound(workflow.id,alias,allowDefault);
     const settings=this.readSettings();
     const {graph,order:all} = validateGraph(workflow.definition,this.registry,false);
     if(all.some(n=>this.registry.get(n.type,n.version)?.manifest.loopState && !graph.loops?.some(l=>l.stateNode===n.id)))

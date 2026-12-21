@@ -42,3 +42,7 @@ These entries describe observed contracts. Where an original decision rationale 
 | D022 | Keep Knowledge selection explicit and private transfers plan-bound | [Knowledge](PERSONAL_KNOWLEDGE.md), [source nodes](../packages/components/src/knowledge.ts). The documented purpose is operator control of local data. Resources are resolved into snapshots and remain separate from chat history. |
 
 Earlier D001–D016 entries retain their original proposed or approved status. The implementation establishes current behavior, but does not prove a separate owner decision for every detail.
+
+## Pipeline-first stage 3 — 2026-12-21
+
+The owner approved extraction of server-side conversation preparation with existing policy and storage preserved. The [adapter guide](CONVERSATION_PREPARATION.md) records the implemented boundary. Stage 4 admission and loop policy changes require separate approval.

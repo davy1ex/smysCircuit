@@ -2,7 +2,7 @@
 
 **Snapshot date** 2026-12-21
 
-**Baseline** `9cd8b22` on `main`, before the pipeline-first design checkpoint. Check Git status and newer commits before relying on this handoff.
+**Baseline** `0087114` on `main` before stage 3 implementation. Check Git HEAD for the review checkpoint.
 
 ## Product vision
 
@@ -30,7 +30,7 @@ Canvas, Operator Dock and conversation views share run state. Chat controls reco
 
 ## Stage and acceptance
 
-Stage 2 of 8 records the [pipeline-first contracts](PIPELINE_FIRST_CONTRACTS.md), following the [stage 1 audit](PIPELINE_FIRST_ARCHITECTURE_AUDIT.md). This checkpoint changes documentation only. Review the preparation boundary and policy decisions before authorizing stage 3. Runtime refactoring has not started. Stage 1 passed Node 24 checks, build and three focused fixture browser tests. Stage 2 verifies documentation links and proposed signatures. No live services were used.
+Stage 3 of 8 isolates server-side [Conversation preparation](CONVERSATION_PREPARATION.md) through the existing composition root. The Engine retains chat turn limits, admission and loop termination. Node 24.24.0 checks passed 196 tests, build and five focused production browser tests with local fixtures. The build retains the Vite chunk warning. Owner acceptance remains pending. Stage 4 requires separate approval. No live services were used.
 
 C006.1–5 release preparation, C007.1–2.1 instrumentation, CW.1–3 workspace features and C008.1 bounded research have implementation evidence. CW.4 overlaps research and remains partial. Owner acceptance and publication are separate from implementation.
 
@@ -46,7 +46,7 @@ The baseline audit passed Node 24 lint, typecheck, 195 deterministic tests, prod
 
 ## Recommended next step
 
-Review the proposed [pipeline-first contracts](PIPELINE_FIRST_CONTRACTS.md), especially preparation order, plan binding, loop caps and admission. Obtain owner approval before stage 3. Other product tracks remain outside this design checkpoint.
+Review the stage 3 preparation boundary and [acceptance steps](CONVERSATION_PREPARATION.md). Obtain owner approval before stage 4 policy extraction. Other product tracks remain outside this checkpoint.
 
 ## Sources
 

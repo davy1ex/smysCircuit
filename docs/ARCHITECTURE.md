@@ -1,5 +1,7 @@
 # Platform architecture
 
+The [conversation preparation adapter](CONVERSATION_PREPARATION.md) isolates snapshot preparation while the existing Engine retains execution policies.
+
 The [pipeline-first audit](PIPELINE_FIRST_ARCHITECTURE_AUDIT.md) maps current chat dependencies and proposes future boundaries. Its proposals have no runtime effect.
 
 Current implementation overview, audited at 8caac5b. The historical checkpoint notes below retain earlier design and acceptance context.

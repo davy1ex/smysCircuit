@@ -14,6 +14,10 @@ This is the current scope register. No date or next implementation is authorized
 
 C006, C007, C008 and CW are overlapping tracks, not a single release sequence. C009 and C010 remain direction labels. CW.4 search overlaps C008.1; the original CW.4–6 planning labels do not establish completion. No C009 or C010 implementation checkpoint was found in the reviewed history.
 
+## Pipeline-first track
+
+Stages 1–3 cover the audit, contract design and [conversation preparation extraction](CONVERSATION_PREPARATION.md). Stage 3 awaits owner acceptance. Stage 4 policy extraction and subsequent stages require separate approval. See [contracts](PIPELINE_FIRST_CONTRACTS.md).
+
 ## Proposed order
 
 1. **Owner review of current graph-driven research and workspace.** Reproduce the focused fixture checks and review the supported chat topology, source failures and document conflicts. Decide whether current acceptance criteria are met.

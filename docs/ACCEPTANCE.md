@@ -1,5 +1,7 @@
 # Acceptance scope
 
+For pipeline-first stage 3, follow the [conversation preparation review](CONVERSATION_PREPARATION.md). Automated fixture evidence and manual owner acceptance remain separate.
+
 For model-selected research, follow [the dialogue and graph acceptance procedure](MODEL_DRIVEN_RESEARCH.md).
 
 For clearing generated results while preserving prompts, follow the [execution data clearing review](EXECUTION_DATA_CLEARING.md).

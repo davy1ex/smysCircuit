@@ -4,6 +4,8 @@
 
 Stage 2 of 8, 2026-12-21. Design review based on `9cd8b22` and the [stage 1 audit](PIPELINE_FIRST_ARCHITECTURE_AUDIT.md). The contracts below are proposals. No runtime, API, UI, SQLite or portable format changes are implemented. The owner must approve the decisions listed below before implementation begins.
 
+Stage 3 extraction is implemented for owner review. See [the preparation guide](CONVERSATION_PREPARATION.md). Stage 4 policy changes remain unapproved. The descriptions below preserve the stage 2 design baseline.
+
 ## Confirmed current behavior
 
 - [Engine.prepare](../apps/server/src/modules/execution/application/engine.ts) calls [prepareConversationContinuation](../apps/server/src/modules/execution/application/conversation-continuation.ts), then the injected `prepareChat`. It chooses conversation provider bindings through `chatProvider` when a conversation ID is present. It validates the prepared graph and computes the plan. `start` prepares again and checks the submitted hash and call count before persisting a cloned snapshot.

@@ -1,5 +1,9 @@
 # Status
 
+## Pipeline-first preparation — stage 3, 2026-12-21
+
+Implemented for owner review. [Conversation preparation](CONVERSATION_PREPARATION.md) documents the boundary and manual checks. Node 24.24.0 `npm run check` passed lint, typecheck and 196 tests. `npm run build` passed with the existing Vite chunk-size warning. Five focused production browser tests passed with local fixtures. The initial check encountered ESLint errors in private local board files, which are now excluded from repository lint. Full browser regression, clean install, live inference, external search and provider probes were not run. Stage 4 and owner acceptance remain open.
+
 ## Pipeline-first design — stage 2, 2026-12-21
 
 The [contract proposal](PIPELINE_FIRST_CONTRACTS.md) documents responsibility boundaries, compatibility decisions and revised stages 3–8. No runtime or stored data changed. Owner approval is required before stage 3. Documentation and signature checks are recorded in the proposal.
