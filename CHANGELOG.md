@@ -325,3 +325,8 @@ Chat checks Brave configuration before starting research, retains the draft and 
 - Decode conversation envelopes for search and model requests, and present source URLs without internal IDs.
 - Add optional query word matching and explicit previous-result reuse to the model-driven example.
 - Keep source follow-ups tied to the latest search and handle unavailable source indices.
+
+## C008.1 final live acceptance
+
+- Fix pinned IPv4 connections on Node 24 and distinguish DNS, TLS, timeout and connection errors.
+- Add live network and search-engine diagnostics and regression coverage for private destinations.

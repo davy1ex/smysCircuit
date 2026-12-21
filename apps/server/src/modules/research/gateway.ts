@@ -1,5 +1,6 @@
 import {lookup} from 'node:dns/promises';
 import {request} from 'node:https';
+import type {RequestOptions} from 'node:https';
 import {isIP} from 'node:net';
 import {z} from 'zod';
 import {searchConfigSchema,searchResultSchema,publicUrlSchema} from '@circuits/contracts';
@@ -23,6 +24,10 @@ export function publicIPv4(address:string):boolean {
     !(a===100 && b>=64 && b<=127) && !(a===198 && (b===18 || b===19 || b===51 && c===100)) &&
     !(a===203 && b===0 && c===113);
 }
+// The caller must validate the address before using these connection options.
+export function pinnedIPv4Options(address:string):Pick<RequestOptions,'family'|'lookup'> & {autoSelectFamily:false} {
+  return {family:4,autoSelectFamily:false,lookup:(_host,_options,callback)=>callback(null,address,4)};
+}
 async function bounded<T>(promise:Promise<T>,signal:AbortSignal):Promise<T> {
   signal.throwIfAborted();
   return await new Promise<T>((resolve,reject)=>{
@@ -34,12 +39,18 @@ async function bounded<T>(promise:Promise<T>,signal:AbortSignal):Promise<T> {
 async function get(url:string,signal:AbortSignal,headers:Record<string,string>={},limit=512000):Promise<string> {
   const u=new URL(publicUrlSchema.parse(url));
   const deadline=AbortSignal.any([signal,AbortSignal.timeout(15000)]);
-  const addresses=await bounded(lookup(u.hostname,{all:true,family:4}),deadline).catch(()=>{throw new SafeError('WEB_NETWORK','Network lookup failed or timed out. Check your connection and try again.',422);});
+  const addresses=await bounded(lookup(u.hostname,{all:true,family:4}),deadline).catch((error:NodeJS.ErrnoException)=>{
+    if(signal.aborted) throw signal.reason;
+    if(deadline.aborted) throw new SafeError('WEB_TIMEOUT','Public page DNS lookup timed out.',422);
+    const code=typeof error.code==='string' && /^[A-Z0-9_]{1,80}$/.test(error.code)?' ('+error.code+')':'';
+    throw new SafeError('WEB_DNS','Public page DNS lookup failed'+code+'.',422);
+  });
   if(!addresses.length || addresses.some(a=>!publicIPv4(a.address))) return fail('Only public IPv4 destinations are allowed');
   const address=addresses[0]!.address;
   return await new Promise<string>((resolve,reject)=>{
-    const req=request(u,{method:'GET',headers:{'accept-encoding':'identity',...headers},signal:deadline,
-      lookup:(_host,_options,cb)=>cb(null,address,4)},res=>{
+    // Node 24 may request an array from lookup when automatic family selection
+    // is enabled. This connection is pinned to one validated IPv4 address.
+    const req=request(u,{method:'GET',...pinnedIPv4Options(address),headers:{'accept-encoding':'identity',...headers},signal:deadline},res=>{
       if(res.statusCode!==200) {res.destroy();reject(new SafeError('WEB_HTTP','HTTP '+res.statusCode,422,{httpStatus:res.statusCode}));return;}
       if(Number(res.headers['content-length'] ?? 0)>limit || res.headers['content-encoding'] && res.headers['content-encoding']!=='identity') {
         res.destroy();reject(new SafeError('WEB','Document exceeds limits or uses unsupported encoding',422));return;
@@ -49,7 +60,14 @@ async function get(url:string,signal:AbortSignal,headers:Record<string,string>={
       res.on('end',()=>resolve(Buffer.concat(chunks).toString('utf8')));
       res.on('error',()=>reject(new SafeError('WEB','Source read failed',422)));
     });
-    req.on('error',()=>reject(new SafeError('WEB_NETWORK','Network request failed or timed out. Check your connection and try again.',422)));req.end();
+    req.on('error',(error:NodeJS.ErrnoException)=>{
+      if(signal.aborted) {reject(signal.reason);return;}
+      if(deadline.aborted) {reject(new SafeError('WEB_TIMEOUT','Public page request timed out.',422));return;}
+      const code=typeof error.code==='string' && /^[A-Z0-9_]{1,80}$/.test(error.code)?error.code:undefined;
+      const tls=!!code && /^(ERR_TLS_|CERT_|UNABLE_TO_|DEPTH_ZERO_)/.test(code);
+      reject(new SafeError(tls?'WEB_TLS':'WEB_NETWORK',
+        (tls?'Public page TLS verification failed':'Public page connection failed')+(code?' ('+code+')':'')+'.',422));
+    });req.end();
   });
 }
 const braveSchema=z.object({web:z.object({results:z.array(z.object({

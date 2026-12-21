@@ -652,3 +652,7 @@ See [Web Research](docs/WEB_RESEARCH.md) for setup, graph usage, security limits
 # C008.1 search diagnostics
 
 Review [the diagnostic report](docs/C008_1_SEARCH_DIAGNOSTICS.md) and [model-driven research](docs/MODEL_DRIVEN_RESEARCH.md). Existing graphs and conversations remain unchanged. Create an independent model-driven copy to use the updated graph. Local live traces stay under ignored `.data/`.
+
+## C008.1 final live acceptance
+
+Review [the live acceptance report](docs/C008_1_FINAL_LIVE_ACCEPTANCE.md). Public page reading now works through the SMYS gateway. The local search service still returned no independent discussions in the tested queries. Live traces remain under ignored `.data/`.

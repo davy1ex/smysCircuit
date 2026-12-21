@@ -997,3 +997,9 @@ No live search or inference was performed.
 Node 24.24.0: an isolated `npm ci --offline --no-audit --no-fund` passed with install-script warnings. `npm run check` passed lint, typecheck and 192 tests. `npm run build` passed with the existing large-chunk warning. The focused production browser run of `model-research.spec.ts` and `research.spec.ts` passed three tests using fixtures.
 
 See [live diagnostics](C008_1_SEARCH_DIAGNOSTICS.md) for the authorized local model and search results, evidence and limitations. Owner acceptance remains open.
+
+## C008.1 final live acceptance
+
+The Node 24 gateway successfully read public pages and a live LM Studio dialogue read the second source. Reddit and independent discussion retrieval remain limited by the configured search engines. See [the live acceptance report](C008_1_FINAL_LIVE_ACCEPTANCE.md).
+
+An isolated offline clean install passed with install-script warnings. `npm run check` passed lint, typecheck and 195 tests. The production build passed with the existing large-chunk warning. Focused production browser checks cover the research viewer and model-driven workflow.

@@ -19,7 +19,14 @@ export function normalizeSearxng(config:SearchConfig,raw:unknown):SearchResult {
   const c=searchConfigSchema.parse(config), data=responseSchema.parse(raw);
   const warnings:string[]=[];
   if(c.after || c.before) warnings.push('SearXNG time filtering depends on each engine. Known publication dates are checked locally.');
-  if(data.unresponsive_engines?.length) warnings.push('Some search engines did not respond. Available results are shown.');
+  if(data.unresponsive_engines?.length) {
+    const names=[...new Set(data.unresponsive_engines.flatMap(entry=>{
+      const name=Array.isArray(entry)?entry[0]:entry;
+      return typeof name==='string' && name.trim()===name && /^[a-zA-Z0-9 _.-]{1,80}$/.test(name)?[name]:[];
+    }))].slice(0,5);
+    warnings.push(names.length?'Some search engines did not respond: '+names.join(', ')+'. Available results are shown.':
+      'Some search engines did not respond. Available results are shown.');
+  }
   const hits:SearchResult['hits']=[];
   for(const item of data.results) {
     if(!publicUrlSchema.safeParse(item.url).success) continue;
@@ -34,6 +41,11 @@ export function normalizeSearxng(config:SearchConfig,raw:unknown):SearchResult {
     hits.push({title:plain(item.title ?? host).slice(0,1000),url:url.href,description:plain(item.content ?? '').slice(0,5000),source:host,...(published?{published}:{})});
     if(hits.length>=c.limit) break;
   }
+  if(c.domain && data.results.length && !data.results.some(item=>{
+    if(!publicUrlSchema.safeParse(item.url).success) return false;
+    const host=new URL(item.url).hostname.toLowerCase(),domain=c.domain!.toLowerCase();
+    return host===domain || host.endsWith('.'+domain);
+  })) warnings.push('SearXNG returned no results from the requested domain '+c.domain+'. Off-domain results were excluded.');
   return searchResultSchema.parse({query:c.query,domain:c.domain || undefined,after:c.after,before:c.before,limit:c.limit,provider:'searxng',warnings,hits});
 }
 
