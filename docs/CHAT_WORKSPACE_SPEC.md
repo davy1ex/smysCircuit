@@ -1,5 +1,8 @@
 # Chat Workspace specification
 
+> This is the original owner interview and planning record. For delivered CW and C008 capabilities and remaining scope, use the [current roadmap](ROADMAP.md) and [inventory](FEATURE_MATRIX.md).
+
+
 ## Conversation storage
 
 See [Workflow and conversation separation](WORKFLOW_CONVERSATION_SEPARATION.md) for current branching, version selection and review instructions.
@@ -37,13 +40,13 @@ Voice dictation and speech playback have low priority and are in the backlog. Th
 | CW.1 | Daily chat with streaming, Stop, follow-up, persistent history, existing model settings and recovery | Implemented for owner review |
 | CW.1.1 | Separate provider reasoning when supplied, live generation status and composer context visibility | Implemented for owner review |
 | CW.1.2 | Direct chat entry, per-message context selection, Knowledge and bounded individual turns | Implemented for owner review |
-| CW.2 | Branches, selective transfer, context inspection and reviewed compression | Proposed, separately approved |
-| CW.3 | Editable, versioned Markdown artifacts and explicit agreement | Proposed |
-| CW.4 | Early C008.1 search integration with visible sources and text overrides | Proposed |
+| CW.2 | Branches, selective transfer, context inspection and reviewed compression | Implemented for owner review |
+| CW.3 | Editable, versioned Markdown artifacts and explicit agreement | Implemented for owner review |
+| CW.4 | Early C008.1 search integration with visible sources and text overrides | Partial via C008.1 |
 | CW.5 | Search across conversations and authorized knowledge, with provenance | Proposed |
 | CW.6 | Real-work evaluation and a week of friction notes | Proposed |
 
-The slice numbers after CW.1.2 are planning labels. Their precise boundaries require owner approval. Voice features remain in the backlog and outside first-release acceptance. See [CW.1.1 review](CW_1_1_REVIEW.md) and [CW.1.2 review](CW_1_2_REVIEW.md).
+The remaining undelivered boundaries are planning labels. Their precise scope requires owner approval. Voice features remain in the backlog and outside first-release acceptance. See [CW.1.1 review](CW_1_1_REVIEW.md) and [CW.1.2 review](CW_1_2_REVIEW.md).
 
 ## Dependencies and open decisions
 

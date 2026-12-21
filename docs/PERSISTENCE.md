@@ -1,5 +1,8 @@
 # Persistence
 
+> The schema diagram below describes the early storage baseline. Current migrations and tables are defined in [Store](../apps/server/src/shared/store.ts), [conversation migration](../apps/server/src/shared/conversation-migration.ts) and [workspace migration](../apps/server/src/shared/workspace-migration.ts). The [conversation separation guide](WORKFLOW_CONVERSATION_SEPARATION.md) covers later identities and relationships. Some tables use cascading foreign keys and others use explicit transactional deletion.
+
+
 ## Conversations
 
 See [Workflow and conversation separation](WORKFLOW_CONVERSATION_SEPARATION.md) for graph versions, conversation ownership and migration.

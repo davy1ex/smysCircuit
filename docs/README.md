@@ -1,4 +1,25 @@
-# Documentation
+# Documentation map
+
+Start here for the current project state. The code and tests linked from these documents establish implementation evidence. Historical reports describe their own checkpoints.
+
+| Question | Current source |
+|---|---|
+| What are we building and for whom? | [Product vision](PRD.md) |
+| How does the platform work? | [Architecture](ARCHITECTURE.md), [execution](EXECUTION.md), [data protocol](DATA_PROTOCOL.md), [persistence](PERSISTENCE.md) |
+| What actually exists? | [Feature inventory](FEATURE_MATRIX.md), [status and verification](STATUS.md) |
+| Why was it designed this way? | [Decision register](DECISIONS.md), [architecture audit](ARCHITECTURE_AUDIT.md) |
+| What comes next? | [Roadmap](ROADMAP.md), [deferred backlog](BACKLOG.md), [technical debt](TECHNICAL_DEBT.md) |
+| How do I operate it? | [Quick Start](../QUICKSTART.md), [operator guide](OPERATOR_GUIDE.md), [demonstrations](WORKFLOW_DEMOS.md) |
+| How do I extend it? | [Workflow authoring](WORKFLOW_AUTHORING.md), [node catalog](NODE_CATALOG.md), [component contract](COMPONENT_CONTRACT.md), [development guide](COMPONENT_DEVELOPMENT.md) |
+| How do chat, documents and research work? | [Conversation separation](WORKFLOW_CONVERSATION_SEPARATION.md), [graph-driven chat](GRAPH_DRIVEN_CHAT.md), [document workspace](CW_3_DOCUMENT_WORKSPACE.md), [Knowledge](PERSONAL_KNOWLEDGE.md), [model-driven research](MODEL_DRIVEN_RESEARCH.md) |
+| How do I verify a change? | [Testing](TESTING.md), [acceptance](ACCEPTANCE.md), [security](SECURITY.md) |
+
+## Historical records
+
+Slice plans, reviews and older requirements retain their original scope. [PRD history](PRD_HISTORY.md) and [roadmap history](ROADMAP_HISTORY.md) preserve earlier proposals. C006–C008 and CW reports are linked from the current roadmap and status. A report marked implemented for owner review does not establish owner acceptance.
+
+---
+
 
 ## Getting started
 

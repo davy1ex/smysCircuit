@@ -1,5 +1,8 @@
 # Design document — SMYS Circuits
 
+> This document retains early design intent. The [current architecture](ARCHITECTURE.md) and linked code describe the implemented platform.
+
+
 ## Design thesis
 The application exposes the wiring around LLM inference: instructions, user input, contextual documents, explicit memory, configuration, and eventually tools. It treats the resulting computation as an instrument that can be inspected, modified and reused. An artifact is data, not a conversation message. A node is an operation or source/sink, not an idea card.
 

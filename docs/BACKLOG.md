@@ -1,5 +1,8 @@
 # Deferred capabilities
 
+> This backlog retains historical proposals. Check the [current inventory](FEATURE_MATRIX.md) and [roadmap](ROADMAP.md) before treating an item as unimplemented.
+
+
 These commitments remain open and require separate owner approval.
 
 | Capability | Dependency or direction |
@@ -57,8 +60,8 @@ The next slice remains separately authorized. Improve profile setup and discover
 
 ## Chat Workspace deferred work
 
-- CW.2–6 remain proposed. See [the specification](CHAT_WORKSPACE_SPEC.md) for priorities and open decisions.
+- Historical proposal. CW.2 and CW.3 have implementations, and C008.1 covers bounded web research. See [current roadmap](ROADMAP.md) for remaining CW scope.
 - Voice dictation with editable transcripts and speech playback with pause, seeking and speed control have low priority. Both are excluded from first-release acceptance.
 - Temporary chats, independent personal contexts, writing profiles, attachment behavior and partial deletion across derived data need explicit retention and permission designs.
-- C008.1 should enable early chat search with platform and date overrides, visible queries, visited sources and cited answers. Reddit and YouTube access and transcript support require connector decisions.
+- C008.1 provides bounded search and source inspection. Reliable Reddit retrieval and YouTube transcript support remain unresolved. See [research limits](WEB_RESEARCH.md).
 - Authorized project reading, revocation, reviewed writes and publication remain dependent on C009 and separate approval.

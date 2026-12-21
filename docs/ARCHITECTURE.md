@@ -1,3 +1,45 @@
+# Platform architecture
+
+Current implementation overview, audited at 8caac5b. The historical checkpoint notes below retain earlier design and acceptance context.
+
+## Graph and execution
+
+A portable workflow contains versioned nodes, typed ordered edges, layout, optional explicit group and bounded loop membership, budgets and binding placeholders. [Workflow schema](../packages/contracts/src/index.ts) defines the format. Groups and viewports affect presentation. Enabled edges determine inputs. [Graph validation](../apps/server/src/modules/workflows/domain/graph.ts) checks node configuration, ports, cardinality and topology. The [data registry](../packages/contracts/src/data.ts) defines exact wire compatibility, schemas and context hashes.
+
+The [component registry](../packages/components/src/index.ts) registers handlers and manifests through the [SDK](../packages/component-sdk/src/index.ts). The [engine](../apps/server/src/modules/execution/application/engine.ts) plans a scope, resolves bindings and selected knowledge, checks authorization against a plan hash and captures a snapshot. It schedules sequentially, dispatches through the registry and validates outputs before committing artifacts. Streams are observations until a node commits. Bounded feedback and conditional routes use explicit graph metadata. Human actions persist a continuation and are single-use. Restart preserves waiting interactions and interrupts active work without replay. See [Execution](EXECUTION.md) and [Human interaction](HUMAN_INTERACTION.md).
+
+Ordinary workflow runs occupy the workspace exclusively. Different conversations can run concurrently, with one active run per conversation. This does not imply parallel node scheduling. Node-only execution needs compatible recorded inputs or pins, and human or knowledge boundaries restrict reuse. See [engine](../apps/server/src/modules/execution/application/engine.ts) and [concurrency tests](../tests/integration/chat-turns.test.ts).
+
+## Models and explicit data
+
+[LLM Inference](../packages/components/src/index.ts) accepts input plus optional system, context, messages, model and generation settings. Connected values override documented local fallbacks. [Provider adapter](../apps/server/src/modules/providers/infrastructure/provider.ts) serializes Chat Completions, validates configured dialects and limits, and records sanitized request evidence. No implicit global conversation is injected. [Inference configuration](INFERENCE_CONFIGURATION.md) describes precedence and limits.
+
+[Conversation components](../packages/components/src/conversation.ts) project explicitly addressed events into inputs and append committed responses. Conversations pin workflow revisions and own history and local provider choices. The [conversation repository](../apps/server/src/modules/chat-workspace/repository.ts) and [continuation service](../apps/server/src/modules/execution/application/conversation-continuation.ts) prepare supported chat turns. Chat controls can change per-turn snapshot configuration or select the documented off path. Search nodes belong to the saved graph; historical compatibility code reads older snapshots. The chat affordances recognize supported topology and IDs, so arbitrary graph compositions may require the canvas.
+
+[Knowledge nodes](../packages/components/src/knowledge.ts) resolve selected profile sections and imported text files into Context with provenance and sensitivity. [Knowledge guide](PERSONAL_KNOWLEDGE.md) covers private selection and plan-bound external transfer approval. Files are explicit local copies up to 128 KiB, refreshed by reimport. They do not monitor directories. Profile updates require the current review and revision-bound application via [profile acquisition](../packages/components/src/profile-acquisition.ts).
+
+[Markdown nodes](../packages/components/src/markdown-artifacts.ts) expose document revisions and proposals. [Document Workspace](CW_3_DOCUMENT_WORKSPACE.md) stores approved versions and creates registered local working files. Import requires review, revision and hash checks. It offers no automatic merge or arbitrary path access.
+
+[Research nodes](../packages/components/src/research.ts) search and inspect sources through [search providers](../apps/server/src/modules/research/providers.ts). Brave and configured SearXNG receive authorized queries. Page reads enforce public HTTPS, DNS pinning and bounded responses. Search snippets and failed reads remain distinguishable. [Model Research Step](../packages/components/src/model-research.ts) offers only directly connected research tools under bounded graph routing. Native tool calls require supported dialects. See [Model-driven research](MODEL_DRIVEN_RESEARCH.md) and [web research](WEB_RESEARCH.md).
+
+## Storage and presentation
+
+[Store](../apps/server/src/shared/store.ts) owns SQLite WAL, migrations, instance lock and the local vault key. Default directory is ~/.thinking-circuits, overridable with CIRCUITS_DATA_DIR. Protect the entire directory and key. Definitions and immutable revisions, conversations and run links, execution snapshots, events, artifacts, pins, prompts, knowledge, document revisions and provider bindings have separate records. Many bodies contain sensitive plaintext. Credentials are encrypted with the local key. See [persistence](PERSISTENCE.md) and [conversation separation](WORKFLOW_CONVERSATION_SEPARATION.md).
+
+The [workbench](../apps/web/src/pages/workbench/editor.tsx) composes the React Flow canvas, Node Focus, Operator Dock, history and console. [Conversation View](../apps/web/src/entities/conversation/index.tsx) projects recorded state and live events. The [chat workspace](../apps/web/src/features/chat-workspace/index.tsx) adds specialized controls to compatible graphs. Both views use the same execution and human-action lifecycle. Graph editing and viewing never trigger inference. See [graph-driven chat](GRAPH_DRIVEN_CHAT.md) and [workspace responsibilities](#c00531-workspace-responsibilities).
+
+## Extend the platform
+
+Inspect the [node catalog](NODE_CATALOG.md), [workflow authoring guide](WORKFLOW_AUTHORING.md) and [component development guide](COMPONENT_DEVELOPMENT.md). For a new process, first compose existing nodes. For new deterministic behavior, add a reviewed definition with manifest, config validation, typed ports, documentation, tests and capability declaration. Register it in createRegistry. Add a versioned type to the shared registry when needed. Use generic field and operator controls where possible. Validate the example and test execution through the registry. Source extensions are trusted code, manually reviewed and registered.
+
+The [Fastify routes](../apps/server/src/app/server.ts) expose catalog, workflow, planning, run, interaction, knowledge, document and provider operations. The browser uses shared contracts and HTTP/SSE. The [architecture test](../tests/architecture/layers.test.ts) checks selected import boundaries. General tool execution, executable subworkflows, arbitrary filesystem access, autonomous scheduling and parallel node execution remain outside the current contract.
+
+---
+
+# Historical architecture notes
+
+The following baseline descriptions and checkpoint statements are historical. The overview above and linked implementation take precedence for current behavior.
+
 # Current architecture
 
 Baseline C003.5. The audit of f611a62 remains historical. This document describes the checked-in implementation. Product targets live in [PRD](PRD.md), [DESIGN](DESIGN.md) and [ROADMAP](ROADMAP.md). See the [audit](ARCHITECTURE_AUDIT.md) for exceptions and evidence.

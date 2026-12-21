@@ -26,3 +26,19 @@ Open decisions: actual provider(s)/live budget; profile storage path and file ro
 ## D016 — Structured bounded feedback
 
 C003.10 retains the registry executor and DAG validation. Disjoint loop scopes are collapsed for outer scheduling, with explicit state and Boolean references. Routing commits only the selected branch. Iteration IDs and durable human actions share the existing run repository. The limits and compatibility rules are specified in [Conditional execution](CONDITIONAL_EXECUTION.md).
+
+
+## Current implementation decisions
+
+These entries describe observed contracts. Where an original decision rationale is unavailable, the rationale is marked as inferred.
+
+| ID | Decision | Evidence and consequence |
+|---|---|---|
+| D017 | Separate conversation identity from workflow revisions | [Separation](WORKFLOW_CONVERSATION_SEPARATION.md), [repository](../apps/server/src/modules/chat-workspace/repository.ts). Recorded rationale preserves independent histories without copying graphs. Existing chats pin revisions until explicitly adopted. |
+| D018 | Keep chat research on registered graph paths | [Graph audit](GRAPH_DRIVEN_CHAT.md), [continuation](../apps/server/src/modules/execution/application/conversation-continuation.ts). Recorded rationale makes executed nodes visible and reusable. Supported chat controls still recognize specific topology. |
+| D019 | Store approved Markdown versions and separate working files | [Document workspace](CW_3_DOCUMENT_WORKSPACE.md). Recorded rationale supports external editing with explicit import and conflict review. Files are never silently overwritten. |
+| D020 | Bound research and authorize network access per plan | [Research](WEB_RESEARCH.md), [model-driven research](MODEL_DRIVEN_RESEARCH.md), [engine](../apps/server/src/modules/execution/application/engine.ts). Recorded rationale makes network scope and evidence reviewable. Upstream availability remains outside the application. |
+| D021 | Use one sequential node executor with separate conversation concurrency | [Engine](../apps/server/src/modules/execution/application/engine.ts), [separation](WORKFLOW_CONVERSATION_SEPARATION.md). Independent conversations can overlap; ordinary workflow execution remains exclusive. Original broader rationale beyond the documented constraints is unknown. |
+| D022 | Keep Knowledge selection explicit and private transfers plan-bound | [Knowledge](PERSONAL_KNOWLEDGE.md), [source nodes](../packages/components/src/knowledge.ts). The documented purpose is operator control of local data. Resources are resolved into snapshots and remain separate from chat history. |
+
+Earlier D001–D016 entries retain their original proposed or approved status. The implementation establishes current behavior, but does not prove a separate owner decision for every detail.

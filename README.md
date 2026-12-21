@@ -6,7 +6,7 @@
 
 [English](README.md) · [Русский](README.ru.md)
 
-SMYS Circuits is a local visual workbench for building and running AI workflows. Connect model calls, text, knowledge and human decisions on a canvas. Inspect each node’s inputs and recorded results.
+SMYS Circuits is a local visual platform for composing reusable nodes into AI workflows. Build inference laboratories, document and research circuits, human review processes and compatible chat workspaces on the canvas. Inspect each node’s inputs and recorded results.
 
 ![Intellectual Department in the circuit editor](https://raw.githubusercontent.com/davy1ex/smysCircuit/5ffde0bed397f534a7d9e837f580bb6db6640a4a/docs/images/shell/grouped.png)
 
@@ -36,7 +36,8 @@ The template gallery shows cards with example results and graph previews. The ed
 - [Quick Start and troubleshooting](QUICKSTART.md)
 - [Models & Providers](docs/MODELS_PROVIDERS.md) · [Operator guide](docs/OPERATOR_GUIDE.md)
 - [Interface walkthrough and local screenshots](docs/PUBLIC_SCREENSHOTS.md)
-- [Workflow demonstrations](docs/WORKFLOW_DEMOS.md) · [Documentation index](docs/README.md)
+- [Workflow demonstrations](docs/WORKFLOW_DEMOS.md) · [Documentation map](docs/README.md)
+- [Product vision](docs/PRD.md) · [Architecture](docs/ARCHITECTURE.md) · [Feature inventory](docs/FEATURE_MATRIX.md) · [Current status](docs/STATUS.md)
 - Report bugs in the [issue tracker](https://github.com/davy1ex/smysCircuit/issues). Remove private prompts, credentials and execution data first. For vulnerabilities follow [Security](SECURITY.md).
 
 ## Project status

@@ -84,3 +84,11 @@ See [Programmable Conversations](PROGRAMMABLE_CONVERSATIONS.md) and the [targete
 Conversation calls execute sequentially through the existing global slot. MultiChat presents independent histories, with each selected participant invoked in order. The shared and autonomous templates use explicitly addressed events and bounded loops. The workspace does not provide an independent chat service or background inference.
 
 The graph and recorded request inspector remain the authoritative views for wiring and actual inputs. The viewer has no automatic history truncation, summarization or provider context-window management. Long histories can reach artifact or provider limits. Local evidence can contain private text and follows existing plaintext retention limits. Live LM Studio compatibility, response quality and physical trackpad behavior await owner review.
+
+
+## Current audit follow-up
+
+- Supported chat topology and snapshot adaptation couple the specialized controls to recognized node identities. Other circuits remain usable in the editor. See [continuation](../apps/server/src/modules/execution/application/conversation-continuation.ts).
+- External search quality and page availability vary. [Live acceptance](C008_1_FINAL_LIVE_ACCEPTANCE.md) found blocked Reddit access and no independent discussions. Search fixtures do not establish live retrieval quality.
+- The full browser regression and clean installation were not repeated in the documentation audit. [Status](STATUS.md) records the focused checks.
+- The production bundle still produces a Vite size warning. General tool execution, reusable executable subworkflows and scheduling need separate capability decisions. See [roadmap](ROADMAP.md).

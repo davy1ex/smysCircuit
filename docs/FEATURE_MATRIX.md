@@ -1,5 +1,33 @@
 # Feature inventory
 
+Current inventory at 8caac5b. Evidence links identify coverage, with actual runs recorded in [Status](STATUS.md). Implemented means code exists and the cited tests cover a path, not owner acceptance or live provider quality. The older slice inventory follows as history.
+
+| Capability | Status | Implementation and tests | Limits |
+|---|---|---|---|
+| Graph editing and typed ports | Implemented | [Schema](../packages/contracts/src/index.ts), [validation](../apps/server/src/modules/workflows/domain/graph.ts), [graph tests](../tests/unit/graph.test.ts), [workspace browser](../tests/e2e/workspace.spec.ts) | Exact wire types; layout does not imply data flow. |
+| Registry and extensions | Implemented | [Registry](../packages/component-sdk/src/index.ts), [components](../packages/components/src/index.ts), [workshop tests](../tests/integration/component-workshop.test.ts) | Reviewed source and local presets; no untrusted code installation. |
+| Execution and observation | Implemented | [Engine](../apps/server/src/modules/execution/application/engine.ts), [circuit tests](../tests/integration/circuit.test.ts), [visualization](../tests/e2e/execution-visualization.spec.ts) | Sequential nodes, bounded loops, partial execution and cancellation. Ordinary runs exclude concurrent conversations. |
+| Models and metrics | Implemented | [Provider adapter](../apps/server/src/modules/providers/infrastructure/provider.ts), [metrics tests](../tests/integration/inference-metrics.test.ts), [generation tests](../tests/integration/generation.test.ts) | Compatible Chat Completions, explicit dialects and limits. Usage depends on provider; cost is estimated. |
+| Context and memory | Implemented | [Types](../packages/contracts/src/data.ts), [context tests](../tests/unit/context.test.ts), [usage tests](../tests/integration/context-usage.test.ts) | Explicit wires and ordered documents. Token estimates are heuristic when provider counts are absent. |
+| Local Knowledge | Implemented | [Sources](../packages/components/src/knowledge.ts), [resource tests](../tests/integration/knowledge-resources.test.ts), [guide](PERSONAL_KNOWLEDGE.md) | Selected profile section or imported text copy up to 128 KiB. No folder watcher. Private transfer needs separate approval. |
+| Human review and feedback | Implemented | [Interaction](../packages/components/src/adaptive-interaction.ts), [restart tests](../tests/integration/interlock-restart.test.ts), [feedback tests](../tests/integration/feedback.test.ts) | Durable single-use actions, finite loops. Profile writes require current-run review. |
+| Conversations | Implemented, topology limited | [Conversation nodes](../packages/components/src/conversation.ts), [chat tests](../tests/integration/chat-turns.test.ts), [separation](../tests/integration/conversation-separation.test.ts) | Independent histories and explicit transfers. Chat controls recognize supported graphs; arbitrary graphs use the editor. |
+| Document workspace | Implemented | [Working copies](../apps/server/src/modules/markdown-artifacts/working-copies.ts), [conflict tests](../tests/integration/markdown-working-copies.test.ts), [browser](../tests/e2e/document-workspace.spec.ts) | Versioned Markdown, reviewed imports, no automatic merge or arbitrary paths. |
+| Search and source reads | Partial external coverage | [Research nodes](../packages/components/src/research.ts), [network tests](../tests/integration/research-network.test.ts), [SearXNG tests](../tests/integration/searxng.test.ts) | Brave and SearXNG, bounded public HTTPS reads. Sites and upstream engines may block access. Dates can be unknown. |
+| Model-driven research | Implemented, model quality unverified generally | [Research step](../packages/components/src/model-research.ts), [integration](../tests/integration/model-research.test.ts), [browser](../tests/e2e/model-research.spec.ts) | Direct connected research tools, bounded choices. Native tool support varies by model and dialect. |
+| Canvas and operator views | Implemented | [Editor](../apps/web/src/pages/workbench/editor.tsx), [graph workspace browser](../tests/e2e/graph-workspace-correction.spec.ts), [operator tests](../tests/e2e/operator.spec.ts) | Views share execution state. Physical trackpad acceptance is separate. |
+| Templates and portability | Implemented | [Catalog](../apps/server/src/modules/workflows/templates/catalog.ts), [examples](../examples/workflows/), [gallery tests](../tests/integration/template-gallery.test.ts) | Definitions exclude local credentials, runtime data and resource bindings. Example result cards are illustrative. |
+| General agents and automation | Planned | [Roadmap](ROADMAP.md), [backlog](BACKLOG.md) | No general shell, MCP, scheduler or executable subworkflow. Bounded research is a narrower capability. |
+| Cross-history search and ephemeral chat | Planned / unresolved | [Chat specification](CHAT_WORKSPACE_SPEC.md), [backlog](BACKLOG.md) | Library filtering exists. No unified derived index or verified ephemeral retention contract. |
+
+---
+
+# Historical slice inventory
+
+The following entries describe earlier checkpoints. Some limits and planned labels have since changed. Use the current table and linked code above for present behavior.
+
+# Feature inventory
+
 This inventory retains historical slice entries. Evidence names point to tests, not owner acceptance.
 
 | Capability | Status | Behavior and implementation | Evidence | Limits |

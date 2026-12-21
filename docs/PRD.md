@@ -1,50 +1,32 @@
-# Product requirements — v0.1 proposal
+# Product vision
 
-## Problem
-A linear message timeline conflates task definition, instructions, conversation state, evidence, processing and results. Long histories make context and experiments hard to inspect or reuse. A model may act on a misunderstood request. Existing visual automation tools are relevant precedents; this project is not a claim that visual workflows are novel.
+SMYS Circuits is a local visual platform for composing reusable nodes into inspectable AI circuits. Like ComfyUI, it makes the graph the primary construction surface. A circuit can combine model inference, deterministic operations, explicit sources, human decisions and output viewers. Chat Workspace is one way to operate a compatible circuit.
 
-## Product hypothesis
-Explicit, inspectable, reusable circuits can improve operator control and make certain reasoning workflows easier to reproduce and debug. The structure is reproducible; model output is not necessarily deterministic. A second spatial dimension is a presentation metaphor, not a mathematical claim about chat systems.
+## Audience and jobs
 
-## Users and jobs
-- Creator/experimenter: wire models, intentionally alter context, show results and failures on video.
-- Individual operator: compare options, audit decisions, control private data, save useful artifacts.
-- Contributor: add a component or prompt preset using a documented contract without redesigning the executor.
+- Experimenters and researchers compare prompts, models, context and evidence with controlled inputs.
+- Knowledge workers analyze documents, draft and review revisions, and reuse selected local knowledge.
+- Workflow authors assemble bounded decision processes, multi-participant conversations and human review.
+- Component contributors extend the registry with reviewed source and documented contracts.
 
-## P0 — video-capable release
-| ID | Requirement |
+## Key scenarios and success criteria
+
+| Scenario | Example and observable outcome |
 |---|---|
-| P01 | Full canvas, searchable categorized node palette, typed port connections, edge enable/disable, node configuration inline or in inspector, saved viewports and workflows. |
-| P02 | Text input, system prompt, local provider reference, editable LLM inference, explicit optional context, memory input as explicit messages, no implicit shared history. |
-| P03 | Local user profile with editable sections and explicit selected-section output, read file/folder and save file within authorized workspace; no silent cloud transfer. |
-| P04 | Inspect resolved inputs, sanitized request, observed streaming events, status, time, usage when reported, errors, terminal outputs and provenance. |
-| P05 | Execute graph, execute node with resolved inputs, execute prerequisites, repeat with recorded input, pin output, mark stale, cancel safely; no automatic downstream effects for node-only runs. |
-| P06 | Task Decoder and durable Human Interlock; pause, show task and relevant upstream artifacts, edit, approve or reject; no dependent inference before approval. |
-| P07 | Role-specific editable presets: Supportive Assistant, Logic Auditor, Bias Detector, Value Check, Critic, Synthesizer, Generator, Judge, Mutator, Crossbreed. Actual validated contracts, not only labels. |
-| P08 | Markdown Viewer on canvas, copy/download, independent file sink, side-by-side comparison via multiple viewers; visible intermediate results in each node. |
-| P09 | Versioned JSON definitions, import/export, portable binding placeholders, built-in example circuits; no keys, profile contents or run data by default. |
-| P10 | Source-level extension contract, registry, manifest-driven UI, reviewed community example, agent instructions, tests and license. |
-| P11 | Observability console, honest metrics and explicit run limits; stable restart behavior and regression tests. |
+| Inference laboratory | [Temperature Bench](../examples/workflows/11-temperature-bench.json) and [Model Comparison](../examples/workflows/29-model-comparison.json) expose independent settings and outputs for comparison. Inspect actual requests and reported metrics. |
+| Context experiments | [Controlled Amnesia](../examples/workflows/03-controlled-amnesia.json) and [Context Laboratory](../examples/workflows/08-context-laboratory.json) show which sources reach each model. Disconnected data stays absent. |
+| Document work | [Document Analysis](../examples/workflows/26-document-analysis.json) uses an explicitly selected local file. Document Workspace supports reviewed version changes and explicit attachment across chats. |
+| Research | [Web Research](../examples/workflows/31-web-research.json) and [Model-Driven Research](../examples/workflows/33-model-driven-research.json) expose bounded search, reads and source evidence. Failed reads and unknown dates remain visible. |
+| Human and multi-model processes | [Brain Gym](../examples/workflows/13-brain-gym-v3.json) and [Intellectual Conference](../examples/workflows/23-intellectual-conference.json) demonstrate durable interaction and explicit participant delivery. |
+| Daily conversation | [Chat with Search](../examples/workflows/32-chat-with-search.json) exposes a supported graph in Conversation Viewer. Branches retain independent histories and explicit context transfer. |
+| Agent and automation direction | Tool selection exists in bounded research. General tool execution, reusable executable subworkflows, scheduling and external integrations require separate designs and approval. |
 
-P0 is the target product slice set, not a commitment that it fits one day. The minimum filmable gate is the three cases in VIDEO_MVP; reduce secondary preset count or folder convenience before compromising observable execution or the human gate. Record any scope reduction with owner approval. Do not treat a static screenshot as a functioning feature.
+## Principles and boundaries
 
-## P1 / optional escalation after P0
-Explicit conditional branch/merge semantics; bounded repeat/subgraph and autonomous evolution; deterministic selection and rubric calibration; Web Search and Fetch Document; explicit tools port with provider capability checks; Python execution with opt-in security design; reusable workflow inputs/outputs and workflow invocation; Telegram and other effects; parallel scheduling; plugin installation UX. No automatic discovery or execution of downloaded extensions.
+Graph wiring determines data flow. Configuration, run snapshots, artifacts, conversations and reusable knowledge have distinct identities. Editing or opening a view never starts inference. Inspect requests, outputs, failures and available measurements; model quality and reported usage vary by provider. Require explicit authorization for external destinations, private transfers and web access. Portable definitions exclude credentials and local bindings.
 
-## Not goals
-Universal n8n clone, chatbot replacement for everyone, cloud SaaS, agent marketplace, hidden memory, prompt marketplace, unrestricted shell execution, diagnosis of human intentions, or proof that multiple LLMs outperform a single prompt. The earlier idea-board product is not being migrated.
+The current desktop prototype uses a sequential node executor, bounded feedback and limited research capabilities. Separate conversations may run concurrently under the restrictions in [Execution](EXECUTION.md). The platform has no general shell, arbitrary filesystem access, autonomous agent runtime, scheduler or cloud collaboration. Conversation UI supports recognized topologies; ordinary graphs remain usable in the editor.
 
-## Success evidence
-All three demo circuits can be assembled from reusable nodes, actually execute, persist and be rerun. A disconnected opinion is absent from the sanitized outgoing request. An unapproved task cannot execute downstream. A profile change produces an inspectable changed input. A community contributor can add a component without editing scheduler internals. Human reviewer can understand the graph and see two outputs side by side. Record real results separately from fixture tests and avoid promising a favorable outcome.
+Acceptance requires actual wired execution, inspectable inputs and outputs, persisted evidence and usable examples. Fixture tests establish behavior under controlled responses. Live quality, usability and owner acceptance require separate evidence. See [Feature inventory](FEATURE_MATRIX.md), [current status](STATUS.md) and [roadmap](ROADMAP.md).
 
-## C002 delivered scope
-
-P01, P02, P04, P05, P08 and P09 gain explicit typed context and memory, prompt and provider sources, scoped execution, pins, request inspection and portable JSON. P07 gains the basic persistent prompt library and nine reusable instruction templates. Specialized structured role engines, human gates and personal file sources remain later work.
-
-## C003 delivered scope
-
-P06 uses a readable TEXT Task Decoder proposal and the registered Human Interlock component. Approval, review and editing, and human response share one durable interaction lifecycle. Brain Gym demonstrates a single exercise with explicit exercise context and an independent human answer. Profile and file sources remain outside C003.
-
-## C003.5 operator experience
-
-Circuit engineering uses the canvas to configure and connect components. Circuit operation uses an authored selection of inputs, results and status controls from the same workflow. Operators can review durable human requests and return to the canvas at any time. Mode changes never run or reset a workflow. Brain Gym is the primary acceptance scenario. See OP-01 through OP-08 in [Acceptance](ACCEPTANCE.md).
+The original requirements and historical scope remain in [PRD history](PRD_HISTORY.md).

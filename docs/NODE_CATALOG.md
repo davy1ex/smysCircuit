@@ -4,7 +4,7 @@ The runtime catalog is `GET /api/components`, built by `createRegistry` in [buil
 
 ## Shared behavior and limits
 
-All node configuration and exposure settings are saved in the workflow definition. Completed outputs and inputs are local run evidence. The engine validates and stamps committed artifacts. LLM Inference and Structured Inference perform provider calls. Only `core.human-interlock` waits for an operator action. Other built-ins have no external side effects. The Markdown Viewer offers explicit local copy and download in the UI.
+All node configuration and exposure settings are saved in the workflow definition. Completed outputs and inputs are local run evidence. The engine validates and stamps committed artifacts. Inference components perform provider calls. Human Interlock, Adaptive Interaction and profile review can wait for an operator action. Research nodes access authorized network destinations, and approved profile application writes local Knowledge. Inspect each manifest for capabilities and behavior. The Markdown Viewer offers explicit local copy and download in the UI.
 
 The dock's generic presentations cover declared text, document and message editors and single text results. Selected Node can also show recorded inputs and text outputs. Nontext outputs are available in Inspector → Outputs. Provider and mode fields remain in the editor. Status and human control IDs are valid manifest metadata, but the dock renders run status and pending actions directly. No custom renderer registry exists.
 

@@ -1,5 +1,8 @@
 # HTTP API
 
+> This endpoint summary originated at an earlier checkpoint. The complete current route definitions and validation are in [server.ts](../apps/server/src/app/server.ts), including human actions, knowledge, document and search operations.
+
+
 All routes are served by app/server.ts under /api. Browser mutations require an accepted Origin and Host. Bodies are JSON with a 1 MiB server limit. Errors contain code, message and requestId. These are local API contracts, not a public authenticated service.
 
 | Method and path | Behavior |
@@ -36,7 +39,7 @@ All routes are served by app/server.ts under /api. Browser mutations require an 
 | GET /runs/:id/events?afterSeq=N | SSE with id and JSON data, honors Last-Event-ID |
 | GET /artifacts/:id | Committed artifact |
 
-Scope modes are workflow, node, upstream and replay with nodeId, optional runId and usePins. The legacy authorization form with sensitivity instead of configured mode remains accepted. Prefer configured mode. Plan and start must use matching scope and call count. Rename uses the revisioned workflow PUT. No API exists for provider deletion, file access or human decisions. Export is generated in the browser.
+Scope modes are workflow, node, upstream and replay with nodeId, optional runId and usePins. The legacy authorization form with sensitivity instead of configured mode remains accepted. Prefer configured mode. Plan and start must use matching scope and call count. Rename uses the revisioned workflow PUT. Provider deletion and arbitrary filesystem access are unavailable. Human decisions use the interaction endpoint documented below. Registered Markdown working copies have separate review and import endpoints. Workflow export is generated in the browser.
 
 Provider input requires alias, endpoint, model and stream. Credentials are write-only. External endpoint changes require trust. Prompt builtins cannot be edited or deleted. See [Execution](EXECUTION.md) and [Security](SECURITY.md).
 

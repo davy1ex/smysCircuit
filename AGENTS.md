@@ -1,5 +1,14 @@
 # AGENTS.md — repository operating contract
 
+## Current orientation and documentation upkeep
+
+Read [documentation map](docs/README.md), [product vision](docs/PRD.md), [architecture](docs/ARCHITECTURE.md), [feature inventory](docs/FEATURE_MATRIX.md), [status](docs/STATUS.md) and [roadmap](docs/ROADMAP.md) before substantial changes. Consult [decisions](docs/DECISIONS.md), [backlog](docs/BACKLOG.md) and the relevant contracts and acceptance guides for the active slice. Check Git status and HEAD first.
+
+SMYS Circuits is a composable visual platform. Chat Workspace is one supported view of graph-driven workflows. Verify capabilities through the registry, graph connections and executor. Check whether a UI control changes only snapshot configuration or introduces execution behavior. Preserve independent graph use.
+
+After changing behavior, update the affected contract, node catalog, usage guide, examples, tests and acceptance evidence. Update the inventory, decisions and roadmap when their claims change. Label evidence as code inspection, automated test, live run or owner acceptance. Keep old reports as dated checkpoint history and link to current sources. Record skipped checks and unresolved decisions. Never run live inference without owner approval.
+
+
 ## Mission
 Build a local, observable, composable LLM circuit workbench. The video is an important acceptance scenario, not a reason to fake execution or hardcode a demo. Core UX and extensibility are product requirements.
 

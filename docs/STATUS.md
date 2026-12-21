@@ -1,5 +1,36 @@
 # Status
 
+## Repository audit — 2026-12-21
+
+Baseline 8caac5b on main. The initial Git worktree was clean. This audit changes documentation only. Current product scope is in [PRD](PRD.md), [architecture](ARCHITECTURE.md), [inventory](FEATURE_MATRIX.md) and [roadmap](ROADMAP.md).
+
+| Evidence level | Result |
+|---|---|
+| Code inspection | Registry, graph validation, execution, storage, API, UI, examples and tests inspected. See linked inventory for boundaries. |
+| Automated, this audit | Node 24.24.0 `npm run check` passed lint, typecheck and 195 tests. `npm run build` passed with the existing Vite chunk-size warning. |
+| Production browser, this audit | `npm run test:e2e -- tests/e2e/model-research.spec.ts tests/e2e/graph-workspace-correction.spec.ts tests/e2e/document-workspace.spec.ts --workers=1` passed 4 tests with local fixtures. |
+| Live, historical | [C008.1 live report](C008_1_FINAL_LIVE_ACCEPTANCE.md) records successful public-page reads and a local model dialogue. Independent discussion retrieval was not established. No live calls were made in this audit. |
+| Owner acceptance | Earlier reviews and requests for acceptance are recorded per slice. No new owner sign-off is established by this audit. |
+| Not run | Full browser regression, clean install, physical trackpad review and live provider or search checks were not repeated. |
+
+The initial check on default Node 26 encountered loopback listener EPERM in the restricted environment. The supported Node 24 check passed with local listener permission. No external model or search calls were made.
+
+## Findings and gaps
+
+- The old roadmap marked research and release work as future even though C006.5 and C008.1 reports and implementation exist. [Roadmap](ROADMAP.md) now separates delivered work from owner approval and publication.
+- Chat controls depend on recognized graph topology and may alter per-turn snapshot configuration. Search nodes are present in the saved research examples. Arbitrary graphs still run in the editor. See [graph-driven chat](GRAPH_DRIVEN_CHAT.md) and [continuation](../apps/server/src/modules/execution/application/conversation-continuation.ts).
+- CW.4 search is partly supplied by C008.1. Unified conversation and Knowledge search, ephemeral retention and general agent automation remain unproven or unimplemented. See [inventory](FEATURE_MATRIX.md).
+- Source quality depends on upstream engines and page access. The live report records blocked Reddit access and unavailable results. Fixture success does not establish reliable live retrieval.
+- Historical reports can describe working-tree changes and old acceptance gates. They remain evidence for their own checkpoints.
+
+---
+
+# Historical status reports
+
+The entries below retain checkpoint-specific results and pending decisions as recorded at the time. The audit above and [roadmap](ROADMAP.md) govern current status.
+
+# Status
+
 ## Model-driven research
 
 Implemented for owner review. See [the guide](MODEL_DRIVEN_RESEARCH.md) and [fixture evidence](MODEL_RESEARCH_EVIDENCE.md). Node 24 `npm run check` passed 186 tests, `npm run build` passed with the existing chunk-size warning, and five focused production Chromium tests passed. Streaming and JSON tool calls were tested against a loopback fixture. LM Studio was unavailable to `lms ps`; live inference and real web search remain unverified.
