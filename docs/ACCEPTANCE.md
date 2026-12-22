@@ -1,5 +1,9 @@
 # Acceptance scope
 
+## PF-008 final review
+
+Follow the [manual acceptance procedure](PIPELINE_FIRST_FINAL_REVIEW.md#manual-acceptance) for the canvas, Conversation, history, stop, sources and waiting actions. Owner acceptance remains separate from fixture tests.
+
 ## PF-007 source selection
 
 Follow the [source selection manual review](SOURCE_SELECTION.md#verification-and-limits) for canvas and Conversation sources, pinned revisions and research evidence. Use local fixtures unless live calls receive separate approval.

@@ -198,3 +198,7 @@ The [View action boundary](CONVERSATION_PREPARATION.md#view-actions-and-the-edit
 ## Stage 7 implementation checkpoint
 
 The owner accepted stages 6 and 6.2 and approved stage 7. [Explicit source selection](SOURCE_SELECTION.md) documents the shared source mapping, snapshot-only research settings, pinned documents and existing authorization boundaries. The registry executor remains authoritative. Stage 8 requires separate approval.
+
+## Stage 8 review
+
+The owner accepted stage 7 and approved the final documentation and compatibility review. See the [final review](PIPELINE_FIRST_FINAL_REVIEW.md) for implementation boundaries, evidence and manual acceptance. PF-008 awaits owner acceptance.

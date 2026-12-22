@@ -1,3 +1,9 @@
+# PF-008 final review handoff
+
+Review the [architecture and manual acceptance](docs/PIPELINE_FIRST_FINAL_REVIEW.md) and [verification status](docs/STATUS.md). Launch with Node 24 using `npm ci && npm run build && npm start`. Live calls require separate owner authorization. Stop for owner acceptance.
+
+---
+
 # PF-007 source selection handoff
 
 Review [explicit source selection](docs/SOURCE_SELECTION.md) for the shared mapping, manual acceptance steps and privacy limits. [Status](docs/STATUS.md) records the complete fixture-based verification. Launch with Node 24 using `npm ci && npm run build && npm start`. Live calls require separate owner authorization. Stop for owner acceptance before stage 8.

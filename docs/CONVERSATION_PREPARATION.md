@@ -49,3 +49,5 @@ The [focused browser test](../tests/e2e/pipeline-view-actions.spec.ts) covers ca
 PF-006.2 restores the responsive Conversation composer layout. Context sits beside the input when the composer container is wider than 620 pixels and wraps below it in narrower containers, including side chat. The controls retain the same context and execution handlers. [Workspace acceptance](PLATFORM_WORKSPACE_UX.md#manual-acceptance) and the [browser checks](../tests/e2e/conversation-viewer-ux.spec.ts) cover both layouts.
 
 Stage 7 consolidates [explicit source selection](SOURCE_SELECTION.md). The preparation adapter applies selections to a cloned snapshot and the existing registry resolves the sources.
+
+The [final review](PIPELINE_FIRST_FINAL_REVIEW.md) records the compatibility and lifecycle evidence across stages 3–7.

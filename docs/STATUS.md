@@ -1,5 +1,16 @@
 # Status
 
+## PF-008 final architecture review — 2026-12-22
+
+**Review pending.** The [final review](PIPELINE_FIRST_FINAL_REVIEW.md) traces Pipeline, Run, Conversation and View to code and compatibility tests. The owner accepted PF-007 and approved stage 8. Application behavior, API, storage and permissions are unchanged.
+
+- Node 24.24.0 `npm run check` passed lint, typecheck and 204 tests, including architecture and integration checks. `npm run build` passed with the existing Vite chunk-size warning.
+- An isolated `npm ci --offline --no-audit --no-fund` passed with 327 packages and install-script warnings for esbuild and fsevents.
+- `npm run test:e2e -- --workers=1 --reporter=list,json` completed without a failure limit. Final results were 176 passed, 0 failed, 1 skipped, 0 unrun, 0 flaky and 0 global errors out of 177. The skip is the opt-in recording capture.
+- The first full run had 175 passed, 1 failed, 1 skipped, 0 unrun, 0 flaky and 0 global errors. The trust test assumed a new profile while editing an automatically selected one. A preselected trusted endpoint reproduced the enabled Save state in three isolated diagnostic runs. The test now explicitly opens New profile on an isolated server. Five focused repetitions passed.
+- The earlier Genesis 40% visibility timeout did not recur in ten focused repetitions or either full review run. The original cause remains unconfirmed. See the [investigation](PIPELINE_FIRST_FINAL_REVIEW.md#regression-investigation) for the observation and follow-up if it recurs.
+- Verification used local fixtures. No live inference, external search or provider probes were run. Manual owner acceptance and physical trackpad review remain open.
+
 ## PF-007 explicit source selection — 2026-12-22
 
 **Implemented for owner review.** [Explicit source selection](SOURCE_SELECTION.md) documents the shared source mapping and snapshot-only research settings. Registered nodes and the existing executor retain resolution, authorization, call budgets and evidence. The owner accepted PF-006 and PF-006.2. Stage 8 remains unapproved.

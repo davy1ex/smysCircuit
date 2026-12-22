@@ -16,7 +16,7 @@ C006, C007, C008 and CW are overlapping tracks, not a single release sequence. C
 
 ## Pipeline-first track
 
-Stages 1–5 cover the audit, contract design, [conversation preparation and graph modules](CONVERSATION_PREPARATION.md), and [run policy](RUN_POLICY.md). Stages 6 and 6.2 have owner acceptance. Stage 7 implements [explicit source selection](SOURCE_SELECTION.md) for owner review. Stage 8 requires separate approval. See [contracts](PIPELINE_FIRST_CONTRACTS.md).
+Stages 1–5 cover the audit, contract design, [conversation preparation and graph modules](CONVERSATION_PREPARATION.md), and [run policy](RUN_POLICY.md). Stages 6 and 6.2 have owner acceptance. Stage 7 [explicit source selection](SOURCE_SELECTION.md) has owner acceptance. Stage 8 is in [final review](PIPELINE_FIRST_FINAL_REVIEW.md) and awaits owner acceptance. See [contracts](PIPELINE_FIRST_CONTRACTS.md).
 
 ## Proposed order
 

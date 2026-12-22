@@ -233,3 +233,7 @@ The browser-safe settings registry describes scalar preferences, categories, def
 ## Pipeline-first View actions
 
 The [Conversation action adapter](../apps/web/src/features/node-focus/conversation-actions.ts) uses the Bench's shared start and human response handlers. It prepares the existing conversation scope and local provider binding. [Conversation Focus](../apps/web/src/features/node-focus/conversation-focus.tsx) owns presentation state and uses the workspace's shared human drafts. Generic [Node Focus](../apps/web/src/features/node-focus/index.tsx) retains configuration and result inspection. The Bench remains responsible for persistence, execution state and consent. See [Conversation preparation](CONVERSATION_PREPARATION.md) for review steps.
+
+## Pipeline-first final review
+
+The [final review](PIPELINE_FIRST_FINAL_REVIEW.md) traces Pipeline, Run, Conversation and View to their implementation and compatibility checks. The existing executor remains the only scheduler.

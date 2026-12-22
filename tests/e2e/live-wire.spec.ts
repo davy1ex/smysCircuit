@@ -1,3 +1,5 @@
+import type {Provider} from '@circuits/contracts';
+import {productionServer} from './helpers/production-server.ts';
 import {activeWorkflowId,expectActiveWorkflow} from './helpers/workflow-navigation.ts';
 import {createNamedCircuit} from './helpers/library.ts';
 import { test, expect } from '@playwright/test';
@@ -228,21 +230,31 @@ test('save failure and revision conflict preserve edits and offer recovery',asyn
   await expect(input).toHaveValue('Server version');
 });
 
-test('external destination trust is explicit and resets when the address changes',async({page})=>{
-  await page.goto('/');
-  await page.getByRole('button',{name:'Providers',exact:true}).click();
-  const dialog=page.getByRole('dialog',{name:'Provider settings'});
-  await dialog.getByLabel('Alias',{exact:true}).fill('external-test');
-  const endpoint=dialog.getByLabel('Endpoint base URL');
-  await endpoint.fill('https://example.com/v1');
-  await dialog.getByLabel('Model ID').fill('test-model');
-  const save=dialog.getByRole('button',{name:'Save profile'});
-  await expect(save).toBeDisabled();
-  await dialog.getByRole('checkbox',{name:/Trust https:\/\/example.com/}).check();
-  await endpoint.fill('https://example.org/v1');
-  await expect(save).toBeDisabled();
-  await dialog.getByRole('checkbox',{name:/Trust https:\/\/example.org/}).check();
-  await save.click();
-  await expect(dialog.getByText('Provider saved.')).toBeVisible();
-  await dialog.getByRole('button',{name:'Close settings'}).click();
+test('external destination trust is explicit and resets when the address changes',async({page,playwright})=>{
+  const server=await productionServer();
+  const api=await playwright.request.newContext({baseURL:server.origin,extraHTTPHeaders:{origin:server.origin}});
+  try {
+    // An existing trusted profile may use the same destination as the new one.
+    const existing=await (await api.post('/api/providers',{data:{alias:'existing',
+      endpoint:'https://example.com/v1',model:'fixture',stream:false,trustEndpoint:true}})).json() as Provider;
+    expect((await api.put('/api/providers/'+existing.id+'/default',{data:{revision:existing.revision}})).ok()).toBeTruthy();
+    await page.goto(server.origin);
+    await page.getByRole('button',{name:'Providers',exact:true}).click();
+    const dialog=page.getByRole('dialog',{name:'Provider settings'});
+    await expect(dialog.getByLabel('Endpoint base URL')).toHaveValue('https://example.com/v1');
+    await dialog.getByRole('button',{name:/New profile/}).click();
+    await dialog.getByLabel('Alias',{exact:true}).fill('external-test');
+    const endpoint=dialog.getByLabel('Endpoint base URL');
+    await endpoint.fill('https://example.com/v1');
+    await dialog.getByLabel('Model ID').fill('test-model');
+    const save=dialog.getByRole('button',{name:'Save profile'});
+    await expect(save).toBeDisabled();
+    await dialog.getByRole('checkbox',{name:/Trust https:\/\/example.com/}).check();
+    await endpoint.fill('https://example.org/v1');
+    await expect(save).toBeDisabled();
+    await dialog.getByRole('checkbox',{name:/Trust https:\/\/example.org/}).check();
+    await save.click();
+    await expect(dialog.getByText('Provider saved.')).toBeVisible();
+    await dialog.getByRole('button',{name:'Close settings'}).click();
+  } finally {await api.dispose();await server.close();}
 });

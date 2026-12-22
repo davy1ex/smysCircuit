@@ -11,6 +11,7 @@ Start here for the current project state. The code and tests linked from these d
 | How is conversation preparation isolated? | [Conversation preparation](CONVERSATION_PREPARATION.md) |
 | How are runs admitted and bounded? | [Server run policy](RUN_POLICY.md) |
 | What boundaries are defined for Pipeline, Run, View and Conversation? | [Pipeline-first contracts](PIPELINE_FIRST_CONTRACTS.md) |
+| What did the final compatibility review establish? | [Pipeline-first final review](PIPELINE_FIRST_FINAL_REVIEW.md) |
 | How are Conversation graphs recognized and reconstructed? | [Conversation preparation and graph modules](CONVERSATION_PREPARATION.md) |
 | How are Knowledge, document versions and research selected? | [Explicit source selection](SOURCE_SELECTION.md) |
 | What actually exists? | [Feature inventory](FEATURE_MATRIX.md), [status and verification](STATUS.md) |
