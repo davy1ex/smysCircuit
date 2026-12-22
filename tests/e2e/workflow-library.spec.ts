@@ -59,11 +59,13 @@ test('project cards manage identity, metadata and safe previews',async({page,req
 });
 
 test('workspace search finds project descriptions',async({page,request,baseURL})=>{
-  const graph=await (await request.get('/api/examples/brain-gym-v3')).json() as Workflow;
+  const graph=await (await request.get('/api/examples/chat-reconstructed')).json() as Workflow;
   const name='Description search '+Date.now();
   const response=await request.post('/api/workflows',{headers:{origin:baseURL!},data:{graph:{...graph,name}}});
   expect(response.ok()).toBeTruthy();
   const record=await response.json() as WorkflowRecord;
+  const chat=await request.post('/api/chats',{headers:{origin:baseURL!},data:{workflowId:record.id,name:'Unique conversation needle'}});
+  expect(chat.ok()).toBeTruthy();
   await page.goto('/');
   await page.getByRole('navigation',{name:'Workspace navigation'}).getByRole('button',{name:'Workflows',exact:true}).click();
   const library=page.getByRole('region',{name:'Workflow library'});
@@ -79,6 +81,18 @@ test('workspace search finds project descriptions',async({page,request,baseURL})
   await search.fill('Distinct searchable description');
   await expect(library.locator('.platform-card')).toHaveCount(1);
   await expect(card).toBeVisible();
+  await search.fill('SEARCHABLE DESCRIPTION');
+  await expect(card).toBeVisible();
+  await card.getByRole('button',{name:/Conversations ·/}).click();
+  await expect(card.getByRole('button',{name:'Unique conversation needle'})).toBeVisible();
+  await library.getByRole('button',{name:'★ Favorites'}).click();
+  await expect(card).toHaveCount(0);
+  await library.getByRole('button',{name:'★ Favorites'}).click();
+  await expect(card).toBeVisible();
+  await search.fill(name);
+  await expect(card).toBeVisible();
+  await search.fill('conversation needle');
+  await expect(card.getByRole('button',{name:'Unique conversation needle'})).toBeVisible();
 });
 
 test('large project thumbnails fit the graph and card menus support Escape',async({page,request,baseURL})=>{
@@ -88,6 +102,9 @@ test('large project thumbnails fit the graph and card menus support Escape',asyn
   const response=await request.post('/api/workflows',{headers:{origin:baseURL!},data:{graph:{...graph,name,nodes,edges:[],bindings:[],groups:[],loops:[],description:undefined}}});
   expect(response.ok(),await response.text()).toBeTruthy();
   const record=await response.json() as WorkflowRecord;
+  const secondResponse=await request.post('/api/workflows',{headers:{origin:baseURL!},data:{graph:{...graph,name:name+' second'}}});
+  expect(secondResponse.ok()).toBeTruthy();
+  const second=await secondResponse.json() as WorkflowRecord;
   await page.goto('/');
   await page.getByRole('navigation',{name:'Workspace navigation'}).getByRole('button',{name:'Workflows'}).click();
   const library=page.getByRole('region',{name:'Workflow library'});
@@ -102,5 +119,30 @@ test('large project thumbnails fit the graph and card menus support Escape',asyn
     await menu.focus();await page.keyboard.press('Enter');
     await expect(card.getByRole('button',{name:'Edit details'})).toBeVisible();
     await page.keyboard.press('Escape');await expect(menu).toBeFocused();
+    await expect(menu.locator('..')).not.toHaveAttribute('open','');
+    await expect(library).toBeVisible();
   }
+  const menu=card.locator('summary');
+  await menu.click();
+  await card.getByRole('button',{name:'Edit details'}).focus();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeFocused();await expect(library).toBeVisible();
+  await menu.click();
+  await card.getByRole('button',{name:'Edit details'}).click();
+  const dialog=page.getByRole('dialog',{name:'Edit project details'});
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);await expect(library).toBeVisible();
+  await expect(menu).toBeFocused();
+  await menu.click();await library.getByLabel('Search workspace').click();
+  await expect(menu.locator('..')).not.toHaveAttribute('open','');
+  await menu.focus();await page.keyboard.press('Enter');
+  const secondMenu=library.locator('[data-workflow-id="'+second.id+'"] summary');
+  await secondMenu.focus();await page.keyboard.press('Enter');
+  await expect(menu.locator('..')).not.toHaveAttribute('open','');
+  await expect(secondMenu.locator('..')).toHaveAttribute('open','');
+  await page.keyboard.press('Escape');await expect(secondMenu).toBeFocused();
+  await menu.focus();await page.keyboard.press('Enter');await page.keyboard.press('Escape');
+  await expect(menu).toBeFocused();
+  await page.keyboard.press('Escape');await expect(library).toBeHidden();
 });

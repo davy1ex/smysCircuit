@@ -1,5 +1,16 @@
 # Status
 
+## PF-006.2 UI repairs — 2026-12-22
+
+**Implemented, owner acceptance pending.** Library search includes saved card descriptions, card menus restore focus on Escape, and the Conversation composer uses its available width for Context placement. Narrow side chat fills the area beside the navigation rail. See the [workspace guide](PLATFORM_WORKSPACE_UX.md#manual-acceptance).
+
+- Node 24.24.0 `npm run check` passed lint, typecheck and 202 tests.
+- `npm run build` passed with the existing Vite chunk-size warning.
+- `npm run test:e2e -- --workers=1 --reporter=list,json` completed with 176 passed, 0 failed, 1 skipped and 0 unrun out of 177. The skip is the opt-in recording capture. The JSON report has 0 global errors and 0 flaky tests.
+- Browser checks cover description and conversation search, filters, keyboard and mouse menu dismissal, dialog Escape, and composer geometry at 1280 × 800, 1440 × 900 and narrow widths. Local production screenshots were reviewed and remain in ignored `.data/pf006-2/`.
+- The initial sandboxed test attempt could not bind loopback ports (`EPERM`). The final checks used approved local loopback access. Two preliminary browser runs were interrupted to refine menu and narrow side-chat behavior before the complete final run.
+- Clean installation and manual owner acceptance remain open. No live inference, external search or provider probes were run. PF-006 and PF-006.2 remain in Review. Stage 7 is unstarted.
+
 ## PF-006.1 browser regression repair — 2026-12-22
 
 Test and helper updates target the current workspace navigation. Runtime, API, SQLite and graph definitions are unchanged. PF-006 remains in Review and stage 7 is unapproved.

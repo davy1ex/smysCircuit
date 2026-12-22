@@ -85,9 +85,12 @@ test('desktop Context sits alongside the composer when space permits',async({pag
     await page.getByRole('dialog',{name:'Chats'}).getByRole('button',{name:youtubeTitle,exact:true}).click();
     const chat=page.getByRole('dialog',{name:/Conversation Viewer · Conversation/});
     const context=chat.getByRole('button',{name:'Context',exact:true});
-    const inputBox=await chat.locator('.composer-input').boundingBox();
-    const contextBox=await context.boundingBox();
-    expect(contextBox!.x).toBeGreaterThanOrEqual(inputBox!.x+inputBox!.width);
-    expect(contextBox!.y).toBeLessThan(inputBox!.y+inputBox!.height);
+    for(const viewport of [{width:1280,height:800},{width:1440,height:900}]) {
+      await page.setViewportSize(viewport);
+      const inputBox=await chat.locator('.composer-input').boundingBox();
+      const contextBox=await context.boundingBox();
+      expect(contextBox!.x).toBeGreaterThanOrEqual(inputBox!.x+inputBox!.width);
+      expect(contextBox!.y).toBeLessThan(inputBox!.y+inputBox!.height);
+    }
   } finally {await api.dispose();await server.close();}
 });

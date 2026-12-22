@@ -97,7 +97,31 @@ test('pipeline conversation tree navigates branches, source and side chat across
     await expect(chat.getByRole('heading',{name:'Navigation A'})).toBeVisible();
     await chat.getByLabel('Actions for Assistant').last().click();
     await chat.getByRole('button',{name:'Discuss alongside'}).click();
-    await expect(page.locator('.side-chat-editor .conversation-surface')).toBeVisible();
+    const side=page.locator('.side-chat-editor .conversation-surface');
+    await expect(side).toBeVisible();
+    for(const viewport of [{width:1280,height:800},{width:1920,height:1080}]) {
+      await page.setViewportSize(viewport);
+      const input=await side.locator('.composer-input').boundingBox();
+      const context=side.getByRole('button',{name:'Context',exact:true});
+      const control=await context.boundingBox();
+      expect(control!.y).toBeGreaterThanOrEqual(input!.y+input!.height);
+      const dimensions=await side.locator('.conversation-compose').evaluate(el=>({scroll:el.scrollWidth,width:el.clientWidth}));
+      expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.width);
+      await context.click();
+      await expect(side.getByRole('dialog',{name:'Context',exact:true})).toBeVisible();
+      await side.getByRole('button',{name:'Close Context'}).click();
+    }
+    await page.setViewportSize({width:390,height:700});
+    await expect(page.locator('.document-editor.visible .conversation-surface')).toBeHidden();
+    const narrowInput=await side.locator('.composer-input').boundingBox();
+    const narrowContext=side.getByRole('button',{name:'Context',exact:true});
+    const narrowControl=await narrowContext.boundingBox();
+    expect(narrowControl!.y).toBeGreaterThanOrEqual(narrowInput!.y+narrowInput!.height);
+    const narrowSize=await side.locator('.conversation-compose').evaluate(el=>({scroll:el.scrollWidth,width:el.clientWidth}));
+    expect(narrowSize.scroll).toBeLessThanOrEqual(narrowSize.width);
+    await narrowContext.click();await expect(side.getByRole('dialog',{name:'Context',exact:true})).toBeVisible();
+    await side.getByRole('button',{name:'Close Context'}).click();
+    await page.setViewportSize({width:1280,height:800});
     await capture('02-side');
     await page.locator('.side-chat-editor').getByRole('button',{name:'Close side chat'}).click();
     await page.setViewportSize({width:800,height:700});

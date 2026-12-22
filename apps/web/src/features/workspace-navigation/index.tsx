@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {api,message} from '../../shared/api.ts';
 import {SurfaceDialog} from '../../shared/text-editor/index.tsx';
 import './navigation.css';
@@ -19,6 +19,7 @@ export function WorkspaceNavigation({visible,close,cards,favorite,duplicate,remo
   const [description,setDescription]=useState('');
   const [value,setValue]=useState(''),[deletion,setDeletion]=useState<Deletion>(),[storage,setStorage]=useState<{database:{bytes:number};events:Stat[];artifacts:Stat[]}>();
   const [busy,setBusy]=useState(false);
+  const libraryRef=useRef<HTMLElement>(null);
   type Stat={type:string;count:number;bytes:number};
   const reload=()=>api<Navigation>('/workspace/navigation').then(setData).catch(e=>setError(message(e)));
   useEffect(()=>{if(visible) void reload();},[refresh,visible]);
@@ -59,10 +60,20 @@ export function WorkspaceNavigation({visible,close,cards,favorite,duplicate,remo
     try {await api('/workspace/pipelines/'+id+'/project','PUT',{projectId:projectId || null});await reload();}
     catch(e){setError(message(e));}
   }
-  const menu=(children:React.ReactNode)=><details className="nav-actions"><summary aria-label="Actions">⋯</summary><div>{children}</div></details>;
+  const menu=(children:React.ReactNode)=><details className="nav-actions" onClick={e=>{
+    if((e.target as HTMLElement).closest('button')) {
+      e.currentTarget.open=false;e.currentTarget.querySelector('summary')?.focus();
+    } else if((e.target as HTMLElement).closest('summary')) {
+      libraryRef.current?.querySelectorAll<HTMLDetailsElement>('.nav-actions[open]').forEach(other=>{
+        if(other!==e.currentTarget) other.open=false;
+      });
+    }
+  }}><summary aria-label="Actions">⋯</summary><div>{children}</div></details>;
   const chatTree=(workflowId:string)=>{
     const all=data?.conversations.filter(c=>c.workflowId===workflowId && c.lifecycle===(archive?'archived':'active')) ?? [];
-    return <ConversationTree chats={all} active={active} query={matches(data?.pipelines.find(w=>w.id===workflowId)?.name ?? '')?'':query}
+    const matchesPipeline=matches(data?.pipelines.find(w=>w.id===workflowId)?.name ?? '') ||
+      matches(cards.find(c=>c.id===workflowId)?.description ?? '');
+    return <ConversationTree chats={all} active={active} query={matchesPipeline?'':query}
       collapsed={collapsed} toggle={toggle} open={openChat} actions={c=>
         menu(<><button onClick={()=>edit('rename-chat',c.id,c.name)}>Rename</button>
           <button onClick={()=>void changeChat(c.id,archive?'active':'archived')}>{archive?'Restore':'Archive'}</button>
@@ -75,10 +86,22 @@ export function WorkspaceNavigation({visible,close,cards,favorite,duplicate,remo
   const closeLibrary=()=>close();
   useEffect(()=>{
     if(!visible) return;
-    const key=(e:KeyboardEvent)=>{if(e.key==='Escape' && !dialog) close();};
-    document.addEventListener('keydown',key);return ()=>document.removeEventListener('keydown',key);
+    const key=(e:KeyboardEvent)=>{
+      if(e.key!=='Escape' || dialog) return;
+      const menu=libraryRef.current?.querySelector<HTMLDetailsElement>('.nav-actions[open]');
+      if(menu) {
+        e.preventDefault();e.stopPropagation();menu.open=false;menu.querySelector('summary')?.focus();
+      } else close();
+    };
+    const outside=(e:PointerEvent)=>{
+      libraryRef.current?.querySelectorAll<HTMLDetailsElement>('.nav-actions[open]').forEach(menu=>{
+        if(!menu.contains(e.target as Node)) menu.open=false;
+      });
+    };
+    document.addEventListener('keydown',key);document.addEventListener('pointerdown',outside,true);
+    return ()=>{document.removeEventListener('keydown',key);document.removeEventListener('pointerdown',outside,true);};
   },[visible,dialog,close]);
-  return <section className="platform-library" hidden={!visible} aria-label="Workflow library">
+  return <section ref={libraryRef} className="platform-library" hidden={!visible} aria-label="Workflow library">
     <header className="platform-library-header">
       <div className="platform-brand"><img src="/brand/mark.svg" alt=""/><span>SMYS Circuits</span></div>
       <button onClick={closeLibrary}>Return to editor</button>
@@ -111,7 +134,8 @@ export function WorkspaceNavigation({visible,close,cards,favorite,duplicate,remo
         {data && <div className="platform-cards">{data.pipelines.filter(w=>
           (!favorites || cards.some(c=>c.id===w.id && c.favorite)) &&
           (project==='all' || (w.projectId ?? '')===project) &&
-          (!query || matches(w.name) || data.conversations.some(c=>c.workflowId===w.id && matches(c.name))) &&
+          (!query || matches(w.name) || matches(cards.find(c=>c.id===w.id)?.description ?? '') ||
+            data.conversations.some(c=>c.workflowId===w.id && matches(c.name))) &&
           (!archive || data.conversations.some(c=>c.workflowId===w.id && c.lifecycle==='archived'))
         ).sort((a,b)=>sort==='name' ? a.name.localeCompare(b.name) :
           (cards.find(c=>c.id===b.id)?.openedAt ?? '').localeCompare(cards.find(c=>c.id===a.id)?.openedAt ?? '') || a.name.localeCompare(b.name)).map(w=>{
