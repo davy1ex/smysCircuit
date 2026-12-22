@@ -2,6 +2,8 @@
 
 C004.1 provides local, reusable profiles and explicitly imported text files. Nothing is injected into an inference request by default. See [the demo guide](WORKFLOW_DEMOS.md#c0041-personal-knowledge) and [manual acceptance](ACCEPTANCE.md#c0041-personal-knowledge).
 
+For the shared canvas and Conversation selection path, see [Explicit source selection](SOURCE_SELECTION.md).
+
 ## Browse and manage
 
 Open **Knowledge** on the workspace rail. The library stays beside the canvas. Search by profile, section or document name. Expand a profile's Sections to browse individual sources. Normal documents and sections show short excerpts. Private content remains hidden until explicitly revealed in the editor or reader.

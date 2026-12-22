@@ -28,8 +28,17 @@ test('configure SearXNG, verify JSON and search from chat',async({browser,playwr
   try {
     const p=await (await request.post('/api/providers',{data:{alias:'fixture',endpoint:model.endpoint,model:'fixture',stream:false}})).json() as Provider;
     await page.goto('/');
+    let releaseSettings!:()=>void;
+    const settingsReady=new Promise<void>(resolve=>{releaseSettings=resolve;});
+    await page.route('**/api/research/provider',async route=>{
+      if(route.request().method()==='GET') await settingsReady;
+      await route.continue();
+    });
     await page.getByRole('button',{name:'Providers',exact:true}).click();
     const settings=page.getByRole('dialog',{name:'Provider settings'});
+    await expect(settings.getByText('Loading search settings…')).toBeVisible();
+    await expect(settings.getByLabel('Search provider',{exact:true})).toHaveCount(0);
+    releaseSettings();
     await settings.getByLabel('Search provider',{exact:true}).selectOption('searxng');
     await settings.getByLabel('Base URL',{exact:true}).fill(endpoint);
     await settings.getByLabel('Trust this SearXNG endpoint for search').check();

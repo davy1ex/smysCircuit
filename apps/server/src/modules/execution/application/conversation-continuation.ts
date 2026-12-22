@@ -1,4 +1,4 @@
-import {contextSchema,searchResultSchema,conversationStateSchema} from '@circuits/contracts';
+import {contextSchema,searchResultSchema,conversationStateSchema,selectChatResearch} from '@circuits/contracts';
 import {withoutModelResearch,isModelResearchChat,isConventionalChat,baseChatSnapshot,withChatKnowledge,chatResearchBranch} from '@circuits/contracts/conversation-graph';
 import type {WorkflowRecord,RunScope,ConversationState} from '@circuits/contracts';
 import type {RunRepository} from '../domain/repository.ts';
@@ -128,17 +128,7 @@ export function prepareConversationContinuation(workflow:WorkflowRecord,scope:Ru
     if(branch) {
       // Only configuration changes in the execution snapshot. All nodes and wires
       // already belong to the saved graph.
-      workflow=structuredClone(workflow);
-      const enabled=workflow.definition.nodes.find(n=>n.id===branch.enabled.id)!;
-      const search=workflow.definition.nodes.find(n=>n.id===branch.search.id)!;
-      const inspect=workflow.definition.nodes.find(n=>n.id===branch.inspect.id)!;
-      enabled.config.value=!!scope.chatSearch;
-      if(scope.chatSearch) {
-        const options=scope.chatSearch;
-        search.config={...search.config,provider:options.provider ?? 'default',
-          domain:options.domain ?? '',after:options.after ?? '',before:options.before ?? '',limit:options.limit};
-        inspect.config={...inspect.config,maxPages:options.maxPages};
-      }
+      workflow={...workflow,definition:selectChatResearch(workflow.definition,scope.chatSearch)};
     }
   }
   if(scope.chatTurn && scope.chatKnowledge?.length)

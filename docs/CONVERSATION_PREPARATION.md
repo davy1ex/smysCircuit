@@ -47,3 +47,5 @@ For manual review, open an ordinary Human Interlock example and run it from the 
 The [focused browser test](../tests/e2e/pipeline-view-actions.spec.ts) covers canvas execution, inert opening, draft recovery, consent cancellation and a planning failure. [Stop](../tests/e2e/chat-stop-reasoning.spec.ts), [history and branching](../tests/e2e/chat-branching.spec.ts), and [human states](../tests/e2e/conversation-states.spec.ts) provide additional coverage. Stage 7 requires separate owner approval.
 
 PF-006.2 restores the responsive Conversation composer layout. Context sits beside the input when the composer container is wider than 620 pixels and wraps below it in narrower containers, including side chat. The controls retain the same context and execution handlers. [Workspace acceptance](PLATFORM_WORKSPACE_UX.md#manual-acceptance) and the [browser checks](../tests/e2e/conversation-viewer-ux.spec.ts) cover both layouts.
+
+Stage 7 consolidates [explicit source selection](SOURCE_SELECTION.md). The preparation adapter applies selections to a cloned snapshot and the existing registry resolves the sources.

@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react';
 import type {ChatKnowledgeSource,HumanProfile,LocalTextFile,Run} from '@circuits/contracts';
+import {knowledgeSourceKey} from '@circuits/contracts';
 
 export type ChatPreferences={excluded:string[];knowledge:ChatKnowledgeSource[];partial?:string};
 export function useChatPreferences(key:string,run?:Run,initialExcluded?:string[]) {
@@ -26,7 +27,7 @@ export function useChatPreferences(key:string,run?:Run,initialExcluded?:string[]
 
 export function ChatKnowledgePicker({sources,change,profiles,files,error}:{sources:ChatKnowledgeSource[];change:(s:ChatKnowledgeSource[])=>void;
   profiles:HumanProfile[];files:LocalTextFile[];error:string}) {
-  function key(s:ChatKnowledgeSource) {return s.kind==='profile'?'profile:'+s.profileId+'/'+s.sectionId:s.kind==='file'?'file:'+s.fileId:'artifact:'+s.artifactId;}
+  const key=knowledgeSourceKey;
   function row(source:ChatKnowledgeSource,label:string,privateSource:boolean) {
     const selected=sources.some(s=>key(s)===key(source));
     return <label key={key(source)}><input type="checkbox" checked={selected} disabled={!selected && sources.length>=10}

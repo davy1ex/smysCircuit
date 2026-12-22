@@ -1,5 +1,7 @@
 # CW.3 Document Workspace
 
+For version selection in ordinary and Conversation graphs, see [Explicit source selection](SOURCE_SELECTION.md).
+
 ## Scope
 
 Add a collapsible document dock beside the existing conversation, with editing, section proposals, version history and full-screen viewing. Keep Side Chat and the existing graph components. Use local fixtures for verification.

@@ -1,5 +1,10 @@
 # Changelog
 
+## PF-007 — explicit source selection
+
+- Share Knowledge and document source mapping across canvas, Conversation and previews.
+- Isolate snapshot research configuration and prevent initial search settings from overwriting edits.
+
 ## Model-driven research
 
 - Added graph-connected model tool selection, bounded search and source inspection, recorded research history and execution time context.

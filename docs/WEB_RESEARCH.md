@@ -1,5 +1,7 @@
 # C008.1 Web Search and Source Inspection
 
+See [Explicit source selection](SOURCE_SELECTION.md) for the shared turn and graph selection boundary.
+
 For the current graph-driven chat example and migration behavior, see [Graph-driven chat workspace](GRAPH_DRIVEN_CHAT.md). The earlier composer inserted a temporary research branch into the run snapshot.
 
 ## Use

@@ -1,4 +1,5 @@
 import {randomUUID,createHash} from 'node:crypto';
+import {knowledgeDocumentFields} from '@circuits/contracts';
 import {z} from 'zod';
 import type {Store} from '../../shared/store.ts';
 import {SafeError} from '../../shared/errors.ts';
@@ -81,7 +82,7 @@ export class MarkdownLibrary {
   resolve(id:string,revision:number) {
     const v=this.get(id,revision),contentHash=createHash('sha256').update(v.content).digest('hex');
     const reference={kind:'artifact' as const,resourceId:id,revision,label:v.name,sensitivity:v.sensitivity};
-    return {reference,context:[{sourceId:'artifact:'+id,label:v.name,text:v.content,sensitivity:v.sensitivity,contentHash,
+    return {reference,context:[{...knowledgeDocumentFields(reference,v.content),contentHash,
       provenance:{kind:'artifact' as const,resourceId:id,revision}}]};
   }
 }

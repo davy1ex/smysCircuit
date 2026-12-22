@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react';
 import type {ChatKnowledgeSource} from '@circuits/contracts';
+import {selectChatDocument} from '@circuits/contracts';
 import {api,message} from '../../../shared/api.ts';
 import {Markdown} from '../../../shared/markdown/index.tsx';
 import {MarkdownDiff} from '../../../shared/markdown-artifacts/index.tsx';
@@ -58,10 +59,9 @@ export function DocumentWorkspace({id,chatId,runId,open,close,select,knowledge,c
     if(!doc) return;
     setBusy(true);setError('');
     try {
-      const rest=knowledge.filter(s=>s.kind!=='artifact'||s.artifactId!==doc.id);
-      if(rest.length>=10) throw new Error('Remove a context source before attaching another document.');
+      const selected=selectChatDocument(knowledge,doc.id,doc.revision);
       await api('/chats/'+chatId+'/markdown/'+doc.id,'PUT',{revision:doc.revision});
-      change([...rest,{kind:'artifact',artifactId:doc.id,revision:doc.revision,allowPrivate:true}]);
+      change(selected);
     } catch(e){setError(message(e));}finally{setBusy(false);}
   }
   async function checkout() {

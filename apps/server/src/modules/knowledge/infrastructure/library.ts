@@ -1,6 +1,6 @@
 import {MarkdownLibrary} from '../../markdown-artifacts/library.ts';
 import {randomUUID,createHash} from 'node:crypto';
-import {artifactSourceSchema,profileDataSchema,profileExportSchema,fileDataSchema,profileSourceSchema,fileSourceSchema,profileTargetSchema,profileProposalSchema,suggestedSections} from '@circuits/contracts';
+import {artifactSourceSchema,profileDataSchema,profileExportSchema,fileDataSchema,profileSourceSchema,fileSourceSchema,profileTargetSchema,profileProposalSchema,suggestedSections,knowledgeDocumentFields} from '@circuits/contracts';
 import type {HumanProfile,LocalTextFile,KnowledgeReference,ProfileData,ProfileProposal} from '@circuits/contracts';
 import type {Store} from '../../../shared/store.ts';
 import type {KnowledgeResolver,ResolvedKnowledge} from '../domain/port.ts';
@@ -138,8 +138,7 @@ export class KnowledgeLibrary implements KnowledgeResolver {
       if(f.sensitivity==='private' && !c.allowPrivate) throw new SafeError('PRIVATE_SELECTION','Explicitly enable the selected private file.',403);
       reference={kind,resourceId:f.id,revision:f.revision,label:f.name,sensitivity:f.sensitivity};content=f.content;
     }
-    const sourceId=kind+':'+reference.resourceId+(reference.sectionId?'/'+reference.sectionId:'');
-    const doc={sourceId,label:reference.label.slice(0,200),text:content,sensitivity:reference.sensitivity,contentHash:hash(content)};
+    const doc={...knowledgeDocumentFields(reference,content),contentHash:hash(content)};
     return {reference,context:[{...doc,provenance:{kind,resourceId:reference.resourceId,sectionId:reference.sectionId,revision:reference.revision}}]};
   }
 }

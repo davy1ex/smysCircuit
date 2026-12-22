@@ -1,5 +1,15 @@
 # Status
 
+## PF-007 explicit source selection — 2026-12-22
+
+**Implemented for owner review.** [Explicit source selection](SOURCE_SELECTION.md) documents the shared source mapping and snapshot-only research settings. Registered nodes and the existing executor retain resolution, authorization, call budgets and evidence. The owner accepted PF-006 and PF-006.2. Stage 8 remains unapproved.
+
+- Node 24.24.0 `npm run check` passed lint, typecheck and 204 tests. `npm run build` passed with the existing Vite chunk-size warning.
+- An isolated `npm ci --offline --no-audit --no-fund` passed with 327 packages. npm warned about unapproved install scripts for esbuild and fsevents.
+- The first complete browser run had 175 passed, 1 failed, 1 skipped and 0 unrun. A late initial search settings response could overwrite user edits. The settings controls now wait for the local response and a delayed-response browser test covers the behavior. Three focused SearXNG runs passed.
+- A subsequent complete browser run had 175 passed, 1 failed, 1 skipped and 0 unrun. The Genesis layout visibility assertion timed out at 40% zoom. Five focused repetitions passed without changes to the layout or assertion. Both full reports had 0 global errors. The final complete repeat passed 176, failed 0, skipped 1 and left 0 unrun out of 177, with 0 global errors and 0 flaky tests. It covered Knowledge, document attachment, graph sources, chat research, SearXNG and model research in the production browser.
+- Local deterministic fixtures were used. No live inference, external search or provider probes were run. The recording capture remains opt-in and skipped. Owner acceptance remains open.
+
 ## PF-006.2 UI repairs — 2026-12-22
 
 **Implemented, owner acceptance pending.** Library search includes saved card descriptions, card menus restore focus on Escape, and the Conversation composer uses its available width for Context placement. Narrow side chat fills the area beside the navigation rail. See the [workspace guide](PLATFORM_WORKSPACE_UX.md#manual-acceptance).

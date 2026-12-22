@@ -1,5 +1,9 @@
 # Acceptance scope
 
+## PF-007 source selection
+
+Follow the [source selection manual review](SOURCE_SELECTION.md#verification-and-limits) for canvas and Conversation sources, pinned revisions and research evidence. Use local fixtures unless live calls receive separate approval.
+
 For pipeline-first stage 3, follow the [conversation preparation review](CONVERSATION_PREPARATION.md). Automated fixture evidence and manual owner acceptance remain separate.
 
 For model-selected research, follow [the dialogue and graph acceptance procedure](MODEL_DRIVEN_RESEARCH.md).

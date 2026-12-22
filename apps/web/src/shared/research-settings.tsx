@@ -15,12 +15,14 @@ export function ResearchProviderSettings({onConfigured}:{onConfigured?:()=>void}
   const [status,setStatus]=useState<ResearchStatus>(),[provider,setProvider]=useState<SearchProvider>('brave');
   const [key,setKey]=useState(''),[endpoint,setEndpoint]=useState(''),[trust,setTrust]=useState(false),[notice,setNotice]=useState('');
   const [busy,setBusy]=useState(false);
+  const [loading,setLoading]=useState(true);
   function accept(result:ResearchStatus) {
     setStatus(result);setProvider(result.provider);setEndpoint(result.searxng.endpoint);
     setKey('');setTrust(false);
     window.dispatchEvent(new Event('smys-research-settings-changed'));
   }
-  useEffect(()=>{void researchStatus().then(v=>{setStatus(v);setProvider(v.provider);setEndpoint(v.searxng.endpoint);}).catch(e=>setNotice(message(e)));},[]);
+  useEffect(()=>{void researchStatus().then(v=>{setStatus(v);setProvider(v.provider);setEndpoint(v.searxng.endpoint);})
+    .catch(e=>setNotice(message(e))).finally(()=>setLoading(false));},[]);
   const valid=searchEndpointSchema.safeParse(endpoint).success;
   async function save(value?:string|null) {
     if(busy) return;
@@ -45,6 +47,9 @@ export function ResearchProviderSettings({onConfigured}:{onConfigured?:()=>void}
   }
   const savedEndpoint=!!status?.searxng.endpoint && searchEndpointSchema.safeParse(endpoint).success &&
     searchEndpointSchema.parse(endpoint)===status.searxng.endpoint;
+  if(loading) return <section className="settings-section" aria-label="Search providers">
+    <h3>Search providers</h3><p role="status">Loading search settings…</p>
+  </section>;
   return <section className="settings-section" aria-label="Search providers"><h3>Search providers</h3>
     <label>Search provider<select aria-label="Search provider" value={provider} onChange={e=>{setProvider(e.target.value as SearchProvider);setTrust(false);setNotice('');}}>
       <option value="brave">Brave</option><option value="searxng">SearXNG</option>

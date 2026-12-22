@@ -1,12 +1,12 @@
-import {buildChatPayload,conversationStateSchema,defaultSampling,generationSchema,makeContextDocument,measureContextUsage,resolveGeneration,serializeConversationEvent} from '@circuits/contracts';
-import type {ChatKnowledgeSource,Context,ContextUsage,ConversationState,ExplicitMessage,HumanProfile,LocalTextFile,Provider,SettingValue,Workflow} from '@circuits/contracts';
+import {buildChatPayload,conversationStateSchema,defaultSampling,generationSchema,makeContextDocument,measureContextUsage,resolveGeneration,serializeConversationEvent,knowledgeDocumentFields} from '@circuits/contracts';
+import type {ChatKnowledgeSource,Context,ContextUsage,ConversationState,ExplicitMessage,HumanProfile,LocalTextFile,Provider,SettingValue,Workflow,KnowledgeReference} from '@circuits/contracts';
 
 export async function chatDocuments(sources:ChatKnowledgeSource[],profiles:HumanProfile[],files:LocalTextFile[],artifacts:{id:string;revision:number;name:string;content:string;sensitivity:'normal'|'private'}[]=[]):Promise<Context> {
   return Promise.all(sources.map(async s=>{
     if(s.kind==='artifact') {
       const a=artifacts.find(a=>a.id===s.artifactId && a.revision===s.revision);
       if(!a) throw new Error('Selected Markdown version is unavailable.');
-      return {...await makeContextDocument({sourceId:'artifact:'+a.id,label:a.name,text:a.content,sensitivity:a.sensitivity}),
+      return {...await makeContextDocument(knowledgeDocumentFields({kind:'artifact',resourceId:a.id,revision:a.revision,label:a.name,sensitivity:a.sensitivity},a.content)),
         provenance:{kind:'artifact' as const,resourceId:a.id,revision:a.revision}};
     }
     const profile=s.kind==='profile'?profiles.find(p=>p.id===s.profileId):undefined;
@@ -16,9 +16,10 @@ export async function chatDocuments(sources:ChatKnowledgeSource[],profiles:Human
     const resource=s.kind==='profile'?profile!:file!;
     const sensitivity=section?.sensitivity ?? file!.sensitivity;
     if(sensitivity==='private' && !s.allowPrivate) throw new Error('Private source requires selection.');
-    const sourceId=s.kind==='profile'?'profile:'+s.profileId+'/'+s.sectionId:'file:'+s.fileId;
-    const label=(section?profile!.name+' / '+section.name:file!.name).slice(0,200);
-    return {...await makeContextDocument({sourceId,label,text:section?.content ?? file!.content,sensitivity}),
+    const label=section?profile!.name+' / '+section.name:file!.name;
+    const reference:KnowledgeReference={kind:s.kind,resourceId:resource.id,revision:resource.revision,label,sensitivity,
+      ...(s.kind==='profile'?{sectionId:s.sectionId}:{})};
+    return {...await makeContextDocument(knowledgeDocumentFields(reference,section?.content ?? file!.content)),
       provenance:{kind:s.kind,resourceId:resource.id,revision:resource.revision,...(s.kind==='profile'?{sectionId:s.sectionId}:{})}};
   }));
 }

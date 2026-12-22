@@ -194,3 +194,7 @@ This stage changes documentation only. Runtime tests, production build, browser 
 ## Stage 6 implementation checkpoint
 
 The [View action boundary](CONVERSATION_PREPARATION.md#view-actions-and-the-editor) separates client presentation and conversation actions while retaining the shared Bench start and human response handlers. Server contracts, topology recognition and run policy are unchanged. Stage 7 remains subject to separate owner approval.
+
+## Stage 7 implementation checkpoint
+
+The owner accepted stages 6 and 6.2 and approved stage 7. [Explicit source selection](SOURCE_SELECTION.md) documents the shared source mapping, snapshot-only research settings, pinned documents and existing authorization boundaries. The registry executor remains authoritative. Stage 8 requires separate approval.

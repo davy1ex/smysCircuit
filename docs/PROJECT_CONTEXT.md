@@ -2,7 +2,7 @@
 
 **Snapshot date** 2026-12-22
 
-**Baseline** `00c89bd` before PF-006.2 UI repairs. Check Git HEAD for the review checkpoint.
+**Baseline** `8d315ac` before PF-007. Check Git HEAD for the review checkpoint.
 
 ## Product vision
 
@@ -30,15 +30,19 @@ Canvas, Operator Dock and conversation views share run state. Chat controls reco
 
 ## Stage and acceptance
 
-Stage 6 separates [Conversation View actions](CONVERSATION_PREPARATION.md#view-actions-and-the-editor) from generic editor controls. Stages 1–5 were accepted after diff review. PF-006.2 repairs library description search, menu focus and responsive Context placement. Node 24.24.0 check passed 202 tests and build passed. Full browser regression passed 176, failed 0, skipped 1 and left 0 unrun. See [Status](STATUS.md) for evidence. PF-006 and PF-006.2 await owner acceptance. No live services were used.
+Stages 1–6 and PF-006.2 have owner acceptance. Stage 7 consolidates [explicit source selection](SOURCE_SELECTION.md) for ordinary and Conversation graphs. Shared mapping preserves source identity, revision and sensitivity. The existing executor retains planning, authorization and evidence. PF-007 awaits owner review. Stage 8 requires separate approval.
 
 C006.1–5 release preparation, C007.1–2.1 instrumentation, CW.1–3 workspace features and C008.1 bounded research have implementation evidence. CW.4 overlaps research and remains partial. Owner acceptance and publication are separate from implementation.
 
 The baseline audit passed Node 24 lint, typecheck, 195 deterministic tests, production build and four focused production browser tests using local fixtures. The build retains a Vite chunk-size warning. The full browser suite and clean install were not repeated in that audit. The [historical live report](C008_1_FINAL_LIVE_ACCEPTANCE.md) records successful public-page reads and a local model dialogue, with limits on independent discussion retrieval. No new live inference or owner sign-off is established.
 
+## Verification
+
+Node 24.24.0 check passed 204 tests and build passed with the existing Vite chunk-size warning. An isolated offline clean install passed with install-script warnings. Two complete browser runs each had 175 passed, 1 failed and 1 skipped with 0 unrun and 0 global errors. A search settings race was fixed and verified in three focused runs. A Genesis layout timeout did not reproduce in five focused runs. The final complete browser repeat passed 176, skipped 1 opt-in capture, failed 0 and left 0 unrun, with 0 global errors. No live services were used.
+
 ## Open issues
 
-- Manual owner acceptance and a clean-install gate remain open for this checkpoint.
+- PF-007 owner acceptance remains open. See [Status](STATUS.md) for verification and remaining limits.
 
 - Chat controls depend on recognized topology. Unrecognized graphs remain usable in the editor.
 - Search results, dates and page access depend on upstream services. Reddit access and reliable independent discussion retrieval remain limited. Video transcripts are unavailable.
@@ -48,7 +52,7 @@ The baseline audit passed Node 24 lint, typecheck, 195 deterministic tests, prod
 
 ## Recommended next step
 
-Review the PF-006.2 results in [Status](STATUS.md) and the [workspace acceptance procedure](PLATFORM_WORKSPACE_UX.md#manual-acceptance). Review the [View action boundary](CONVERSATION_PREPARATION.md#view-actions-and-the-editor) before accepting stage 6. Stage 7 requires separate approval.
+Review [source selection](SOURCE_SELECTION.md) and its manual acceptance procedure. Decide whether to accept PF-007. Stage 8 remains unstarted and requires separate approval.
 
 ## Sources
 

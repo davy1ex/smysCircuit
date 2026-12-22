@@ -1,3 +1,9 @@
+# PF-007 source selection handoff
+
+Review [explicit source selection](docs/SOURCE_SELECTION.md) for the shared mapping, manual acceptance steps and privacy limits. [Status](docs/STATUS.md) records the complete fixture-based verification. Launch with Node 24 using `npm ci && npm run build && npm start`. Live calls require separate owner authorization. Stop for owner acceptance before stage 8.
+
+---
+
 # Model-driven research handoff
 
 Open **Templates → Model-Driven Research** or create a model-driven copy from Workflow actions. Review the [guide](docs/MODEL_DRIVEN_RESEARCH.md) for provider support, limits and fixture evidence. Live inference remains unverified.
