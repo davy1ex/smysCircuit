@@ -109,7 +109,7 @@ export function NodeFocus({node,manifest,graph,run,runs,providers,bindings,updat
       })}</ul>
       <p>{supportsModelTools((providers.find(p=>p.id===bindings[String(node.config.profileAlias)]) ?? providers.find(p=>p.isDefault))?.dialect)
         ? 'Tool calling enabled for this provider dialect. Model support varies.'
-        : 'Tool calling is unavailable for this dialect. Use Research → Manual search in chat.'}</p>
+        : 'Tool calling is unavailable for this dialect. Select an LM Studio or OpenAI dialect with tool support, or use the Web Research template for manual search.'}</p>
     </section>}
     {isModel && <ContextPreview graph={graph} node={node} providers={providers} bindings={bindings}/>}
     {attempt && !pendingHere && <CallMetrics attempt={attempt} showRequest={false}/>}

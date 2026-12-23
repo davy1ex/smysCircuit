@@ -1,5 +1,7 @@
 # Model-driven research
 
+For a standalone text-task workflow without Conversation View, use [Researcher](RESEARCHER.md).
+
 ## Use
 
 Open **Templates → Model-Driven Research**, bind a trusted model and configure a search provider. Set the model provider dialect to **LM Studio** or **OpenAI** when appropriate. Open Conversation and send a normal message. Research opens the compact mode menu. Choose Manual search to supply a query and filters explicitly, or Off to run without network nodes. The application asks for research authorization before each run that can access the web.

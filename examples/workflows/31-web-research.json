@@ -5,7 +5,7 @@
     "version": 1,
     "title": "Web Research",
     "summary": "Search public sources and synthesize an attributed answer.",
-    "useCase": "Review discussions with inspectable sources.",
+    "useCase": "Review public sources on a topic with inspectable evidence.",
     "resources": [
       "Brave key or SearXNG server",
       "Model binding"
@@ -37,7 +37,7 @@
         "y": 0
       },
       "config": {
-        "text": "What do Reddit discussions say about training thinking skills?"
+        "text": "What does recent research say about spaced repetition for learning?"
       },
       "operator": [
         {
@@ -58,7 +58,7 @@
       },
       "config": {
         "query": "",
-        "domain": "reddit.com",
+        "domain": "",
         "after": "",
         "before": "",
         "limit": 5

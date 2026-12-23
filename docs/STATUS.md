@@ -1,5 +1,16 @@
 # Status
 
+## Standalone Researcher — 2026-12-23
+
+**Implemented for owner review.** [Researcher](RESEARCHER.md) is a new portable canvas workflow using the existing registry and executor. The new Web Research default has an empty Domain. Existing saved graphs and examples 32–33 are unchanged. Baseline `198d820`.
+
+- Automated tests on Node 24.24.0: `npm run check` passed lint, typecheck and 206 tests. The initial sandboxed loopback test hit EPERM; the successful runs used permission for local sockets.
+- `npm run build` passed with the existing Vite chunk-size warning. An isolated `npm ci --offline --no-audit --no-fund` passed with 327 packages and install-script warnings for esbuild and fsevents.
+- `npm run test:e2e -- --workers=1` passed 177, skipped 1 opt-in recording test, and exited successfully. An earlier browser run was interrupted before completion to rebuild after a UI help change. The final full run used the rebuilt interface.
+- Fixture tests cover both model dialects, explicit consent, actual tool arguments, page selection, links, empty results, errors, budget limits, private search rejection and generic fallback. SearXNG tests cover empty and explicit site filters.
+- No live inference, external searches or external provider probes were run. Model tool selection and source quality remain subject to owner acceptance. The graph permits one selected page and a second search can contribute snippets only.
+
+
 ## PF-008 final architecture review — 2026-12-22
 
 **Review pending.** The [final review](PIPELINE_FIRST_FINAL_REVIEW.md) traces Pipeline, Run, Conversation and View to code and compatibility tests. The owner accepted PF-007 and approved stage 8. Application behavior, API, storage and permissions are unchanged.

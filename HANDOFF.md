@@ -1,3 +1,9 @@
+# Standalone Researcher handoff
+
+Review [Researcher](docs/RESEARCHER.md) and [Status](docs/STATUS.md). Launch with Node 24 using `npm run build && npm start`. Bind a trusted tool-capable model and configure search before an owner-authorized live run.
+
+---
+
 # PF-008 final review handoff
 
 Review the [architecture and manual acceptance](docs/PIPELINE_FIRST_FINAL_REVIEW.md) and [verification status](docs/STATUS.md). Launch with Node 24 using `npm ci && npm run build && npm start`. Live calls require separate owner authorization. Stop for owner acceptance.

@@ -64,6 +64,8 @@ test('configured SearXNG handles JSON errors, graph search, cancellation and res
     assert.ok(!JSON.stringify(status).includes('fixture-brave-key'));
     await searchSearxng(endpoint,{query:'test',limit:1,after:'2025-08-01'},new AbortController().signal,new Date('2026-01-01T00:00:00Z'));
     assert.equal(requests.at(-1)?.searchParams.get('time_range'),'year');
+    await searchSearxng(endpoint,{query:'whole web',limit:2},new AbortController().signal);
+    assert.equal(requests.at(-1)?.searchParams.get('q'),'whole web');
     const graph=JSON.parse(readFileSync('examples/workflows/31-web-research.json','utf8'));
     graph.nodes=graph.nodes.filter((n:{id:string})=>['input','search'].includes(n.id));
     graph.edges=graph.edges.filter((e:{id:string})=>e.id==='q');

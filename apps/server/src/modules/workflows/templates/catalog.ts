@@ -6,6 +6,7 @@ import type {RegistryPort} from '@circuits/component-sdk';
 import {projectPreview} from '../infrastructure/library.ts';
 
 export const files:Record<string,string>={
+  'researcher':'34-researcher',
   'model-driven-research':'33-model-driven-research','chat-with-search':'32-chat-with-search','web-research':'31-web-research',
   'hello-intelligence':'01-hello-intelligence','chatgpt-disassembled':'02-chatgpt-disassembled',
   'controlled-amnesia':'03-controlled-amnesia','internet-argument-machine':'04-internet-argument-machine',

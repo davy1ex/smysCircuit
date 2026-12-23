@@ -66,3 +66,5 @@ Slice plans, reviews and older requirements retain their original scope. [PRD hi
 [CW.2.3 usage and acceptance](CW_2_3_REVIEW.md) covers project navigation, conversation lifecycle, response evidence and local storage.
 
 [Document Workspace](CW_3_DOCUMENT_WORKSPACE.md) covers the CW.3 editor, external Markdown working files and acceptance procedure.
+
+[Standalone Researcher](RESEARCHER.md) · [Web research](WEB_RESEARCH.md) · [Model-driven research](MODEL_DRIVEN_RESEARCH.md)

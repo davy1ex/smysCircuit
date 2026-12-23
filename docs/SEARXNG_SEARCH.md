@@ -20,12 +20,14 @@ docker compose -f local/searxng/compose.yml down
 
 The example enables DuckDuckGo, Google and Bing web engines without API keys. These engines can rate-limit or block automated traffic. Other engines may require keys or additional setup. The template uses the official image's `latest` tag. Pin a reviewed image version for repeatable deployments. See the [configured engines](https://docs.searxng.org/user/configured_engines.html) and [container guide](https://docs.searxng.org/admin/installation-docker.html).
 
+For the standalone model-selected workflow, follow the [Researcher guide](RESEARCHER.md).
+
 ## Configure and search
 
 1. Open **Models & Providers → Search providers** and select **SearXNG**.
 2. Enter `http://127.0.0.1:8080` or the base URL of your own server. Trust the endpoint and save.
 3. Choose **Test connection**. This sends a fixed test query to the saved instance and checks JSON output. No API key is required by this adapter. A public instance must allow JSON and access from your client.
-4. Open **Templates → Web Research**. In Web Search choose the application default, Brave or SearXNG. Set the query, domain, dates and result limit. Review the destination in the research authorization dialog and run.
+4. Open **Templates → Web Research**. In Web Search choose the application default, Brave or SearXNG. Set the query, optional site domain, dates and result limit. Leave Domain empty for a whole-web search. Review the destination in the research authorization dialog and run.
 5. Open **Research Viewer** on Inspect Sources. For chat, open **Chat with Memory**, enable **Web research**, select a search provider and send. Review the destination and open Research Viewer beside the conversation.
 
 The selected server receives the query. A public server can log it and forward it to upstream engines. HTTP connections are unencrypted. Switching providers or editing a base URL is explicit. Settings and the last test status persist locally. A query-free JSON readiness check runs after research authorization and before execution. If it fails, the chat draft remains in the composer. Retest after changing server settings.

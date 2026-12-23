@@ -1,8 +1,8 @@
 # Project context
 
-**Snapshot date** 2026-12-22
+**Snapshot date** 2026-12-23
 
-**Baseline** `7d34883` before PF-008. Check Git HEAD for the review checkpoint.
+**Baseline** `198d820` before Standalone Researcher. Check Git HEAD for the review checkpoint.
 
 ## Product vision
 
@@ -28,6 +28,10 @@ Definitions, run snapshots, artifacts, conversations, Knowledge and provider bin
 
 Canvas, Operator Dock and conversation views share run state. Chat controls recognize supported graph shapes and can adjust per-turn snapshot configuration. Search nodes belong to the saved research graphs. Different conversations may run concurrently, with one active turn each; ordinary workflow runs are exclusive. Node scheduling remains sequential.
 
+## Standalone Researcher
+
+[Researcher](RESEARCHER.md) is a portable canvas template using existing bounded research nodes. It supports two searches, one selected page and three model calls. New Web Research templates have no default site filter. Saved graphs remain unchanged. Deterministic fixtures cover model arguments, source evidence, consent, privacy, errors and limits. Live quality and owner acceptance remain open.
+
 ## Stage and acceptance
 
 Stages 1–7 and PF-006.2 have owner acceptance. [Final architecture review](PIPELINE_FIRST_FINAL_REVIEW.md) covers the Pipeline, Run, Conversation and View boundaries. PF-008 awaits owner acceptance. No application behavior changed.
@@ -37,6 +41,10 @@ C006.1–5 release preparation, C007.1–2.1 instrumentation, CW.1–3 workspace
 The baseline audit passed Node 24 lint, typecheck, 195 deterministic tests, production build and four focused production browser tests using local fixtures. The build retains a Vite chunk-size warning. The full browser suite and clean install were not repeated in that audit. The [historical live report](C008_1_FINAL_LIVE_ACCEPTANCE.md) records successful public-page reads and a local model dialogue, with limits on independent discussion retrieval. No new live inference or owner sign-off is established.
 
 ## Verification
+
+Researcher passed Node 24 check with 206 tests, build, isolated offline clean install and the full browser suite with 177 passed and 1 opt-in skip. Local fixtures only. See [Status](STATUS.md) for warnings and limits. Owner acceptance remains open.
+
+PF-008 historical verification follows.
 
 Node 24.24.0 check passed 204 tests and build passed with the existing Vite chunk-size warning. An isolated offline clean install passed with install-script warnings. The final full browser run passed 176, failed 0, skipped 1 and left 0 unrun, with 0 flaky tests and 0 global errors. A test setup failure was isolated and corrected. Genesis at 40% passed ten focused repetitions. See [Status](STATUS.md) for prior results and limits. No live services were used.
 
@@ -54,7 +62,7 @@ An independent repeat at `1a4b521` confirmed check, build, offline clean install
 
 ## Recommended next step
 
-Review the [final architecture and manual acceptance](PIPELINE_FIRST_FINAL_REVIEW.md). Decide whether to accept PF-008. Further work requires separate approval.
+Review [Researcher](RESEARCHER.md) from the canvas with an authorized tool-capable model and search provider. PF-008 also remains in [final review](PIPELINE_FIRST_FINAL_REVIEW.md). Further implementation requires separate approval.
 
 ## Sources
 

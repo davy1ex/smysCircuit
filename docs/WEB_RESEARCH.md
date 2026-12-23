@@ -4,6 +4,8 @@ See [Explicit source selection](SOURCE_SELECTION.md) for the shared turn and gra
 
 For the current graph-driven chat example and migration behavior, see [Graph-driven chat workspace](GRAPH_DRIVEN_CHAT.md). The earlier composer inserted a temporary research branch into the run snapshot.
 
+For standalone model-selected search and reading, see [Researcher](RESEARCHER.md).
+
 ## Use
 
 In Models & Providers, enter a Brave Search API key under Web Search and trust https://api.search.brave.com. The key is encrypted with the local vault and is excluded from workflow exports. Saving settings makes no request. Brave Search requires an account and may charge for searches. See the [API reference](https://api-dashboard.search.brave.com/api-reference/web/search/get).
@@ -14,7 +16,7 @@ For chat, open **Chat with Search**, enable **Web research** in the composer, an
 
 ## Graph contract
 
-- **Web Search** accepts optional text on `query`, overriding the configured query. Configure one domain, inclusive date bounds and a result limit of 1–20. Its `results` port carries `core.web-search-result@1.0.0`.
+- **Web Search** accepts optional text on `query`, overriding the configured query. Configure an optional site domain, inclusive date bounds and a result limit of 1–20. An empty Domain searches the whole web. `google.com` restricts results to that site. Select the search provider separately. Its `results` port carries `core.web-search-result@1.0.0`.
 - **Inspect Sources** accepts that result type and reads up to `maxPages` (1–8) in result order. It outputs `core.research-result@1.0.0` and a Context port. Connect Context and the question to LLM Inference, then its response to Markdown Viewer. The portable example is `examples/workflows/31-web-research.json`.
 - Context contains the URL and actual page text for successful reads. Failed reads contribute explicitly labelled search snippets. Skipped results contribute nothing. Context documents have application-computed hashes. The recorded model request shows the delivered material. The viewer identifies delivery by the recorded context artifact identity.
 - Source text is untrusted data. It cannot grant capabilities or schedule actions. Ask the model to cite URLs and distinguish snippets from pages. Model citations remain fallible. Research Viewer opens original links and displays the actual evidence.

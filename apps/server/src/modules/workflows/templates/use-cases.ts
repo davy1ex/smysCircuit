@@ -2,6 +2,12 @@ import type {TemplateCategory,TemplateStatus,TemplateUseCase} from '@circuits/co
 
 type Entry=[TemplateCategory,TemplateStatus,string,string,string,string[],string,string[],string,string?];
 const entries:Record<string,Entry>={
+  'researcher':['Applications','primary','standalone-research','People investigating public topics',
+    'Research a text task with model-selected searches and source reading.',
+    ['Research task','Tool-capable model binding','Configured search provider'],
+    'A linked Markdown answer with recorded source evidence.',
+    ['At most two searches, one page read and three model calls.','Tool support varies by model. Network access requires authorization.'],
+    'Runs directly from the canvas without a conversation.'],
   'model-driven-research':['Laboratory','experimental','model-research','People researching public sources in conversation',
     'Let a model choose connected search and source-reading steps.',
     ['A tool-capable model provider','A configured search provider'],'A conversation with recorded source evidence.',
@@ -9,7 +15,7 @@ const entries:Record<string,Entry>={
     'Executes visible graph nodes and carries selected research evidence into later turns.'],
   'chat-with-search':['Laboratory','experimental','chat-research','People building research conversations','Continue a conversation with an optional, visible search branch.',
     ['Model binding','Search provider for research'],'A conversation with recorded source evidence.',['Search is opt-in and requires authorization.','Remove the research branch to retain ordinary chat.'],'Routes each turn through explicit graph nodes.'],
-  'web-research':['Laboratory','experimental','web-research','People reviewing public discussions','Search and inspect public sources before drafting a cited answer.',
+  'web-research':['Laboratory','experimental','web-research','People reviewing public sources','Search and inspect public sources before drafting a cited answer.',
     ['Brave key or SearXNG server','Model binding'],'A Markdown response with recorded source evidence.',['Search sends the question to the selected search provider.','Public HTTPS reads may fail or omit content.'],'Connects search, source inspection and inference.'],
   'context-usage-laboratory':['Laboratory','experimental','context-usage','Workflow authors','Compare the same question with history and selected Knowledge.',
     ['Shared question','Model binding','Fictional profile section'],'Three responses with separate context measurements.',['Three sequential calls. Explicit use creates fictional local Knowledge.'],'Measures the actual request composition for each branch.'],

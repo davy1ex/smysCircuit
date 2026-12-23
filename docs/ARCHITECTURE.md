@@ -24,7 +24,7 @@ Ordinary workflow runs occupy the workspace exclusively. Different conversations
 
 [Markdown nodes](../packages/components/src/markdown-artifacts.ts) expose document revisions and proposals. [Document Workspace](CW_3_DOCUMENT_WORKSPACE.md) stores approved versions and creates registered local working files. Import requires review, revision and hash checks. It offers no automatic merge or arbitrary path access.
 
-[Research nodes](../packages/components/src/research.ts) search and inspect sources through [search providers](../apps/server/src/modules/research/providers.ts). Brave and configured SearXNG receive authorized queries. Page reads enforce public HTTPS, DNS pinning and bounded responses. Search snippets and failed reads remain distinguishable. [Model Research Step](../packages/components/src/model-research.ts) offers only directly connected research tools under bounded graph routing. Native tool calls require supported dialects. See [Model-driven research](MODEL_DRIVEN_RESEARCH.md) and [web research](WEB_RESEARCH.md).
+[Research nodes](../packages/components/src/research.ts) search and inspect sources through [search providers](../apps/server/src/modules/research/providers.ts). Brave and configured SearXNG receive authorized queries. Page reads enforce public HTTPS, DNS pinning and bounded responses. Search snippets and failed reads remain distinguishable. [Model Research Step](../packages/components/src/model-research.ts) offers only directly connected research tools under bounded graph routing. Native tool calls require supported dialects. See [Researcher](RESEARCHER.md), [Model-driven research](MODEL_DRIVEN_RESEARCH.md) and [web research](WEB_RESEARCH.md).
 
 ## Storage and presentation
 

@@ -120,3 +120,5 @@ Advanced fields are grouped into disclosures. Without metadata, ordinary fields 
 ## Projection evidence
 
 A reviewed component may attach `metadata.projection.visible` to an output artifact as a count of participant-visible events. The executor accepts integers from 1 through 100 and preserves sensitivity independently. The inference summary uses this evidence only for a directly connected input. See [Context Usage](CONTEXT_USAGE.md).
+
+[Researcher](RESEARCHER.md) demonstrates the existing research tool ports and branch contracts without a conversation. Its portable definition introduces no new capability or execution behavior.

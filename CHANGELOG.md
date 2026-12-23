@@ -1,5 +1,10 @@
 # Changelog
 
+## Standalone Researcher
+
+- Added a portable canvas workflow with bounded model-selected search and reading.
+- Removed the default site restriction from new Web Research templates and clarified Domain help.
+
 ## PF-007 — explicit source selection
 
 - Share Knowledge and document source mapping across canvas, Conversation and previews.

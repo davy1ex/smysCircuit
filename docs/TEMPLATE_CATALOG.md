@@ -20,6 +20,8 @@ The existing instantiate endpoint creates the workflow and any example resources
 
 Run `npm run check`, `npm run build` and `npm run test:e2e` with Node 24. The [catalog audit](C006_2_2_CATALOG_AUDIT.md) lists all entries and their registered components. Regenerate it with `node --import tsx scripts/document-c00622.mjs`. See the [review](C006_2_2_REVIEW.md) for screenshots, manual checks and remaining limits.
 
+[Researcher](RESEARCHER.md) is a standalone template with a text task, bounded model-selected search and source reading. Opening it makes no provider calls.
+
 ## Research and conversation limits
 
 Chat with Memory stores bounded explicit conversation state. Context budgets, dedicated workspace stop and branching controls, replay and authorized tool access need separate designs. Deep Query remains planned. Search, retrieval, claim verification and citation provenance require approved capabilities. Existing typed routing, bounded loops, checks and human review can support parts of a future circuit. Visual frames and clipboard copies do not provide executable reusable subgraphs. See [roadmap](ROADMAP.md) and [backlog](BACKLOG.md).

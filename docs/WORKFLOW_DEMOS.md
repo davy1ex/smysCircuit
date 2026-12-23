@@ -291,3 +291,7 @@ Open [Chat Reconstructed](../examples/workflows/21-chat-reconstructed.json) and 
 ## Model-Driven Research
 
 Open [example 33](../examples/workflows/33-model-driven-research.json) from Templates. See [the guide](MODEL_DRIVEN_RESEARCH.md) for the five-turn dialogue and fixture capture.
+
+## Standalone Researcher
+
+Open [Researcher](../examples/workflows/34-researcher.json) from Templates. Bind a tool-capable model, configure search and edit the task. Run from the canvas and review research authorization. See the [Researcher guide](RESEARCHER.md) for graph wiring, limits and manual acceptance.
