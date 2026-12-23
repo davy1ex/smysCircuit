@@ -40,6 +40,8 @@ The baseline audit passed Node 24 lint, typecheck, 195 deterministic tests, prod
 
 Node 24.24.0 check passed 204 tests and build passed with the existing Vite chunk-size warning. An isolated offline clean install passed with install-script warnings. The final full browser run passed 176, failed 0, skipped 1 and left 0 unrun, with 0 flaky tests and 0 global errors. A test setup failure was isolated and corrected. Genesis at 40% passed ten focused repetitions. See [Status](STATUS.md) for prior results and limits. No live services were used.
 
+An independent repeat at `1a4b521` confirmed check, build, offline clean install and the same full browser totals. Local socket permission was required for the successful test run.
+
 ## Open issues
 
 - PF-008 owner acceptance remains open. See [Status](STATUS.md) for verification and remaining limits.

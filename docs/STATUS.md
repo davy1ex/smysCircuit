@@ -4,6 +4,8 @@
 
 **Review pending.** The [final review](PIPELINE_FIRST_FINAL_REVIEW.md) traces Pipeline, Run, Conversation and View to code and compatibility tests. The owner accepted PF-007 and approved stage 8. Application behavior, API, storage and permissions are unchanged.
 
+- An independent verification of checkpoint `1a4b521` repeated `npm run check` (204 passed), `npm run build`, isolated `npm ci --offline --no-audit --no-fund` and the complete `npm run test:e2e -- --workers=1 --reporter=list,json`. The repeat passed 176, skipped 1 and reported 0 unexpected, flaky or global errors. The initial sandboxed check hit loopback `EPERM`; the successful repeat used permission for local test sockets.
+
 - Node 24.24.0 `npm run check` passed lint, typecheck and 204 tests, including architecture and integration checks. `npm run build` passed with the existing Vite chunk-size warning.
 - An isolated `npm ci --offline --no-audit --no-fund` passed with 327 packages and install-script warnings for esbuild and fsevents.
 - `npm run test:e2e -- --workers=1 --reporter=list,json` completed without a failure limit. Final results were 176 passed, 0 failed, 1 skipped, 0 unrun, 0 flaky and 0 global errors out of 177. The skip is the opt-in recording capture.
